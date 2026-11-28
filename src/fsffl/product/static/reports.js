@@ -52,12 +52,71 @@ function tradeEditionHome(){
 const annualMarks=['DISASTER','DUMPSTER','OOF','FAIR','NICE','ON FIRE','NUCLEAR'];
 const annualSymbols=['☠','▾','↓','◆','↑','♨','✹'];
 const annualStyle=`
-.annual{--paper:#faf6eb;--ink:#132322;--accent2:#ffd049;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif;text-align:left;border-radius:12px;overflow:hidden}
-.annual *{box-sizing:border-box}.annual h2,.annual h3,.annual h4,.annual p{color:inherit;margin:0 0 .5em}.annual h3{font:bold clamp(23px,4vw,34px)/1.08 Georgia,serif}.annual h4{font-size:1.03em}.annual .annual-cover{background:#122526;color:#fff9e9;padding:clamp(22px,5vw,54px);border-bottom:9px solid var(--accent2)}
-.annual .mast{color:var(--accent2);font:bold clamp(52px,9vw,88px)/.88 system-ui;letter-spacing:-.06em;margin:36px 0 12px}.annual .annual-cover h3{font-size:22px}.annual .kicker{font:bold 11px/1.4 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#8c4416}.annual .annual-cover .kicker{color:var(--accent2)}
-.annual .spread{padding:22px clamp(16px,4vw,40px);border-bottom:1px solid #c7c4b6}.annual .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}.annual .award,.annual .feature{border-top:3px solid #185f55;padding:10px 0}.annual .calendar{display:flex;gap:5px;align-items:end;min-height:74px;margin:14px 0}.annual .month{flex:1;text-align:center;font-size:11px}.annual .month b{display:block;border-bottom:4px solid #c67d24;background:#f1ddb0;color:#183d38}
-.annual ol{padding-left:23px;margin:0}.annual li{padding:3px}.annual .small{font-size:.81em;color:#4e5a54}.annual .pill{display:inline-block;border-radius:4px;background:#e0ded4;color:#23322d;padding:2px 6px;font:bold 11px/1.5 system-ui;margin-right:4px}.annual .up{background:#c6e6ca;color:#17462c}.annual .down{background:#f7d3c1;color:#772e14}.annual .deal{margin:12px 0;border-top:1px solid #a6b6a9;padding-top:9px}.annual summary{cursor:pointer;font-weight:750}.annual .legs{margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.annual .leg{padding:8px 0}.annual .argument{font-family:Georgia,serif;border-left:3px solid #ca8a30;padding-left:10px}.annual button{margin-top:10px}
-@media print{@page{size:letter;margin:14mm}.annual{font:10pt/1.34 system-ui;overflow:visible;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.annual .annual-cover{min-height:85vh;display:flex;flex-direction:column;justify-content:center;break-after:page}.annual .mast{font-size:90pt}.annual .spread{padding:12px 0}.annual .ledger{break-before:page}.annual h3,.annual h4,.annual summary{break-after:avoid}.annual .deal,.annual .award,.annual .feature{break-inside:avoid}.annual .legs,.annual .grid{grid-template-columns:1fr 1fr}.annual button{display:none}}
+.annual{--ink:#172332;--navy:#101924;--gold:#dda945;--line:#dce2e6;--muted:#495666;background:#fff;color:var(--ink);font:16px/1.5 system-ui,sans-serif;text-align:left;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.annual *{box-sizing:border-box}
+.annual h2,.annual h3,.annual h4,.annual p{color:inherit;margin:0 0 .55em}
+.annual h3{font:700 clamp(25px,4vw,39px)/1.08 Georgia,serif;letter-spacing:-.025em}
+.annual h4{font-size:1.03em}
+.annual .annual-cover{background:linear-gradient(124deg,var(--navy) 70%,#1b2939);color:#fff;padding:clamp(24px,6vw,64px);border-bottom:5px solid var(--gold)}
+.annual .mast{color:#fff;font:900 clamp(54px,10vw,110px)/.86 system-ui;letter-spacing:-.065em;margin:.6em 0 .22em}
+.annual .annual-cover h3{font-size:clamp(18px,4vw,28px);color:#f2be5b}
+.annual .cover-rule{width:42px;height:3px;background:var(--gold);margin-bottom:14px}
+.annual .kicker{font:800 11px/1.4 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#82570b}
+.annual .annual-cover .kicker{color:#f2be5b}
+.annual .cover-action{margin-top:24px;padding:8px 14px;border:1px solid #a7b1bc;border-radius:6px;background:transparent;color:white;cursor:pointer}
+.annual .spread{padding:26px clamp(16px,4vw,42px);border-bottom:1px solid var(--line)}
+.annual .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:14px}
+.annual .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:8px;margin:18px 0}
+.annual .metric{padding:10px;background:#f1f4f6;border-radius:6px}
+.annual .metric b{display:block;font-size:1.65em;line-height:1.05;font-variant-numeric:tabular-nums}
+.annual .award,.annual .feature{padding:12px;background:#f1f4f6;border-top:3px solid var(--gold);border-radius:4px}
+.annual .calendar{display:flex;gap:6px;align-items:end;min-height:98px;margin:10px 0 16px}
+.annual .month{flex:1;min-width:0;text-align:center;font-size:10px}
+.annual .month b{display:block;background:#243348;color:#fff;border-radius:3px 3px 0 0}
+.annual .month.peak b{background:#e5b452;color:#101924}
+.annual .ranking{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.84em;color:var(--ink)}
+.annual .ranking th,.annual .ranking td{padding:5px 7px;text-align:left}
+.annual .ranking thead{background:var(--navy);color:#fff}
+.annual .ranking tbody tr:nth-child(odd){background:#f1f4f6}
+.annual .ranking td:not(:first-child),.annual .ranking th:not(:first-child){text-align:right}
+.annual .small{font-size:.82em;color:var(--muted)}
+.annual .pill{display:inline-block;border-radius:4px;background:#e9edf1;color:#243348;padding:3px 6px;font:800 10px/1.4 system-ui;white-space:nowrap;vertical-align:middle}
+.annual .up{background:#d9ede3;color:#184530}.annual .down{background:#f7e1d7;color:#782e15}
+.annual .grade-key{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 16px}
+.annual .deal{margin:9px 0;border:1px solid var(--line);border-radius:6px;background:#fff}
+.annual summary{cursor:pointer;padding:10px 12px;font-weight:750}
+.annual .deal time{display:block;margin:2px 0 0 16px;color:var(--muted);font-size:.8em;font-weight:500}
+.annual .legs{padding:0 12px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:8px}
+.annual .leg{padding:10px;background:#f1f4f6;border-radius:5px;overflow-wrap:anywhere}
+.annual .marks{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.8em;margin-bottom:8px}
+.annual .marks span{white-space:nowrap}
+.annual .argument{margin:0 12px 12px;padding:8px 10px;border-left:3px solid var(--gold);background:#fcf5e7;font-family:Georgia,serif}
+@media print{
+  @page{size:letter;margin:12mm}
+  body.edition-print{margin:0}
+  .annual{font:9pt/1.32 system-ui;overflow:visible;border:0;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .annual .annual-cover{min-height:90vh;display:flex;flex-direction:column;justify-content:center;break-after:page}
+  .annual .mast{font-size:90pt}
+  .annual .spread{padding:12px 0}
+  .annual .ledger{break-before:page}
+  .annual .spread h3{font-size:23pt}
+  .annual .ledger .deal{margin:6px 0}
+  .annual .deal summary{padding:6px 8px}
+  .annual .deal time{display:inline;margin-left:8px}
+  .annual .legs{padding:0 8px 6px;gap:6px}
+  .annual .leg{padding:6px}
+  .annual .argument{margin:0 8px 7px;padding:4px 7px}
+  .annual .marks{margin-bottom:4px}
+  .annual .pill{font-size:7pt}
+  .annual .feature,.annual .award{padding:8px}
+  .annual .small{font-size:.88em}
+  .annual h3,.annual h4,.annual summary{break-after:avoid}
+  .annual .deal,.annual .award,.annual .feature,.annual tr{break-inside:avoid}
+  .annual .legs,.annual .grid{grid-template-columns:1fr 1fr}
+  .annual .metric-grid{grid-template-columns:repeat(5,1fr)}
+  .annual button{display:none}
+}
+
 `;
 function annualMarkup(issue){
   const esc=reportEsc, deals=[...issue.ledger].reverse(), reviewed=deals.filter(d=>d.reviewed_on);
@@ -78,8 +137,12 @@ function annualMarkup(issue){
   }
   const mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
   const ranks=key=>[...scores].filter(([,v])=>v[key].length).sort((a,b)=>mean(b[1][key])-mean(a[1][key])||a[0].localeCompare(b[0]));
-  function board(key,title){const rows=ranks(key);return `<div><h4>${esc(title)}</h4><ol>${rows.map(([name,v])=>`<li>${esc(name)} · <b>${mean(v[key]).toFixed(2)}</b> <small>(${v[key].length})</small></li>`).join('')}</ol>${rows.length?'':'No graded deals yet.'}</div>`;}
-  const date=d=>esc(d.date);
+  function board(key,title){
+    const rows=ranks(key);
+    const body=rows.map(([name,v])=>`<tr><th scope="row">${esc(name)}</th><td>${mean(v[key]).toFixed(2)}</td><td>${v[key].length}</td></tr>`).join('');
+    return `<div><h4>${esc(title)}</h4>${rows.length?`<table class="ranking" aria-label="${esc(title)}"><thead><tr><th>Franchise</th><th>Grade</th><th>Deals</th></tr></thead><tbody>${body}</tbody></table>`:'No graded deals yet.'}</div>`;
+  }
+  const shortDate=value=>new Date(value+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
   const feature=(key,title)=>{
     const ranked=deals.flatMap(d=>d.sides.map(s=>({d,s}))).filter(x=>annualMarks.indexOf(x.s[key][0])>=4)
       .sort((a,b)=>annualMarks.indexOf(b.s[key][0])-annualMarks.indexOf(a.s[key][0]));
@@ -87,7 +150,7 @@ function annualMarkup(issue){
   };
   const season=esc(issue.season), count=deals.length, pieces=(issue.counts.player||0)+(issue.counts.pick||0)+(issue.counts.faab||0);
   const peak=Math.max(1,...months.values());
-  const calendar=[...months].map(([key,n])=>`<div class="month"><b style="padding-top:${Math.round(37*n/peak)}px">${n}</b>${new Date(key+'-15T12:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</div>`).join('');
+  const calendar=[...months].map(([key,n])=>`<div class="month ${n===peak?'peak':''}"><b style="padding-top:${Math.round(57*n/peak)}px">${n}</b>${new Date(key+'-15T12:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</div>`).join('');
   const pickCounts=new Map(),firstCounts=new Map();
   for(const d of deals)for(const s of d.sides)for(const a of s.received){
     if(/^\d{4} round \d+ \(/.test(a))pickCounts.set(s.team,(pickCounts.get(s.team)||0)+1);
@@ -95,12 +158,12 @@ function annualMarkup(issue){
   }
   const winner=(map,unit)=>{const high=Math.max(0,...map.values());return high?[...map].filter(([,v])=>v===high).map(([n])=>esc(n)).join(' & ')+` · ${high} ${unit}`:'Nobody yet.';};
   const award=(title,copy)=>`<div class="award"><p class="kicker">${title}</p><b>${copy}</b></div>`;
-  const ledger=deals.map((d,i)=>`<details class="deal"><summary>${i+1}. ${d.sides.map(s=>esc(s.team)).join(' / ')} <small>· ${date(d)}</small></summary>
-    <div class="legs">${d.sides.map(s=>`<div class="leg"><h4>${esc(s.team)}</h4><p>Received ${esc(s.received.join(', ')||'no assets')}.</p><p>${season} ${pill(s.season[0])} Dynasty ${pill(s.dynasty[0])}</p>${[s.season[1],s.dynasty[1],...s.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
-    ${d.argument?`<p class="argument"><b>Why people will argue about it.</b> ${esc(d.argument)}</p>`:''}</details>`).join('');
-  return `<article class="annual"><header class="annual-cover"><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><p>Inside: the trading calendar, two scorecards, the hardware, and every deal the group chat still owes somebody an explanation for.</p><div><button type="button" data-print-edition>Print or save PDF</button></div></header>
-  <section class="spread"><p class="kicker">Executive summary</p><h3>This league picked up the phone.</h3><p>${issue.participating} franchises moved players ${issue.counts.player||0} times and picks ${issue.counts.pick||0} times. Another $${issue.faab_dollars} changed hands in waiver money.</p><div class="calendar" aria-label="Trades by month">${calendar}</div><small>Completed deals through ${esc(issue.cutoff.slice(0,10))} UTC.</small></section>
-  <section class="spread"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Automatic season calls use verified fantasy starts or, when labeled, NFL production from nflverse game logs. Averages use graded sides only. The count is in parentheses.</p><p>${annualMarks.map(pill).join(' ')}</p><div class="grid">${board('season',season+' so far')}${board('dynasty','Dynasty outlook')}</div></section>
+  const ledger=deals.map((d,i)=>`<details class="deal"><summary>${i+1}. ${d.sides.map(s=>esc(s.team)).join(' / ')} <time datetime="${esc(d.date)}">${shortDate(d.date)}</time></summary>
+    <div class="legs">${d.sides.map(s=>`<div class="leg"><h4>${esc(s.team)}</h4><p>Received ${esc(s.received.join(', ')||'no assets')}.</p><div class="marks"><span>${season} ${pill(s.season[0])}</span><span>Dynasty ${pill(s.dynasty[0])}</span></div>${[s.season[1],s.dynasty[1],...s.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
+    ${d.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(d.argument)}</p>`:''}</details>`).join('');
+  return `<article class="annual"><header class="annual-cover"><div class="cover-rule"></div><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE<br>DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><div><button class="cover-action" type="button" data-print-edition>Print or save PDF</button></div></header>
+  <section class="spread"><p class="kicker">Executive summary</p><h3>This league picked up the phone.</h3><div class="metric-grid">${[[count,'Trades'],[pieces,'Assets moved'],[issue.counts.player||0,'Player moves'],[issue.counts.pick||0,'Pick moves'],['$'+issue.faab_dollars,'Waiver money']].map(([value,label])=>`<div class="metric"><b>${esc(value)}</b><span class="small">${label}</span></div>`).join('')}</div><p>${issue.participating} franchises made a deal.</p><h4>Trading calendar</h4><div class="calendar" aria-label="Trades by month">${calendar}</div><small>Completed deals through ${esc(issue.cutoff.slice(0,10))} UTC.</small></section>
+  <section class="spread scorecard"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Automatic season calls use verified fantasy starts or, when labeled, NFL production from nflverse game logs. Scores average the graded deals on a 0–6 scale.</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="grid">${board('season',season+' so far')}${board('dynasty','Dynasty outlook')}</div></section>
   <section class="spread"><p class="kicker">Awards season</p><h3>Handing out hardware.</h3><div class="grid">${award('Trading king',winner(teams,'deals'))}${award('Pick goblin',winner(pickCounts,'picks acquired'))}${award('First-round dragon',winner(firstCounts,'firsts acquired'))}${issue.biggest?award('Most paperwork',issue.biggest.sides.map(s=>esc(s.team)).join(' / ')+' · '+issue.biggest.sides.reduce((n,s)=>n+s.received.length,0)+' pieces'):''}</div></section>
   <section class="spread"><p class="kicker">Biggest wins</p><h3>These owners get the microphone.</h3><div class="grid">${feature('season','Season payoff')+feature('dynasty','Dynasty haul')||'The bragging rights are still open.'}</div></section>
   <section class="spread ledger"><p class="kicker">The full ledger</p><h3>Every deal. Both sides.</h3>${ledger||'No completed trades this season.'}</section>
@@ -119,6 +182,7 @@ function printTradeEdition(article){
   const copy=article.cloneNode(true);
   copy.querySelectorAll('details').forEach(row=>row.open=true);
   copy.querySelectorAll('button').forEach(button=>button.remove());
+  doc.body.className='edition-print';
   doc.body.append(copy);
   sheet.focus();
   sheet.print();
