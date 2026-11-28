@@ -98,7 +98,6 @@ const annualStyle=`
   .annual .annual-cover{min-height:90vh;display:flex;flex-direction:column;justify-content:center;break-after:page}
   .annual .mast{font-size:90pt}
   .annual .spread{padding:12px 0}
-  .annual .ledger{break-before:page}
   .annual .spread h3{font-size:23pt}
   .annual .ledger .deal{margin:6px 0}
   .annual .deal summary{padding:6px 8px}
@@ -110,7 +109,7 @@ const annualStyle=`
   .annual .pill{font-size:7pt}
   .annual .feature,.annual .award{padding:8px}
   .annual .small{font-size:.88em}
-  .annual h3,.annual h4,.annual summary{break-after:avoid}
+  .annual .kicker,.annual h3,.annual h4,.annual summary{break-after:avoid}
   .annual .deal,.annual .award,.annual .feature,.annual tr{break-inside:avoid}
   .annual .legs,.annual .grid{grid-template-columns:1fr 1fr}
   .annual .metric-grid{grid-template-columns:repeat(5,1fr)}
