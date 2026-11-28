@@ -110,7 +110,8 @@ const annualStyle=`
   .annual .feature,.annual .award{padding:8px}
   .annual .small{font-size:.88em}
   .annual .kicker,.annual h3,.annual h4,.annual summary{break-after:avoid}
-  .annual .deal,.annual .award,.annual .feature,.annual tr{break-inside:avoid}
+  .annual .leg,.annual .argument,.annual .award,.annual .feature,.annual tr{break-inside:avoid}
+  .annual a[data-feature-link]{display:none}
   .annual .legs,.annual .grid{grid-template-columns:1fr 1fr}
   .annual .metric-grid{grid-template-columns:repeat(5,1fr)}
   .annual button{display:none}
@@ -128,9 +129,9 @@ function annualMarkup(issue){
     const month=d.date.slice(0,7);months.set(month,(months.get(month)||0)+1);
     for(const s of d.sides){
       teams.set(s.team,(teams.get(s.team)||0)+1);
-      if(!scores.has(s.team))scores.set(s.team,{season:[],dynasty:[]});
+      if(!scores.has(s.team))scores.set(s.team,{lineup:[],nfl:[],editorial:[],dynasty:[]});
       for(const key of ['season','dynasty']){
-        const rank=annualMarks.indexOf(s[key][0]);if(rank>=0)scores.get(s.team)[key].push(rank);
+        const rank=annualMarks.indexOf(s[key][0]);if(rank>=0)scores.get(s.team)[key==='season'?(s.season_basis||'lineup'):key].push(rank);
       }
     }
   }
@@ -142,11 +143,11 @@ function annualMarkup(issue){
     return `<div><h4>${esc(title)}</h4>${rows.length?`<table class="ranking" aria-label="${esc(title)}"><thead><tr><th>Franchise</th><th>Grade</th><th>Deals</th></tr></thead><tbody>${body}</tbody></table>`:'No graded deals yet.'}</div>`;
   }
   const shortDate=value=>new Date(value+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
-  const feature=(key,title)=>{
-    const ranked=deals.flatMap(d=>d.sides.map(s=>({d,s}))).filter(x=>annualMarks.indexOf(x.s[key][0])>=4)
-      .sort((a,b)=>annualMarks.indexOf(b.s[key][0])-annualMarks.indexOf(a.s[key][0]));
-    return ranked.slice(0,2).map(({d,s})=>`<div class="feature"><p class="kicker">${title}</p><h4>${esc(s.team)} · ${pill(s[key][0])}</h4><p>${esc(s.received.join(', '))}</p><p>${esc(d.argument||s[key][1])}</p></div>`).join('');
-  };
+  const themes=['The injury bet','The price of buying now','The pick trail','The blockbuster'];
+  const highlights=themes.map(theme=>deals.filter(deal=>deal.theme===theme)
+    .sort((a,b)=>b.story_priority-a.story_priority)[0])
+    .filter(Boolean).slice(0,3);
+  const features=highlights.map(d=>`<div class="feature"><p class="kicker">${esc(d.theme)}</p><h4>${esc(d.headline)}</h4><p>${esc(d.argument)}</p><a data-feature-link href="#annual-deal-${deals.indexOf(d)}">See both sides of the deal</a></div>`).join('');
   const season=esc(issue.season), count=deals.length, pieces=(issue.counts.player||0)+(issue.counts.pick||0)+(issue.counts.faab||0);
   const peak=Math.max(1,...months.values());
   const calendar=[...months].map(([key,n])=>`<div class="month ${n===peak?'peak':''}"><b style="padding-top:${Math.round(57*n/peak)}px">${n}</b>${new Date(key+'-15T12:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</div>`).join('');
@@ -157,14 +158,14 @@ function annualMarkup(issue){
   }
   const winner=(map,unit)=>{const high=Math.max(0,...map.values());return high?[...map].filter(([,v])=>v===high).map(([n])=>esc(n)).join(' & ')+` · ${high} ${unit}`:'Nobody yet.';};
   const award=(title,copy)=>`<div class="award"><p class="kicker">${title}</p><b>${copy}</b></div>`;
-  const ledger=deals.map((d,i)=>`<details class="deal"><summary>${i+1}. ${d.sides.map(s=>esc(s.team)).join(' / ')} <time datetime="${esc(d.date)}">${shortDate(d.date)}</time></summary>
-    <div class="legs">${d.sides.map(s=>`<div class="leg"><h4>${esc(s.team)}</h4><p>Received ${esc(s.received.join(', ')||'no assets')}.</p><div class="marks"><span>${season} ${pill(s.season[0])}</span><span>Dynasty ${pill(s.dynasty[0])}</span></div>${[s.season[1],s.dynasty[1],...s.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
+  const ledger=deals.map((d,i)=>`<details class="deal" id="annual-deal-${i}"><summary>${i+1}. ${d.sides.map(s=>esc(s.team)).join(' / ')} <time datetime="${esc(d.date)}">${shortDate(d.date)}</time></summary>
+    <div class="legs">${d.sides.map(s=>`<div class="leg"><h4>${esc(s.team)}</h4><p>Received ${esc(s.received.join(', ')||'no assets')}.</p><div class="marks"><span>${s.season_basis==='nfl'&&annualMarks.includes(s.season[0])?`${season} NFL production`:season} ${pill(s.season[0])}</span><span>Dynasty ${pill(s.dynasty[0])}</span></div>${[s.season[1],s.dynasty[1],...s.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
     ${d.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(d.argument)}</p>`:''}</details>`).join('');
   return `<article class="annual"><header class="annual-cover"><div class="cover-rule"></div><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE<br>DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><div><button class="cover-action" type="button" data-print-edition>Print or save PDF</button></div></header>
   <section class="spread"><p class="kicker">Executive summary</p><h3>This league picked up the phone.</h3><div class="metric-grid">${[[count,'Trades'],[pieces,'Assets moved'],[issue.counts.player||0,'Player moves'],[issue.counts.pick||0,'Pick moves'],['$'+issue.faab_dollars,'Waiver money']].map(([value,label])=>`<div class="metric"><b>${esc(value)}</b><span class="small">${label}</span></div>`).join('')}</div><p>${issue.participating} franchises made a deal.</p><h4>Trading calendar</h4><div class="calendar" aria-label="Trades by month">${calendar}</div><small>Completed deals through ${esc(issue.cutoff.slice(0,10))} UTC.</small></section>
-  <section class="spread scorecard"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Automatic season calls use verified fantasy starts or, when labeled, NFL production from nflverse game logs. Scores average the graded deals on a 0–6 scale.</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="grid">${board('season',season+' so far')}${board('dynasty','Dynasty outlook')}</div></section>
+  <section class="spread"><p class="kicker">The big stories</p><h3>Deals worth arguing about</h3><div class="grid">${features||'The first story starts with the first trade.'}</div></section>
+  <section class="spread scorecard"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Scores average graded deals on a 0–6 scale. NFL production counts stats from the player’s NFL games. The lineup table uses points scored in fantasy starts.</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="grid">${board('lineup',season+' fantasy lineup')}${ranks('nfl').length?board('nfl',season+' NFL production'):''}${ranks('editorial').length?board('editorial',season+' archived editorial grades'):''}${board('dynasty','Dynasty outlook')}</div></section>
   <section class="spread"><p class="kicker">Awards season</p><h3>Handing out hardware.</h3><div class="grid">${award('Trading king',winner(teams,'deals'))}${award('Pick goblin',winner(pickCounts,'picks acquired'))}${award('First-round dragon',winner(firstCounts,'firsts acquired'))}${issue.biggest?award('Most paperwork',issue.biggest.sides.map(s=>esc(s.team)).join(' / ')+' · '+issue.biggest.sides.reduce((n,s)=>n+s.received.length,0)+' pieces'):''}</div></section>
-  <section class="spread"><p class="kicker">Biggest wins</p><h3>These owners get the microphone.</h3><div class="grid">${feature('season','Season payoff')+feature('dynasty','Dynasty haul')||'The bragging rights are still open.'}</div></section>
   <section class="spread ledger"><p class="kicker">The full ledger</p><h3>Every deal. Both sides.</h3>${ledger||'No completed trades this season.'}</section>
   <section class="spread"><p class="kicker">Closing arguments</p><h3>Everybody thinks they cooked.</h3><p>${winner(teams,'deals')}. ${count?'That bought them plenty of airtime in the group chat. The next argument belongs to the owners still holding the picks.':'The first argument starts with the first trade.'}</p></section></article>`;
 }
@@ -197,6 +198,9 @@ async function generateTradeEdition(archived=false){
     if(!active())return;
     panel.innerHTML=reportSwitcher()+annualMarkup(issue);
     wireReportSwitcher();
+    panel.querySelectorAll('[data-feature-link]').forEach(link=>link.addEventListener('click',()=>{
+      const deal=document.getElementById(link.hash.slice(1));if(deal)deal.open=true;
+    }));
     panel.querySelector('[data-print-edition]').onclick=()=>printTradeEdition(panel.querySelector('article'));
   }catch(error){
     if(!active())return;

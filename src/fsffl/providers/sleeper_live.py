@@ -72,6 +72,11 @@ class SleeperLiveSource:
 
         return self._nfl_regular_season_schedule(season)
 
+    def fetch_league_users(self, league_id: str):
+        if not league_id.isdecimal():
+            raise ValueError("Invalid league coordinate")
+        return self._get(f"/league/{league_id}/users")
+
     @observe_acquisition("sleeper", "matchups", cause="trade_report")
     def fetch_league_matchup_week(self, league_id: str, week: int):
         if not league_id.isdecimal() or not 1 <= week <= 18:

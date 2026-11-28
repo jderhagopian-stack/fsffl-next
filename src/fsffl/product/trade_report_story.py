@@ -93,10 +93,12 @@ def side_story(move, names, season, cutoff, max_week, index, exits, label, reser
     if not facts:
         assets=", ".join(label(a) for a in e.acquired) or "no incoming assets"
         facts.append(f"{owner} came away with {assets}.")
-    onward=next((f"{owner} traded {label(a)} again on {exits[e.roster_id,a.asset_ref].date()}."
-                 for a in e.acquired if (e.roster_id,a.asset_ref) in exits),None)
-    if onward:
-        facts.append(onward)
+    transfers = [a for a in e.acquired if (e.roster_id, a.asset_ref) in exits]
+    pick_transfers = [a for a in transfers if a.kind == "pick"]
+    shown = pick_transfers[:2] or transfers[:1]
+    for asset in shown:
+        when = exits[e.roster_id, asset.asset_ref].date()
+        facts.append(f"{owner} moved {label(asset)} again on {when:%b %d}.")
     return " ".join(facts),fallback
 
 
@@ -131,3 +133,32 @@ def opening_terms(moves, names, positions, label):
             return (f"{names[a.roster_id]} shifted a roster spot from {pb} to {pa} for {label(aa)}. "
                     f"{names[b.roster_id]} took {label(bb)} to fill the other position.")
     return ""
+
+
+def story_headline(moves, names, exits, label, reserves):
+    acquired = [(m.event, a) for m in moves for a in m.event.acquired]
+    for event, asset in acquired:
+        injury = SEASON_ENDINGS.get((asset.asset_ref, event.season))
+        if injury and injury[0] < event.occurred_at.date():
+            return f"{names[event.roster_id]} bought next season", "The injury bet", 2
+    pick_moves = Counter(event.roster_id for event, asset in acquired
+                         if asset.kind == "pick" and (event.roster_id, asset.asset_ref) in exits)
+    if pick_moves and len(moves) == 2:
+        roster, count = pick_moves.most_common(1)[0]
+        return f"{names[roster]} had another move for the picks", "The pick trail", count
+    for move in moves:
+        event = move.event
+        if len(event.acquired) == 1 and event.acquired[0].kind == "player":
+            years = {a.pick_season for a in event.disposed if a.kind == "pick"}
+            if len(years) > 1:
+                name = label(event.acquired[0])
+                return f"{name} now, the bill over {len(years)} drafts", "The price of buying now", len(years)
+    for event, asset in acquired:
+        if asset.kind == "player" and any(
+            0 < (event.occurred_at.date() - end).days <= 10 and asset.asset_ref in players
+            for end, _, players in reserves
+        ):
+            return f"{names[event.roster_id]} can wait for {label(asset)}", "The injury bet", 1
+    if len(moves) > 2:
+        return f"{len(moves)} franchises at one table", "The blockbuster", len(acquired)
+    return None, None, 0

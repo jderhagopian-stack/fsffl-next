@@ -54,3 +54,17 @@ def test_reserve_history_is_generic_and_never_reads_an_unfinished_or_later_week(
     assert "reserve list in Week 4" in mark(14)[0]
     assert "reserve list" not in mark(9)[0]
     assert "reserve list" not in mark(25)[0]
+
+
+def test_report_uses_league_team_names_for_saved_roster_owners():
+    from fsffl.product.trade_report_names import franchise_labels
+
+    users = [
+        {"user_id": "a", "display_name": "handle-a", "metadata": {"team_name": " North "}},
+        {"user_id": "b", "display_name": "handle-b", "metadata": {"team_name": " "}},
+        {"user_id": "c", "display_name": "handle-c", "metadata": {"team_name": "North"}},
+        {"user_id": "d", "metadata": {"team_name": "Unattached"}},
+    ]
+    assert franchise_labels(users, {1: "a", 2: "b", 3: "c"}, [1, 2, 3]) == {
+        1: "North (roster 1)", 2: "Team 2", 3: "North (roster 3)"
+    }

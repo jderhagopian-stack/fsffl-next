@@ -4,7 +4,7 @@ from math import isfinite
 
 from .owner_current_season import asset_labels
 from .trade_annual_editorial import reviewed_trade
-from .trade_report_story import production_index, side_story, opening_terms
+from .trade_report_story import production_index, side_story, opening_terms, story_headline
 
 
 def collect_trades(state, record):
@@ -197,7 +197,7 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
             cash += sum(a.faab_amount for a in e.acquired if a.kind == "faab")
             onward = [f"{label(a)} changed hands again on {next_exit[e.roster_id, a.asset_ref].date()}."
                       for a in e.acquired if (e.roster_id, a.asset_ref) in next_exit]
-            sides.append(dict(onward=onward, team=names[e.roster_id], received=list(map(label, e.acquired)),
+            sides.append(dict(season_basis="lineup", onward=onward, team=names[e.roster_id], received=list(map(label, e.acquired)),
                               sent=list(map(label, e.disposed)), season=season_take(
                                   e, moves, weeks, next_exit, state.league.season, completed, label),
                               dynasty=dynasty_take(e, prices, label, state.league.season)))
@@ -212,10 +212,13 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
                              + ("that pick." if count==1 else "both picks." if count==2 else f"all {count} picks."))
             if fallback and sides[-1]["season"][0] == "UNAVAILABLE":
                 sides[-1]["season"] = fallback
+                sides[-1]["season_basis"] = "nfl"
             if reviewed:
                 marks = reviewed["grades"][str(e.roster_id)]
-                sides[-1].update(season=(marks[0], ""), dynasty=(marks[1], ""))
-        ledger.append(dict(date=completed.date().isoformat(), sides=sides,
+                sides[-1].update(season=(marks[0], ""), dynasty=(marks[1], ""), season_basis="editorial")
+        headline, theme, story_priority = story_headline(moves, names, next_exit, label, reserves)
+        ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
+                           story_priority=story_priority,
                            argument=reviewed["argument"] if reviewed else " ".join(filter(None,story)),
                            reviewed_on=editorial["published"] if reviewed else None))
         for m in moves:

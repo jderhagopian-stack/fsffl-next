@@ -1754,6 +1754,7 @@ def create_app(
     def trade_season_edition(archived: bool = False, user_id: str = Depends(require_beta_user)) -> dict:
         from .trade_edition import build_edition, collect_trades
         from .trade_edition_boxes import report_boxes
+        from .trade_report_names import report_franchise_names
         from .trade_annual_editorial import read_editorial, reviewed_trade
 
         runtime = store.get(user_id)
@@ -1765,6 +1766,7 @@ def create_app(
             league, names, cutoff, trades = collect_trades(state, history)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        names = report_franchise_names(league, dict(history.result.current_owner_by_roster), names)
         from fsffl.providers.trade_report_results import published_results
         editorial = read_editorial(league, state.league.season, state.as_of) if archived else {}
         needs_boxes = any(not reviewed_trade(editorial, moves) for moves in trades)
