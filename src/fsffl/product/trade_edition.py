@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from math import isfinite
 
 from .owner_current_season import asset_labels
+from .trade_report_faab import comparable_waivers
 from .trade_annual_editorial import reviewed_trade
 from .trade_report_story import production_index, side_story, opening_terms, story_headline
 
@@ -158,7 +159,34 @@ def dynasty_take(event, prices, label, season):
 
 
 
-def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=(), exercised=None):
+def dynasty_with_waivers(event, prices, label, season, completed, waiver_moves):
+    cash = {a.asset_ref: a.faab_amount for a in (*event.acquired, *event.disposed)
+            if a.kind == "faab" and a.asset_ref not in prices}
+    if not cash or not waiver_moves:
+        return dynasty_take(event, prices, label, season)
+    bands = {ref: comparable_waivers(amount, completed, waiver_moves, prices)
+             for ref, amount in cash.items()}
+    if any(band is None for band in bands.values()):
+        return dynasty_take(event, prices, label, season)
+    if any(a.asset_ref not in prices and a.asset_ref not in bands for a in (*event.acquired, *event.disposed)):
+        return dynasty_take(event, prices, label, season)
+    # Pair the lowest possible return with the highest possible cost, and vice versa.
+    incoming = {a.asset_ref for a in event.acquired}
+    low = {**prices, **{ref: band[0 if ref in incoming else 1] for ref, band in bands.items()}}
+    high = {**prices, **{ref: band[1 if ref in incoming else 0] for ref, band in bands.items()}}
+    down = dynasty_take(event, low, label, season)[0]
+    up = dynasty_take(event, high, label, season)[0]
+    notes = [
+        f"${cash[ref]} FAAB: {count} comparable winning claims in the prior 28 days had "
+        f"report-date prices of {lo:,.0f}–{hi:,.0f} points."
+        for ref, (lo, hi, count) in bands.items()
+    ]
+    if down == up:
+        return down, " ".join(notes) + " The grade holds across that range."
+    return "OPEN CALL", " ".join(notes) + f" The grade ranges from {down} to {up}."
+
+
+def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=(), exercised=None, waiver_moves=()):
     editorial = editorial or {}
     names = {r: editorial.get("teams", {}).get(str(r), name) for r, name in names.items()}
     state = runtime.league_state
@@ -220,7 +248,7 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
                     player, slot = used[asset.asset_ref]
                     name = labels.get(player, f"Player {player.rsplit(':', 1)[-1]}")
                     onward.append(f"{label(asset)} became {name} at {slot}.")
-            grade, reason = dynasty_take(e, report_prices, label, state.league.season)
+            grade, reason = dynasty_with_waivers(e, report_prices, label, state.league.season, completed, waiver_moves)
             if any(a.asset_ref in used and a.asset_ref in report_prices for a in (*e.acquired, *e.disposed)):
                 reason += " Exercised picks use the selected player’s report-date price."
             sides.append(dict(season_basis="lineup", onward=onward, team=names[e.roster_id], received=list(map(label, e.acquired)),

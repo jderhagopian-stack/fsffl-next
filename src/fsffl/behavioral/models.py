@@ -101,6 +101,7 @@ class CompletedSeasonMove(FrozenModel):
     completed_at: datetime
     observed_at: datetime
     source_sha256: str
+    waiver_bid: Annotated[int | None, Field(ge=0)] = None
 
     @model_validator(mode="after")
     def valid_receipt(self):
@@ -110,6 +111,8 @@ class CompletedSeasonMove(FrozenModel):
             raise ValueError("source observation precedes completion")
         if len(self.source_sha256) != 64 or any(c not in '0123456789abcdef' for c in self.source_sha256):
             raise ValueError("source receipt hash required")
+        if self.waiver_bid is not None and self.event.kind != BehavioralEventKind.WAIVER:
+            raise ValueError("only completed waiver moves carry a winning bid")
         return self
 
 
@@ -126,14 +129,15 @@ class OwnerCurrentSeasonActivity(FrozenModel):
     picks_sent_in_trades: int = Field(ge=0)
     recent_moves: tuple[CompletedSeasonMove, ...] = ()
     trade_examples: tuple[CompletedSeasonMove, ...] = ()
+    waiver_examples: tuple[CompletedSeasonMove, ...] = ()
 
     @model_validator(mode="after")
     def valid_window(self):
         if self.cutoff.tzinfo is None or self.observed_at.tzinfo is None or self.observed_at < self.cutoff:
             raise ValueError("separate observation and event cutoff required")
-        if len(self.recent_moves)>12 or len(self.trade_examples)>64:
+        if len(self.recent_moves)>12 or len(self.trade_examples)>64 or len(self.waiver_examples)>64:
             raise ValueError("current activity is bounded")
-        for move in (*self.recent_moves,*self.trade_examples):
+        for move in (*self.recent_moves,*self.trade_examples,*self.waiver_examples):
             if move.event.league_external_id!=self.league_external_id or move.event.season!=self.season or move.completed_at>self.cutoff:
                 raise ValueError("current action outside scope/cutoff")
         return self
@@ -186,7 +190,7 @@ class OwnerBehaviorProfile(FrozenModel):
         activity=self.current_season_activity
         if activity is not None and (activity.cutoff!=self.as_of or any(
                 m.event.owner_id!=self.owner_id or m.event.league_family_id!=self.league_family_id
-                for m in (*activity.recent_moves,*activity.trade_examples))):
+                for m in (*activity.recent_moves,*activity.trade_examples,*activity.waiver_examples))):
             raise ValueError("current actions must match profile owner/family/cutoff")
         if self.franchise_resume is not None and (self.franchise_resume.owner_id != self.owner_id
                 or self.franchise_resume.league_family_id != self.league_family_id

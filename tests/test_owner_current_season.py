@@ -154,3 +154,26 @@ def test_history_sync_includes_current_franchises_with_no_moves(tmp_path):
     result=service.sync_sleeper_league(make_state(NOW),sleeper_league_external_id='live')
     assert result.profile_count==2
     assert all(p.event_count==0 and p.current_season_activity.trade_count==0 for p in result.profiles)
+
+
+def test_paid_waiver_examples_preserve_winning_bid_from_existing_transaction_read():
+    at = int(datetime(2026,11,1,tzinfo=UTC).timestamp() * 1000)
+    claim = dict(transaction_id="paid", status="complete", type="waiver", created=at,
+                 status_updated=at+1000, roster_ids=[1], adds={"p1":1}, settings={"waiver_bid":12})
+    def get(url):
+        path = url.split("/v1")[1]
+        if path == "/league/live":
+            return {"league_id":"live", "season":"2026"}
+        if path.endswith("/rosters"):
+            return [{"roster_id":1,"owner_id":"a"}]
+        if path.endswith("/transactions/1"):
+            return [claim, dict(claim, transaction_id="failed", status="failed"),
+                    dict(claim, transaction_id="free", settings={"waiver_bid":0})]
+        return []
+
+    source = SleeperBehaviorHistorySource(http_get_json=get)
+    activity = profiles(source.fetch_history("live"))[0].current_season_activity
+    assert activity.waiver_count == 2
+    assert len(activity.waiver_examples) == 1
+    example = activity.waiver_examples[0]
+    assert example.waiver_bid == 12 and example.event.acquired[0].asset_ref == "sleeper:player:p1"

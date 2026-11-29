@@ -1756,6 +1756,7 @@ def create_app(
         from .trade_edition_boxes import report_boxes
         from .trade_report_names import report_franchise_names
         from .trade_report_draft import report_exercised_picks
+        from .trade_report_faab import waiver_receipts
         from .trade_annual_editorial import read_editorial, reviewed_trade
 
         runtime = store.get(user_id)
@@ -1781,7 +1782,8 @@ def create_app(
                                    for moves in trades for move in moves for a in move.event.acquired)
         exercised = report_exercised_picks(league, state.league.season, owners, cutoff) if bought_current_picks else None
         return build_edition(runtime, names, cutoff, trades, weeks, editorial, results=results,
-                             reserves=reserves, exercised=exercised)
+                             reserves=reserves, exercised=exercised,
+                             waiver_moves=waiver_receipts(history, league, state.league.season, cutoff))
 
     @application.get("/api/behavioral/profiles")
     def behavioral_profiles(user_id: str = Depends(require_beta_user)) -> dict[str, object]:

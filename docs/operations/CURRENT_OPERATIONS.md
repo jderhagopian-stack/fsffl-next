@@ -1,3 +1,7 @@
+## Phase 4 — FAAB buying power in the Trade Annual
+
+PR #617 retains paid, completed waiver claims and their winning bid during the existing Sleeper history sync. The annual looks at that league's prior 28 days for bids from half the amount through the full amount. It requires three distinct priced players claimed across at least two franchises and report-date prices for at least half the matches. It uses the observed price range for a single claim as sensitivity evidence. The full trade earns a grade if both ends yield the same call. Existing profiles without winning bids gain them on a history sync. The archived 2026 feed contained 28 paid claims through August 28 and produced no qualifying FAAB ranges for the saved trades. October claims and live rollout are unverified.
+
 ## Phase 4 — exercised picks in the Trade Annual
 
 PR #617 can now recover a settled pick's report-date value from the player selected at the pick's original franchise slot. This requires a complete identified rookie draft and a matching original-roster crosswalk. It applies to pre-draft completed trades and uses the current publication's player price. Exercised-pick attribution is retrospective. Open calls remain explicit when the selected player lacks a current price or an exchange has no comparable FAAB price. Replaying the 36 saved FSFFL trades with the archived 2026 board moves eight sides from Open Call to a grade, leaving 62 graded and 12 open. Focused tests passed. Hosted provider retrieval remains to be verified.

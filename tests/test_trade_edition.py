@@ -178,3 +178,33 @@ def test_exercised_pick_follows_original_slot_even_when_another_team_selects():
     assert not exercised_picks((league, [draft], selections[:1]), owners)[2]
     conflicting = dict(draft, slot_to_roster_id={"1": 2})
     assert not exercised_picks((league, [conflicting], selections), owners)[2]
+
+
+def test_faab_range_uses_only_prior_winning_claims_and_grades_robust_edges():
+    from datetime import UTC, datetime, timedelta
+
+    from fsffl.behavioral.models import BehavioralAsset
+    from fsffl.product.trade_edition import dynasty_with_waivers
+    from fsffl.product.trade_report_faab import comparable_waivers
+
+    date = datetime(2026, 10, 18, tzinfo=UTC)
+    cash = BehavioralAsset(kind="faab", asset_ref="cash15", faab_amount=15)
+    player = BehavioralAsset(kind="player", asset_ref="trade")
+    event = NS(acquired=(player,), disposed=(cash,))
+    def claim(asset, bid, roster, offset):
+        return NS(completed_at=date + timedelta(days=offset), waiver_bid=bid, event=NS(
+            acquired=(BehavioralAsset(kind="player", asset_ref=asset),), roster_id=roster))
+
+    claims = (claim("a", 10, 1, -7), claim("b", 12, 2, -14), claim("c", 15, 1, -21),
+              claim("future", 14, 3, 1), claim("expensive", 16, 3, -2),
+              claim("old", 14, 3, -29), claim("free", 0, 3, -5))
+    prices = {"trade": 250, "a": 100, "b": 120, "c": 150, "future": 500,
+              "expensive": 500, "old": 500, "free": 500}
+    assert comparable_waivers(15, date, claims, prices) == (100, 150, 3)
+    label = lambda a: a.asset_ref
+    grade, reason = dynasty_with_waivers(event, prices, label, 2026, date, claims)
+    assert grade == "ON FIRE" and "100–150" in reason
+    prices["trade"] = 135
+    grade, reason = dynasty_with_waivers(event, prices, label, 2026, date, claims)
+    assert grade == "OPEN CALL" and "ranges from" in reason
+    assert comparable_waivers(15, date, claims[:2], prices) is None
