@@ -113,18 +113,30 @@ def season_take(event, moves, weeks, later, season, completed, label):
 
 def dynasty_take(event, prices, label, season):
     assets = (*event.acquired, *event.disposed)
-    missing = [a for a in assets if a.asset_ref not in prices]
-    cash_only_gap = (missing and all(a.kind == "faab" for a in missing)
-                     and all(any(a.asset_ref in prices for a in side) for side in (event.acquired, event.disposed)))
-    if not assets or (missing and not cash_only_gap):
-        picks = [a for a in event.acquired if a.kind == "pick"]
-        if picks:
-            return "TOO SOON", f"They took back {len(picks)} draft pick(s). The full package still lacks a comparable price."
-        return "UNAVAILABLE", "A price is missing for part of this deal."
     got = sum(prices[a.asset_ref] for a in event.acquired if a.asset_ref in prices)
     paid = sum(prices[a.asset_ref] for a in event.disposed if a.asset_ref in prices)
+    missing_in = [a for a in event.acquired if a.asset_ref not in prices]
+    missing_out = [a for a in event.disposed if a.asset_ref not in prices]
+    missing = missing_in + missing_out
+    cash_only_gap = (missing and all(a.kind == "faab" for a in missing)
+                     and all(any(a.asset_ref in prices for a in side) for side in (event.acquired, event.disposed)))
+    if missing and not cash_only_gap:
+        assets_without_prices = ", ".join(label(a) for a in missing)
+        context = f"Missing a comparable price for {assets_without_prices}."
+        incoming = f"{got:,.0f} priced points received" if got else "no priced return"
+        outgoing = f"{paid:,.0f} priced points sent" if paid else "no priced assets sent"
+        known = f"On the available prices, {incoming} and {outgoing}."
+        # Only call an edge if the missing assets are all on the side already ahead.
+        if min(got, paid) > 0 and abs(got - paid) / max(got, paid) >= .12:
+            if not missing_out and got > paid:
+                return "LEAN NICE", f"The return is already ahead on priced assets. {known} {context}"
+            if not missing_in and paid > got:
+                return "LEAN OOF", f"The assets they sent already come out ahead. {known} {context}"
+        if not (got or paid):
+            return "OPEN CALL", context
+        return "OPEN CALL", f"{known} {context} That could change the verdict."
     if not max(got, paid):
-        return "TOO SOON", "Neither package has a positive market price."
+        return "OPEN CALL", "This exchange has no comparable player or pick prices."
     edge = (got-paid)/max(got, paid)
     mark = verdict(edge, (.65, .35, .12))
     future = [a for a in assets if a.kind == "pick" and a.pick_season > season]

@@ -77,7 +77,7 @@ def test_open_pick_grade_reserves_final_verdict():
     prices={a.asset_ref: (1000 if a.kind=="pick" else 80) for a in (*event.acquired,*event.disposed)}
     assert dynasty_take(event,prices,lambda a:a.asset_ref,2026)[0]=="ON FIRE"
     prices.clear()
-    assert dynasty_take(event,prices,lambda a:a.asset_ref,2026)[0]=="TOO SOON"
+    assert dynasty_take(event,prices,lambda a:a.asset_ref,2026)[0]=="OPEN CALL"
 
 
 def test_box_scores_require_saved_totals_and_complete_starters():
@@ -114,7 +114,7 @@ def test_cash_kicker_does_not_hide_observed_player_return_or_impute_cash_price()
     week=(coords,coords,{buyer.roster_id:{incoming.asset_ref:24}})
     mark,why=season_take(buyer,[NS(event=buyer)],(week,),{},2026,event.occurred_at,lambda a:a.asset_ref)
     assert mark=="NICE" and "24 points" in why
-    assert dynasty_take(buyer,prices,lambda a:a.asset_ref,2026)[0]=="UNAVAILABLE"
+    assert dynasty_take(buyer,prices,lambda a:a.asset_ref,2026)[0]=="OPEN CALL"
 
 
 def test_dated_editorial_survives_lineup_outage_only_for_matching_receipts(tmp_path, monkeypatch):
@@ -137,3 +137,23 @@ def test_dated_editorial_survives_lineup_outage_only_for_matching_receipts(tmp_p
     assert deal["argument"]=="Alpha got their receiver."
     assert reviewed_trade(edition,trades[0][:1]) is None
     assert reviewed_trade({**edition,"trades":{}},trades[0]) is None
+
+
+def test_dynasty_partial_call_requires_an_edge_that_unpriced_assets_cannot_reverse():
+    from fsffl.behavioral.models import BehavioralAsset
+    from fsffl.product.trade_edition import dynasty_take
+
+    player = BehavioralAsset(kind="player", asset_ref="player")
+    other = BehavioralAsset(kind="player", asset_ref="other")
+    pick = BehavioralAsset(kind="pick", asset_ref="2026 third", pick_season=2026, pick_round=3)
+    owner = NS(acquired=(player, pick), disposed=(other,))
+    prices = {"player": 100, "other": 80}
+    label = lambda a: a.asset_ref
+    mark, context = dynasty_take(owner, prices, label, 2026)
+    assert mark == "LEAN NICE" and "2026 third" in context
+    reverse = NS(acquired=owner.disposed, disposed=owner.acquired)
+    assert dynasty_take(reverse, prices, label, 2026)[0] == "LEAN OOF"
+    prices["other"] = 130
+    assert dynasty_take(owner, prices, label, 2026)[0] == "OPEN CALL"
+    prices["2026 third"] = 60
+    assert dynasty_take(owner, prices, label, 2026)[0] == "NICE"

@@ -122,7 +122,7 @@ function annualMarkup(issue){
   const esc=reportEsc, deals=[...issue.ledger].reverse(), reviewed=deals.filter(d=>d.reviewed_on);
   const scores=new Map(), months=new Map(), teams=new Map();
   function pill(mark){
-    const i=annualMarks.indexOf(mark),tone=i<0||i===3?'':i>3?'up':'down';
+    const i=annualMarks.indexOf(mark),tone=mark==='LEAN NICE'?'up':mark==='LEAN OOF'?'down':i<0||i===3?'':i>3?'up':'down';
     return `<span class="pill ${tone}">${annualSymbols[i]||'·'} ${esc(mark)}</span>`;
   }
   for(const d of deals){
