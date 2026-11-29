@@ -1755,6 +1755,7 @@ def create_app(
         from .trade_edition import build_edition, collect_trades
         from .trade_edition_boxes import report_boxes
         from .trade_report_names import report_franchise_names
+        from .trade_report_draft import report_exercised_picks
         from .trade_annual_editorial import read_editorial, reviewed_trade
 
         runtime = store.get(user_id)
@@ -1766,7 +1767,8 @@ def create_app(
             league, names, cutoff, trades = collect_trades(state, history)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
-        names = report_franchise_names(league, dict(history.result.current_owner_by_roster), names)
+        owners = dict(history.result.current_owner_by_roster)
+        names = report_franchise_names(league, owners, names)
         from fsffl.providers.trade_report_results import published_results
         editorial = read_editorial(league, state.league.season, state.as_of) if archived else {}
         needs_boxes = any(not reviewed_trade(editorial, moves) for moves in trades)
@@ -1775,7 +1777,11 @@ def create_app(
         except BlockingIOError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         results, reserves = published_results(state.league.season) if needs_boxes and state.completed_through_week else ({}, ())
-        return build_edition(runtime, names, cutoff, trades, weeks, editorial, results=results, reserves=reserves)
+        bought_current_picks = any(a.kind == "pick" and a.pick_season == state.league.season
+                                   for moves in trades for move in moves for a in move.event.acquired)
+        exercised = report_exercised_picks(league, state.league.season, owners, cutoff) if bought_current_picks else None
+        return build_edition(runtime, names, cutoff, trades, weeks, editorial, results=results,
+                             reserves=reserves, exercised=exercised)
 
     @application.get("/api/behavioral/profiles")
     def behavioral_profiles(user_id: str = Depends(require_beta_user)) -> dict[str, object]:

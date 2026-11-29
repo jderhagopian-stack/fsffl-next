@@ -158,7 +158,7 @@ def dynasty_take(event, prices, label, season):
 
 
 
-def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=()):
+def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=(), exercised=None):
     editorial = editorial or {}
     names = {r: editorial.get("teams", {}).get(str(r), name) for r, name in names.items()}
     state = runtime.league_state
@@ -202,6 +202,12 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
         sides = []
         story = [opening_terms(moves,names,positions,label)]
         reviewed = reviewed_trade(editorial, moves)
+        selected = exercised[1] if exercised and completed < exercised[0] else {}
+        used = {a.asset_ref: selected[a.asset_ref] for move in moves for a in move.event.acquired
+                if a.kind == "pick" and a.asset_ref not in prices and a.asset_ref in selected}
+        report_prices = {**prices, **{ref: prices[player] for ref, (player, _) in used.items()
+                                      if player in prices}} if used else prices
+
         for m in sorted(moves, key=lambda m: m.event.roster_id):
             e = m.event
             counts.update(a.kind.value for a in e.acquired)
@@ -209,10 +215,18 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
             cash += sum(a.faab_amount for a in e.acquired if a.kind == "faab")
             onward = [f"{label(a)} changed hands again on {next_exit[e.roster_id, a.asset_ref].date()}."
                       for a in e.acquired if (e.roster_id, a.asset_ref) in next_exit]
+            for asset in e.acquired:
+                if asset.asset_ref in used:
+                    player, slot = used[asset.asset_ref]
+                    name = labels.get(player, f"Player {player.rsplit(':', 1)[-1]}")
+                    onward.append(f"{label(asset)} became {name} at {slot}.")
+            grade, reason = dynasty_take(e, report_prices, label, state.league.season)
+            if any(a.asset_ref in used and a.asset_ref in report_prices for a in (*e.acquired, *e.disposed)):
+                reason += " Exercised picks use the selected player’s report-date price."
             sides.append(dict(season_basis="lineup", onward=onward, team=names[e.roster_id], received=list(map(label, e.acquired)),
                               sent=list(map(label, e.disposed)), season=season_take(
                                   e, moves, weeks, next_exit, state.league.season, completed, label),
-                              dynasty=dynasty_take(e, prices, label, state.league.season)))
+                              dynasty=(grade, reason)))
             argument, fallback = side_story(
                 m, names, state.league.season, cutoff, state.completed_through_week or 0,
                 production, next_exit, label, reserves)

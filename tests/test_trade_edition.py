@@ -157,3 +157,24 @@ def test_dynasty_partial_call_requires_an_edge_that_unpriced_assets_cannot_rever
     assert dynasty_take(owner, prices, label, 2026)[0] == "OPEN CALL"
     prices["2026 third"] = 60
     assert dynasty_take(owner, prices, label, 2026)[0] == "NICE"
+
+
+def test_exercised_pick_follows_original_slot_even_when_another_team_selects():
+    from fsffl.product.trade_report_draft import exercised_picks
+
+    league = {"league_id": "100", "draft_id": "200", "season": "2026",
+              "settings": {"draft_rounds": 1}}
+    draft = {"draft_id": "200", "league_id": "100", "season": "2026",
+             "settings": {"rounds": 1, "teams": 2}, "type": "linear", "status": "complete",
+             "draft_order": {"one": 1, "two": 2}, "start_time": 1783786380974,
+             "last_picked": 1783801394054}
+    selections = [
+        {"draft_id": "200", "draft_slot": 1, "round": 1, "pick_no": 1, "roster_id": 2, "player_id": "11"},
+        {"draft_id": "200", "draft_slot": 2, "round": 1, "pick_no": 2, "roster_id": 2, "player_id": "12"},
+    ]
+    owners = {1: "one", 2: "two"}
+    _, _, board = exercised_picks((league, [draft], selections), owners)
+    assert board["sleeper:pick:2026:1:1"] == ("sleeper:player:11", "1.01")
+    assert not exercised_picks((league, [draft], selections[:1]), owners)[2]
+    conflicting = dict(draft, slot_to_roster_id={"1": 2})
+    assert not exercised_picks((league, [conflicting], selections), owners)[2]

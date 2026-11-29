@@ -1,3 +1,7 @@
+## Phase 4 — exercised picks in the Trade Annual
+
+PR #617 can now recover a settled pick's report-date value from the player selected at the pick's original franchise slot. This requires a complete identified rookie draft and a matching original-roster crosswalk. It applies to pre-draft completed trades and uses the current publication's player price. Exercised-pick attribution is retrospective. Open calls remain explicit when the selected player lacks a current price or an exchange has no comparable FAAB price. Replaying the 36 saved FSFFL trades with the archived 2026 board moves eight sides from Open Call to a grade, leaving 62 graded and 12 open. Focused tests passed. Hosted provider retrieval remains to be verified.
+
 ## Phase 4 — automatically written season annual
 
 PR #617 on base `c7e1dfb`. Creating a report now bypasses the private editorial file. The separate archive option can retain previously written calls. Auto stories use the terms both sides exchanged, subsequent verified transfers, pick ownership, dated season-ending injury facts when available, and post-trade NFL game logs. Verified league lineup grades retain precedence. When those are missing, a separately labeled player-production grade describes the strongest measured player return. NFL yardage does not establish a fantasy start or a win. Dynasty grades keep the existing report-date price comparison.

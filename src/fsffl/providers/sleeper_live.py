@@ -72,6 +72,23 @@ class SleeperLiveSource:
 
         return self._nfl_regular_season_schedule(season)
 
+    def fetch_rookie_draft_report(self, league_id: str, season: int):
+        from .sleeper_rookie_window import ordinary_draft
+
+        if not league_id.isdecimal():
+            raise ValueError("Invalid league coordinate")
+        league = self._get(f"/league/{league_id}")
+        if str(league.get("league_id")) != league_id or str(league.get("season")) != str(season):
+            return None
+        drafts = self._get(f"/league/{league_id}/drafts")
+        draft = ordinary_draft(league, drafts)
+        if not draft or draft.get("status") != "complete":
+            return None
+        draft_id = str(draft["draft_id"])
+        if not draft_id.isdecimal():
+            return None
+        return league, drafts, self._get(f"/draft/{draft_id}/picks")
+
     def fetch_league_users(self, league_id: str):
         if not league_id.isdecimal():
             raise ValueError("Invalid league coordinate")
