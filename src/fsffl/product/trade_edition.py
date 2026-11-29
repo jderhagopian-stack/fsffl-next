@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from math import isfinite
 
 from .owner_current_season import asset_labels
-from .trade_report_faab import comparable_waivers
+from .trade_report_faab import cash_sale_context, comparable_waivers
 from .trade_annual_editorial import reviewed_trade
 from .trade_report_story import production_index, side_story, opening_terms, story_headline
 
@@ -186,7 +186,7 @@ def dynasty_with_waivers(event, prices, label, season, completed, waiver_moves):
     return "OPEN CALL", " ".join(notes) + f" The grade ranges from {down} to {up}."
 
 
-def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=(), exercised=None, waiver_moves=()):
+def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, results=None, reserves=(), exercised=None, waiver_moves=(), snapshot_store=None):
     editorial = editorial or {}
     names = {r: editorial.get("teams", {}).get(str(r), name) for r, name in names.items()}
     state = runtime.league_state
@@ -220,6 +220,7 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
             return f"${a.faab_amount} FAAB"
         return labels.get(a.asset_ref, f"Player {a.asset_ref.rsplit(':', 1)[-1]}")
 
+    roster_context = cash_sale_context(trades, state, snapshot_store, names, label)
     ledger = []
     counts = Counter()
     activity = Counter()
@@ -270,6 +271,9 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
             if reviewed:
                 marks = reviewed["grades"][str(e.roster_id)]
                 sides[-1].update(season=(marks[0], ""), dynasty=(marks[1], ""), season_basis="editorial")
+        context = roster_context.get(moves[0].source_sha256)
+        if context:
+            story.insert(1, context)
         headline, theme, story_priority = story_headline(moves, names, next_exit, label, reserves)
         ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
                            story_priority=story_priority,

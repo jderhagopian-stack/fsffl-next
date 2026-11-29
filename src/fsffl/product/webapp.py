@@ -1783,7 +1783,8 @@ def create_app(
         exercised = report_exercised_picks(league, state.league.season, owners, cutoff) if bought_current_picks else None
         return build_edition(runtime, names, cutoff, trades, weeks, editorial, results=results,
                              reserves=reserves, exercised=exercised,
-                             waiver_moves=waiver_receipts(history, league, state.league.season, cutoff))
+                             waiver_moves=waiver_receipts(history, league, state.league.season, cutoff),
+                             snapshot_store=state_snapshot_store)
 
     @application.get("/api/behavioral/profiles")
     def behavioral_profiles(user_id: str = Depends(require_beta_user)) -> dict[str, object]:

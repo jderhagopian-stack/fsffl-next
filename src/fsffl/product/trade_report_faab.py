@@ -30,3 +30,59 @@ def comparable_waivers(amount, completed, receipts, prices):
         return None
     values = [prices[key] for key in priced]
     return min(values), max(values), len(values)
+
+
+def cash_sale_context(trades, league_state, snapshot_store, names, label):
+    """Check roster pressure for up to four player-for-cash receipts per edition."""
+    from fsffl.state.models import RosterSlot
+
+    if snapshot_store is None:
+        return {}
+    context = {}
+    attempts = 0
+    for moves in reversed(trades):
+        if len(moves) != 2:
+            continue
+        seller = next((m for m in moves if m.event.acquired
+                       and all(a.kind == "faab" for a in m.event.acquired)
+                       and len(m.event.disposed) == 1 and m.event.disposed[0].kind == "player"), None)
+        if seller is None:
+            continue
+        attempts += 1
+        try:
+            snapshot = snapshot_store.latest_at_or_before(
+                league_state.league.league_id, seller.event.occurred_at
+            )
+        except Exception:
+            # Optional history cannot take the rest of the annual offline.
+            break
+        if (snapshot is not None and snapshot.league.league_id == league_state.league.league_id
+                and snapshot.league.season == seller.event.season
+                and timedelta(0) <= seller.event.occurred_at - snapshot.as_of <= timedelta(hours=6)):
+            roster = next((team for team in snapshot.teams if any(
+                r.provider == "sleeper" and r.external_id == str(seller.event.roster_id)
+                for r in team.provider_refs)), None)
+            state = next((t for t in snapshot.team_states if roster and t.team_id == roster.team_id), None)
+            if state is not None:
+                active = {r.player_id for r in state.roster if r.slot not in {RosterSlot.IR, RosterSlot.TAXI}}
+                limit = snapshot.league.rules.roster_size
+                player = seller.event.disposed[0]
+                player_ids = {p.player_id for p in snapshot.players if p.player_id == player.asset_ref or any(
+                    r.provider == "sleeper" and "sleeper:player:" + r.external_id == player.asset_ref
+                    for r in p.provider_refs)}
+                if active & player_ids:
+                    name = names[seller.event.roster_id]
+                    if len(active) > limit:
+                        note = (f"{name} had {len(active)} active players for {limit} spots in the last saved "
+                                f"roster before the offer. Moving {label(player)} would clear one spot and "
+                                "bring in waiver money. The snapshot leaves open which player they would have cut.")
+                    elif len(active) == limit:
+                        note = (f"{name} was at the {limit}-player active limit in the last saved roster. "
+                                f"Moving {label(player)} opened a spot and brought in waiver money.")
+                    else:
+                        note = (f"{name} had {limit - len(active)} open active spots in the last saved "
+                                "roster before the offer.")
+                    context[seller.source_sha256] = note
+        if attempts == 4:
+            break
+    return context

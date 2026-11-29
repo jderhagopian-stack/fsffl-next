@@ -208,3 +208,30 @@ def test_faab_range_uses_only_prior_winning_claims_and_grades_robust_edges():
     grade, reason = dynasty_with_waivers(event, prices, label, 2026, date, claims)
     assert grade == "OPEN CALL" and "ranges from" in reason
     assert comparable_waivers(15, date, claims[:2], prices) is None
+
+
+def test_cash_sale_context_reports_saved_roster_pressure_but_ignores_old_snapshots():
+    from datetime import timedelta
+    from fsffl.product.trade_report_faab import cash_sale_context
+    from fsffl.state.models import RosterSlot
+
+    player = NS(kind="player", asset_ref="sleeper:player:1")
+    cash = NS(kind="faab")
+    seller = NS(event=NS(acquired=(cash,), disposed=(player,), occurred_at=NOW,
+                        season=2026, roster_id=7), source_sha256="trade")
+    rules = NS(roster_size=2)
+    league = NS(league_id="league", season=2026, rules=rules)
+    snapshot = NS(as_of=NOW-timedelta(minutes=49), league=league,
+                  teams=(NS(team_id="seller", provider_refs=(NS(provider="sleeper", external_id="7"),)),),
+                  players=(NS(player_id=player.asset_ref, provider_refs=()),),
+                  team_states=(NS(team_id="seller", roster=tuple(
+                      NS(player_id=f"sleeper:player:{i}", slot=RosterSlot.IR if i==4 else RosterSlot.BENCH)
+                      for i in (1,2,3,4))),))
+    store = NS(latest_at_or_before=lambda league, cutoff: snapshot)
+    buyer = NS(event=NS(acquired=(player,), disposed=(cash,)))
+    trades = [(seller, buyer)]
+    notes = cash_sale_context(trades, NS(league=league), store, {7:"MochaSmevs"}, lambda _: "Shaheed")
+    assert "3 active players for 2 spots" in notes["trade"]
+    assert "leaves open which player" in notes["trade"]
+    snapshot.as_of = NOW-timedelta(days=1)
+    assert not cash_sale_context(trades, NS(league=league), store, {7:"MochaSmevs"}, lambda _: "Shaheed")
