@@ -39,6 +39,7 @@ def test_authenticated_report_route_replays_both_legs_and_handles_missing_boxes(
     issue = result.json()
     assert issue["counts"] == {"player":1,"pick":1}
     assert len(issue["ledger"][0]["sides"]) == 2
+    assert "sent a 2027 first for" in issue["ledger"][0]["one_liner"]
     assert issue["ledger"][0]["sides"][0]["season"][0] == "TOO SOON"
     record.sleeper_league_external_id = "other"
     assert client.post("/api/reports/trade-season").status_code == 409

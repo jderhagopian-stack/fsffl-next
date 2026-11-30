@@ -1,4 +1,8 @@
 from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,3 +41,68 @@ def test_report_switcher_exposes_publication_suite() -> None:
     assert "loadPreseasonGuide" in source
     assert "kind==='power'" in source
     assert "kind==='preseason'" in source
+
+
+def test_report_voice_is_optional_stable_and_follows_available_evidence() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    script = r"""
+const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
+const panel = {};
+const context = vm.createContext({
+  document: {createElement: () => ({}), head: {appendChild() {}},
+             querySelector: () => panel, querySelectorAll: () => []},
+  window: {}, state: {context: {}}, panel
+});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+vm.runInContext(`
+  const team = (id, expected_wins, championship_probability, age_years, firsts = 0) => ({
+    team_id: id, display_name: id, utility: {competitive_outcome: {expected_wins, championship_probability}},
+    players: [{projected_starter: true, age_years}],
+    draft_picks: Array.from({length: firsts}, (_, i) => ({pick: {round: 1, pick_id: id + i}})),
+  });
+  const teams = [team('<North>', 10, .22, 24), team('South', 9.2, .32, 29),
+                 team('West', 8, .18, 26, 4), team('East', 7, .12, 27, 4)];
+  const lines = (cue, subject, fact) => ({cue, subject, fact});
+  const split = powerEditionVoice(teams, 4, lines);
+  const crowded = [team('A', 9, null, 25), team('B', 8.9, null, 25), team('C', 8.8, null, 25)];
+  const clear = [team('A', 10, null, 25), team('B', 8.5, null, 25), team('C', 8, null, 25)];
+  const guide = guideEditionVoice(teams, lines);
+  const missing = guideEditionVoice([teams[0], teams[1], team('Unknown', 7, .15, null)], lines);
+  const wrongTitle = teams.map(team => ({...team, utility: {competitive_outcome: {
+    ...reportOutcome(team), championship_unavailability_reason: 'withheld'
+  }}}));
+  fsfflReportState.teamViews = {team_views: [teams[2], teams[0], teams[3], teams[1]]};
+  fsfflReportState.kind = 'power';
+  renderPowerRankings();
+  const power = panel.innerHTML;
+  renderPowerRankings();
+  const powerRepeated = panel.innerHTML;
+  fsfflReportState.kind = 'preseason';
+  renderPreseasonGuide();
+  const renderedGuide = panel.innerHTML;
+  result = {split, crowded: powerEditionVoice(crowded, 3, lines), clear: powerEditionVoice(clear, 3, lines),
+    incomplete: powerEditionVoice(teams, 5, lines), wrongTitle: powerEditionVoice(wrongTitle, 4, lines),
+    guide: [...guide.values()].map(note => note.cue), missing: missing.size,
+    power, powerRepeated, renderedGuide, bank: Object.values(reportVoiceLines).flat()};
+`, context);
+const r = context.result;
+assert.equal(r.bank.length, 48);
+assert.equal(new Set(r.bank).size, 48);
+assert.equal(r.split.cue, 'splitFavorites');
+assert.match(r.split.fact, /South has the best title odds at 32.0%/);
+assert.equal(r.crowded.cue, 'crowdedTop');
+assert.equal(r.clear.cue, 'clearLeader');
+assert.equal(r.incomplete, '');
+assert.equal(r.wrongTitle, '');
+assert.deepEqual(Array.from(r.guide), ['youngLineup', 'veteranLineup', 'firstRoundStockpile', 'firstRoundStockpile']);
+assert.equal(r.missing, 0);
+assert.equal(r.power, r.powerRepeated);
+assert.match(r.power, /&lt;North&gt; leads at 10.00 projected wins/);
+assert.match(r.power, /power-rank-number">1[\s\S]*?<h3>&lt;North&gt;<\/h3>/);
+assert.match(r.renderedGuide, /West has 4 first-round picks/);
+assert.equal((r.renderedGuide.match(/class="report-voice"/g) || []).length, 4);
+"""
+    result = subprocess.run([node, "-e", script, str(REPORTS)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

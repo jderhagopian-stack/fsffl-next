@@ -1,7 +1,8 @@
 from datetime import date, datetime, UTC
 from types import SimpleNamespace as N
 
-from fsffl.product.trade_report_story import side_story
+from fsffl.product.trade_report_story import side_story, trade_one_liner
+from fsffl.product.trade_annual_voice import LINES, choose_punchline
 from fsffl.providers.trade_report_results import read_results
 
 
@@ -27,6 +28,48 @@ def test_story_never_spends_future_results_or_recredits_a_transferred_player():
     assert "191 scrimmage yards" in render(18,6)[0]
     assert "71 scrimmage yards" in render(23,7,13)[0]
     assert "286 scrimmage yards" in render(23,7)[0]
+
+
+def test_ledger_summary_uses_post_trade_production_and_names_the_extra_pick():
+    def when(day):
+        return datetime(2027, 10, day, tzinfo=UTC)
+
+    def move(roster_id, *assets):
+        return N(event=N(roster_id=roster_id, acquired=assets, season=2027, occurred_at=when(1)),
+                 completed_at=when(1))
+
+    receiver = N(asset_ref="North Receiver", kind="player")
+    other = N(asset_ref="South Receiver", kind="player")
+    pick = N(asset_ref="future-second", kind="pick", pick_season=2028, pick_round=2)
+    games = [(when(day).date(), week, yards, 0)
+             for day, week, yards in ((4, 5, 60), (11, 6, 80), (18, 7, 100), (25, 8, 999))]
+    index = {receiver.asset_ref: ("WR", games), other.asset_ref: ("WR", games)}
+    moves = [move(1, receiver), move(2, other, pick)]
+    def render(exits):
+        return trade_one_liner(moves, {1: "North", 2: "South"}, lambda a: a.asset_ref,
+                               when(25), 8, index, exits)
+
+    assert render({}) == ("North Receiver put up 240 yards from scrimmage after the swap, "
+                          "and South Receiver had 240. South also got a 2028 second.", "close_player_swap")
+    assert render({(2, other.asset_ref): when(18)}) == (
+        "North sent South Receiver and a 2028 second for North Receiver.", None)
+
+
+def test_editorial_lines_are_stable_distinct_and_optional_when_exhausted():
+    bank = [line for lines in LINES.values() for line in lines]
+    assert len(bank) >= 160 and len(set(bank)) == len(bank)
+
+    def edition(cue, trade_count):
+        used = set()
+        return [choose_punchline(cue, f"receipt-{i}", used) for i in range(trade_count)]
+
+    for cue, lines in LINES.items():
+        assert len(lines) >= 20
+        longer = edition(cue, len(lines) + 2)
+        assert longer[:3] == edition(cue, 3)
+        assert set(longer[:-2]) == set(lines)
+        assert longer[-2:] == [None, None]
+    assert choose_punchline(None, "routine-trade", set()) is None
 
 
 def test_injury_context_needs_public_prognosis_before_offer():
