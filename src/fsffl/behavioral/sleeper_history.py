@@ -155,8 +155,12 @@ class SleeperBehaviorHistorySource:
                     try:
                         completed_at=datetime.fromtimestamp(float(raw['status_updated'])/1000,UTC)
                         digest=hashlib.sha256(json.dumps(raw,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                        settings = raw.get("settings")
+                        bid = settings.get("waiver_bid") if isinstance(settings, Mapping) else None
+                        winning_bid = bid if type(bid) is int and bid >= 0 else None
                         completed_moves.extend(CompletedSeasonMove(event=e,completed_at=completed_at,
-                            observed_at=datetime.now(UTC),source_sha256=digest) for e in actions)
+                            observed_at=datetime.now(UTC),source_sha256=digest,
+                            waiver_bid=winning_bid if e.kind == "waiver" else None) for e in actions)
                     except (ValueError,TypeError,OverflowError,OSError):
                         pass
         return normalized
