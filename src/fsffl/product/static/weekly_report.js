@@ -317,6 +317,70 @@ function weeklyMatchupTake(game, teams, index, leagueHigh, smallestGap, topRecor
   return {title, detail, cue, names: players ? `${focus} watch · ${players[0]} vs. ${players[1]}` : ''};
 }
 
+function weeklyRecapTakes(issue, teams, faceplant, scoringLeader) {
+  const scores = issue.recap.flatMap(game=>[game.a_points,game.b_points]);
+  const highest = Math.max(...scores);
+  const widest = Math.max(...issue.recap.map(game=>Math.abs(game.a_points-game.b_points)));
+  const nextOpponents = new Map(issue.matchups.flatMap(game=>[[game.a,teams.get(game.b)],[game.b,teams.get(game.a)]]));
+  const complete = issue.missing_weeks.length === 0;
+  const mostWins = Math.max(...issue.teams.map(team=>team.record?.[0]??0));
+  const points = value => reportNum(value,2);
+  const odds = team => reportPct(team.playoff_odds,1);
+
+  return issue.recap.map(game => {
+    const homeWon = game.a_points > game.b_points;
+    const winner = teams.get(homeWon?game.a:game.b), loser = teams.get(homeWon?game.b:game.a);
+    const winningScore = Math.max(game.a_points,game.b_points), losingScore = Math.min(game.a_points,game.b_points);
+    const margin = winningScore - losingScore;
+    let title = 'The final word', take = `${winner.name} took this one by ${points(margin)} points.`, order = 7;
+
+    if (margin === 0) {
+      title = 'No daylight';
+      take = `Both teams landed on ${points(winningScore)}, so this one goes in the standings as a tie.`;
+    } else if (winningScore===highest && scores.filter(score=>score===highest).length===1) {
+      title = 'Statement of the week';
+      const outscored = scores.filter(score=>score<losingScore).length;
+      take = outscored > scores.length/2
+        ? `${loser.name} outscored ${outscored} teams and still drew the one that outscored everybody.`
+        : `${winner.name} put up the week’s best score and made ${points(winningScore)} the number everyone else had to chase.`;
+      order = 1;
+    } else if (faceplant && loser===scoringLeader) {
+      title = 'The faceplant';
+      take = `${winner.name} caught the league’s best scoring team on its worst week and made ${points(winningScore)} stand up.`;
+      order = 2;
+    } else if (margin===widest) {
+      const next = nextOpponents.get(winner.id);
+      const spoiler = winner.playoff_odds!=null && winner.playoff_odds<.05 &&
+        next?.playoff_odds>=.1 && next.playoff_odds<=.8;
+      title = spoiler ? 'Spoiler special' : 'The biggest margin';
+      take = spoiler
+        ? `The week’s biggest win came from ${winner.name}, and ${next.name} has to deal with them next.`
+        : `${winner.name} had the week’s biggest winning margin. There wasn’t much suspense left in this one.`;
+      order = 5;
+    } else if (complete && mostWins>0 && winner.record[0]===mostWins && loser.playoff_odds>=.2 && loser.playoff_odds<=.8) {
+      title = 'The pace-setter';
+      take = `${winner.name} banked win No. ${mostWins}. At ${odds(loser)} to make the playoffs, ${loser.name} still has a reason to refresh the standings.`;
+      order = 3;
+    } else if (winner.playoff_odds>=.9 && loser.playoff_odds>=.05 && loser.playoff_odds<.25) {
+      title = 'Room to breathe';
+      take = `There’s breathing room for ${winner.name} at ${odds(winner)} to make the playoffs. At ${odds(loser)}, there’s more scoreboard-watching ahead for ${loser.name}.`;
+      order = 4;
+    } else {
+      const before = winner.history.at(-2);
+      if (before?.week===issue.recap_week-1 && winningScore-before.points>=20) {
+        title = 'Back on the board';
+        const earlier = winner.history.at(-3);
+        const threshold = (Math.floor(Math.max(earlier?.points??before.points,before.points)/5)+1)*5;
+        const stretch = earlier?.week===issue.recap_week-2 && winningScore-threshold>=10
+          ? `After two weeks under ${threshold}` : `After ${points(before.points)} the week before`;
+        take = `${stretch}, ${winner.name} put up ${points(winningScore)} and ${complete?'picked up win No. '+winner.record[0]:'took the win'}.`;
+        order = 6;
+      }
+    }
+    return {game,margin,title,take,order,winningScore};
+  }).sort((a,b)=>a.order-b.order||b.winningScore-a.winningScore);
+}
+
 function weeklyReportMarkup(issue) {
   const h = reportEsc;
   const teams = new Map(issue.teams.map(team => [team.id, team]));
@@ -397,23 +461,10 @@ function weeklyReportMarkup(issue) {
     const size = Math.abs(effect) / extent * 50;
     return `<div class="weekly-schedule-row"><strong class="weekly-name">${h(team.name)}</strong><span class="weekly-chart-bar centered" aria-hidden="true"><i class="${effect>=0?'positive-effect':''}" style="left:${effect<0?50-size:50}%;width:${size}%"></i></span><span>${effect>0?'+':''}${number(effect,2)}</span></div>`;
   }).join('');
-  const margins = issue.recap.map(game=>Math.abs(game.a_points-game.b_points));
-  const recap = [...issue.recap].sort((a,b)=>Math.max(b.a_points,b.b_points)-Math.max(a.a_points,a.b_points)).map((game,index) => {
-    const margin = Math.abs(game.a_points-game.b_points);
-    const winner = teams.get(game.a_points>game.b_points?game.a:game.b);
-    const loser = teams.get(game.a_points>game.b_points?game.b:game.a);
-    let title = 'Final', take = margin ? `${winner.name} moved to ${record(winner)}. ${loser.name} is ${record(loser)}.` : 'They finished level.';
-    if (index===0 && margin) {
-      title = 'Statement of the week';
-      take = `The week’s highest score won ${margin===Math.min(...margins)?'the closest game':'this one'} by ${number(margin,2)}. ${loser.name} still put up ${number(Math.min(game.a_points,game.b_points),2)}.`;
-    } else if (faceplant && loser===scoringLeader) {
-      title = 'The faceplant';
-      take = `${winner.name} took the win while the season scoring leader put up its lowest total.`;
-    } else if (margin && margin===Math.max(...margins)) {
-      title = 'The biggest margin';
-      take = `${winner.name} won by ${number(margin,2)} and moved to ${record(winner)}.`;
-    }
-    return `<article class="weekly-card"><div class="weekly-card-head"><p class="weekly-kicker">${title}</p><span class="weekly-final-tag">${margin?`FINAL · +${number(margin,2)}`:'FINAL · TIE'}</span></div><div class="weekly-final"><strong>${name(game.a)}</strong><b>${number(game.a_points,2)}</b><strong>${name(game.b)}</strong><b>${number(game.b_points,2)}</b></div><p class="weekly-recap-take">${h(take)}</p></article>`;
+  const recap = weeklyRecapTakes(issue,teams,faceplant,scoringLeader).map(({game,margin,title,take}) => {
+    const first = game.a_points>=game.b_points ? [game.a,game.a_points] : [game.b,game.b_points];
+    const second = game.a_points>=game.b_points ? [game.b,game.b_points] : [game.a,game.a_points];
+    return `<article class="weekly-card"><div class="weekly-card-head"><p class="weekly-kicker">${title}</p><span class="weekly-final-tag">${margin?`FINAL · +${number(margin,2)}`:'FINAL · TIE'}</span></div><div class="weekly-final"><strong>${name(first[0])}</strong><b>${number(first[1],2)}</b><strong>${name(second[0])}</strong><b>${number(second[1],2)}</b></div><p class="weekly-recap-take">${h(take)}</p></article>`;
   }).join('');
   const allScoring = issue.matchups.flatMap(game => [game.a_scoring,game.b_scoring]).filter(Boolean);
   const scoringLimit = Math.max(250,...allScoring.map(side => Math.ceil((side.mean+3*side.stddev)/50)*50));
