@@ -275,8 +275,10 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
                 sides[-1].update(season=(marks[0], ""), dynasty=(marks[1], ""), season_basis="editorial")
         context = roster_context.get(moves[0].source_sha256)
         if context:
-            story.insert(1, context)
+            story.insert(1, context.note)
         headline, theme, story_priority = story_headline(moves, names, next_exit, label, reserves)
+        if context and context.headline and not reviewed:
+            headline, theme, story_priority = context.headline, "The roster squeeze", 1
         ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
                            story_priority=story_priority,
                            watch=story_watch(theme, sides),

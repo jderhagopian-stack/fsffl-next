@@ -1,3 +1,7 @@
+## Phase 4 — portrait scorecards and print layout
+
+Branch `feature/trade-annual-portrait-print` from deployed main `5a91b09`. The Trade Annual has a two-button ranking switch on phone widths, ranked rows that wrap franchise names, and a franchise comparison across the grade sources with available evidence. Print shows both ranking groups and keeps the trading calendar and ranking tables intact. Headlines draw on verified injury timing, multi-year draft terms and saved roster pressure. The Shaheed feature used the archived 19-for-18 roster before the offer. Private replay verified 320, 390 and 430 pixel widths, stable switch position, both horizons in print and all 36 deals in the 14-page edition. Physical iPhone Safari printing remains to be verified.
+
 ## Phase 4 — Trade Annual editorial and reading pass
 
 PR [#617](https://github.com/jderhagopian-stack/fsffl-next/pull/617), branch `feature/on-demand-trade-edition`, build base `14e8a9c` on main `c7e1dfb`. The automatic edition now opens on three feature stories with both sides' terms, an observed result and a football question to revisit. The latest deal has its own callout. The browser can filter all trades by franchise and jump from a story to grades. Print restores all trades after filtering, gives the features a dedicated page and condenses routine entries. The scorecard displays market input dates and excludes prices dated after the report cutoff.
