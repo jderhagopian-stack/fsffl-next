@@ -15,7 +15,7 @@ function reportOutcome(view){return view?.utility?.competitive_outcome||null}
 function reportLeagueViews(){return fsfflReportState.teamViews?.team_views||[]}
 function reportRank(teamId,selector){const ranked=reportLeagueViews().map(view=>({team_id:view.team_id,value:selector(view)})).filter(row=>typeof row.value==='number'&&Number.isFinite(row.value)).sort((a,b)=>b.value-a.value);const index=ranked.findIndex(row=>row.team_id===teamId);return index>=0?index+1:null}
 function reportRankText(rank){return rank?`#${rank} of ${reportLeagueViews().length}`:'Rank unavailable'}
-function reportSwitcher(){const options=[['team','My Team'],['trades','Trade Annual'],['league','League'],['power','Power Rankings'],['preseason','Preseason Guide'],['evidence','Evidence & Sources']];return `<div class="report-switcher">${options.map(([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`).join('')}</div>`}
+function reportSwitcher(){const options=[['team','My Team'],['trades','Trade Annual'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['preseason','Preseason Guide'],['evidence','Evidence & Sources']];return `<div class="report-switcher">${options.map(([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`).join('')}</div>`}
 function wireReportSwitcher(){document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -172,7 +172,29 @@ async function loadEvidenceReport(){const[status,values]=await Promise.all([api(
 function renderEvidenceReport(){if(fsfflReportState.kind!=='evidence')return;const panel=reportPanel(),status=fsfflReportState.status,values=fsfflReportState.values;if(!panel)return;const stages=status?.stages||[];panel.innerHTML=`${reportSwitcher()}<div class="report-title"><p class="eyebrow">Evidence & Sources</p><h2>What is powering this beta</h2><p class="lead">Inspect current pipeline readiness, source coverage and model lineage without digging through developer output.</p></div><div class="report-source-grid">${stages.map(stage=>`<div><strong>${reportEsc(stage.stage.replaceAll('_',' '))}</strong><span>${reportEsc(stage.readiness)}</span><small>${reportEsc(stage.message)}</small></div>`).join('')}</div><section class="report-section"><h3>Value evidence</h3><p><strong>Loaded sources:</strong> ${reportEsc((values?.successful_sources||[]).join(', ')||'—')}</p><p><strong>Unavailable / partial:</strong> ${reportEsc((values?.failed_sources||[]).join(', ')||'None')}</p><p><strong>Model:</strong> ${reportEsc(values?.model_version||'—')}</p><p><strong>Cardinal player coverage:</strong> ${values?.cardinal_player_coverage==null?'—':reportPct(values.cardinal_player_coverage,1)}</p></section>`;wireReportSwitcher()}
 
 function renderReportMessage(title,message){const panel=reportPanel();if(panel){panel.innerHTML=`${reportSwitcher()}<p class="eyebrow">Reports</p><h2>${reportEsc(title)}</h2><p class="lead">${reportEsc(message)}</p>`;wireReportSwitcher()}}
-async function loadReportKind(){const requested=fsfflReportState.kind;if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
+async function loadReportKind(){const requested=fsfflReportState.kind;if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
+let weeklyEditionScriptPromise = null;
+async function loadWeeklyEdition() {
+  const panel = reportPanel();
+  const loading = panel?.querySelector('.lead');
+  const leagueId = state.context?.league_id;
+  const active = () => loading?.isConnected && fsfflReportState.kind === 'weekly' && state.context?.league_id === leagueId;
+  try {
+    const [issue] = await Promise.all([
+      api('/api/reports/weekly'),
+      lazyProductScript('fsfflWeeklyReportMarkup', '/static/weekly_report.js', 'Unable to open The Weekly',
+        () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value)
+        .catch(error => {weeklyEditionScriptPromise = null; throw error}),
+    ]);
+    if (!active()) return;
+    panel.innerHTML = reportSwitcher() + window.fsfflWeeklyReportMarkup(issue);
+    wireReportSwitcher();
+    const article = panel.querySelector('.weekly-edition');
+    article.querySelector('[data-print-weekly]').onclick = () => printWeeklyReport(article);
+  } catch (error) {
+    if (active()) throw error;
+  }
+}
 function tradeEditionHome(){
   const panel=reportPanel();
   panel.innerHTML=reportSwitcher()+'<section class="report-title"><p class="eyebrow">The trade annual</p><h2>Trades Are Dead</h2><p class="lead">Every deal, both sides, and two grades to argue about.</p><button type="button" class="primary-button" id="create-trade-edition">Create this season’s report</button> <button class="secondary-button" id="archive-trade-edition">Use archived calls where available</button></section>';

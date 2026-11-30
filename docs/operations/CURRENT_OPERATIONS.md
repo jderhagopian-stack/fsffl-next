@@ -1,3 +1,9 @@
+## Phase 4 — Weekly Power Rankings and Preview
+
+The Weekly starts on its own branch from live PR #620 (`ede9651d45a4881086a7a07dfa90517b4d544d64`, Render `dep-dc6us3ivcj2c73ekrjp0`). The first native edition follows the supplied Week 12 prototype through its cover, club profiles, playoff pulse, finals, and matchup previews. The authenticated reader uses the connected league's retained State and admits published Simulation numbers only for the exact State. It orders teams by published expected wins and shows realized all-play separately. The prototype's separate 100-point ranking and head-to-head win odds remain open.
+
+Private replay of the November 24 2026 State reproduced all six Week 11 final scores, Hurts So Good's 26 of 33 recent all-play credits, and six Week 12 scoring ranges. The Drigsy–Chef matchup reproduced the displayed means, 135.5 and 126.8. Portrait checks passed at 320, 390 and 430 CSS pixels. The Letter PDF has five section pages with the six matchup graphics together. Thirty focused tests passed. Weekly hosted and physical Safari acceptance remain open.
+
 ## Phase 4 — evidence-backed report voice
 
 The release candidate adds plain-language summaries for every Trade Annual receipt and 160 optional lines for eight verified trade situations. Power Rankings and Preseason Guide have 48 additional lines tied to the existing team publication. The same input selects stable copy and each line appears at most once in its edition. The saved 36-trade edition retained its grades, and the saved 12-team league retained its rank order. Focused verification passed 28 tests. Full-shell Chromium replay checked 320, 390 and 430 CSS pixels, and the Annual's print preview retained all 36 summaries and both scorecards. Physical Safari remains open.

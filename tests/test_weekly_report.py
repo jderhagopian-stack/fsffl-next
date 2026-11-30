@@ -1,0 +1,69 @@
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+
+from fsffl.product.runtime import PrivateBetaRuntimeStore
+from fsffl.product.webapp import create_app
+from fsffl.product.weekly_report import build_weekly_report
+from fsffl.state.models import LeagueMatchup
+from fsffl.team_utility.simulation import TeamCompetitiveOutcome, WeeklyTeamScoringDistribution
+from tests.test_state_foundation import make_state
+
+
+def _three_completed_weeks():
+    state = make_state()
+    matchups = tuple(
+        LeagueMatchup(week=week, team_a_id="team:a", team_b_id="team:b",
+                      team_a_points=points, team_b_points=opponent, provenance=state.provenance[0])
+        for week, points, opponent in ((1, 100, 100), (2, 90, 70), (3, 60, 90), (4, None, None))
+    )
+    return state.model_copy(update={"completed_through_week": 3, "matchups": matchups})
+
+
+def test_weekly_endpoint_keeps_ties_and_never_promotes_the_next_game():
+    state = _three_completed_weeks()
+    store = PrivateBetaRuntimeStore()
+    store.set_league_state("weekly-test-user", state)
+    client = TestClient(create_app(runtime_store=store))
+    from fsffl.product.webapp import require_beta_user
+    client.app.dependency_overrides[require_beta_user] = lambda: "weekly-test-user"
+    response = client.get("/api/reports/weekly")
+    assert response.status_code == 200
+    edition = response.json()
+    assert edition["week"] == 4 and edition["recap_week"] == 3
+    assert edition["teams"][0]["record"] == [1, 1, 1]
+    assert edition["teams"][0]["all_play"] == .5
+    assert edition["teams"][0]["recent_credit"] == 1.5
+    assert edition["teams"][0]["schedule_effect"] == 0
+    assert edition["teams"][0]["rank"] is None
+    assert edition["recap"][0]["a_points"] == 60
+    assert edition["matchups"][0]["a_scoring"] is None
+
+
+def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
+    state = _three_completed_weeks()
+    outcome = lambda team, wins: TeamCompetitiveOutcome(
+        team_id=team, expected_wins=wins, wins_stddev=1, playoff_probability=.5,
+        first_place_probability=.5, simulation_count=100, simulation_model_version="fixture",
+    )
+    scoring = WeeklyTeamScoringDistribution(week=4, team_id="team:a", mean_points=100,
+                                            stddev_points=10, model_version="fixture")
+    preparation = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=(scoring,))
+    context = SimpleNamespace(league_state_id=state.state_id)
+    simulation = SimpleNamespace(
+        league_view=SimpleNamespace(context=context), scenario_preparation=preparation,
+        simulation_result=SimpleNamespace(outcomes=(outcome("team:a", 5), outcome("team:b", 4))),
+    )
+    edition = build_weekly_report(state, simulation)
+    assert edition["teams"][0]["rank"] == 1
+    assert edition["teams"][0]["playoff_odds"] == .5
+    scores = edition["matchups"][0]["a_scoring"]
+    assert scores["low"] < scores["mean"] == 100 < scores["high"]
+    assert edition["matchups"][0]["b_scoring"] is None
+
+    changed = state.model_copy(update={"matchups": (*state.matchups[:2], state.matchups[3])})
+    stale = build_weekly_report(changed, simulation)
+    assert stale["teams"][0]["rank"] is None and stale["teams"][0]["playoff_odds"] is None
+    assert stale["matchups"][0]["a_scoring"] is None
+    assert stale["missing_weeks"] == [3] and not stale["recap"]
+    assert stale["teams"][0]["recent_credit"] is None
