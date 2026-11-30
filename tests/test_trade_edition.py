@@ -247,3 +247,18 @@ def test_confirmed_faab_terms_are_scoped_to_the_fsffl_league():
         "$100 annual allotment. Up to $50 can roll over. Maximum balance is $200."
     )
     assert faab_rule_note(league("12345")) is None
+
+
+def test_edition_only_uses_and_lists_market_prices_at_or_before_its_cutoff():
+    from datetime import timedelta
+
+    state, record = fixture()
+    _, names, cutoff, trades = collect_trades(state, record)
+    receipt_day = cutoff - timedelta(days=1)
+    values = NS(league_state_id=state.state_id, fsffl_cardinal_values=(
+        NS(asset_id="sleeper:player:p1", score=100, as_of=receipt_day),
+        NS(asset_id=state.draft_picks[0].pick_id, score=900, as_of=cutoff+timedelta(hours=1)),
+    ))
+    issue = build_edition(NS(league_state=state,value_evidence=values),names,cutoff,trades,())
+    assert issue["pricing_dates"] == [receipt_day.date().isoformat()]
+    assert all(side["dynasty"][0] == "OPEN CALL" for side in issue["ledger"][0]["sides"])

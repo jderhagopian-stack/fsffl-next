@@ -5,7 +5,7 @@ from math import isfinite
 from .owner_current_season import asset_labels
 from .trade_report_faab import cash_sale_context, comparable_waivers, faab_rule_note
 from .trade_annual_editorial import reviewed_trade
-from .trade_report_story import production_index, side_story, opening_terms, story_headline
+from .trade_report_story import production_index, side_story, opening_terms, story_headline, story_watch
 
 
 def collect_trades(state, record):
@@ -195,8 +195,10 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
                  for r in p.provider_refs if r.provider=="sleeper"}
     production = production_index(state, results or {})
     values = runtime.value_evidence
-    canonical = {r.asset_id: r.score for r in values.fsffl_cardinal_values
-                 if isfinite(r.score)} if values and values.league_state_id == state.state_id else {}
+    priced = tuple(r for r in values.fsffl_cardinal_values if isfinite(r.score)
+                   and getattr(r, "as_of", cutoff) <= cutoff) if values and values.league_state_id == state.state_id else ()
+    canonical = {r.asset_id: r.score for r in priced}
+    pricing_dates = sorted({r.as_of.date().isoformat() for r in priced if getattr(r, "as_of", None)})
     prices = dict(canonical)
     outstanding = {}
     holders = {o.pick_id:o.owner_team_id for o in getattr(state,"pick_ownership",())}
@@ -277,6 +279,7 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
         headline, theme, story_priority = story_headline(moves, names, next_exit, label, reserves)
         ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
                            story_priority=story_priority,
+                           watch=story_watch(theme, sides),
                            argument=reviewed["argument"] if reviewed else " ".join(filter(None,story)),
                            reviewed_on=editorial["published"] if reviewed else None))
         for m in moves:
@@ -287,5 +290,6 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
     return dict(league=state.league.name, season=state.league.season, cutoff=cutoff.isoformat(),
                 as_of=state.as_of.isoformat(), faab_dollars=cash, counts=counts, ledger=ledger,
                 faab_rules=faab_rule_note(state.league),
+                pricing_dates=pricing_dates, completed_week=state.completed_through_week,
                 participating=len(activity), leaders=leaders, leader_count=max(activity.values(), default=0),
                 biggest=busiest, scored_weeks=len(weeks))

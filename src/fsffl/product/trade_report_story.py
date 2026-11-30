@@ -40,7 +40,7 @@ def side_story(move, names, season, cutoff, max_week, index, exits, label, reser
         name=label(a)
         injury=SEASON_ENDINGS.get((a.asset_ref,season))
         if injury and injury[0] < e.occurred_at.date():
-            facts.append(f"{owner} bought {name} for next season. By trade day, {injury[1]} had already ended his year.")
+            facts.append(f"{name}’s season had already ended with {injury[1]} when {owner} acquired him.")
             known_out+=1
             continue
         if previous and a.asset_ref in previous[2]:
@@ -162,3 +162,14 @@ def story_headline(moves, names, exits, label, reserves):
     if len(moves) > 2:
         return f"{len(moves)} franchises at one table", "The blockbuster", len(acquired)
     return None, None, 0
+
+
+def story_watch(theme, sides):
+    """Call out the remaining football question without assigning an owner's intent."""
+    if theme == "The injury bet":
+        return "Watch what the returning player does with a healthy workload and whether the other side keeps getting usable starts."
+    if theme in {"The price of buying now", "The pick trail"}:
+        return "Follow the picks to their final slots or next trades, then compare that return with the playing time the buyer gained."
+    if any(side["dynasty"][0] == "OPEN CALL" for side in sides):
+        return "A comparable price for the missing asset could change the dynasty call."
+    return "See which players earn fantasy starts and what the remaining picks turn into."

@@ -91,6 +91,17 @@ const annualStyle=`
 .annual .marks{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.8em;margin-bottom:8px}
 .annual .marks span{white-space:nowrap}
 .annual .argument{margin:0 12px 12px;padding:8px 10px;border-left:3px solid var(--gold);background:#fcf5e7;font-family:Georgia,serif}
+.annual .features .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.annual .feature{padding:14px;color:var(--ink);overflow-wrap:anywhere}
+.annual .feature h4{font:700 1.25em/1.12 Georgia,serif}
+.annual .feature-terms{margin:0 0 10px;padding-left:18px;font-size:.85em}
+.annual .feature a,.annual .latest a{color:#204f70;font-size:.85em;font-weight:750}
+.annual .watch{border-top:1px solid #cdd4dc;padding-top:8px;font-size:.86em}
+.annual .latest{margin-top:14px;border-left:3px solid var(--gold);padding:8px 11px;background:#f7f3eb}
+.annual .ledger-filter{display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center;margin:12px 0}
+.annual select{min-height:42px;max-width:100%;padding:6px;border:1px solid #aab6c2;border-radius:5px;background:#fff;color:var(--ink)}
+.annual .deal-heading{overflow-wrap:anywhere}
+.annual .deal-dek{display:block;padding-left:16px;font-weight:500;font-size:.8em;color:var(--muted)}
 @media print{
   @page{size:letter;margin:12mm}
   body.edition-print{margin:0}
@@ -113,6 +124,16 @@ const annualStyle=`
   .annual .leg,.annual .argument,.annual .award,.annual .feature,.annual tr{break-inside:avoid}
   .annual a[data-feature-link]{display:none}
   .annual .legs,.annual .grid{grid-template-columns:1fr 1fr}
+  .annual .features{break-after:page}
+  .annual .features .grid{display:block}
+  .annual .features .feature{margin-bottom:9px;padding:8px 10px}
+  .annual .feature-terms{display:flex;flex-wrap:wrap;gap:2px 18px;margin-bottom:4px}
+  .annual .watch{padding-top:4px}
+  .annual .scorecard .grid>div{break-inside:avoid}
+  .annual .deal:not(.featured-deal) .argument{display:none}
+  .annual .ledger .deal-dek{display:none}
+  .annual .ledger .deal{break-inside:avoid}
+  .annual .latest{break-inside:avoid}
   .annual .metric-grid{grid-template-columns:repeat(5,1fr)}
   .annual button{display:none}
 }
@@ -147,7 +168,19 @@ function annualMarkup(issue){
   const highlights=themes.map(theme=>deals.filter(deal=>deal.theme===theme)
     .sort((a,b)=>b.story_priority-a.story_priority)[0])
     .filter(Boolean).slice(0,3);
-  const features=highlights.map(d=>`<div class="feature"><p class="kicker">${esc(d.theme)}</p><h4>${esc(d.headline)}</h4><p>${esc(d.argument)}</p><a data-feature-link href="#annual-deal-${deals.indexOf(d)}">See both sides of the deal</a></div>`).join('');
+  const featureLink=(deal,text)=>`<a data-feature-link href="#annual-deal-${deals.indexOf(deal)}">${text}</a>`;
+  const received=side=>esc(side.received.join(', ')||'no assets');
+  const features=highlights.map(deal=>`<article class="feature">
+    <p class="kicker">${esc(deal.theme)}</p><h4>${esc(deal.headline)}</h4>
+    <ul class="feature-terms">${deal.sides.map(side=>`<li><strong>${esc(side.team)}</strong> gets ${received(side)}.</li>`).join('')}</ul>
+    <p>${esc(deal.argument)}</p>
+    <p class="watch"><strong>What to watch</strong><br>${esc(deal.watch)}</p>
+    ${featureLink(deal,'Open trade grades')}
+  </article>`).join('');
+  const latest=deals.at(-1);
+  const dispatch=latest?`<div class="latest"><p class="kicker">Latest completed trade · ${shortDate(latest.date)}</p>
+    <p>${latest.sides.map(side=>`${esc(side.team)} gets ${received(side)}`).join(' · ')}.</p>
+    ${featureLink(latest,'Read the latest deal')}</div>`:'';
   const season=esc(issue.season), count=deals.length, pieces=(issue.counts.player||0)+(issue.counts.pick||0)+(issue.counts.faab||0);
   const peak=Math.max(1,...months.values());
   const calendar=[...months].map(([key,n])=>`<div class="month ${n===peak?'peak':''}"><b style="padding-top:${Math.round(57*n/peak)}px">${n}</b>${new Date(key+'-15T12:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'})}</div>`).join('');
@@ -158,15 +191,27 @@ function annualMarkup(issue){
   }
   const winner=(map,unit)=>{const high=Math.max(0,...map.values());return high?[...map].filter(([,v])=>v===high).map(([n])=>esc(n)).join(' & ')+` · ${high} ${unit}`:'Nobody yet.';};
   const award=(title,copy)=>`<div class="award"><p class="kicker">${title}</p><b>${copy}</b></div>`;
-  const ledger=deals.map((d,i)=>`<details class="deal" id="annual-deal-${i}"><summary>${i+1}. ${d.sides.map(s=>esc(s.team)).join(' / ')} <time datetime="${esc(d.date)}">${shortDate(d.date)}</time></summary>
-    <div class="legs">${d.sides.map(s=>`<div class="leg"><h4>${esc(s.team)}</h4><p>Received ${esc(s.received.join(', ')||'no assets')}.</p><div class="marks"><span>${s.season_basis==='nfl'&&annualMarks.includes(s.season[0])?`${season} NFL production`:season} ${pill(s.season[0])}</span><span>Dynasty ${pill(s.dynasty[0])}</span></div>${[s.season[1],s.dynasty[1],...s.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
-    ${d.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(d.argument)}</p>`:''}</details>`).join('');
+  const seasonLabel=side=>side.season_basis==='nfl'&&annualMarks.includes(side.season[0])?`${season} NFL production`:season;
+  const marks=side=>`<div class="marks"><span>${seasonLabel(side)} ${pill(side.season[0])}</span><span>Dynasty ${pill(side.dynasty[0])}</span></div>`;
+  const ledger=deals.map((deal,i)=>`<details class="deal${highlights.includes(deal)?' featured-deal':''}" id="annual-deal-${i}" data-deal-index="${i}">
+    <summary><span class="deal-heading">${i+1}. ${deal.sides.map(side=>esc(side.team)).join(' / ')}</span>
+      <time datetime="${esc(deal.date)}">${shortDate(deal.date)}</time>${deal.headline?`<span class="deal-dek">${esc(deal.headline)}</span>`:''}</summary>
+    <div class="legs">${deal.sides.map(side=>`<div class="leg"><h4>${esc(side.team)}</h4><p>Gets ${received(side)}.</p>${marks(side)}
+      ${[side.season[1],side.dynasty[1],...side.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
+    ${deal.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(deal.argument)}</p>`:''}
+    </details>`).join('');
+  const franchiseOptions=[...teams.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>`<option>${esc(name)}</option>`).join('');
+  const dates=(issue.pricing_dates||[]).map(esc);
+  const marketNote=dates.length?`Market prices from ${dates.join(', ')}.`:'Dynasty prices are unavailable for this edition.';
   return `<article class="annual"><header class="annual-cover"><div class="cover-rule"></div><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE<br>DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><div><button class="cover-action" type="button" data-print-edition>Print or save PDF</button></div></header>
+  <section class="spread features"><p class="kicker">The big stories</p><h3>Deals worth arguing about</h3><div class="grid">${features||'The first story starts with the first trade.'}</div>${dispatch}</section>
   <section class="spread"><p class="kicker">Executive summary</p><h3>This league picked up the phone.</h3><div class="metric-grid">${[[count,'Trades'],[pieces,'Assets moved'],[issue.counts.player||0,'Player moves'],[issue.counts.pick||0,'Pick moves'],['$'+issue.faab_dollars,'Waiver money']].map(([value,label])=>`<div class="metric"><b>${esc(value)}</b><span class="small">${label}</span></div>`).join('')}</div><p>${issue.participating} franchises made a deal.</p> ${issue.faab_rules?`<p class="small">${esc(issue.faab_rules)}</p>`:''}<h4>Trading calendar</h4><div class="calendar" aria-label="Trades by month">${calendar}</div><small>Completed deals through ${esc(issue.cutoff.slice(0,10))} UTC.</small></section>
-  <section class="spread"><p class="kicker">The big stories</p><h3>Deals worth arguing about</h3><div class="grid">${features||'The first story starts with the first trade.'}</div></section>
-  <section class="spread scorecard"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Scores average graded deals on a 0–6 scale. NFL production counts stats from the player’s NFL games. The lineup table uses points scored in fantasy starts.</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="grid">${board('lineup',season+' fantasy lineup')}${ranks('nfl').length?board('nfl',season+' NFL production'):''}${ranks('editorial').length?board('editorial',season+' archived editorial grades'):''}${board('dynasty','Dynasty outlook')}</div></section>
+  <section class="spread scorecard"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Scores average graded deals on a 0–6 scale. NFL production counts stats from the player’s NFL games. The lineup table uses points scored in fantasy starts.</p><p class="small">${marketNote}</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="grid">${board('lineup',season+' fantasy lineup')}${ranks('nfl').length?board('nfl',season+' NFL production'):''}${ranks('editorial').length?board('editorial',season+' archived editorial grades'):''}${board('dynasty','Dynasty outlook')}</div></section>
   <section class="spread"><p class="kicker">Awards season</p><h3>Handing out hardware.</h3><div class="grid">${award('Trading king',winner(teams,'deals'))}${award('Pick goblin',winner(pickCounts,'picks acquired'))}${award('First-round dragon',winner(firstCounts,'firsts acquired'))}${issue.biggest?award('Most paperwork',issue.biggest.sides.map(s=>esc(s.team)).join(' / ')+' · '+issue.biggest.sides.reduce((n,s)=>n+s.received.length,0)+' pieces'):''}</div></section>
-  <section class="spread ledger"><p class="kicker">The full ledger</p><h3>Every deal. Both sides.</h3>${ledger||'No completed trades this season.'}</section>
+  <section class="spread ledger"><p class="kicker">The full ledger</p><h3>Every deal. Both sides.</h3>
+    ${count?`<div class="ledger-filter"><label for="annual-franchise">Find a franchise</label>
+      <select id="annual-franchise"><option value="">All franchises</option>${franchiseOptions}</select>
+      <span data-visible-deals role="status">${count} trades</span></div>`:''}${ledger||'No completed trades this season.'}</section>
   <section class="spread"><p class="kicker">Closing arguments</p><h3>Everybody thinks they cooked.</h3><p>${winner(teams,'deals')}. ${count?'That bought them plenty of airtime in the group chat. The next argument belongs to the owners still holding the picks.':'The first argument starts with the first trade.'}</p></section></article>`;
 }
 
@@ -180,7 +225,8 @@ function printTradeEdition(article){
   style.textContent=annualStyle;
   doc.head.append(style);
   const copy=article.cloneNode(true);
-  copy.querySelectorAll('details').forEach(row=>row.open=true);
+  copy.querySelectorAll('details').forEach(row=>{row.hidden=false;row.open=true});
+  copy.querySelector('.ledger-filter')?.remove();
   copy.querySelectorAll('button').forEach(button=>button.remove());
   doc.body.className='edition-print';
   doc.body.append(copy);
@@ -199,8 +245,23 @@ async function generateTradeEdition(archived=false){
     panel.innerHTML=reportSwitcher()+annualMarkup(issue);
     wireReportSwitcher();
     panel.querySelectorAll('[data-feature-link]').forEach(link=>link.addEventListener('click',()=>{
-      const deal=document.getElementById(link.hash.slice(1));if(deal)deal.open=true;
+      const deal=document.getElementById(link.hash.slice(1));
+      if(deal?.hidden){
+        const filter=panel.querySelector('#annual-franchise');
+        filter.value='';
+        filter.dispatchEvent(new Event('change'));
+      }
+      if(deal)deal.open=true;
     }));
+    const filter=panel.querySelector('#annual-franchise');
+    filter?.addEventListener('change',()=>{
+      const deals=[...issue.ledger].reverse();
+      const visible=[...panel.querySelectorAll('[data-deal-index]')].filter(row=>{
+        row.hidden=Boolean(filter.value)&&!deals[Number(row.dataset.dealIndex)].sides.some(side=>side.team===filter.value);
+        return !row.hidden;
+      }).length;
+      panel.querySelector('[data-visible-deals]').textContent=`${visible} ${visible===1?'trade':'trades'}`;
+    });
     panel.querySelector('[data-print-edition]').onclick=()=>printTradeEdition(panel.querySelector('article'));
   }catch(error){
     if(!active())return;
