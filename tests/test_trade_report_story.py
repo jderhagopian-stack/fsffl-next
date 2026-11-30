@@ -57,18 +57,18 @@ def test_ledger_summary_uses_post_trade_production_and_names_the_extra_pick():
 
 def test_editorial_lines_are_stable_distinct_and_optional_when_exhausted():
     bank = [line for lines in LINES.values() for line in lines]
-    assert len(bank) >= 64 and len(set(bank)) == len(bank)
-    cue = "touchdown_run"
+    assert len(bank) >= 160 and len(set(bank)) == len(bank)
 
-    def edition(trade_count):
+    def edition(cue, trade_count):
         used = set()
         return [choose_punchline(cue, f"receipt-{i}", used) for i in range(trade_count)]
 
-    first = edition(3)
-    longer = edition(100)
-    assert longer[:3] == first
-    assert len(set(longer[:len(LINES[cue])])) == len(LINES[cue])
-    assert all(line is None for line in longer[len(LINES[cue]):])
+    for cue, lines in LINES.items():
+        assert len(lines) >= 20
+        longer = edition(cue, len(lines) + 2)
+        assert longer[:3] == edition(cue, 3)
+        assert set(longer[:-2]) == set(lines)
+        assert longer[-2:] == [None, None]
     assert choose_punchline(None, "routine-trade", set()) is None
 
 
