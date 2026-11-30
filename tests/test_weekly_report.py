@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from fsffl.product.runtime import PrivateBetaRuntimeStore
 from fsffl.product.webapp import create_app
 from fsffl.product.weekly_report import build_weekly_report
-from fsffl.state.models import LeagueMatchup
+from fsffl.state.models import LeagueMatchup, PlayerWeekAvailability
 from fsffl.team_utility.simulation import TeamCompetitiveOutcome, WeeklyTeamScoringDistribution
 from tests.test_state_foundation import make_state
 
@@ -48,7 +48,7 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     )
     scoring = WeeklyTeamScoringDistribution(week=4, team_id="team:a", mean_points=100,
                                             stddev_points=10, model_version="fixture")
-    preparation = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=(scoring,))
+    preparation = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=(scoring,), lineups=())
     context = SimpleNamespace(league_state_id=state.state_id)
     simulation = SimpleNamespace(
         league_view=SimpleNamespace(context=context), scenario_preparation=preparation,
@@ -76,3 +76,21 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert stale["matchups"][0]["a_win_estimate"] is None
     assert stale["missing_weeks"] == [3] and not stale["recap"]
     assert stale["teams"][0]["recent_credit"] is None
+
+
+def test_saved_lineup_names_exclude_players_known_out_for_the_preview_week():
+    state = _three_completed_weeks()
+    unavailable = PlayerWeekAvailability(player_id="player:1", week=4, status="unavailable",
+                                         provenance=state.provenance[0])
+    state = state.model_copy(update={"player_week_availability": (unavailable,)})
+    assignments = tuple(SimpleNamespace(player_id=player.player_id, position=player.position, expected_points=20)
+                        for player in state.players)
+    exact_context = SimpleNamespace(league_state_id=state.state_id)
+    preparation = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=(),
+                                  lineups=(SimpleNamespace(team_id="team:a", assignments=assignments),))
+    simulation = SimpleNamespace(league_view=SimpleNamespace(context=exact_context),
+                                 scenario_preparation=preparation, simulation_result=SimpleNamespace(outcomes=()))
+    team = build_weekly_report(state, simulation)["teams"][0]
+    assert team["listed_players"] == [{"name": "Player Two", "position": "RB"}]
+    exact_context.league_state_id = "older state"
+    assert build_weekly_report(state, simulation)["teams"][0]["listed_players"] == []

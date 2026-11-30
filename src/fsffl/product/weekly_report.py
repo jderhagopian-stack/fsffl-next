@@ -49,6 +49,24 @@ def _preview_game(game, week_points):
     }
 
 
+def _listed_players(state, lineups, week):
+    if week is None:
+        return {}
+    names = {player.player_id: player.full_name for player in state.players}
+    byes = {bye.nfl_team for bye in state.nfl_team_byes if bye.week == week and bye.season == state.league.season}
+    blocked = {row.player_id for row in state.player_states if row.nfl_injured_reserve or row.nfl_team in byes}
+    blocked.update(row.player_id for row in state.player_week_availability
+                   if row.week == week and row.status == "unavailable")
+    return {
+        lineup.team_id: [
+            {"name": names[row.player_id], "position": row.position.value}
+            for row in sorted(lineup.assignments, key=lambda item: -item.expected_points)
+            if row.player_id in names and row.player_id not in blocked
+        ]
+        for lineup in lineups
+    }
+
+
 def build_weekly_report(
     state: LeagueState,
     simulation: LiveSimulationAnalyticsResult | None,
@@ -74,10 +92,12 @@ def build_weekly_report(
     if set(outcomes) != team_ids or any(not isfinite(row.expected_wins) for row in outcomes.values()):
         outcomes = {}
     preparation = simulation.scenario_preparation if exact else None
+    preparation = preparation if preparation is not None and preparation.source_state_id == state_id else None
     week_points = ({
         row.team_id: _scoring_note(row)
         for row in preparation.forward_weekly_scoring if row.week == preview_week
-    } if preparation is not None and preparation.source_state_id == state_id else {})
+    } if preparation is not None else {})
+    listed = _listed_players(state, preparation.lineups, preview_week) if preparation is not None else {}
 
     histories = {team_id: [] for team_id in team_ids}
     for week, games in slates.items():
@@ -111,6 +131,8 @@ def build_weekly_report(
             "schedule_effect": record["W"] + record["T"] * .5 - credit / (len(team_ids) - 1) if opportunities else None,
             "expected_wins": outcome.expected_wins if outcome else None,
             "playoff_odds": outcome.playoff_probability if outcome and not outcome.playoff_unavailability_reason else None,
+            "listed_players": listed.get(team_id, []),
+            "preview_mean": week_points[team_id]["mean"] if week_points.get(team_id) else None,
             "history": history,
         })
 
