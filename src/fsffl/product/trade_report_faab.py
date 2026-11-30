@@ -1,4 +1,5 @@
 """League-local waiver buying power for retrospective trade commentary."""
+from dataclasses import dataclass
 from datetime import timedelta
 
 
@@ -37,6 +38,12 @@ def comparable_waivers(amount, completed, receipts, prices):
         return None
     values = [prices[key] for key in priced]
     return min(values), max(values), len(values)
+
+
+@dataclass(frozen=True)
+class CashSaleContext:
+    note: str
+    headline: str | None = None
 
 
 def cash_sale_context(trades, league_state, snapshot_store, names, label):
@@ -79,7 +86,9 @@ def cash_sale_context(trades, league_state, snapshot_store, names, label):
                     for r in p.provider_refs)}
                 if active & player_ids:
                     name = names[seller.event.roster_id]
+                    headline = None
                     if len(active) > limit:
+                        headline = f"{name} had {len(active)} players and {limit} chairs."
                         note = (f"{name} had {len(active)} active players for {limit} spots in the last saved "
                                 f"roster before the offer. Moving {label(player)} would clear one spot and "
                                 "bring in waiver money. The snapshot leaves open which player they would have cut.")
@@ -89,7 +98,7 @@ def cash_sale_context(trades, league_state, snapshot_store, names, label):
                     else:
                         note = (f"{name} had {limit - len(active)} open active spots in the last saved "
                                 "roster before the offer.")
-                    context[seller.source_sha256] = note
+                    context[seller.source_sha256] = CashSaleContext(note, headline)
         if attempts == 4:
             break
     return context

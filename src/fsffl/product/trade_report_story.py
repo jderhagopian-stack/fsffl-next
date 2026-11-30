@@ -140,6 +140,11 @@ def story_headline(moves, names, exits, label, reserves):
     for event, asset in acquired:
         injury = SEASON_ENDINGS.get((asset.asset_ref, event.season))
         if injury and injury[0] < event.occurred_at.date():
+            if (len(moves) == 2 and all(len(m.event.acquired) == 1 for m in moves)
+                    and all(a.kind == "player" for _, a in acquired)):
+                other = next(e for e, _ in acquired if e.roster_id != event.roster_id)
+                return (f"{names[other.roster_id]} bought Sundays. {names[event.roster_id]} bought a calendar.",
+                        "The injury bet", 2)
             return f"{names[event.roster_id]} bought next season", "The injury bet", 2
     pick_moves = Counter(event.roster_id for event, asset in acquired
                          if asset.kind == "pick" and (event.roster_id, asset.asset_ref) in exits)
@@ -152,7 +157,7 @@ def story_headline(moves, names, exits, label, reserves):
             years = {a.pick_season for a in event.disposed if a.kind == "pick"}
             if len(years) > 1:
                 name = label(event.acquired[0])
-                return f"{name} now, the bill over {len(years)} drafts", "The price of buying now", len(years)
+                return f"{name} changed jerseys. The bill comes over {len(years)} drafts.", "The price of buying now", len(years)
     for event, asset in acquired:
         if asset.kind == "player" and any(
             0 < (event.occurred_at.date() - end).days <= 10 and asset.asset_ref in players
@@ -170,6 +175,8 @@ def story_watch(theme, sides):
         return "Watch what the returning player does with a healthy workload and whether the other side keeps getting usable starts."
     if theme in {"The price of buying now", "The pick trail"}:
         return "Follow the picks to their final slots or next trades, then compare that return with the playing time the buyer gained."
+    if theme == "The roster squeeze":
+        return "See what the waiver money buys and whether the player earns starts for his new team."
     if any(side["dynasty"][0] == "OPEN CALL" for side in sides):
         return "A comparable price for the missing asset could change the dynasty call."
     return "See which players earn fantasy starts and what the remaining picks turn into."

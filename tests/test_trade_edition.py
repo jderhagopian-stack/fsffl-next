@@ -231,8 +231,9 @@ def test_cash_sale_context_reports_saved_roster_pressure_but_ignores_old_snapsho
     buyer = NS(event=NS(acquired=(player,), disposed=(cash,)))
     trades = [(seller, buyer)]
     notes = cash_sale_context(trades, NS(league=league), store, {7:"MochaSmevs"}, lambda _: "Shaheed")
-    assert "3 active players for 2 spots" in notes["trade"]
-    assert "leaves open which player" in notes["trade"]
+    assert "3 active players for 2 spots" in notes["trade"].note
+    assert "leaves open which player" in notes["trade"].note
+    assert notes["trade"].headline == "MochaSmevs had 3 players and 2 chairs."
     snapshot.as_of = NOW-timedelta(days=1)
     assert not cash_sale_context(trades, NS(league=league), store, {7:"MochaSmevs"}, lambda _: "Shaheed")
 
