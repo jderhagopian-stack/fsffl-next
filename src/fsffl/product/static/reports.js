@@ -19,6 +19,137 @@ function reportSwitcher(){const options=[['team','My Team'],['trades','Trade Ann
 function wireReportSwitcher(){document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 function managedTeamId(){return state?.context?.team_id||null}
 
+const reportVoiceLines = {
+  splitFavorites: [
+    "The regular season gets one favorite. The trophy apparently has its own list.",
+    "Ask who's best and you'll get two answers. At least the league has something to argue about.",
+    "One team owns the top line. Another has the first claim on the champagne.",
+    "Turns out leading the standings and winning the last game are different jobs.",
+    "You can print the power rankings now. Hold off on engraving anything.",
+    "The wins race and the trophy conversation just split into separate threads.",
+    "If both teams start talking like favorites, they can both bring receipts.",
+    "The top spot comes with bragging rights. The better shot at the trophy went elsewhere.",
+  ],
+  clearLeader: [
+    "The rest of the league has a name to put on the bulletin board.",
+    "Somebody has to give the favorite a reason to keep checking these rankings.",
+    "The favorite gets the first word. The schedule gets a few of its own.",
+    "There's an obvious team to beat. Good luck getting that memo to the bye weeks.",
+    "Every league needs a favorite the other owners can collectively root against.",
+    "The group chat can spend its time arguing about second place for now.",
+    "The lead is big enough to talk about. It's a little early to act like it counts.",
+    "The chase starts here. Nobody has to guess who the rest are chasing.",
+  ],
+  crowdedTop: [
+    "The first owner to call this a runaway ought to read the numbers out loud.",
+    "There are enough contenders at the front to make first place a group project.",
+    "You can argue about the order. The projections leave plenty of room for it.",
+    "This is a fine week for a completely unreasonable argument about who should be No. 1.",
+    "The podium looks a little crowded from here.",
+    "There's a top-ranked team. There may also be a queue for the chair.",
+    "Pick a favorite if you like. You won't be short of people who picked somebody else.",
+    "Good luck talking yourself into a comfortable lead here.",
+  ],
+  youngLineup: [
+    "If this group hits, the rest of the league may be seeing these names for a while.",
+    "The starters are young enough to make the long-term argument interesting.",
+    "This lineup gives its owner something to watch well past opening week.",
+    "The rookie guide may still be on the desk. Some of the names are already in the lineup.",
+    "The roster has time on its side. Sundays get to decide what it does with it.",
+    "The next few years could get noisy if these starters grow into the jobs.",
+    "If you keep hearing about the future with this team, here's where to start looking.",
+    "There's a case for patience here, even if the group chat rarely practices it.",
+  ],
+  veteranLineup: [
+    "The other lineups can keep the age bragging rights. This one gets to make its case on Sundays.",
+    "This crew has put a few miles on the depth chart.",
+    "No shortage of experience here. How much football is left in it is the interesting part.",
+    "The starter introductions are going to take longer if they read everyone's résumé.",
+    "The rest of the league can argue about upside. This lineup comes with a little more tape.",
+    "These are the names to watch when the group chat starts debating how much age matters.",
+    "The veteran discount depends on who still looks the part when games count.",
+    "The older lineup gets a chance to make the kids wait their turn.",
+  ],
+  firstRoundStockpile: [
+    "If draft night feels slow, check whose turn it is. Again.",
+    "Somebody's rookie watch list is getting its own table of contents.",
+    "The draft clock may as well recognize the owner's face.",
+    "Every first-round mock for this league is going to need a lot of room for the same team name.",
+    "That's enough first-round swings to get picky about which ones to take.",
+    "Anyone shopping a player will know where to ask about a first.",
+    "The first round is going to look familiar after a few of those picks come up.",
+    "If you're writing the rookie preview, leave this team's column nice and wide.",
+  ],
+};
+
+function reportVoiceForEdition() {
+  const used = new Set();
+  return (cue, subject, fact) => {
+    const lines = reportVoiceLines[cue].filter(line => !used.has(line));
+    if (!lines.length) return '';
+    let hash = 2166136261;
+    for (const character of `${cue}:${subject}`) hash = Math.imul(hash ^ character.codePointAt(0), 16777619);
+    const line = lines[(hash >>> 0) % lines.length];
+    used.add(line);
+    return `<p class="report-voice">${reportEsc(fact)} <strong>${reportEsc(line)}</strong></p>`;
+  };
+}
+
+function powerEditionVoice(ranked, leagueSize, pickLine) {
+  if (ranked.length < 3 || ranked.length !== leagueSize) return '';
+  const [leader, next, third] = ranked;
+  const wins = view => reportOutcome(view).expected_wins;
+  const title = view => reportOutcome(view).championship_probability;
+  const gap = wins(leader) - wins(next);
+  const identity = ranked.map(view => view.team_id).sort().join(':');
+  if (gap > .01 && ranked.every(view => Number.isFinite(title(view)) &&
+      !reportOutcome(view).championship_unavailability_reason)) {
+    const titleRanked = [...ranked].sort((a,b) => title(b) - title(a));
+    const favorite = titleRanked[0];
+    if (favorite !== leader && title(favorite) - title(titleRanked[1]) >= .01) {
+      return pickLine('splitFavorites', identity,
+        `${leader.display_name} leads at ${reportNum(wins(leader),2)} projected wins. ${favorite.display_name} has the best title odds at ${reportPct(title(favorite),1)}.`);
+    }
+  }
+  if (gap >= 1) return pickLine('clearLeader', identity,
+    `${leader.display_name} is ${reportNum(gap,2)} projected wins ahead of ${next.display_name}.`);
+  const spread = wins(leader) - wins(third);
+  if (spread <= .25) return pickLine('crowdedTop', identity,
+    `The top three teams are within ${reportNum(spread,2)} projected wins of one another.`);
+  return '';
+}
+
+function guideEditionVoice(views, pickLine) {
+  const notes = new Map();
+  const lineups = views.map(view => {
+    const starters = (view.players || []).filter(player => player.projected_starter);
+    const age = starters.length && starters.every(player => Number.isFinite(player.age_years))
+      ? preseasonStarterAge(view) : null;
+    return {view, age, count: starters.length};
+  });
+  if (lineups.length >= 3 && lineups.every(row => row.age != null && row.count === lineups[0].count)) {
+    lineups.sort((a,b) => a.age-b.age);
+    const [young, secondYoung] = lineups;
+    const old = lineups.at(-1);
+    if (old.age - young.age >= 2 && secondYoung.age - young.age >= .5) {
+      notes.set(young.view.team_id, pickLine('youngLineup', young.view.team_id,
+        `The projected starters average ${reportNum(young.age,1)} years old, the youngest in the league.`));
+    }
+    if (old.age - young.age >= 2 && old.age - lineups.at(-2).age >= .5) {
+      notes.set(old.view.team_id, pickLine('veteranLineup', old.view.team_id,
+        `The projected starters average ${reportNum(old.age,1)} years old, the oldest in the league.`));
+    }
+  }
+  for (const view of views) {
+    if (notes.has(view.team_id)) continue;
+    const firsts = new Set((view.draft_picks || []).map(row => row?.pick)
+      .filter(pick => pick?.round === 1 && pick.pick_id).map(pick => pick.pick_id)).size;
+    if (firsts >= 4) notes.set(view.team_id, pickLine('firstRoundStockpile', view.team_id,
+      `${view.display_name} has ${firsts} first-round picks on the books.`));
+  }
+  return notes;
+}
+
 async function loadTeamReport(){
   if(!managedTeamId()){renderReportMessage('My Team Report','Select a team first.');return}
   const[team,teamViews,values]=await Promise.all([api('/api/my-team'),api('/api/league/team-views'),state.context?.value_ready?api('/api/values').catch(()=>null):Promise.resolve(null)]);fsfflReportState.team=team;fsfflReportState.teamViews=teamViews;fsfflReportState.values=values;renderTeamReport();
@@ -30,12 +161,12 @@ function seriesRows(metric){return fsfflReportState.leagueSpecs?.[metric]?.serie
 function renderLeagueReport(){if(fsfflReportState.kind!=='league')return;const panel=reportPanel();if(!panel)return;const wins=[...seriesRows('expected_wins')].sort((a,b)=>(b.y??-Infinity)-(a.y??-Infinity));const playoff=new Map(seriesRows('playoff_probability').map(p=>[p.label,p.y])),title=new Map(seriesRows('championship_probability').map(p=>[p.label,p.y])),scoring=new Map(seriesRows('optimized_expected_points').map(p=>[p.label,p.y])),market=new Map(seriesRows('asset_portfolio_mean').map(p=>[p.label,p.y])),picks=new Map(seriesRows('draft_pick_count').map(p=>[p.label,p.y])),stateByName=new Map(reportLeagueViews().map(v=>[v.display_name,v.utility?.calculated_competitive_state||'unknown']));const managedName=state?.context?.teams?.find(t=>t.team_id===managedTeamId())?.display_name;panel.innerHTML=`${reportSwitcher()}<div class="report-title"><p class="eyebrow">League Snapshot</p><h2>Where every franchise stands</h2><p class="lead">A report view of the same read-only Analytics outputs used in League Comparison. It does not collapse competitive outcomes and franchise assets into a master score.</p></div><div class="table-wrap"><table><thead><tr><th>Team</th><th>State</th><th>Expected wins</th><th>Playoff odds</th><th>Title odds</th><th>Projected scoring</th><th>Market portfolio</th><th>Pick inventory</th></tr></thead><tbody>${wins.map((row,index)=>`<tr class="${row.label===managedName?'managed-row':''}"><td><strong>${reportEsc(row.label)}</strong>${row.label===managedName?'<br><small>Your team</small>':''}</td><td class="capitalize">${reportEsc(reportState(stateByName.get(row.label)))}</td><td>${reportNum(row.y,2)}<br><small>#${index+1}</small></td><td>${reportPct(playoff.get(row.label),1)}</td><td>${reportPct(title.get(row.label),1)}</td><td>${reportNum(scoring.get(row.label),1)}</td><td>${market.has(row.label)?`${reportNum((market.get(row.label)||0)*100,1)} pct`:'—'}</td><td>${reportNum(picks.get(row.label),0)}</td></tr>`).join('')}</tbody></table></div><details><summary>What these metrics mean</summary><p>Expected wins, playoff odds and title odds are governed Simulation outputs when available. Projected scoring comes from optimized forecast lineups. Market portfolio is descriptive market-position evidence. Pick inventory remains a raw count here; this report does not invent a pick-value score.</p><p>Calculated state is Team Utility's league-relative classification and remains separate from owner strategic posture.</p></details>`;wireReportSwitcher()}
 
 async function loadPowerRankings(){const[teamViews,values]=await Promise.all([api('/api/league/team-views'),state.context?.value_ready?api('/api/values').catch(()=>null):Promise.resolve(null)]);fsfflReportState.teamViews=teamViews;fsfflReportState.values=values;renderPowerRankings()}
-function renderPowerRankings(){if(fsfflReportState.kind!=='power')return;const panel=reportPanel();if(!panel)return;const ranked=reportLeagueViews().filter(view=>typeof reportOutcome(view)?.expected_wins==='number').sort((a,b)=>reportOutcome(b).expected_wins-reportOutcome(a).expected_wins);const managed=managedTeamId();panel.innerHTML=`${reportSwitcher()}<div class="report-title publication-title"><p class="eyebrow">FSFFL Power Rankings</p><h2>Who enters the season on top?</h2><p class="lead">Ranked by authoritative expected wins from NEXT-4 Simulation. Playoff odds, title odds and projected scoring explain the ranking; they are not blended into a hidden report score.</p></div><div class="power-ranking-list">${ranked.map((view,index)=>{const outcome=reportOutcome(view),scoring=view.utility?.optimized_lineup?.expected_points;const topStarters=(view.players||[]).filter(p=>p.projected_starter).sort((a,b)=>(reportProjectionNumber(b)||0)-(reportProjectionNumber(a)||0)).slice(0,3);return `<article class="power-rank-card ${view.team_id===managed?'managed-rank':''}"><div class="power-rank-number">${index+1}</div><div class="power-rank-body"><div class="power-rank-heading"><div><h3>${reportEsc(view.display_name)}</h3><span class="capitalize">${reportEsc(reportState(view.utility?.calculated_competitive_state))}</span>${view.team_id===managed?'<small>Your team</small>':''}</div><strong>${reportNum(outcome.expected_wins,2)} wins</strong></div><div class="power-rank-metrics"><span>Playoffs <strong>${reportPct(outcome.playoff_probability,1)}</strong></span><span>Title <strong>${reportPct(outcome.championship_probability,1)}</strong></span><span>Projected scoring <strong>${reportNum(scoring,1)}</strong></span></div><p>${topStarters.length?`Projected lineup headliners: ${topStarters.map(p=>reportEsc(p.full_name)).join(', ')}.`:'Projected lineup details are incomplete.'}</p></div></article>`}).join('')||'<p>No Simulation-backed team rankings are available yet.</p>'}</div><details><summary>Ranking methodology</summary><p>Power ranking order is expected wins only. Expected wins is governed by NEXT-4 Simulation. The other fields provide context and do not alter the rank. No report-only coefficient, blend, or subjective adjustment is used.</p></details>`;wireReportSwitcher()}
+function renderPowerRankings(){if(fsfflReportState.kind!=='power')return;const panel=reportPanel();if(!panel)return;const ranked=reportLeagueViews().filter(view=>Number.isFinite(reportOutcome(view)?.expected_wins)).sort((a,b)=>reportOutcome(b).expected_wins-reportOutcome(a).expected_wins);const managed=managedTeamId();const voice=powerEditionVoice(ranked,reportLeagueViews().length,reportVoiceForEdition());panel.innerHTML=`${reportSwitcher()}<div class="report-title publication-title"><p class="eyebrow">FSFFL Power Rankings</p><h2>Who enters the season on top?</h2><p class="lead">Ranked by authoritative expected wins from NEXT-4 Simulation. Playoff odds, title odds and projected scoring explain the ranking; they are not blended into a hidden report score.</p></div>${voice}<div class="power-ranking-list">${ranked.map((view,index)=>{const outcome=reportOutcome(view),scoring=view.utility?.optimized_lineup?.expected_points;const topStarters=(view.players||[]).filter(p=>p.projected_starter).sort((a,b)=>(reportProjectionNumber(b)||0)-(reportProjectionNumber(a)||0)).slice(0,3);return `<article class="power-rank-card ${view.team_id===managed?'managed-rank':''}"><div class="power-rank-number">${index+1}</div><div class="power-rank-body"><div class="power-rank-heading"><div><h3>${reportEsc(view.display_name)}</h3><span class="capitalize">${reportEsc(reportState(view.utility?.calculated_competitive_state))}</span>${view.team_id===managed?'<small>Your team</small>':''}</div><strong>${reportNum(outcome.expected_wins,2)} wins</strong></div><div class="power-rank-metrics"><span>Playoffs <strong>${reportPct(outcome.playoff_probability,1)}</strong></span><span>Title <strong>${reportPct(outcome.championship_probability,1)}</strong></span><span>Projected scoring <strong>${reportNum(scoring,1)}</strong></span></div><p>${topStarters.length?`Projected lineup headliners: ${topStarters.map(p=>reportEsc(p.full_name)).join(', ')}.`:'Projected lineup details are incomplete.'}</p></div></article>`}).join('')||'<p>No Simulation-backed team rankings are available yet.</p>'}</div><details><summary>Ranking methodology</summary><p>Power ranking order is expected wins only. Expected wins is governed by NEXT-4 Simulation. The other fields provide context and do not alter the rank. No report-only coefficient, blend, or subjective adjustment is used.</p></details>`;wireReportSwitcher()}
 
 async function loadPreseasonGuide(){const[teamViews,values]=await Promise.all([api('/api/league/team-views'),state.context?.value_ready?api('/api/values').catch(()=>null):Promise.resolve(null)]);fsfflReportState.teamViews=teamViews;fsfflReportState.values=values;renderPreseasonGuide()}
 function preseasonTopAssets(view){return (view.players||[]).map(player=>({player,value:reportValueNumber(player.player_id)})).filter(row=>row.value!=null).sort((a,b)=>b.value-a.value).slice(0,3)}
 function preseasonStarterAge(view){const ages=(view.players||[]).filter(p=>p.projected_starter&&typeof p.age_years==='number').map(p=>p.age_years);return ages.length?ages.reduce((sum,value)=>sum+value,0)/ages.length:null}
-function renderPreseasonGuide(){if(fsfflReportState.kind!=='preseason')return;const panel=reportPanel();if(!panel)return;const views=[...reportLeagueViews()].sort((a,b)=>(reportOutcome(b)?.expected_wins??-Infinity)-(reportOutcome(a)?.expected_wins??-Infinity));const managed=managedTeamId();panel.innerHTML=`${reportSwitcher()}<div class="report-title publication-title"><p class="eyebrow">FSFFL Preseason Guide</p><h2>The league, team by team</h2><p class="lead">A preseason-style guide built from current State, full-season Forecast, NEXT-4 Simulation, Team Utility and authoritative FSFFL Cardinal Value. It presents those sources; it does not add a report-only team grade.</p></div><div class="preseason-grid">${views.map((view,index)=>{const outcome=reportOutcome(view),starters=(view.players||[]).filter(p=>p.projected_starter),topAssets=preseasonTopAssets(view),starterAge=preseasonStarterAge(view);const topProjected=[...starters].sort((a,b)=>(reportProjectionNumber(b)||-Infinity)-(reportProjectionNumber(a)||-Infinity)).slice(0,4);return `<article class="preseason-team ${view.team_id===managed?'managed-guide':''}"><div class="preseason-team-head"><div><p class="eyebrow">Power rank #${index+1}</p><h3>${reportEsc(view.display_name)}</h3>${view.team_id===managed?'<small>Your team</small>':''}</div><span class="status-chip capitalize">${reportEsc(reportState(view.utility?.calculated_competitive_state))}</span></div><div class="preseason-kpis"><span>Wins <strong>${reportNum(outcome?.expected_wins,2)}</strong></span><span>Playoffs <strong>${reportPct(outcome?.playoff_probability,1)}</strong></span><span>Title <strong>${reportPct(outcome?.championship_probability,1)}</strong></span><span>Starter age <strong>${reportNum(starterAge,1)}</strong></span></div><div class="preseason-copy"><strong>Projected lineup leaders</strong><p>${topProjected.map(p=>`${reportEsc(p.full_name)} (${reportProjection(p)})`).join(' · ')||'Forecast evidence incomplete.'}</p></div><div class="preseason-copy"><strong>Most valuable current assets</strong><p>${topAssets.map(row=>`${reportEsc(row.player.full_name)} (${reportValue(row.player.player_id)})`).join(' · ')||'Cardinal Value evidence incomplete.'}</p></div><div class="preseason-copy"><strong>Draft capital</strong><p>${(view.draft_picks||[]).length} future pick(s) exposed in the current canonical team view.</p></div></article>`}).join('')}</div><details><summary>Guide methodology</summary><p>Power rank inside the guide is expected-wins order. Player projections are full NFL-season Forecast observations. FSFFL Cardinal Value remains the authoritative NEXT-3 market-cardinal score and is shown separately from competitive outlook. Starter age is descriptive presentation math, not a utility input or team grade.</p></details>`;wireReportSwitcher()}
+function renderPreseasonGuide(){if(fsfflReportState.kind!=='preseason')return;const panel=reportPanel();if(!panel)return;const views=[...reportLeagueViews()].sort((a,b)=>(reportOutcome(b)?.expected_wins??-Infinity)-(reportOutcome(a)?.expected_wins??-Infinity));const managed=managedTeamId();const voice=guideEditionVoice(views,reportVoiceForEdition());panel.innerHTML=`${reportSwitcher()}<div class="report-title publication-title"><p class="eyebrow">FSFFL Preseason Guide</p><h2>The league, team by team</h2><p class="lead">A preseason-style guide built from current State, full-season Forecast, NEXT-4 Simulation, Team Utility and authoritative FSFFL Cardinal Value. It presents those sources; it does not add a report-only team grade.</p></div><div class="preseason-grid">${views.map((view,index)=>{const outcome=reportOutcome(view),starters=(view.players||[]).filter(p=>p.projected_starter),topAssets=preseasonTopAssets(view),starterAge=preseasonStarterAge(view);const topProjected=[...starters].sort((a,b)=>(reportProjectionNumber(b)||-Infinity)-(reportProjectionNumber(a)||-Infinity)).slice(0,4);return `<article class="preseason-team ${view.team_id===managed?'managed-guide':''}"><div class="preseason-team-head"><div><p class="eyebrow">Power rank #${index+1}</p><h3>${reportEsc(view.display_name)}</h3>${view.team_id===managed?'<small>Your team</small>':''}</div><span class="status-chip capitalize">${reportEsc(reportState(view.utility?.calculated_competitive_state))}</span></div><div class="preseason-kpis"><span>Wins <strong>${reportNum(outcome?.expected_wins,2)}</strong></span><span>Playoffs <strong>${reportPct(outcome?.playoff_probability,1)}</strong></span><span>Title <strong>${reportPct(outcome?.championship_probability,1)}</strong></span><span>Starter age <strong>${reportNum(starterAge,1)}</strong></span></div>${voice.get(view.team_id)||''}<div class="preseason-copy"><strong>Projected lineup leaders</strong><p>${topProjected.map(p=>`${reportEsc(p.full_name)} (${reportProjection(p)})`).join(' · ')||'Forecast evidence incomplete.'}</p></div><div class="preseason-copy"><strong>Most valuable current assets</strong><p>${topAssets.map(row=>`${reportEsc(row.player.full_name)} (${reportValue(row.player.player_id)})`).join(' · ')||'Cardinal Value evidence incomplete.'}</p></div><div class="preseason-copy"><strong>Draft capital</strong><p>${(view.draft_picks||[]).length} future pick(s) exposed in the current canonical team view.</p></div></article>`}).join('')}</div><details><summary>Guide methodology</summary><p>Power rank inside the guide is expected-wins order. Player projections are full NFL-season Forecast observations. FSFFL Cardinal Value remains the authoritative NEXT-3 market-cardinal score and is shown separately from competitive outlook. Starter age is descriptive presentation math, not a utility input or team grade.</p></details>`;wireReportSwitcher()}
 
 async function loadEvidenceReport(){const[status,values]=await Promise.all([api('/api/intelligence/status'),state.context?.value_ready?api('/api/values').catch(()=>null):Promise.resolve(null)]);fsfflReportState.status=status;fsfflReportState.values=values;renderEvidenceReport()}
 function renderEvidenceReport(){if(fsfflReportState.kind!=='evidence')return;const panel=reportPanel(),status=fsfflReportState.status,values=fsfflReportState.values;if(!panel)return;const stages=status?.stages||[];panel.innerHTML=`${reportSwitcher()}<div class="report-title"><p class="eyebrow">Evidence & Sources</p><h2>What is powering this beta</h2><p class="lead">Inspect current pipeline readiness, source coverage and model lineage without digging through developer output.</p></div><div class="report-source-grid">${stages.map(stage=>`<div><strong>${reportEsc(stage.stage.replaceAll('_',' '))}</strong><span>${reportEsc(stage.readiness)}</span><small>${reportEsc(stage.message)}</small></div>`).join('')}</div><section class="report-section"><h3>Value evidence</h3><p><strong>Loaded sources:</strong> ${reportEsc((values?.successful_sources||[]).join(', ')||'—')}</p><p><strong>Unavailable / partial:</strong> ${reportEsc((values?.failed_sources||[]).join(', ')||'None')}</p><p><strong>Model:</strong> ${reportEsc(values?.model_version||'—')}</p><p><strong>Cardinal player coverage:</strong> ${values?.cardinal_player_coverage==null?'—':reportPct(values.cardinal_player_coverage,1)}</p></section>`;wireReportSwitcher()}
@@ -347,4 +478,4 @@ async function generateTradeEdition(archived=false){
 }
 
 window.renderFsfflReports=loadReportKind;
-(function installReportStyles(){const style=document.createElement('style');style.textContent=`.report-switcher{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.report-switcher button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 12px;cursor:pointer}.report-switcher button.active{background:var(--accent);color:#07101c;border-color:var(--accent)}.report-title{margin-bottom:16px}.publication-title{padding-bottom:12px;border-bottom:1px solid var(--line)}.report-kpis,.report-state-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.report-kpis>div,.report-state-strip>div,.report-source-grid>div{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:5px}.report-kpis span,.report-state-strip span,.report-state-strip small,.report-source-grid span,.report-source-grid small{color:var(--muted)}.report-kpis strong,.report-state-strip strong{font-size:1.35rem}.report-callout{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1120;margin:12px 0}.report-callout p{color:var(--muted);line-height:1.5}.report-section{margin:22px 0}.report-pick-list,.report-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.report-pick-list>div{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:10px}.capitalize{text-transform:capitalize}.managed-row{outline:1px solid rgba(87,166,255,.3)}.power-ranking-list{display:grid;gap:12px;margin:16px 0}.power-rank-card{display:grid;grid-template-columns:64px 1fr;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.power-rank-number{font-size:2.2rem;font-weight:800;line-height:1;color:var(--accent)}.power-rank-heading{display:flex;justify-content:space-between;gap:12px}.power-rank-heading h3{margin:0}.power-rank-heading span,.power-rank-heading small{color:var(--muted);display:block;margin-top:4px}.power-rank-metrics{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.power-rank-body p,.preseason-copy p{color:var(--muted);line-height:1.5;margin:6px 0 0}.managed-rank,.managed-guide{outline:1px solid rgba(87,166,255,.55)}.preseason-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.preseason-team{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.preseason-team-head{display:flex;justify-content:space-between;gap:12px}.preseason-team-head h3{margin:0}.preseason-team-head small{color:var(--accent)}.preseason-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.preseason-kpis span{color:var(--muted);font-size:12px}.preseason-kpis strong{display:block;color:var(--text);font-size:1rem;margin-top:3px}.preseason-copy{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}@media(max-width:760px){.report-kpis,.report-state-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.report-pick-list,.report-source-grid,.preseason-grid{grid-template-columns:1fr}.power-rank-card{grid-template-columns:44px 1fr}.power-rank-number{font-size:1.7rem}.preseason-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.report-kpis,.report-state-strip{grid-template-columns:1fr}.report-switcher button{flex:1 1 45%}.power-rank-heading{display:block}.power-rank-heading>strong{display:block;margin-top:8px}}`;style.textContent+=annualStyle;document.head.appendChild(style)})();
+(function installReportStyles(){const style=document.createElement('style');style.textContent=`.report-switcher{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.report-switcher button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 12px;cursor:pointer}.report-switcher button.active{background:var(--accent);color:#07101c;border-color:var(--accent)}.report-title{margin-bottom:16px}.report-voice{border-left:2px solid var(--accent);padding:7px 0 7px 11px;line-height:1.45;overflow-wrap:anywhere}.publication-title{padding-bottom:12px;border-bottom:1px solid var(--line)}.report-kpis,.report-state-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.report-kpis>div,.report-state-strip>div,.report-source-grid>div{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:5px}.report-kpis span,.report-state-strip span,.report-state-strip small,.report-source-grid span,.report-source-grid small{color:var(--muted)}.report-kpis strong,.report-state-strip strong{font-size:1.35rem}.report-callout{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1120;margin:12px 0}.report-callout p{color:var(--muted);line-height:1.5}.report-section{margin:22px 0}.report-pick-list,.report-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.report-pick-list>div{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:10px}.capitalize{text-transform:capitalize}.managed-row{outline:1px solid rgba(87,166,255,.3)}.power-ranking-list{display:grid;gap:12px;margin:16px 0}.power-rank-card{display:grid;grid-template-columns:64px 1fr;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.power-rank-number{font-size:2.2rem;font-weight:800;line-height:1;color:var(--accent)}.power-rank-heading{display:flex;justify-content:space-between;gap:12px}.power-rank-heading h3{margin:0}.power-rank-heading span,.power-rank-heading small{color:var(--muted);display:block;margin-top:4px}.power-rank-metrics{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.power-rank-body p,.preseason-copy p{color:var(--muted);line-height:1.5;margin:6px 0 0}.managed-rank,.managed-guide{outline:1px solid rgba(87,166,255,.55)}.preseason-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.preseason-team{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.preseason-team-head{display:flex;justify-content:space-between;gap:12px}.preseason-team-head h3{margin:0}.preseason-team-head small{color:var(--accent)}.preseason-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.preseason-kpis span{color:var(--muted);font-size:12px}.preseason-kpis strong{display:block;color:var(--text);font-size:1rem;margin-top:3px}.preseason-copy{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}@media(max-width:760px){.report-kpis,.report-state-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.report-pick-list,.report-source-grid,.preseason-grid{grid-template-columns:1fr}.power-rank-card{grid-template-columns:44px 1fr}.power-rank-number{font-size:1.7rem}.preseason-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.report-kpis,.report-state-strip{grid-template-columns:1fr}.report-switcher button{flex:1 1 45%}.power-rank-heading{display:block}.power-rank-heading>strong{display:block;margin-top:8px}}`;style.textContent+=annualStyle;document.head.appendChild(style)})();
