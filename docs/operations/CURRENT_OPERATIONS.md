@@ -1,3 +1,7 @@
+## Phase 4 — evidence-backed report voice
+
+The release candidate adds plain-language summaries for every Trade Annual receipt and 160 optional lines for eight verified trade situations. Power Rankings and Preseason Guide have 48 additional lines tied to the existing team publication. The same input selects stable copy and each line appears at most once in its edition. The saved 36-trade edition retained its grades, and the saved 12-team league retained its rank order. Focused verification passed 28 tests. Full-shell Chromium replay checked 320, 390 and 430 CSS pixels, and the Annual's print preview retained all 36 summaries and both scorecards. Physical Safari remains open.
+
 ## Phase 4 — in-app Trade Annual scorecard correction
 
 Render confirmed #618 live at `3425e6aa5845cbce721263959c8ecb1511ca27f7` (deploy `dep-dc6s2s6q1p3s73e538t0`). A physical iPhone screenshot exposed clipped Grade and Deals columns. Replaying the saved 36-trade edition in the full app shell reproduced six failures across the two ranking tabs at 320, 390 and 430 CSS pixels. The shared Reports screen styles imposed a 720px minimum table width. The follow-up scopes the fix to the Annual and all six layout checks now pass. The real Print or save PDF button includes both ranking boards and all 36 trades in the browser replay. Post-fix authenticated iPhone Safari remains unverified.
