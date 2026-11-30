@@ -60,10 +60,19 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     scores = edition["matchups"][0]["a_scoring"]
     assert scores["low"] < scores["mean"] == 100 < scores["high"]
     assert edition["matchups"][0]["b_scoring"] is None
+    assert edition["matchups"][0]["a_win_estimate"] is None
+
+    opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110})
+    preparation.forward_weekly_scoring = (scoring, opponent)
+    matchup = build_weekly_report(state, simulation)["matchups"][0]
+    assert 0.23 < matchup["a_win_estimate"] < 0.25
+    preparation.forward_weekly_scoring = (scoring, opponent.model_copy(update={"stddev_points": 0}))
+    assert build_weekly_report(state, simulation)["matchups"][0]["a_win_estimate"] is None
 
     changed = state.model_copy(update={"matchups": (*state.matchups[:2], state.matchups[3])})
     stale = build_weekly_report(changed, simulation)
     assert stale["teams"][0]["rank"] is None and stale["teams"][0]["playoff_odds"] is None
     assert stale["matchups"][0]["a_scoring"] is None
+    assert stale["matchups"][0]["a_win_estimate"] is None
     assert stale["missing_weeks"] == [3] and not stale["recap"]
     assert stale["teams"][0]["recent_credit"] is None

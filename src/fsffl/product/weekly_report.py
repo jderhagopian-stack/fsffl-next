@@ -1,7 +1,7 @@
 """Assemble a weekly edition from the connected league's retained publication."""
 
 from collections import Counter, defaultdict
-from math import isfinite
+from math import hypot, isfinite
 from statistics import NormalDist, fmean
 
 from fsffl.state.models import LeagueState
@@ -29,9 +29,24 @@ def _scoring_note(row):
     if not isfinite(mean) or not isfinite(spread):
         return None
     if spread == 0:
-        return {"mean": mean, "low": mean, "high": mean}
+        return {"mean": mean, "stddev": spread, "low": mean, "high": mean}
     scores = NormalDist(mean, spread)
-    return {"mean": mean, "low": max(0, scores.inv_cdf(.1)), "high": max(0, scores.inv_cdf(.9))}
+    return {"mean": mean, "stddev": spread, "low": max(0, scores.inv_cdf(.1)), "high": max(0, scores.inv_cdf(.9))}
+
+
+def _preview_game(game, week_points):
+    a = week_points.get(game.team_a_id)
+    b = week_points.get(game.team_b_id)
+    # The prototype's chart estimate assumes independent normal scores. This
+    # display calculation never feeds league Simulation, standings or rankings.
+    estimate = None
+    if a and b and a["stddev"] > 0 and b["stddev"] > 0:
+        z = (a["mean"] - b["mean"]) / hypot(a["stddev"], b["stddev"])
+        estimate = NormalDist().cdf(z)
+    return {
+        "a": game.team_a_id, "b": game.team_b_id, "a_scoring": a, "b_scoring": b,
+        "a_win_estimate": estimate,
+    }
 
 
 def build_weekly_report(
@@ -103,13 +118,13 @@ def build_weekly_report(
         "a": game.team_a_id, "b": game.team_b_id,
         "a_points": game.team_a_points, "b_points": game.team_b_points,
     } for game in slates.get(cutoff, ())]
-    previews = [{
-        "a": game.team_a_id, "b": game.team_b_id,
-        "a_scoring": week_points.get(game.team_a_id), "b_scoring": week_points.get(game.team_b_id),
-    } for game in preview_games]
+    previews = [_preview_game(game, week_points) for game in preview_games]
     by_id = {team["id"]: team for team in teams}
-    if outcomes:
+    if outcomes and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
+        headline = max(previews, key=lambda game: outcomes[game["a"]].expected_wins + outcomes[game["b"]].expected_wins)
+        previews.remove(headline)
+        previews.insert(0, headline)
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,
