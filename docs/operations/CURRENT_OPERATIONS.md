@@ -1,3 +1,7 @@
+## Phase 4 — FSFFL waiver-budget clarification
+
+The commissioner confirmed a $100 annual FAAB allotment, up to $50 carried into the following year, and a $200 maximum balance. Sleeper's $200 setting alone does not establish the annual allotment. The 2026 FSFFL Trade Annual includes these league-specific terms. Its buying-power estimates use actual league winning bids. The separate provider balance calculation uses Sleeper's reported budget and usage.
+
 ## Phase 4 — FAAB buying power in the Trade Annual
 
 PR #617 retains paid, completed waiver claims and their winning bid during the existing Sleeper history sync. The annual looks at that league's prior 28 days for bids from half the amount through the full amount. It requires three distinct priced players claimed across at least two franchises and report-date prices for at least half the matches. It uses the observed price range for a single claim as sensitivity evidence. The full trade earns a grade if both ends yield the same call. Existing profiles without winning bids gain them on a history sync. The archived 2026 feed contained 28 paid claims through August 28 and produced no qualifying FAAB ranges for the saved trades. October claims and live rollout are unverified.

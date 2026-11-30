@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from math import isfinite
 
 from .owner_current_season import asset_labels
-from .trade_report_faab import cash_sale_context, comparable_waivers
+from .trade_report_faab import cash_sale_context, comparable_waivers, faab_rule_note
 from .trade_annual_editorial import reviewed_trade
 from .trade_report_story import production_index, side_story, opening_terms, story_headline
 
@@ -286,5 +286,6 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
     leaders = [names[r] for r in sorted(activity) if activity[r] == max(activity.values())]
     return dict(league=state.league.name, season=state.league.season, cutoff=cutoff.isoformat(),
                 as_of=state.as_of.isoformat(), faab_dollars=cash, counts=counts, ledger=ledger,
+                faab_rules=faab_rule_note(state.league),
                 participating=len(activity), leaders=leaders, leader_count=max(activity.values(), default=0),
                 biggest=busiest, scored_weeks=len(weeks))

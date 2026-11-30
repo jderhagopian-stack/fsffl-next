@@ -2,6 +2,13 @@
 from datetime import timedelta
 
 
+def faab_rule_note(league):
+    if any(ref.provider == "sleeper" and ref.external_id == "1312071960615731200"
+           for ref in league.provider_refs):
+        return "$100 annual allotment. Up to $50 can roll over. Maximum balance is $200."
+    return None
+
+
 def waiver_receipts(record, league, season, cutoff):
     receipts = {}
     for profile in record.result.profiles:

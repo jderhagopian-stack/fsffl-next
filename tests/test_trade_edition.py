@@ -235,3 +235,15 @@ def test_cash_sale_context_reports_saved_roster_pressure_but_ignores_old_snapsho
     assert "leaves open which player" in notes["trade"]
     snapshot.as_of = NOW-timedelta(days=1)
     assert not cash_sale_context(trades, NS(league=league), store, {7:"MochaSmevs"}, lambda _: "Shaheed")
+
+
+def test_confirmed_faab_terms_are_scoped_to_the_fsffl_league():
+    from fsffl.product.trade_report_faab import faab_rule_note
+
+    def league(league_id):
+        return NS(provider_refs=(NS(provider="sleeper", external_id=league_id),))
+
+    assert faab_rule_note(league("1312071960615731200")) == (
+        "$100 annual allotment. Up to $50 can roll over. Maximum balance is $200."
+    )
+    assert faab_rule_note(league("12345")) is None
