@@ -24,6 +24,14 @@ def production_index(state, results):
     return index
 
 
+def player_games(move, asset, cutoff, max_week, index, exits):
+    position, rows = index.get(asset.asset_ref, ("", ()))
+    exit_at = exits.get((move.event.roster_id, asset.asset_ref))
+    games = [row for row in rows if move.completed_at.date() < row[0] < cutoff.date()
+             and row[1] <= max_week and (not exit_at or row[0] < exit_at.date())]
+    return position, games
+
+
 def side_story(move, names, season, cutoff, max_week, index, exits, label, reserves=()):
     e=move.event
     owner=names[e.roster_id]
@@ -46,10 +54,7 @@ def side_story(move, names, season, cutoff, max_week, index, exits, label, reser
         if previous and a.asset_ref in previous[2]:
             facts.append(f"{owner} took on a wait with {name}. He was on the NFL reserve list in Week {previous[1]}, before the offer.")
             reserve_count+=1
-        pos,rows=index.get(a.asset_ref,("",()))
-        exit_at=exits.get((e.roster_id,a.asset_ref))
-        eligible=[r for r in rows if move.completed_at.date()<r[0]<cutoff.date()
-                  and r[1]<=max_week and (not exit_at or r[0]<exit_at.date())]
+        pos, eligible = player_games(move, a, cutoff, max_week, index, exits)
         if not eligible:
             continue
         yards=sum(r[2] for r in eligible)
@@ -100,6 +105,91 @@ def side_story(move, names, season, cutoff, max_week, index, exits, label, reser
         when = exits[e.roster_id, asset.asset_ref].date()
         facts.append(f"{owner} moved {label(asset)} again on {when:%b %d}.")
     return " ".join(facts),fallback
+
+
+def _pick_terms(picks):
+    if not picks:
+        return []
+    rounds = Counter(p.pick_round for p in picks)
+    years = {p.pick_season for p in picks}
+    terms = []
+    for round_no, count in sorted(rounds.items()):
+        round_name = {1: "first", 2: "second", 3: "third"}.get(round_no, f"round {round_no} pick")
+        quantity = {1: "a", 2: "two", 3: "three", 4: "four"}.get(count, str(count))
+        year = f"{next(iter(years))} " if len(years) == 1 else ""
+        terms.append(f"{quantity} {year}{round_name}{'s' if count > 1 else ''}")
+    return terms
+
+
+def trade_one_liner(moves, names, label, cutoff, max_week, index, exits, roster_headline=None):
+    """Give the collapsed ledger a football take grounded in the same saved evidence."""
+    if len(moves) > 2:
+        picks = [a for m in moves for a in m.event.acquired if a.kind == "pick"]
+        pick_side = max(moves, key=lambda m: sum(a.kind == "pick" for a in m.event.acquired))
+        firsts = sum(a.kind == "pick" and a.pick_round == 1 for a in pick_side.event.acquired)
+        if firsts > len(picks) / 2:
+            return f"{len(moves)} teams made the deal. {names[pick_side.event.roster_id]} walked away with {firsts} firsts."
+        return f"{len(moves)} teams split {sum(len(m.event.acquired) for m in moves)} pieces in one deal."
+
+    a, b = sorted(moves, key=lambda m: m.event.roster_id)
+    players = [[x for x in m.event.acquired if x.kind == "player"] for m in (a, b)]
+    picks = [[x for x in m.event.acquired if x.kind == "pick"] for m in (a, b)]
+    cash = [sum(x.faab_amount for x in m.event.acquired if x.kind == "faab") for m in (a, b)]
+    teams = [names[m.event.roster_id] for m in (a, b)]
+    if roster_headline and sum(map(len, players)) == 1 and any(cash):
+        seller = 0 if cash[0] else 1
+        return f"{roster_headline} Moving {label(players[1 - seller][0])} opened a spot and brought in ${cash[seller]}."
+
+    if all(len(group) == 1 for group in players):
+        player_a, player_b = (group[0] for group in players)
+        for i, (move, player) in enumerate(zip((a, b), (player_a, player_b))):
+            injury = SEASON_ENDINGS.get((player.asset_ref, move.event.season))
+            if injury and injury[0] < move.event.occurred_at.date() and not any(picks) and not any(cash):
+                other = (player_b, player_a)[i]
+                return (f"{teams[1 - i]} got {label(other)} for this season. "
+                        f"{label(player)} was already out for the year when {teams[i]} made the deal.")
+        pos_a, games_a = player_games(a, player_a, cutoff, max_week, index, exits)
+        pos_b, games_b = player_games(b, player_b, cutoff, max_week, index, exits)
+        pick_count = sum(map(len, picks))
+        if pos_a == pos_b and min(len(games_a), len(games_b)) >= 3 and pick_count <= 1 and not any(cash):
+            yards = "passing yards" if pos_a == "QB" else "yards from scrimmage"
+            summary = (f"{label(player_a)} put up {sum(g[2] for g in games_a):,} {yards} after the swap, "
+                       f"and {label(player_b)} had {sum(g[2] for g in games_b):,}.")
+            if pick_count:
+                pick_side = 0 if picks[0] else 1
+                summary += f" {teams[pick_side]} also got {_pick_terms(picks[pick_side])[0]}."
+            return summary
+
+    packages = []
+    for group, draft, dollars in zip(players, picks, cash):
+        terms = [*(label(player) for player in group), *_pick_terms(draft)]
+        if dollars:
+            terms.append(f"${dollars} in waiver money")
+        packages.append(", ".join(terms[:-1]) + f" and {terms[-1]}" if len(terms) > 1 else
+                        next(iter(terms), "no players or picks"))
+    if all(len(group) == 1 for group in picks) and not any(players) and not any(cash):
+        first, second = (group[0] for group in picks)
+        if (first.pick_season, first.pick_round) == (second.pick_season, second.pick_round):
+            return (f"{teams[0]} and {teams[1]} each got {_pick_terms([first])[0]}. "
+                    "Where those picks land is the whole deal.")
+    if not any(players) and not any(picks) and any(cash) and not all(cash):
+        receiver = 0 if cash[0] else 1
+        return f"{teams[1 - receiver]} sent {teams[receiver]} {packages[receiver]}."
+    for i in (0, 1):
+        if len(players[i]) == 1 and not picks[i] and not cash[i]:
+            player = players[i][0]
+            if len(picks[1 - i]) > 1 and not players[1 - i] and not cash[1 - i]:
+                years = {pick.pick_season for pick in picks[1 - i]}
+                span = f" across {len(years)} drafts" if len(years) > 1 else ""
+                return f"{teams[1 - i]} turned {label(player)} into {packages[1 - i]}{span}."
+            terms = f"{teams[i]} sent {packages[1 - i]} for {label(player).rstrip('.')}."
+            position, games = player_games((a, b)[i], player, cutoff, max_week, index, exits)
+            touchdowns = sum(game[3] for game in games)
+            if picks[1 - i] and len(games) >= 3 and touchdowns >= len(games) * (2 if position == "QB" else 1):
+                unit = "passing touchdowns" if position == "QB" else "touchdowns"
+                return f"{terms} {label(player)} scored {touchdowns} {unit} in {len(games)} NFL games after the deal."
+            return terms
+    return f"{teams[0]} got {packages[0].rstrip('.')}. {teams[1]} got {packages[1].rstrip('.')}."
 
 
 def opening_terms(moves, names, positions, label):

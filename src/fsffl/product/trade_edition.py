@@ -5,7 +5,9 @@ from math import isfinite
 from .owner_current_season import asset_labels
 from .trade_report_faab import cash_sale_context, comparable_waivers, faab_rule_note
 from .trade_annual_editorial import reviewed_trade
-from .trade_report_story import production_index, side_story, opening_terms, story_headline, story_watch
+from .trade_report_story import (
+    opening_terms, production_index, side_story, story_headline, story_watch, trade_one_liner,
+)
 
 
 def collect_trades(state, record):
@@ -279,8 +281,12 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
         headline, theme, story_priority = story_headline(moves, names, next_exit, label, reserves)
         if context and context.headline and not reviewed:
             headline, theme, story_priority = context.headline, "The roster squeeze", 1
+        one_liner = trade_one_liner(
+            moves, names, label, cutoff, state.completed_through_week or 0, production, next_exit,
+            roster_headline=context.headline if context else None,
+        )
         ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
-                           story_priority=story_priority,
+                           story_priority=story_priority, one_liner=one_liner,
                            watch=story_watch(theme, sides),
                            argument=reviewed["argument"] if reviewed else " ".join(filter(None,story)),
                            reviewed_on=editorial["published"] if reviewed else None))

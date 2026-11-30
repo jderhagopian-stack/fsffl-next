@@ -162,7 +162,6 @@ const annualStyle=`
   .annual .chart-block h4{break-after:avoid}
   .annual .franchise-compare,.annual .scorecard-switch{display:none}
   .annual .deal:not(.featured-deal) .argument{display:none}
-  .annual .ledger .deal-dek{display:none}
   .annual .ledger .deal{break-inside:avoid}
   .annual .latest{break-inside:avoid}
   .annual .metric-grid{grid-template-columns:repeat(5,1fr)}
@@ -217,7 +216,7 @@ function annualMarkup(issue){
   </article>`).join('');
   const latest=deals.at(-1);
   const dispatch=latest?`<div class="latest"><p class="kicker">Latest completed trade · ${shortDate(latest.date)}</p>
-    <p>${latest.sides.map(side=>`${esc(side.team)} gets ${received(side)}`).join(' · ')}.</p>
+    <p>${latest.one_liner?esc(latest.one_liner):latest.sides.map(side=>`${esc(side.team)} gets ${received(side)}`).join(' · ')+'.'}</p>
     ${featureLink(latest,'Read the latest deal')}</div>`:'';
   const season=esc(issue.season), count=deals.length, pieces=(issue.counts.player||0)+(issue.counts.pick||0)+(issue.counts.faab||0);
   const peak=Math.max(1,...months.values());
@@ -233,7 +232,7 @@ function annualMarkup(issue){
   const marks=side=>`<div class="marks"><span>${seasonLabel(side)} ${pill(side.season[0])}</span><span>Dynasty ${pill(side.dynasty[0])}</span></div>`;
   const ledger=deals.map((deal,i)=>`<details class="deal${highlights.includes(deal)?' featured-deal':''}" id="annual-deal-${i}" data-deal-index="${i}">
     <summary><span class="deal-heading">${i+1}. ${deal.sides.map(side=>esc(side.team)).join(' / ')}</span>
-      <time datetime="${esc(deal.date)}">${shortDate(deal.date)}</time>${deal.headline?`<span class="deal-dek">${esc(deal.headline)}</span>`:''}</summary>
+      <time datetime="${esc(deal.date)}">${shortDate(deal.date)}</time>${deal.one_liner?`<span class="deal-dek">${esc(deal.one_liner)}</span>`:''}</summary>
     <div class="legs">${deal.sides.map(side=>`<div class="leg"><h4>${esc(side.team)}</h4><p>Gets ${received(side)}.</p>${marks(side)}
       ${[side.season[1],side.dynasty[1],...side.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
     ${deal.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(deal.argument)}</p>`:''}
