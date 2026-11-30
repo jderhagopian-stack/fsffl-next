@@ -106,6 +106,9 @@ const annualStyle=`
 .annual .scorecard-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .annual .ranking-board{margin-bottom:12px;min-width:0}
 .annual .ranking{table-layout:fixed}
+#generic-screen .annual .ranking{min-width:0}
+.annual .ranking th,.annual .ranking td{color:inherit;font-size:inherit}
+.annual .ranking th{text-transform:none;letter-spacing:normal}
 .annual .ranking th[scope="row"],.annual .ranking th.franchise-column{text-align:left;overflow-wrap:anywhere}
 .annual .ranking th:first-child,.annual .ranking td:first-child{text-align:right;width:2rem}
 .annual .ranking th:nth-child(3),.annual .ranking th:nth-child(4){width:3.2rem}

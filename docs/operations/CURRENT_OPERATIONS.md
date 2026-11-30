@@ -1,3 +1,7 @@
+## Phase 4 — in-app Trade Annual scorecard correction
+
+Render confirmed #618 live at `3425e6aa5845cbce721263959c8ecb1511ca27f7` (deploy `dep-dc6s2s6q1p3s73e538t0`). A physical iPhone screenshot exposed clipped Grade and Deals columns. Replaying the saved 36-trade edition in the full app shell reproduced six failures across the two ranking tabs at 320, 390 and 430 CSS pixels. The shared Reports screen styles imposed a 720px minimum table width. The follow-up scopes the fix to the Annual and all six layout checks now pass. The real Print or save PDF button includes both ranking boards and all 36 trades in the browser replay. Post-fix authenticated iPhone Safari remains unverified.
+
 ## Phase 4 — portrait scorecards and print layout
 
 Branch `feature/trade-annual-portrait-print` from deployed main `5a91b09`. The Trade Annual has a two-button ranking switch on phone widths, ranked rows that wrap franchise names, and a franchise comparison across the grade sources with available evidence. Print shows both ranking groups and keeps the trading calendar and ranking tables intact. Headlines draw on verified injury timing, multi-year draft terms and saved roster pressure. The Shaheed feature used the archived 19-for-18 roster before the offer. Private replay verified 320, 390 and 430 pixel widths, stable switch position, both horizons in print and all 36 deals in the 14-page edition. Physical iPhone Safari printing remains to be verified.
