@@ -2,6 +2,7 @@ from datetime import date, datetime, UTC
 from types import SimpleNamespace as N
 
 from fsffl.product.trade_report_story import side_story, trade_one_liner
+from fsffl.product.trade_annual_voice import LINES, choose_punchline
 from fsffl.providers.trade_report_results import read_results
 
 
@@ -49,9 +50,26 @@ def test_ledger_summary_uses_post_trade_production_and_names_the_extra_pick():
                                when(25), 8, index, exits)
 
     assert render({}) == ("North Receiver put up 240 yards from scrimmage after the swap, "
-                          "and South Receiver had 240. South also got a 2028 second.")
+                          "and South Receiver had 240. South also got a 2028 second.", "close_player_swap")
     assert render({(2, other.asset_ref): when(18)}) == (
-        "North sent South Receiver and a 2028 second for North Receiver.")
+        "North sent South Receiver and a 2028 second for North Receiver.", None)
+
+
+def test_editorial_lines_are_stable_distinct_and_optional_when_exhausted():
+    bank = [line for lines in LINES.values() for line in lines]
+    assert len(bank) >= 64 and len(set(bank)) == len(bank)
+    cue = "touchdown_run"
+
+    def edition(trade_count):
+        used = set()
+        return [choose_punchline(cue, f"receipt-{i}", used) for i in range(trade_count)]
+
+    first = edition(3)
+    longer = edition(100)
+    assert longer[:3] == first
+    assert len(set(longer[:len(LINES[cue])])) == len(LINES[cue])
+    assert all(line is None for line in longer[len(LINES[cue]):])
+    assert choose_punchline(None, "routine-trade", set()) is None
 
 
 def test_injury_context_needs_public_prognosis_before_offer():

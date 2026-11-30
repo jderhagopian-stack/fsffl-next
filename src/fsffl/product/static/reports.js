@@ -211,6 +211,7 @@ function annualMarkup(issue){
     <p class="kicker">${esc(deal.theme)}</p><h4>${esc(deal.headline)}</h4>
     <ul class="feature-terms">${deal.sides.map(side=>`<li><strong>${esc(side.team)}</strong> gets ${received(side)}.</li>`).join('')}</ul>
     <p>${esc(deal.argument)}</p>
+    ${deal.punchline?`<p class="trade-punchline"><strong>${esc(deal.punchline)}</strong></p>`:''}
     <p class="watch"><strong>What to watch</strong><br>${esc(deal.watch)}</p>
     ${featureLink(deal,'Open trade grades')}
   </article>`).join('');
@@ -232,7 +233,7 @@ function annualMarkup(issue){
   const marks=side=>`<div class="marks"><span>${seasonLabel(side)} ${pill(side.season[0])}</span><span>Dynasty ${pill(side.dynasty[0])}</span></div>`;
   const ledger=deals.map((deal,i)=>`<details class="deal${highlights.includes(deal)?' featured-deal':''}" id="annual-deal-${i}" data-deal-index="${i}">
     <summary><span class="deal-heading">${i+1}. ${deal.sides.map(side=>esc(side.team)).join(' / ')}</span>
-      <time datetime="${esc(deal.date)}">${shortDate(deal.date)}</time>${deal.one_liner?`<span class="deal-dek">${esc(deal.one_liner)}</span>`:''}</summary>
+      <time datetime="${esc(deal.date)}">${shortDate(deal.date)}</time>${deal.one_liner?`<span class="deal-dek">${esc(deal.one_liner)}${deal.punchline&&!highlights.includes(deal)?` <strong class="trade-punchline">${esc(deal.punchline)}</strong>`:''}</span>`:''}</summary>
     <div class="legs">${deal.sides.map(side=>`<div class="leg"><h4>${esc(side.team)}</h4><p>Gets ${received(side)}.</p>${marks(side)}
       ${[side.season[1],side.dynasty[1],...side.onward].filter(Boolean).map(v=>`<p class="small">${esc(v)}</p>`).join('')}</div>`).join('')}</div>
     ${deal.argument?`<p class="argument"><b>Why people will argue about it</b><br>${esc(deal.argument)}</p>`:''}
