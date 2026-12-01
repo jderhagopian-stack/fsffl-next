@@ -1,5 +1,9 @@
 from types import SimpleNamespace
+from pathlib import Path
+import shutil
+import subprocess
 
+import pytest
 from fastapi.testclient import TestClient
 
 from fsffl.product.runtime import PrivateBetaRuntimeStore
@@ -112,3 +116,34 @@ def test_matchup_chances_apply_the_simulation_floor_and_separate_ties():
     reversed_order = regular_season_matchup_chances(b, a)
     assert abs(forward.home_win - reversed_order.away_win) < 1e-7
     assert regular_season_matchup_chances(a, b.model_copy(update={"week": 5})) is None
+
+
+def test_weekly_superlatives_pick_three_distinct_games_and_require_future_stakes():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js").resolve()
+    script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({window:{},document:{createElement:()=>({}),head:{append(){}}},
+  reportNum:(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—',
+  reportPct:(n,d=1)=>Number.isFinite(n)?(n*100).toFixed(d)+'%':'—'});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const result = vm.runInContext(`
+  const team = (id,playoff_odds) => ({id,name:id,playoff_odds,record:[1,1,0],history:[]});
+  const teams = [team('A',null),team('B',.57),team('C',null),team('D',null),team('E',.01),team('F',null)];
+  const matchup = (a,b,a_points,b_points) => ({a,b,a_points,b_points});
+  const issue = {teams,missing_weeks:[],recap_week:2,matchups:[{a:'B',b:'E'}],
+    recap:[matchup('A','B',140,130),matchup('C','D',60,50),matchup('E','F',110,70)]};
+  const map = new Map(teams.map(t=>[t.id,t]));
+  const select = issue => weeklyRecapTakes(issue,map,false,null).filter(take=>take.superlative).map(take=>take.title).sort();
+  JSON.stringify({full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
+    ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]})});
+`, context);
+const actual = JSON.parse(result);
+assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
+assert(!actual.withoutSchedule.includes('Spoiler special'));
+assert.deepEqual(actual.ties, ['No daylight']);
+"""
+    result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
