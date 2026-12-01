@@ -61,7 +61,7 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
         simulation_result=SimpleNamespace(outcomes=(outcome("team:a", 5), outcome("team:b", 4))),
     )
     edition = build_weekly_report(state, simulation)
-    assert edition["teams"][0]["rank"] == 1
+    assert all(team["rank"] is None and team["power_rating"] is None for team in edition["teams"])
     assert edition["teams"][0]["playoff_odds"] == .5
     scores = edition["matchups"][0]["a_scoring"]
     assert scores["low"] < scores["mean"] == 100 < scores["high"]
@@ -70,8 +70,17 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
 
     opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110})
     preparation.forward_weekly_scoring = (scoring, opponent)
-    matchup = build_weekly_report(state, simulation)["matchups"][0]
+    ranked = build_weekly_report(state, simulation)
+    matchup = ranked["matchups"][0]
     assert 0.23 < matchup["a_win_estimate"] < 0.25
+    b, a = ranked["teams"]
+    assert (b["id"], b["rank"], b["expected_wins"]) == ("team:b", 1, 4)
+    assert (a["id"], a["rank"], a["expected_wins"]) == ("team:a", 2, 5)
+    assert a["power_rating"] == pytest.approx(27.5 + 45 * (matchup["a_win_estimate"] + .5 * matchup["tie_estimate"]))
+    assert b["power_rating"] + a["power_rating"] == pytest.approx(100)
+
+    preparation.forward_weekly_scoring = (scoring, opponent, scoring)
+    assert all(team["rank"] is None for team in build_weekly_report(state, simulation)["teams"])
     preparation.forward_weekly_scoring = (scoring, opponent.model_copy(update={"stddev_points": 0}))
     assert build_weekly_report(state, simulation)["matchups"][0]["a_win_estimate"] is None
 
@@ -82,6 +91,12 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert stale["matchups"][0]["a_win_estimate"] is None
     assert stale["missing_weeks"] == [3] and not stale["recap"]
     assert stale["teams"][0]["recent_credit"] is None
+    # Same-state projections still cannot rank a partially recorded season.
+    context.league_state_id = preparation.source_state_id = changed.state_id
+    preparation.forward_weekly_scoring = (scoring, opponent)
+    incomplete = build_weekly_report(changed, simulation)
+    assert incomplete["matchups"][0]["a_win_estimate"] is not None
+    assert all(team["power_rating"] is None for team in incomplete["teams"])
 
 
 def test_saved_lineup_names_exclude_players_known_out_for_the_preview_week():

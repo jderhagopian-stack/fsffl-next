@@ -1,3 +1,9 @@
+## Phase 4 — Weekly prototype power ratings
+
+Management approved restoring the prototype's editorial Power / 100 rating on the Weekly cover and profiles. The implementation uses 45% projected all-play against the league from the edition week's saved scoring distributions, 25% season all-play, 20% last-three all-play, and 10% regular-season record. Ties earn half credit. The Weekly requires the complete same-State projection panel and finalized scoring history through the cutoff. It shows team profiles without ranks when that evidence is unavailable. Projected regular-season wins and playoff odds retain their existing Simulation authority in The Race. The research candidates in #579 and #580 do not replace any production model.
+
+The standalone change on `feature/weekly-prototype-power` follows #623. Against saved Week 12 inputs, all 12 published prototype ratings matched to one decimal and ranks 2–4 were separated by 0.29 points. The same replay preserved every final score, projected win total, playoff probability, and matchup estimate. Twelve focused tests passed. Chromium replay verified 320, 390 and 430 CSS-pixel widths and eight pages across six print settings. Physical Safari and release checks remain open.
+
 ## Phase 4 — Weekly recap superlatives
 
 The recap adds a bank of 32 award types based on final scores, scoring trends, verified streaks, known opponents and published playoff outlook. It selects up to three, with at most one per game and per kind of story. Awards replace a card heading and one-liner, so the cover retains the edition's lead stories. Score swings already highlighted on the cover are ineligible for a second award. Pregame prediction receipts remain outside this pass.
