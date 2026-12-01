@@ -202,10 +202,8 @@ function weeklyPageGroups(items, perPage) {
 }
 
 const weeklyLines = {
-  hot: ['The rest of the league has seen enough.', 'The box scores have been doing the trash talk.', 'Good luck finding a quiet week on this schedule.'],
   drop: ['Even the scoreboard needed a minute.', 'No one puts that one on the fridge.', 'The good news is the season average still exists.'],
   wins: ['The standings are taking their side of the argument.', 'Style points can wait. Those wins already count.', 'The league can argue about form. The record has a head start.'],
-  bubble: ['Every Sunday comes with a little extra paperwork now.', 'The playoff race can stop being polite any time now.', 'This is where you start checking other people’s scores.'],
   spoiler: ['There’s still time to make somebody else’s season awkward.', 'Nobody on the bubble wants to draw this lineup.', 'Playing spoiler is a perfectly respectable November hobby.'],
   cold: ['The film session may need snacks.', 'The scoreboard has had its say for now.', 'There’s a lot of season in the rearview mirror.'],
   bounce: ['At least the box score is worth reopening.', 'That’s one receipt worth keeping.', 'The scoreboard finally had something nice to say.'],
@@ -239,8 +237,11 @@ function weeklyTeamTake(team, issue, form, scoringLeader, strongestProjection, l
     return [`From ${pts(peak.points)} in Week ${peak.week} to ${pts(last.points)} last week. They still lead the league at ${reportNum(team.points_per_game)} PPG.`, 'drop'];
   }
   if (form.slice(0,2).includes(team) && team.recent_credit / team.recent_opportunities >= .65) {
-    const result = previous ? ` They’ve gone ${pts(previous.points)} and ${pts(last.points)} the last two weeks.` : '';
-    return [`A ${record} record only tells part of it. They have ${recent}.${result}`, 'hot'];
+    if (team.rank === 1 && previous) {
+      return [`${team.name} lead the rankings after back-to-back scores of ${reportNum(previous.points)} and ${reportNum(last.points)}. They took ${team.recent_credit} of ${team.recent_opportunities} available all-play wins over the last three weeks.`, null];
+    }
+    const recentHigh = team.history.slice(-3).reduce((best,game)=>game.points>best.points?game:best);
+    return [`Week ${recentHigh.week}’s ${pts(recentHigh.points)} was the loud one. The better argument is ${recent}, even with a ${record} record.`, null];
   }
   if (team === strongestProjection) {
     const result = last.result === 'W' ? 'They banked a win with' : 'They scored';
@@ -251,23 +252,48 @@ function weeklyTeamTake(team, issue, form, scoringLeader, strongestProjection, l
     return [`They lead the power rankings at ${reportNum(team.power_rating)} after scoring ${pts(last.points)} last week.`, null];
   }
   if (team.playoff_odds >= .2 && team.playoff_odds <= .8 && previous) {
-    return [`They went from ${pts(previous.points)} to ${pts(last.points)} in a week. At ${odds} to make the playoffs, the next one matters.`, 'bubble'];
+    const swing = last.points - previous.points;
+    if (swing <= -20 && last.points < leaguePPG * .75) {
+      return [`Last week’s ${pts(last.points)} wouldn’t travel far in a playoff game. There’s still a ${odds} chance to get there.`, null];
+    }
+    if (swing <= -20 && team.schedule_effect < -.75) {
+      return [`The schedule has been rough enough. After scoring ${pts(last.points)} last week, they’re at ${odds} to make the playoffs.`, null];
+    }
+    const lead = swing <= -20 ? `From ${pts(previous.points)} to ${pts(last.points)} in a week. Which lineup shows up next?`
+      : swing >= 20 ? `${pts(last.points)} last week gave them something to build on.`
+      : `At ${record}, there’s little room left for an off week.`;
+    return [`${lead} They’re at ${odds} to make the playoffs.`, null];
   }
   if (team.playoff_odds != null && team.playoff_odds < .05 && previous &&
       Math.min(previous.points,last.points) >= team.points_per_game + 10) {
     return [`Back-to-back scores of ${pts(previous.points)} and ${pts(last.points)}. Their playoff odds are ${odds}, but this form travels.`, 'spoiler'];
   }
   if (team.recent_opportunities && team.recent_credit / team.recent_opportunities <= .15) {
-    return [`A ${record} record and just ${recent}. They scored ${pts(last.points)} in the latest one.`, 'cold'];
+    return [`Just ${recent}. At ${record}, a good Sunday would be a story of its own.`, null];
   }
   if (last.result === 'W' && previous && last.points - previous.points >= 20) {
+    const slump = team.history.slice(-3,-1);
+    if (slump.length === 2 && slump.every(game=>game.points < leaguePPG * .8)) {
+      return [`Two games under ${Math.ceil(Math.max(...slump.map(game=>game.points))/5)*5}, then ${pts(last.points)} and a win. That’s a rough fortnight with a decent ending.`, null];
+    }
     return [`After ${pts(previous.points)} the week before, they won with ${pts(last.points)}. The season record is ${record}.`, 'bounce'];
   }
   if (previous && Math.max(previous.points,last.points) < leaguePPG*.76) {
     return [`Two straight weeks under ${Math.ceil(Math.max(previous.points,last.points)/5)*5} points. That’s a tough way to improve on ${record}.`, 'cold'];
   }
   if (team.recent_opportunities && team.recent_credit / team.recent_opportunities <= .32) {
-    return [`They’re ${record}, but have only ${recent}. The last box score was ${pts(last.points)}.`, 'cold'];
+    const [wins,losses] = team.record;
+    if (wins > losses) {
+      return [`The ${record} record looks respectable. The last three weeks tell a different story with just ${team.recent_credit} of ${team.recent_opportunities} all-play wins.${team.playoff_odds==null?'':` Playoff odds sit at ${odds}.`}`, null];
+    }
+    return [`Only ${recent}. A ${pts(last.points)}-point week gives them something to ${last.points>=team.points_per_game?'build on':'bounce back from'}.`, null];
+  }
+  if (team.schedule_effect >= 1 && team.all_play != null) {
+    const wins = team.record[0] + .5 * team.record[2];
+    const neutral = reportNum(wins-team.schedule_effect);
+    return [team.expected_wins != null && team.expected_wins === Math.max(...issue.teams.map(t=>t.expected_wins ?? -1))
+      ? `${wins} wins are on the books and they lead the league in projected wins. Their weekly scoring would have earned about ${neutral} wins against a random schedule. Both can be true.`
+      : `${wins} wins on the standings page, about ${neutral} against a random schedule. They’ve banked those wins. The power ranking still asks how well they’re scoring.`, null];
   }
   const finish = team.playoff_odds == null ? '' : ` Playoff odds sit at ${odds}.`;
   return [`A ${pts(last.points)}-point ${last.result==='W'?'win':last.result==='L'?'loss':'tie'} left them at ${record}.${finish}`, last.result==='W'?'wins':null];
@@ -289,38 +315,50 @@ function weeklyMatchupTake(game, teams, index, leagueHigh, smallestGap, topRecor
   if (index===0 && both && Math.max(aMean,bMean) === leagueHigh) {
     title = 'Game of the week';
     const wins = other.record ? other.record[0]+.5*other.record[2] : null;
-    const recordLeader = wins!=null && wins===topRecord ? ` ${other.name} brings the league’s best record.` : '';
-    detail = `${favorite.name} brings the week’s highest projection. The teams are ${reportNum(edge)} points apart.${recordLeader}`;
-    cue = 'close';
+    detail = wins!=null && wins===topRecord
+      ? `${other.name} has the best record. ${favorite.name} has the best lineup projection this week${underdog?`, and the league leader still has a ${underdog} shot`:''}. This is the game to keep open.`
+      : `${favorite.name} brings the week’s highest projection. ${underdog?`${other.name} still has a ${underdog} shot at taking it.`:`Only ${reportNum(edge)} projected points separate them.`}`;
   } else if (bothStrong) {
     title = 'Heavyweights';
-    detail = 'Both teams are at least 90% to make the playoffs. This one has more to do with seeding than getting in.';
+    detail = 'Both teams are in good shape to make the playoffs. This is the kind of game that can matter when the seeds come out.';
   } else if (bubble && both) {
     title = edge === smallestGap ? 'On a knife edge' : edge < 10 ? 'Upset alert' : 'The mismatch with teeth';
-    detail = `${bubble.name} sits at ${reportPct(bubble.playoff_odds,1)} for the playoffs. ${spoiler.name} can complicate things${spoiler===other&&underdog?` with a ${underdog} shot at this game`:''}.`;
-    cue = edge < 10 ? 'close' : 'favorite';
+    const odds = reportPct(bubble.playoff_odds,1);
+    const spoilerWin = spoiler===a ? game.a_win_estimate : game.b_win_estimate;
+    if (edge === smallestGap && a.recent_opportunities && a.recent_opportunities===b.recent_opportunities &&
+        a.recent_credit===b.recent_credit) {
+      detail = `Same recent form, different stakes. Each team has ${a.recent_credit} of ${a.recent_opportunities} all-play wins over the last three weeks. ${bubble.name} have far more riding on it with a ${odds} playoff shot.`;
+    } else if (spoiler===other && underdog) {
+      detail = bubble.playoff_odds>=.5
+        ? `The playoff door is open for ${bubble.name} at ${odds}. ${spoiler.name} have a ${underdog} shot at making it harder.`
+        : `${bubble.name} are at ${odds} to make the playoffs. They need this one, and ${spoiler.name} have a ${underdog} shot at spoiling it.`;
+    } else {
+      detail = `${bubble.name} ${Number.isFinite(spoilerWin)?`have to get past a ${reportPct(spoilerWin,0)} favorite`:`face ${spoiler.name}`} while trying to keep a ${odds} playoff chance alive.`;
+    }
   } else if (both && edge >= 25 && underdog) {
     title = 'Trap game';
     detail = `${favorite.name} has a ${reportNum(edge)}-point edge. ${other.name} still has a ${underdog} shot at the upset.`;
     cue = 'favorite';
+  } else if (both && edge < .05) {
+    title = 'Too close to call';
+    detail = 'The teams are projected to score essentially the same. A couple of extra points could decide it.';
   } else if (both) {
     detail = `${favorite.name} projects ${reportNum(edge)} points higher.`;
     if (edge < 10) cue = 'close';
   }
-  if (a.recent_opportunities && a.recent_opportunities===b.recent_opportunities &&
+  if (!bubble && a.recent_opportunities && a.recent_opportunities===b.recent_opportunities &&
       Math.abs(a.recent_credit-b.recent_credit) >= 10) {
     const hotter = a.recent_credit > b.recent_credit ? a : b;
     const colder = hotter===a?b:a;
     detail = `${hotter.name} has ${hotter.recent_credit} of ${hotter.recent_opportunities} recent all-play wins. ${colder.name} has ${colder.recent_credit}. ${detail}`;
   }
-  if (title==='On a knife edge' && a.recent_opportunities && a.recent_opportunities===b.recent_opportunities &&
-      a.recent_credit===b.recent_credit) {
-    detail = `Both clubs have ${a.recent_credit} of ${a.recent_opportunities} recent all-play wins. ${detail}`;
-  }
-  const positions = bothStrong ? ['WR','RB','QB','TE'] : ['RB','WR','QB','TE'];
-  const focus = positions.find(position => [a,b].every(team => team.listed_players.some(player => player.position===position)));
-  const players = focus && [a,b].map(team => team.listed_players.filter(player=>player.position===focus).slice(0,2).map(player=>player.name).join(' and '));
-  return {title, detail, cue, names: players ? `${focus} watch · ${players[0]} vs. ${players[1]}` : ''};
+  const players = [a,b].map(team => {
+    const lead = team.listed_players?.[0];
+    if (!lead) return '';
+    const runningMate = team.listed_players.find(player=>player.position!==lead.position);
+    return runningMate ? `${lead.name} and ${runningMate.name}` : lead.name;
+  });
+  return {title, detail, cue, names: players.every(Boolean) ? `Lineup watch · ${players[0]} vs. ${players[1]}` : ''};
 }
 
 function weeklyRecapSuperlatives(issue, recaps, teams, faceplant, scoringLeader) {

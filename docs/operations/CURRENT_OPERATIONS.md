@@ -1,3 +1,9 @@
+## Phase 4 — Weekly beta release and writing follow-up
+
+PR #624 released the prototype Power / 100 ranking, rotating recap awards, and print pagination together. Stable full suite run 46580463074 verified head `24a1ea4237b2bfcb56f90273b6bd8129b15eb697` before and after testing, with 3,549 passed and 19 skipped. Merge `3dd76c22312a541e8392a2b66ed0420061aecf98` is live on the private beta as Render deploy `dep-dc75i6d9el5s73cfqrp0`. Render confirmed successful app startup. The browser checks used saved input because the Cloud network proxy denied direct beta access. Authenticated live reading and physical Safari printing remain open.
+
+Draft PR #625 improves the football angles in team profiles and matchup previews. Saved Week 12 and held-out Week 10 preserve rankings, outcomes, and forecast figures. The revised editions display all 12 profiles and six previews at 320, 390 and 430 CSS pixels. Both stayed at eight pages in all six Chromium print configurations. Twelve focused tests passed, including lineup notes with missing inputs and nearly equal projections.
+
 ## Phase 4 — Weekly prototype power ratings
 
 Management approved restoring the prototype's editorial Power / 100 rating on the Weekly cover and profiles. The implementation uses 45% projected all-play against the league from the edition week's saved scoring distributions, 25% season all-play, 20% last-three all-play, and 10% regular-season record. Ties earn half credit. The Weekly requires the complete same-State projection panel and finalized scoring history through the cutoff. It shows team profiles without ranks when that evidence is unavailable. Projected regular-season wins and playoff odds retain their existing Simulation authority in The Race. The research candidates in #579 and #580 do not replace any production model.
