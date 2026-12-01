@@ -226,5 +226,125 @@
     "A change to watch in the preseason ledger\nBetween {beforeDate} and {afterDate}, {team} added {player}. Their projected wins moved from {beforeWins} to {afterWins}. The roster move is one verified change between those editions.",
     "Two preseason editions, one new name\n{player} joined {team} between the {beforeDate} and {afterDate} editions. The win projection went from {beforeWins} to {afterWins}. Reopen the old depth chart and see where the new player fits.",
     "How the picture moved before kickoff\nThe {beforeDate} edition had {team} at {beforeWins} wins. By {afterDate}, with {player} on the roster, it read {afterWins}. Both snapshots are useful when the league argues about how the offseason changed the team."
+  ],
+  "preseasonTwoStartersAdded": [
+    "Two new names on the lineup card\n{team} added {players} since {since}. Both project to start in the latest edition. The first place to look for change is the lineup, where those two jobs are already spoken for.",
+    "Offseason moves with a place to play\nThe {since} roster had neither {players}. Both project as starters for {team} today. There is a straightforward way to follow whether those moves pay off.",
+    "The moves have starting jobs\n{players} landed on {team} after {since} and are projected to start. A strong opening month would tell us how much the new lineup can carry."
+  ],
+  "preseasonVeteransAndPicks": [
+    "Veterans on the field, options on the board\nThe starters for {team} average {age}, and the franchise holds {firsts} first-round picks. They can start the vets now and leave themselves choices when the depth chart turns over.",
+    "The next roster can wait\nAt {age} years old on average, the projected starters for {team} have experience. Holding {firsts} firsts gives the owner a way to add younger help when they know where it belongs.",
+    "Present lineup, future options\nThe average projected starter for {team} is {age}. Their {firsts} first-rounders are a separate reason the team can make plans beyond this season."
+  ],
+  "preseasonRookieInLineup": [
+    "The rookie already has a job\n{team} spent pick {pick} on {player}, who now projects to start at {position}. The rookie draft matters to this year's lineup as soon as that projection holds.",
+    "The pick goes straight into the lineup\nThe owner used {pick} on {player}. The preseason projection already has that player at {position} for {team}, giving the team an immediate reason to care how the rookie starts.",
+    "A rookie worth watching from Week 1\n{player} was selected at {pick} and projects to start at {position} for {team}. The early weeks can tell us whether they have a recruit or a regular."
+  ],
+  "preseasonTradedOutOfDraft": [
+    "The pick's return is already here\n{team} moved pick {pick} for a package that brought in {player}. The current lineup projects {player} to start at {position}, which gives the owner a way to judge the choice right away.",
+    "From the draft board to the lineup\nPick {pick} went out in the {player} deal. At {position}, {team} already have a projected starting role for the return.",
+    "The offseason receipt to keep\n{team} spent pick {pick} in the package for {player}. With a projected start at {position}, the first payoff can arrive before the next rookie draft."
+  ],
+  "preseasonInjuryPlan": [
+    "Who covers the early weeks\n{player} is confirmed out for {window}. {replacement} projects to take the {position} slot for {team} during that period. The early lineup starts with how well the replacement can hold up.",
+    "The first test comes at {position}\nThe confirmed absence of {player} lasts through {window}. The projected cover is {replacement}. That's the depth chart to check while {team} wait for a new availability update.",
+    "The contingency has a name\n{replacement} projects to take over at {position} during {player}'s confirmed absence through {window}. How {team} get through that stretch is worth watching."
+  ],
+  "preseasonStarterJobWon": [
+    "A different starter since the last issue\nThe {priorDate} edition projected {oldStarter} at {slot} for {team}. The {latestDate} edition has {newStarter} there. That's a concrete lineup change to watch in the early games.",
+    "One job on the depth chart changed hands\nFrom {priorDate} to {latestDate}, the projected {slot} for {team} changed from {oldStarter} to {newStarter}. The change gives readers a specific place to look past the win forecast.",
+    "The move behind the projection\n{newStarter} now projects at {slot} for {team}, a slot that went to {oldStarter} in the {priorDate} edition. That switch still held at the {latestDate} cutoff."
+  ],
+  "playoffLastSeedDanger": [
+    "The last team in can score\n{team} entered as seed No. {seed} and ranked No. {scoringRank} in regular-season points. The seed tells you who they have to play. The scoring rank makes that matchup worth taking seriously.",
+    "The matchup the seed understates\nA No. {seed} seed put {team} on the road through the bracket. They still finished No. {scoringRank} in scoring, which is the better reason to look closely at this opponent.",
+    "How the last seed got dangerous\n{team} take seed No. {seed} into the playoffs after finishing No. {scoringRank} in points. If their scoring travels with them, the opening round has room for trouble."
+  ],
+  "playoffLateSurge": [
+    "They arrived playing better\n{team} reached the playoffs with {recent} all-play wins out of {chances} across the last {weeks} regular-season weeks. That's how their weekly scores held up across the league heading into the bracket.",
+    "The run before the bracket\nAcross the final {weeks} regular-season weeks, {team} took {recent} of {chances} available all-play wins. The rest of the bracket is getting a team that has been putting up points lately.",
+    "The late scoring case\n{team} took {recent} of {chances} all-play wins over the final {weeks} regular-season weeks. The form matters because it reflects what they scored against the full league each week."
+  ],
+  "playoffFinalRematch": [
+    "The season's first argument gets a rematch\n{winner} beat {loser} {score} in Week {week}. The official bracket brings them together again. The old box score is a place to start the preview.",
+    "Two teams that have a receipt\nThe first meeting ended {score} for {winner} over {loser} in Week {week}. Now the two owners get to measure the playoff lineups against that result.",
+    "The game gets a second look\nWeek {week} went to {winner}, {score} over {loser}. The rematch gives both teams a chance to show which parts of that first result still hold."
+  ],
+  "playoffUncertainRoster": [
+    "The matchup has a lineup question\n{team} are still waiting on {player} for {game}. Availability is unconfirmed as of {when}. That leaves a real question about which lineup the opponent will see.",
+    "The player to check before kickoff\nThe status of {player} for {game} was unconfirmed at the {when} cutoff. The uncertainty belongs in the preview because {team} may have a different lineup to set.",
+    "Watch the first news before the game\n{team} still have an unanswered question about {player} for {game} as of {when}. The matchup story starts with whether that player's name goes on the lineup card."
+  ],
+  "playoffByeNoRematch": [
+    "A bye changes the number of lineups\n{team} earned seed No. {seed} and a first-round bye. They'll have one fewer playoff lineup to get right before the final.",
+    "The valuable weekend off\nThe No. {seed} seed gives {team} a confirmed first-round bye. Once the opening games finish, the route will have one less week on it for this team.",
+    "The bracket shortcut they earned\n{team} have the No. {seed} seed and skip the opening round. That is one fewer elimination game to survive."
+  ],
+  "titleSecondHalfScoringDifference": [
+    "The scoring changed after the halfway point\n{champion} averaged {early} through Week {splitWeek}, then {late} the rest of the regular season. The change gives us a stretch of games to examine for what happened on the way to the title.",
+    "Two halves of the title season\nThe regular-season average for {champion} moved from {early} before the Week {splitWeek} cutoff to {late} afterward. Look at the lineups from those two stretches to see what the final season average hides.",
+    "The season took a turn on the scoreboard\nAt the Week {splitWeek} cutoff, {champion} were averaging {early}. They went on to average {late} over the remaining regular-season weeks. That's where the next part of the story starts."
+  ],
+  "titleBenchPlayerReturns": [
+    "A new starter who was already on the team\n{player} was on {champion}'s bench in {before} and started in the final, scoring {points}. That puts one of the biggest lineup changes inside the roster the owner already had.",
+    "The title lineup found help on its own bench\nIn {before}, {player} was outside the starting lineup. In the final, {player} started for {champion} and gave them {points}. That's what the move delivered.",
+    "The promotion on the final lineup card\n{champion} started {player} in the final after leaving that player on the bench in {before}. The return was {points} in the game that mattered most."
+  ],
+  "titleCloseEscape": [
+    "The game they had to survive\nIn the {round}, {champion} escaped {opponent} by {margin}. The final may have looked different, but that result was the one that kept the title run going.",
+    "The closest call on the route\nThe {round} against {opponent} ended {margin} points apart. Of the games {champion} had to win, this was the one with the least room for error.",
+    "Where the run nearly ended\n{champion} beat {opponent} by {margin} in the {round}. That was the tightest win on the route to their title."
+  ],
+  "continuityWithDifferentRoles": [
+    "A familiar name in a different job\n{player} started at {oldSlot} in the {oldYear} final and at {newSlot} for {champion} in {newYear}. The roster kept a player and changed how it used the slot.",
+    "The holdover moved around the lineup\nThe {oldYear} finals lineup had {player} at {oldSlot}. The {newYear} lineup for {champion} had that same player at {newSlot}. That's one small way the new lineup differs from the old one.",
+    "The role moved between rings\n{champion} kept {player} from the {oldYear} final to {newYear}. The starting slot went from {oldSlot} to {newSlot} between those two games."
+  ],
+  "yearLongestLosingRunBroken": [
+    "The win that stopped the count\n{team} lost {streak} straight played games before beating {opponent} {score} in Week {week}. The streak gives that box score a reason to stick in the season review.",
+    "What it took to get back in the win column\nThe run of {streak} losses for {team} ended in Week {week} against {opponent}, {score}. Any review of their season should make room for the Sunday that went the other way.",
+    "Finally a different result\nAfter {streak} straight losses, {team} beat {opponent} {score} in Week {week}. It was a small turning point you can find on the actual schedule."
+  ],
+  "yearRivalrySplit": [
+    "The season left this one even\n{first} took Week {firstWeek} {firstScore}. {second} took Week {secondWeek} {secondScore}. Those results leave this season's two meetings split.",
+    "Two owners, a box score each\n{first} won the Week {firstWeek} meeting, {firstScore}. {second} got the Week {secondWeek} result, {secondScore}. Both have a receipt for the offseason argument.",
+    "A matchup they both get to talk about\nWeek {firstWeek} belonged to {first}, {firstScore}. Week {secondWeek} belonged to {second}, {secondScore}. That's the series score for the year."
+  ],
+  "yearTopScoreInLoss": [
+    "A big score with nowhere to go\n{team} scored {points} in Week {week} and lost to {opponent}, who scored {winningPoints}. It was the highest losing score in the completed regular season.",
+    "The unluckiest losing box score\nThe best losing score of the regular season came from {team}, {points} in Week {week}. {opponent} had {winningPoints} that same week and took the game.",
+    "How much it took to beat them\n{opponent} needed {winningPoints} to beat the {points} from {team} in Week {week}. That losing total led every other regular-season loss."
+  ],
+  "yearWaiverStarterRun": [
+    "The pickup that kept getting starts\n{team} added {player} off waivers on {when}. From then through the stated cutoff, the player started {starts} fantasy games and scored {points} in those lineups.",
+    "Production on the waiver receipt\nThe {when} claim brought {player} to {team}. The payoff in the saved lineups is {starts} starts and {points} points through the cutoff.",
+    "The cheap source of a starting slot\nAfter the {when} waiver pickup, {player} gave {team} {starts} starts and {points} points in those starts. That's the roster evidence behind this waiver story."
+  ],
+  "draftAssetPlayedFinal": [
+    "The pick has a name in the final\n{team} obtained {pick} in a trade, drafted {player} with it, and started that player in the final. The last link in the chain is {points} actual points in the title game.",
+    "The draft receipt reached the bracket\nThe trade brought in {pick}. That pick became {player}, who later scored {points} as a starter for {team} in the final. The owner can follow the same asset all the way through.",
+    "What the pick became\nFollow {pick} into the draft and it becomes {player}. Follow the player into the championship lineup for {team} and it becomes {points} points."
+  ],
+  "draftClassMap": [
+    "The rookies who found real jobs\n{team} made {picks} rookie selections in {year}. Of them, {contributors} made at least {starts} fantasy starts for the franchise through the cutoff. The usage shows which picks already reached the weekly lineup.",
+    "The class so far\nOf {picks} players drafted by {team} in {year}, {contributors} reached {starts} starts for the franchise through the cutoff. For now, that's one concrete result to put next to the rookie board.",
+    "Who climbed off the draft page\n{team} used {picks} selections in {year}. {contributors} hit at least {starts} starts through the cutoff. Those are the picks with a role we can already see in the saved lineups."
+  ],
+  "tradeTwoTimelinesObserved": [
+    "Points now, a pick still open\n{player} scored {points} in starts for {buyer} after the trade. {seller} still hold {pick} as of {cutoff}. The box score is in. The other side's pick is still waiting for a player.",
+    "The two parts are on different clocks\n{buyer} got {points} from {player} in starts after the trade. At the {cutoff} close, {seller} still own {pick}. That's the asset to follow when the draft arrives.",
+    "Leave a line for the rookie draft\nThe player side has a result of {points} points from {player} in {buyer}'s starting lineups. {seller}'s {pick} remains open as of {cutoff}, so the other side still has a chapter ahead."
+  ],
+  "tradeValueAfterRequiredCut": [
+    "The extra player is part of the price\n{team} would have to release {cut} to fit the package. The expected roster gain already includes that cut, so check who leaves before judging what comes in.",
+    "Who comes off the roster\n{cut} would leave {team} under the required cut in this evaluation. The deal being compared includes that extra departure.",
+    "The roster spot costs something\nTo roster the incoming package, {team} would need to cut {cut}. Keep that player with the rest of the price when comparing the offers."
+  ],
+  "seasonFirstTitle": [
+    "The first banner\n{champion} beat {opponent} {score} in the final. It's their first title across {years} seasons of verified league history, which gives the final score its place in the record book.",
+    "A new name in the champions list\nAfter {years} seasons of verified results, {champion} have their first championship. The clinching game was {score} over {opponent}.",
+    "The final that makes the record book\n{champion} earned their first recorded title by beating {opponent} {score}. The league has {years} seasons of confirmed winners to compare."
   ]
 }
