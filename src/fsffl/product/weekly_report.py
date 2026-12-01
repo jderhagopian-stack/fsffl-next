@@ -6,7 +6,10 @@ from math import isfinite
 from statistics import NormalDist, fmean
 
 from fsffl.state.models import LeagueState
-from fsffl.team_utility.simulation import regular_season_matchup_chances
+from fsffl.team_utility.simulation import (
+    regular_season_matchup_chances,
+    resolved_playoff_rules_from_league_state,
+)
 
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
@@ -177,15 +180,13 @@ def build_weekly_report(
     by_id = {team["id"]: team for team in teams}
     if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
+    playoff_rules = resolved_playoff_rules_from_league_state(state)
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,
         "recap_week": cutoff if recap else None, "preview_week": preview_week,
         "regular_season_left": max(0, season_end - completed) if season_end is not None and completed is not None else None,
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
-        "has_playoff_byes": (
-            bool(rules.playoff_rules.bye_seeds) if rules.playoff_rules is not None
-            else any(team["bye_odds"] is not None for team in teams)
-        ),
+        "has_playoff_byes": bool(playoff_rules and playoff_rules.bye_seeds),
         "teams": teams, "recap": recap, "matchups": previews,
     }

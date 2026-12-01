@@ -73,7 +73,7 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert edition["teams"][0]["title_odds"] == 0.0
     assert edition["teams"][1]["bye_odds"] is None
     assert edition["teams"][1]["title_odds"] is None
-    assert edition["has_playoff_byes"] is True
+    assert edition["has_playoff_byes"] is False
     scores = edition["matchups"][0]["a_scoring"]
     assert scores["low"] < scores["mean"] == 100 < scores["high"]
     assert edition["matchups"][0]["b_scoring"] is None
@@ -109,6 +109,28 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     incomplete = build_weekly_report(changed, simulation)
     assert incomplete["matchups"][0]["a_win_estimate"] is not None
     assert all(team["power_rating"] is None for team in incomplete["teams"])
+
+
+def test_weekly_omits_bye_column_for_settings_derived_bracket_without_byes():
+    state = _three_completed_weeks()
+    rules = state.league.rules.model_copy(update={"playoff_team_count": 2, "playoff_start_week": 5})
+    state = state.model_copy(update={"league": state.league.model_copy(update={"rules": rules})})
+    outcome_rows = tuple(
+        TeamCompetitiveOutcome(
+            team_id=team.team_id, expected_wins=2, wins_stddev=1, playoff_probability=1,
+            first_place_probability=.5, bye_probability=0, championship_probability=.5,
+            simulation_count=100, simulation_model_version="fixture",
+        )
+        for team in state.teams
+    )
+    simulation = SimpleNamespace(
+        league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=state.state_id)),
+        scenario_preparation=None,
+        simulation_result=SimpleNamespace(outcomes=outcome_rows),
+    )
+    edition = build_weekly_report(state, simulation)
+    assert all(team["bye_odds"] == 0 for team in edition["teams"])
+    assert edition["has_playoff_byes"] is False
 
 
 def test_saved_lineup_names_exclude_players_known_out_for_the_preview_week():
