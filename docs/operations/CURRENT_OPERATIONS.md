@@ -1,3 +1,9 @@
+## Phase 4 — Weekly Playoff Pulse columns
+
+On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column appears where league rules or published evidence support byes.
+
+Saved Week 12 verified every displayed estimate for all 12 teams. Chromium checks passed at 320, 390 and 430 CSS pixels. All six print settings kept the complete Playoff Pulse and schedule-effect chart on page 4 of eight. Twelve focused tests passed. This change remains a draft.
+
 ## Phase 4 — Weekly beta release and writing follow-up
 
 PR #624 released the prototype Power / 100 ranking, rotating recap awards, and print pagination together. Stable full suite run 46580463074 verified head `24a1ea4237b2bfcb56f90273b6bd8129b15eb697` before and after testing, with 3,549 passed and 19 skipped. Merge `3dd76c22312a541e8392a2b66ed0420061aecf98` is live on the private beta as Render deploy `dep-dc75i6d9el5s73cfqrp0`. Render confirmed successful app startup. The browser checks used saved input because the Cloud network proxy denied direct beta access. Authenticated live reading and physical Safari printing remain open.

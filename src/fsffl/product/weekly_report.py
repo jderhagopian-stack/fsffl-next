@@ -159,6 +159,8 @@ def build_weekly_report(
             "schedule_effect": record["W"] + record["T"] * .5 - credit / (len(team_ids) - 1) if opportunities else None,
             "expected_wins": outcome.expected_wins if outcome else None,
             "playoff_odds": outcome.playoff_probability if outcome and not outcome.playoff_unavailability_reason else None,
+            "bye_odds": outcome.bye_probability if outcome and not outcome.bye_unavailability_reason else None,
+            "title_odds": outcome.championship_probability if outcome and not outcome.championship_unavailability_reason else None,
             "listed_players": listed.get(team_id, []),
             "preview_mean": scoring["mean"] if (scoring := _scoring_note(week_points.get(team_id))) else None,
             "history": history,
@@ -181,5 +183,9 @@ def build_weekly_report(
         "recap_week": cutoff if recap else None, "preview_week": preview_week,
         "regular_season_left": max(0, season_end - completed) if season_end is not None and completed is not None else None,
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
+        "has_playoff_byes": (
+            bool(rules.playoff_rules.bye_seeds) if rules.playoff_rules is not None
+            else any(team["bye_odds"] is not None for team in teams)
+        ),
         "teams": teams, "recap": recap, "matchups": previews,
     }

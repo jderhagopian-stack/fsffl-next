@@ -42,6 +42,9 @@ def test_weekly_endpoint_keeps_ties_and_never_promotes_the_next_game():
     assert edition["teams"][0]["recent_credit"] == 1.5
     assert edition["teams"][0]["schedule_effect"] == 0
     assert edition["teams"][0]["rank"] is None
+    assert edition["teams"][0]["title_odds"] is None
+    assert edition["teams"][0]["bye_odds"] is None
+    assert edition["has_playoff_byes"] is False
     assert edition["recap"][0]["a_points"] == 60
     assert edition["matchups"][0]["a_scoring"] is None
 
@@ -51,6 +54,9 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     outcome = lambda team, wins: TeamCompetitiveOutcome(
         team_id=team, expected_wins=wins, wins_stddev=1, playoff_probability=.5,
         first_place_probability=.5, simulation_count=100, simulation_model_version="fixture",
+        bye_probability=.2, championship_probability=0.0 if team == "team:a" else .4,
+        bye_unavailability_reason=None if team == "team:a" else "example unavailability",
+        championship_unavailability_reason=None if team == "team:a" else "example unavailability",
     )
     scoring = WeeklyTeamScoringDistribution(week=4, team_id="team:a", mean_points=100,
                                             stddev_points=10, model_version="fixture")
@@ -63,6 +69,11 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     edition = build_weekly_report(state, simulation)
     assert all(team["rank"] is None and team["power_rating"] is None for team in edition["teams"])
     assert edition["teams"][0]["playoff_odds"] == .5
+    assert edition["teams"][0]["bye_odds"] == .2
+    assert edition["teams"][0]["title_odds"] == 0.0
+    assert edition["teams"][1]["bye_odds"] is None
+    assert edition["teams"][1]["title_odds"] is None
+    assert edition["has_playoff_byes"] is True
     scores = edition["matchups"][0]["a_scoring"]
     assert scores["low"] < scores["mean"] == 100 < scores["high"]
     assert edition["matchups"][0]["b_scoring"] is None
@@ -87,6 +98,7 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     changed = state.model_copy(update={"matchups": (*state.matchups[:2], state.matchups[3])})
     stale = build_weekly_report(changed, simulation)
     assert stale["teams"][0]["rank"] is None and stale["teams"][0]["playoff_odds"] is None
+    assert stale["teams"][0]["bye_odds"] is None and stale["teams"][0]["title_odds"] is None
     assert stale["matchups"][0]["a_scoring"] is None
     assert stale["matchups"][0]["a_win_estimate"] is None
     assert stale["missing_weeks"] == [3] and not stale["recap"]
