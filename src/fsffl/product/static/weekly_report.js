@@ -74,26 +74,31 @@ const weeklyReportStyle = `
   @page{size:480pt 720pt;margin:0}
   body.weekly-print-sheet{margin:0}
   .weekly-edition{font:9.7pt/1.3 system-ui,sans-serif;overflow:visible;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .weekly-page{min-height:719pt;display:flex;flex-direction:column;background:var(--paper)}
-  .weekly-page+.weekly-page{break-before:page}
-  .weekly-cover{padding:25pt 26pt 14pt;break-inside:avoid}.weekly-cover h2{font-size:54pt;margin:13pt 0 16pt}.weekly-cover h3{font-size:32pt;margin-bottom:2pt;text-wrap:balance;max-width:300pt}
+  /* Browser margins can reduce the page's usable area even at the requested trim size. */
+  .weekly-page{display:flow-root;background:var(--paper);zoom:.92}
+  .weekly-page:not(:last-child){page-break-after:always;break-after:page}
+  .weekly-cover{padding:22pt 26pt 11pt;break-inside:avoid}.weekly-cover h2{font-size:52pt;margin:12pt 0 13pt}.weekly-cover h3{font-size:31pt;margin-bottom:2pt;text-wrap:balance;max-width:300pt}
   .weekly-cover .weekly-date{text-align:right;font-size:8pt}
   .weekly-section{padding:12pt 26pt 8pt;border-bottom:0}.weekly-section h3{font-size:28pt;break-after:avoid;margin:4pt 0 6pt}
   .weekly-lead>h3{display:none}.weekly-lead{padding-top:15pt}.weekly-lead>.weekly-intro{font-size:12pt}
-  .weekly-stories{margin:12pt 0 12pt}.weekly-story{padding:8pt 0}.weekly-story p{font-size:9.7pt}
-  .weekly-order{gap:0 15pt;margin-top:5pt}.weekly-order-row{padding:4.5pt 0}
+  .weekly-stories{margin:10pt 0}.weekly-story{padding:6pt 0}.weekly-story p{font-size:9.7pt}
+  .weekly-order{gap:0 15pt;margin-top:5pt}.weekly-order-row{padding:3.5pt 0}
   .weekly-running-head,.weekly-running-foot{display:flex;justify-content:space-between;gap:8pt;margin:0 26pt;padding:7pt 0;font:750 7pt system-ui,sans-serif;letter-spacing:.045em;text-transform:uppercase;color:var(--dim)}
   .weekly-running-head{margin-top:10pt;color:var(--green);border-bottom:1px solid #67917e}
-  .weekly-running-foot{margin-top:auto;border-top:1px solid var(--rule);margin-bottom:9pt}
+  .weekly-running-foot{margin-top:8pt;border-top:1px solid var(--rule);margin-bottom:6pt;padding:5pt 0}
   .weekly-print{display:none}.weekly-card,.weekly-story,.weekly-pulse-row,.weekly-schedule-row{break-inside:avoid}
   .weekly-profile-list{gap:1pt}.weekly-profile{padding:6pt 0;min-height:76pt;grid-template-columns:minmax(0,2.35fr) minmax(80pt,1fr)}
   .weekly-profile-detail{font-size:9pt}.weekly-stats{margin-top:4pt;gap:1pt 6pt}
-  .weekly-pulse-row,.weekly-schedule-row{padding:2.6pt 0}
+  .weekly-pulse-row,.weekly-schedule-row{padding:2pt 0}
   .weekly-recap-list,.weekly-game-list{margin-top:8pt;gap:6pt}
   .weekly-recap-list .weekly-card{padding:6pt 8pt}.weekly-final{margin:3pt 0;gap:0 8pt}
   .weekly-game-list .weekly-card{padding:7pt 9pt}.weekly-game{margin:3pt 0}
-  .weekly-distribution{margin-top:5pt}.weekly-distribution img{max-height:89pt}
+  .weekly-distribution{margin-top:5pt}.weekly-distribution img{max-height:79pt}
   .weekly-curve-key{margin:2pt 0}.weekly-edition .weekly-matchup-note,.weekly-edition .weekly-matchup-detail{margin-top:3pt}
+}
+@media print and (max-width:440pt), print and (max-height:650pt){
+  .weekly-page{zoom:.76}
+  .weekly-running-foot{margin-top:6pt;padding:4pt 0;margin-bottom:3pt}
 }
 `;
 

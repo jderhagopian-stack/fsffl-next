@@ -1,3 +1,9 @@
+## Phase 4 — Weekly print pagination follow-up
+
+The deployed Weekly (#621, `428ccc6980fde260b505d2d5562684bfc3ba817c`) split the saved eight-page issue into 16 pages when Letter margins were 0.6 inches. The print sheet had reserved almost the entire height of the prototype paper for every section. The follow-up uses natural section height with explicit page breaks, tighter print spacing, and a compact setting for smaller paper.
+
+Replaying the same print button produced exactly eight numbered pages at the prototype trim, Letter with 0.6-inch and 1-inch margins, Letter with the browser choosing the paper size, A4, and A5. All six recap summaries stayed on page 5 and two complete matchup charts remained on each of pages 6–8. Thirty-two focused report tests passed. Physical iPhone Safari printing remains open.
+
 ## Phase 4 — Weekly Power Rankings and Preview
 
 The Weekly starts on its own branch from live PR #620 (`ede9651d45a4881086a7a07dfa90517b4d544d64`, Render `dep-dc6us3ivcj2c73ekrjp0`). The first native edition follows the supplied Week 12 prototype through its cover, club profiles, playoff pulse, finals, and matchup previews. The authenticated reader uses the connected league's retained State and admits published Simulation numbers only for the exact State. It orders teams by published expected wins and shows realized all-play separately. The prototype's separate 100-point ranking remains open. The presentation now draws team trend sparklines on one scale, playoff probability bars, schedule-effect bars around zero, and paired pregame curves with shaded overlap. Pregame win splits consume the Simulation matchup-chances contract for the saved weekly scoring distributions, including the zero floor and a separate tie probability. Reading the Weekly runs no new season trials.
