@@ -1,10 +1,11 @@
 """Assemble a weekly edition from the connected league's retained publication."""
 
 from collections import Counter, defaultdict
-from math import hypot, isfinite
+from math import isfinite
 from statistics import NormalDist, fmean
 
 from fsffl.state.models import LeagueState
+from fsffl.team_utility.simulation import regular_season_matchup_chances
 
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
@@ -37,15 +38,13 @@ def _scoring_note(row):
 def _preview_game(game, week_points):
     a = week_points.get(game.team_a_id)
     b = week_points.get(game.team_b_id)
-    # The prototype's chart estimate assumes independent normal scores. This
-    # display calculation never feeds league Simulation, standings or rankings.
-    estimate = None
-    if a and b and a["stddev"] > 0 and b["stddev"] > 0:
-        z = (a["mean"] - b["mean"]) / hypot(a["stddev"], b["stddev"])
-        estimate = NormalDist().cdf(z)
+    chances = regular_season_matchup_chances(a, b) if a is not None and b is not None else None
     return {
-        "a": game.team_a_id, "b": game.team_b_id, "a_scoring": a, "b_scoring": b,
-        "a_win_estimate": estimate,
+        "a": game.team_a_id, "b": game.team_b_id,
+        "a_scoring": _scoring_note(a), "b_scoring": _scoring_note(b),
+        "a_win_estimate": chances.home_win if chances else None,
+        "b_win_estimate": chances.away_win if chances else None,
+        "tie_estimate": chances.tie if chances else None,
     }
 
 
@@ -94,7 +93,7 @@ def build_weekly_report(
     preparation = simulation.scenario_preparation if exact else None
     preparation = preparation if preparation is not None and preparation.source_state_id == state_id else None
     week_points = ({
-        row.team_id: _scoring_note(row)
+        row.team_id: row
         for row in preparation.forward_weekly_scoring if row.week == preview_week
     } if preparation is not None else {})
     listed = _listed_players(state, preparation.lineups, preview_week) if preparation is not None else {}
@@ -132,7 +131,7 @@ def build_weekly_report(
             "expected_wins": outcome.expected_wins if outcome else None,
             "playoff_odds": outcome.playoff_probability if outcome and not outcome.playoff_unavailability_reason else None,
             "listed_players": listed.get(team_id, []),
-            "preview_mean": week_points[team_id]["mean"] if week_points.get(team_id) else None,
+            "preview_mean": scoring["mean"] if (scoring := _scoring_note(week_points.get(team_id))) else None,
             "history": history,
         })
 

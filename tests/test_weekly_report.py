@@ -6,7 +6,9 @@ from fsffl.product.runtime import PrivateBetaRuntimeStore
 from fsffl.product.webapp import create_app
 from fsffl.product.weekly_report import build_weekly_report
 from fsffl.state.models import LeagueMatchup, PlayerWeekAvailability
-from fsffl.team_utility.simulation import TeamCompetitiveOutcome, WeeklyTeamScoringDistribution
+from fsffl.team_utility.simulation import (
+    TeamCompetitiveOutcome, WeeklyTeamScoringDistribution, regular_season_matchup_chances,
+)
 from tests.test_state_foundation import make_state
 
 
@@ -94,3 +96,19 @@ def test_saved_lineup_names_exclude_players_known_out_for_the_preview_week():
     assert team["listed_players"] == [{"name": "Player Two", "position": "RB"}]
     exact_context.league_state_id = "older state"
     assert build_weekly_report(state, simulation)["teams"][0]["listed_players"] == []
+
+
+def test_matchup_chances_apply_the_simulation_floor_and_separate_ties():
+    a = WeeklyTeamScoringDistribution(week=4, team_id="team:a", mean_points=0,
+                                      stddev_points=10, model_version="fixture")
+    b = a.model_copy(update={"team_id": "team:b"})
+    result = regular_season_matchup_chances(a, b)
+    assert result.tie == .25
+    assert abs(result.home_win - .375) < 1e-7
+    assert abs(result.away_win - .375) < 1e-7
+
+    b = b.model_copy(update={"mean_points": 2, "stddev_points": 4})
+    forward = regular_season_matchup_chances(a, b)
+    reversed_order = regular_season_matchup_chances(b, a)
+    assert abs(forward.home_win - reversed_order.away_win) < 1e-7
+    assert regular_season_matchup_chances(a, b.model_copy(update={"week": 5})) is None

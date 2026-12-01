@@ -52,8 +52,8 @@ const weeklyReportStyle = `
 .weekly-curve-key{display:flex;flex-wrap:wrap;gap:3px 12px;margin:5px 0;font-size:.68em;color:var(--dim)}
 .weekly-curve-key span::before{content:"";display:inline-block;width:8px;height:8px;background:#8a9693;margin-right:5px;border-radius:2px}
 .weekly-curve-key span:last-child::before{height:0;border-bottom:1px dashed var(--ink);background:none;vertical-align:middle}
-.weekly-win-bar{display:flex;height:5px;overflow:hidden;border-radius:4px;background:#a45231}
-.weekly-win-bar i{background:#166c5b}
+.weekly-win-bar{display:flex;height:5px;overflow:hidden;border-radius:4px;background:#8a9693}
+.weekly-win-bar i:first-child{background:#166c5b}.weekly-win-bar i:last-child{margin-left:auto;background:#a45231}
 .weekly-win-labels{display:flex;justify-content:space-between;gap:5px;font-size:.74em;font-weight:750;color:var(--dim);margin-top:3px}
 .weekly-game-list .weekly-game>div:first-child .weekly-score,.weekly-win-labels span:first-child{color:#166c5b}
 .weekly-game-list .weekly-game>div:last-child .weekly-score,.weekly-win-labels span:last-child{color:#9d3719}
@@ -269,7 +269,7 @@ function weeklyTeamTake(team, issue, form, scoringLeader, strongestProjection, l
 }
 
 function weeklyMatchupTake(game, teams, index, leagueHigh, smallestGap, topRecord) {
-  const a = teams.get(game.a), b = teams.get(game.b), chance = game.a_win_estimate;
+  const a = teams.get(game.a), b = teams.get(game.b);
   const aMean = game.a_scoring?.mean, bMean = game.b_scoring?.mean;
   const both = Number.isFinite(aMean) && Number.isFinite(bMean);
   const [favorite, other] = aMean >= bMean ? [a,b] : [b,a];
@@ -278,7 +278,8 @@ function weeklyMatchupTake(game, teams, index, leagueHigh, smallestGap, topRecor
   const [bubble, spoiler] = inRace(a) && b.playoff_odds != null && b.playoff_odds < .05 ? [a,b]
     : inRace(b) && a.playoff_odds != null && a.playoff_odds < .05 ? [b,a] : [null,null];
   const bothStrong = a.playoff_odds >= .9 && b.playoff_odds >= .9;
-  const underdog = Number.isFinite(chance) ? reportPct(Math.min(chance,1-chance),0) : null;
+  const otherWin = other===a ? game.a_win_estimate : game.b_win_estimate;
+  const underdog = Number.isFinite(otherWin) ? reportPct(otherWin,0) : null;
   let title = 'Pregame', detail = '', cue = null;
   if (index===0 && both && Math.max(aMean,bMean) === leagueHigh) {
     title = 'Game of the week';
@@ -475,9 +476,9 @@ function weeklyReportMarkup(issue) {
   const games = issue.matchups.map((game,index) => {
     const [a,b] = [game.a_scoring,game.b_scoring];
     const curves = weeklyScoringCurves(a,b,scoringLimit,teams.get(game.a).name,teams.get(game.b).name);
-    const chance = game.a_win_estimate;
-    const winBar = Number.isFinite(chance)
-      ? `<div class="weekly-win-bar" aria-hidden="true"><i style="width:${chance*100}%"></i></div><div class="weekly-win-labels"><span>${reportPct(chance,0)} win</span><span>Pregame estimate</span><span>${reportPct(1-chance,0)} win</span></div>`
+    const {a_win_estimate:aWin,b_win_estimate:bWin,tie_estimate:tie} = game;
+    const winBar = Number.isFinite(aWin) && Number.isFinite(bWin)
+      ? `<div class="weekly-win-bar" aria-hidden="true"><i style="width:${aWin*100}%"></i><i style="width:${bWin*100}%"></i></div><div class="weekly-win-labels"><span>${reportPct(aWin,0)} win</span><span>${tie>=.005?`Tie ${reportPct(tie,0)}`:'Pregame estimate'}</span><span>${reportPct(bWin,0)} win</span></div>`
       : '';
     const side = (id, scoring) => {
       const team = teams.get(id);
