@@ -156,5 +156,75 @@
     "The game that broke the script\nThe saved preview gave {winner} a {chance} shot against {opponent} in Week {week}. They won {score}. If you kept the original issue, this is the game to look up.",
     "Why we keep the old edition\nGo back to Week {week} and you'll see {winner} at {chance} against {opponent}. The final went their way, {score}. The surprise belongs to the real forecast and the real result.",
     "The one we didn't see coming\n{winner} had a {chance} pregame chance in Week {week} and beat {opponent} {score}. The saved preview gives the league a specific prediction to argue about."
+  ],
+  "championshipBuildArc": [
+    "How the second team came together\n{champion} went from {priorRecord} to {titleRecord}. Only {retained} players carried over from the {firstYear} title-week roster. Start there, with what stayed, and follow the moves that filled the rest of the lineup.",
+    "The title roster took more than one season\nThe jump from {priorRecord} to {titleRecord} gives {champion} a clear before and after. The {retained} holdovers from the {firstYear} title-week roster give us a place to start tracing the change.",
+    "What stayed, what changed\n{champion} went {priorRecord} in the year before their {titleRecord} title season. The roster had just {retained} holdovers from the {firstYear} championship week. The story runs through the players who stayed and the ones who arrived around them."
+  ],
+  "championRosterTurnover": [
+    "Who was still there\n{champion} brought back {retained} of the {oldSize} players on their {firstYear} championship-week roster for the {titleYear} final. That left plenty of room for a different lineup around the holdovers.",
+    "Two snapshots of the same franchise\nTake the {oldSize}-player roster from the {firstYear} final and set it beside the {titleYear} roster. Just {retained} players appear on both for {champion}. That gives the later acquisitions most of this chapter.",
+    "The work between title games\nOf the {oldSize} players on the roster for {champion} in the {firstYear} final, {retained} were still there for the {titleYear} final. You can spend a while following who came in to fill the other spots."
+  ],
+  "coreScoringGrowth": [
+    "The returners gave them more\n{players} started both finals for {champion}. They combined for {firstPoints} in {firstYear} and {titlePoints} in {titleYear}. The familiar part of the lineup gave the second title run a different score line.",
+    "Same starters, bigger return\nThe three names on both lineup cards were {players}. In the {firstYear} final they scored {firstPoints} for {champion}. By the {titleYear} final, their combined total was {titlePoints}.",
+    "What the core actually contributed\n{champion} got {firstPoints} from {players} in the {firstYear} final and {titlePoints} from the same three in the {titleYear} final. The two box scores tell us how much of each title came from that group."
+  ],
+  "pickCapitalFlow": [
+    "The cost shows up in the later rounds\nAcross {trades} completed trades in {season}, {champion} sent {firstsSent} firsts and brought in {firstsReceived} for the {pickYears} drafts. They sent {laterNetOut} more seconds and thirds than they received. That is the cost you see in the trade receipts for those classes.",
+    "Read the whole year's trade receipts\nOut went {firstsSent} firsts and in came {firstsReceived} across {trades} completed {season} deals. For the {pickYears} drafts, {champion} finished that trade flow down {laterNetOut} picks across the second and third rounds.",
+    "Where the picks actually moved\nThe {pickYears} first-round trade flow was {firstsReceived} in and {firstsSent} out for {champion}. Their {trades} completed trades in {season} left them down {laterNetOut} net seconds and thirds across those years."
+  ],
+  "championshipPackageCost": [
+    "What the package cost\nTo land the group headed by {player}, {champion} sent {sent}. The return also included {otherReturn}. The receipt shows the price of the whole move.",
+    "Put the whole deal on the page\n{champion} gave up {sent}. They got {player} along with {otherReturn}. It's worth looking at what each part of that package did once the games started.",
+    "The price of the upgrade\n{champion} paid {sent}. The package brought back {player}, plus {otherReturn}. The starting lineup shows where one part of that spending paid off."
+  ],
+  "championScheduleContrast": [
+    "The schedule helped a strong team\n{champion} went {record}. Their weekly scores would have earned {allPlay} wins against a random league opponent, {effect} fewer than they actually won. Both numbers belong in the story of that regular season.",
+    "How scoring and schedule split the wins\n{champion} finished {record}, with {allPlay} wins on an all-play basis. Actual results ran {effect} wins ahead of the scoring comparison. The same Sundays look a little different when you put both totals on the page.",
+    "The edge that came with the schedule\nThe {record} record for {champion} stands alongside {allPlay} all-play wins. That {effect}-win gap gives the schedule a role in the season story without losing sight of how well they scored."
+  ],
+  "weeklyScoringControl": [
+    "How often they set the pace\n{champion} posted the league's outright top score in {topWeeks} of {regularWeeks} regular-season weeks. That tells us how often the lineup took a week over.",
+    "The lead showed up week by week\nThe highest score belonged to {champion} outright in {topWeeks} of {regularWeeks} regular-season weeks. Seeing it on that many separate Sundays tells you more than their single best game.",
+    "The repeatable part of the scoring lead\n{champion} finished alone at the top of the weekly scoring board {topWeeks} times in {regularWeeks} regular-season weeks. The games they led give the season total some shape."
+  ],
+  "lateAcquisitionPlayoffReturn": [
+    "The return in elimination games\n{champion} acquired {player} on {acquired}. He supplied {semiPoints} in the semifinal and {finalPoints} in the final, {total} across the two games. That's what the title run got from the move.",
+    "The trade that reached both box scores\nThe move for {player} came on {acquired}. When the title was on the line he put up {semiPoints} in the semifinal and {finalPoints} in the final for {champion}. Those {total} points give the deal a postseason receipt.",
+    "What the late move delivered\n{player} arrived on {acquired} and gave {champion} {total} points across their two playoff games. It was {semiPoints} in the semifinal and {finalPoints} in the final."
+  ],
+  "closeFirstMeetingDecisiveFinal": [
+    "Same opponent, a different margin\n{champion} beat {opponent} by {oldMargin} in Week {week}. The championship rematch ended {finalMargin} points apart. The first game was close enough to make the size of that final margin worth explaining.",
+    "The final broke away\nTheir Week {week} meeting ended with {champion} just {oldMargin} up on {opponent}. The final stretched that margin to {finalMargin}. Set the two results side by side and you can see how different the rematch turned out.",
+    "The narrow win and the ring\nThe regular-season result against {opponent} swung to {champion} by {oldMargin} in Week {week}. By the title game, the gap was {finalMargin}. That's a useful contrast for a rematch story."
+  ],
+  "finalScoringShare": [
+    "Where the final's points came from\n{scorers} combined for {points} of {total} points for {champion}. That group accounted for {share} of the winning score.",
+    "The names behind the total\nStart with {scorers}. Together they gave {champion} {points} out of {total} in the final. Their {share} share is where the scoring story starts.",
+    "The part of the lineup that broke it open\n{champion} scored {total} in the last game. {points} of those points came from {scorers}, a {share} share from that group alone."
+  ],
+  "championByDraftOrDeal": [
+    "The lineup's routes into the building\nOf {startCount} title-game starters for {champion}, {tradeCount} came by trade, {draftCount} by draft and {waiverCount} from waivers. The way they landed explains how the owner turned roster options into a starting lineup.",
+    "How the lineup got here\nThe {startCount} starters for {champion} divide into {tradeCount} trade acquisitions, {draftCount} draft picks and {waiverCount} waiver additions. That gives the team-building story an actual roster to account for.",
+    "The work behind the starting slots\n{champion} filled {startCount} slots in the final with {tradeCount} players from trades, {draftCount} from drafts and {waiverCount} from waivers. Every route has a receipt somewhere in the roster history."
+  ],
+  "repeatTitleContext": [
+    "Two rings with a season in between\n{champion} last won in {firstYear}. The team went {middleRecord} in {middleYear}, then won again in {titleYear}. The two title lineups bookend the work that happened in between.",
+    "The title that came back\nThe {firstYear} champions went {middleRecord} in {middleYear}. By {titleYear}, {champion} had another title. The season in the middle is where the two versions of this team start to separate.",
+    "The season between the rings\n{champion} own the {firstYear} and {titleYear} titles. They went {middleRecord} in {middleYear}. Put that record in the middle of the timeline and the second ring has a story of its own."
+  ],
+  "bracketPathComparison": [
+    "Two sides of the draw\n{team} would open against {opponent}. {byeTeam} already have a bye and would wait for the winner. The published bracket tells you which game has to be won before the matchup everyone is talking about.",
+    "The gate before the top seed\n{team} have {opponent} in the opening round. The winner plays {byeTeam}. That's the path to put beside the tournament odds in this part of the bracket.",
+    "Where the bracket brings them together\n{byeTeam} can wait. {team} and {opponent} play for the other side of that matchup in the opening round. It's easiest to see the value of the bye by following that one branch."
+  ],
+  "rosterMoveBeforeForecast": [
+    "A change to watch in the preseason ledger\nBetween {beforeDate} and {afterDate}, {team} added {player}. Their projected wins moved from {beforeWins} to {afterWins}. The roster move is one verified change between those editions.",
+    "Two preseason editions, one new name\n{player} joined {team} between the {beforeDate} and {afterDate} editions. The win projection went from {beforeWins} to {afterWins}. Reopen the old depth chart and see where the new player fits.",
+    "How the picture moved before kickoff\nThe {beforeDate} edition had {team} at {beforeWins} wins. By {afterDate}, with {player} on the roster, it read {afterWins}. Both snapshots are useful when the league argues about how the offseason changed the team."
   ]
 }

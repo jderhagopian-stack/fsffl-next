@@ -150,9 +150,17 @@ const r=vm.runInContext(`
   const championship = {champion:'Blitzers',opponent:'King B',winnerScore:'188.50',loserScore:'122.00',margin:'66.50'};
   const final = compose()('championshipFinal','2025',championship);
   const unsupportedFinal = compose()('championshipFinal','2025',{...championship,margin:null});
+  const movement = {champion:'Blitzers',season:2025,trades:15,pickYears:'2026–28',
+    firstsReceived:3,firstsSent:3,laterNetOut:6};
+  const verifiedMovement = compose()('pickCapitalFlow','2025',movement);
+  const unsupportedMovement = compose()('pickCapitalFlow','2025',{...movement,pickYears:null});
+  const turn = {champion:'Blitzers',retained:5,oldSize:21,firstYear:2023,titleYear:2025};
+  const verifiedTurn = compose()('championRosterTurnover','2025',turn);
+  const unsupportedTurn = compose()('championRosterTurnover','2025',{...turn,oldSize:null});
   const sameEdition = compose();
   const varied = Array.from({length:bank.positionContrast.length},()=>preseasonNarratives(view,12,sameEdition)[0].headline);
-  ({stories,same,missing,final,unsupportedFinal,varied,exposure,wrongVintage,bye});
+  ({stories,same,missing,final,unsupportedFinal,varied,exposure,wrongVintage,bye,
+    verifiedMovement,unsupportedMovement,verifiedTurn,unsupportedTurn});
 `,context);
 assert.equal(JSON.stringify(r.stories),JSON.stringify(r.same));
 assert.equal(r.stories[0].angle,'positionContrast');
@@ -164,9 +172,10 @@ assert.equal(r.missing.length,0);
 assert.match(r.final.body,/188.50/);
 assert.equal(r.unsupportedFinal,null);
 assert.equal(new Set(r.varied).size,bank.positionContrast.length);
-assert(Object.keys(bank).length>=30);
+assert(Object.keys(bank).length>=44);
 const library=Object.values(bank).flat();
-assert(library.length>=98 && new Set(library).size===library.length);
+assert(library.length>=140 && new Set(library).size===library.length);
+assert(library.every(template=>template.split('\n').length===2));
 assert.equal(r.exposure[0].angle,'starterExposure');
 assert.match(r.exposure[0].body,/Example Starter/);
 assert.match(r.exposure[0].body,/at least 103/);
@@ -174,6 +183,12 @@ assert.match(r.exposure[0].body,/rest of the season/);
 assert.equal(r.wrongVintage[0].angle,'positionContrast');
 assert.equal(r.bye[0].angle,'contenderWeakSpot');
 assert.equal(r.bye[1].angle,'byeAdvantage');
+assert.match(r.verifiedMovement.body,/2026–28/);
+assert.match(r.verifiedMovement.body,/15/);
+assert.equal(r.unsupportedMovement,null);
+assert.match(r.verifiedTurn.body,/21/);
+assert.match(r.verifiedTurn.body,/2023/);
+assert.equal(r.unsupportedTurn,null);
 """
     bank = REPORTS.with_name("report_narratives.json")
     result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
