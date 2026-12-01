@@ -1,10 +1,12 @@
 ## Phase 4 — Publication narratives
 
-The narrative library in `src/fsffl/product/static/report_narratives.json` provides 38 headline-and-paragraph patterns across 10 situations. Reports admit an angle using existing evidence, then fill only supported fields. Missing facts leave the corresponding story out. Selection is repeatable and uses each pattern at most once per edition. The separate joke library remains optional.
+The narrative library in `src/fsffl/product/static/report_narratives.json` provides 98 headline-and-paragraph patterns across 30 situations. Reports admit an angle using existing evidence, then fill only supported fields. Missing facts leave the corresponding story out. Selection is repeatable and uses each pattern at most once per edition. The separate joke library remains optional.
 
-The existing Preseason Guide now writes franchise stories from published position comparisons, playoff and title outlook, and distinct owned first-round picks. It reads the current saved league view. A separately frozen annual Almanac and native Championship Magazine remain to be published.
+The existing Preseason Guide selects up to two distinct arguments per franchise from the saved current league view. Starter exposure requires a named starter, a complete optimized lineup, and a comparable same-snapshot replacement result. Its printed points cover the modeled season or rest-of-season period. Other angles add multiple strong or weak positions, a contender with one weak position, a realistic bye path, a long playoff shot, and a complete young lineup.
 
-The saved 12-team Guide produced 16 narratives and passed three Chromium phone widths. The private 2025 championship proof reproduced four sections using saved regular-season scores, the final receipts and starters corroborated against the supplied magazine, and the two completed trades involving The Associate's 2026 first. Withholding pick identity suppressed the lineage story. Eighteen focused tests passed. The draft builds on #627 and is separate from the live beta.
+Saved Week 10 rose from 16 stories across five angles to 22 across 11. Saved Week 12 rose from 17 across five to 23 across 11. All 12 franchises received a story in each view, and both passed three Chromium phone widths. The private 2025 championship proof returned seven sections, including the scoring lead, 14 consecutive wins and Derrick Henry's 45.60 final points after the October 24 trade. Withholding pick identity suppressed the lineage story. Eighteen focused tests passed.
+
+The annual templates are available for later wiring. Use the official bracket for byes and advancement. An upset with a next opponent requires a nonfinal round. A forecast comparison needs a retained pregame or preseason edition and comparable finalized results. For championship stories, require complete regular-season scoring for a scoring crown, finalized played results for streaks, and verified transaction lineage and starting lineups for player acquisitions. The native annual editions and archive remain separate from draft #628 and the live beta.
 
 ## Phase 4 — Shared writing for publications
 

@@ -56,5 +56,105 @@
   "pickLineage": [
     "The pick that kept moving\n{firstReturn} and {pick} arrived in the first deal. {team} later sent that same pick in the package that brought in {laterReturn}. Follow the pick and the two transactions become one roster story.",
     "Read both receipts\nThe first trade brought {firstReturn} and {pick} to {team}. On the later receipt, that exact pick went out in the package that brought in {laterReturn}. The price paid for the new lineup starts with the earlier move."
+  ],
+  "contenderWeakSpot": [
+    "A title contender with a hole\n{team} have a {title} title chance, but rank No. {rank} at {position}. If they want to spend on this run, that is the first position I'd price.",
+    "One question for a contender\nA {title} championship chance makes {team} one to watch. Their No. {rank} projection at {position} also gives rivals a good place to start the argument.",
+    "Where an upgrade would matter\n{team} can make a title case at {title}. The case gets easier to make if they improve on a No. {rank} projection at {position}."
+  ],
+  "starterExposure": [
+    "The hardest starter to replace\nRemove {player} for the {period} and {team} lose at least {loss} projected points after rearranging the lineup. That is where a single absence would ask the most of the bench.",
+    "The backup plan matters here\nThe biggest one-player drop for {team} comes if {player} misses the {period}. Even after reworking the lineup, they'd lose at least {loss} projected points. Check who could take on that work.",
+    "Where the lineup runs out of cover\nIf {player} missed the {period}, {team} would lose at least {loss} projected points even after rearranging the lineup. That's the absence they would have the hardest time covering."
+  ],
+  "multipleStrengths": [
+    "Two ways to put up points\n{team} rank No. {firstRank} at {firstPosition} and No. {secondRank} at {secondPosition}. The lineup can make its case through two different rooms.",
+    "More than one selling point\nStart with {firstPosition}, where {team} rank No. {firstRank}. Then look at {secondPosition}, projected No. {secondRank}. The team has a second group to turn to when the first has a quiet week.",
+    "The scoring base\nA No. {firstRank} projection at {firstPosition} and No. {secondRank} at {secondPosition} give {team} two strong groups to build the weekly lineup around."
+  ],
+  "multipleNeeds": [
+    "Two spots to sort out\n{team} project No. {firstRank} at {firstPosition} and No. {secondRank} at {secondPosition}. One move might help, but the lineup has more than one place to look for points.",
+    "The lineup needs help in more than one room\nThe rankings put {team} No. {firstRank} at {firstPosition} and No. {secondRank} at {secondPosition}. The owner has a choice about which position to address first.",
+    "A choice about where to spend\nNeither {firstPosition} at No. {firstRank} nor {secondPosition} at No. {secondRank} projects as an advantage for {team}. Before paying up, check which upgrade would actually change the starters."
+  ],
+  "byeAdvantage": [
+    "One fewer game to survive\n{team} have a {bye} shot at a bye and a {title} shot at the trophy. The potential bye is worth following because it would take one elimination game off their path.",
+    "What the seeding race buys\nThe chance of a bye is {bye} for {team}. Get one and there's one less playoff lineup they have to get right. Their title chance sits at {title}.",
+    "The route through the bracket matters\nAt {bye} for a bye, {team} are in the race for a shorter path. The {title} championship chance gives that seeding race something tangible to play for."
+  ],
+  "playoffLongShot": [
+    "How much to spend on this season\nThe playoff projection for {team} is {playoffs}. An owner considering a short-term buy should ask how much the move could change that outlook before paying for it.",
+    "The road starts with getting in\n{team} have a {playoffs} playoff chance. Any addition meant to help right away has to address how they reach the postseason in the first place.",
+    "What would change the outlook\nAt {playoffs} to make the playoffs, {team} have a reason to be selective about spending. The first question is whether a deal can meaningfully improve their playoff path."
+  ],
+  "youngStarterGroup": [
+    "Time on the depth chart\nThe {starters} projected starters for {team} average {age} years old. There's an argument for giving this group time to grow together when deciding how to use the next rookie class.",
+    "A lineup with another chapter ahead\nAn average age of {age} across {starters} projected starters gives {team} room to think beyond this fall. The next thing to watch is who grows into a bigger role.",
+    "The case for patience\n{team} have {starters} projected starters averaging {age} years old. A stretch of uneven Sundays would give the owner useful information about where to add help."
+  ],
+  "titleContender": [
+    "A real case for the title\n{team} are projected for {wins} regular-season wins and a {title} shot at the championship. The roster deserves to be judged on what could help it in elimination weeks.",
+    "The payoff is worth discussing\nThe outlook gives {team} {wins} projected wins and a {title} title chance. At that level, the useful roster debate is which weakness an opponent could exploit in one game.",
+    "A team the bracket will notice\n{team} enter this look with {wins} projected wins and {title} title odds. That makes the health and depth of the starters a useful place to look for the swing factor."
+  ],
+  "championWinStreak": [
+    "How long the run lasted\n{champion} closed with {wins} consecutive wins through the title game. The streak started in Week {week}, which gives the title run a clear starting point.",
+    "The games they stopped losing\nFrom Week {week} through the final, {champion} won {wins} straight. The last result deserves the cover. The run leading up to it explains why the result felt possible.",
+    "The run behind the ring\nThe title capped {wins} straight for {champion}. Their last uninterrupted run began in Week {week}, long before the final put the trophy on the line."
+  ],
+  "championScoringCrown": [
+    "The scoring crown came first\n{champion} led the regular season with {points} points, {edge} ahead of {runnerUp}. The title gave an already productive lineup a final result to go with the scoring lead.",
+    "The box scores made the case\nAt {points} regular-season points, {champion} were first in the league. The {edge}-point edge over {runnerUp} gives the title story a baseline before anyone talks about the bracket.",
+    "The best scoring season in the field\n{champion} led with {points} points. {runnerUp} were the nearest team, {edge} back. That's where the argument for this championship starts."
+  ],
+  "championshipFinalStar": [
+    "The biggest line in the final\n{player} scored {points} for {champion} in the championship. That was the top individual total on the winning lineup and {share} of their points.",
+    "Who carried the scoring\n{player} led the champion's starters with {points}. That was {share} of the team total, a concrete place to start when explaining what separated these lineups.",
+    "The top line of the title box score\nThe winning lineup got {points} from {player}, its highest individual total. The contribution was worth {share} of everything {champion} scored."
+  ],
+  "championTradeBuilt": [
+    "The trades in the title lineup\n{count} of {starters} starters for {champion} came by trade and scored {points} in the final. Those transactions give us a way to explain how this particular lineup came together.",
+    "Who's in the title photo\nThe final lineup had {count} trade acquisitions among {starters} starters. They produced {points} points, which gives the older trade receipts a place in this title story.",
+    "Deals you could see in the box score\nTrade acquisitions filled {count} of {starters} final starting slots for {champion}. They put up {points} points when the title was decided."
+  ],
+  "deadlineAdditionDelivered": [
+    "The late move showed up in the final\n{champion} added {player} on {tradeDate}. He started the final and scored {finalPoints}. That's the immediate return we can actually count.",
+    "A deadline receipt worth reopening\n{player} arrived on {tradeDate}, then put up {finalPoints} for {champion} in the title lineup. The full price belongs in the trade story. The box score tells us what the move delivered.",
+    "From the trade log to the final\n{player} joined {champion} on {tradeDate} and started the championship. His {finalPoints} points are the season payoff on that decision."
+  ],
+  "finalRematch": [
+    "The rematch that mattered\n{opponent} beat {champion} {oldScore} in Week {week}. In the final, {champion} won {finalScore}. The same pairing gave us two very different endings.",
+    "One matchup, two receipts\nThe first meeting went to {opponent}, {oldScore}. The title meeting went to {champion}, {finalScore}. Start with what changed between Week {week} and the final.",
+    "The first result didn't settle it\nWeek {week} belonged to {opponent} at {oldScore}. The final belonged to {champion} at {finalScore}. That reversal is a better story than either score alone."
+  ],
+  "postseasonUpset": [
+    "The seed that went home\nNo. {winnerSeed} {winner} beat No. {loserSeed} {loser} by {margin}. The bracket now asks the winner to do it again against a different opponent.",
+    "The bracket opened up\n{winner} entered as the No. {winnerSeed} seed and knocked out No. {loserSeed} {loser} by {margin}. Now there's a different team on this side of the bracket.",
+    "The upset in the final score\nNo. {winnerSeed} {winner} advanced over No. {loserSeed} {loser} with a {margin}-point win. The seed gap sets the scene. The score tells us who earned the next game."
+  ],
+  "officialByePath": [
+    "A shorter official path\n{team} have the No. {seed} seed and a first-round bye. They'll watch {first} and {second} play for the right to face them.",
+    "An opening-round scouting trip\nThe No. {seed} seed gives {team} a bye. On the published bracket their next opponent comes out of {first} against {second}.",
+    "Who comes through to the bye seed\n{team} skip the opening round from No. {seed}. {first} and {second} have the one game {team} can watch without a lineup on the line."
+  ],
+  "playoffMatchupEdge": [
+    "Where the opening-round edge sits\n{favorite} project {edge} points ahead of {other} and have a {win} chance of winning. That's enough to pick a favorite and close enough to keep the game on the watch list.",
+    "A favorite with work to do\nThe published matchup gives {favorite} a {win} shot, with only {edge} projected points between them and {other}. The projected edge has to survive a real game.",
+    "Circle this one\n{favorite} have a {edge}-point projection edge over {other}. At {win} to win it, they have the better case going in and plenty to do once the scoring starts."
+  ],
+  "forecastVsFinish": [
+    "Where the preseason was wrong\nThe frozen preseason edition had {team} at {projected} wins. They finished with {actual}, beating that projection by {delta}. Put both figures on the page and then ask where the extra wins came from.",
+    "The season changed the story\n{team} won {actual} after a preseason projection of {projected}. The {delta}-win difference gives us a specific place to revisit the original preview.",
+    "The prediction worth reopening\nThe preseason page says {projected} wins. The final standings say {actual}. {team} did enough to make that {delta}-win difference part of the season story."
+  ],
+  "seasonScheduleSplit": [
+    "A different view of the record\n{team} ended with {wins} head-to-head wins and {allPlay} wins on an all-play basis. The gap is worth showing alongside the standings because it describes how those weekly scores travelled against the rest of the league.",
+    "What the weekly scores say\nThe standings give {team} {wins} wins. Against a random opponent each week, their scoring comes to about {allPlay}. That's two useful ways to read the same set of Sundays.",
+    "The standings and the scoring tape\n{team} won {wins}. Their scoring against the league comes to {allPlay} wins on an all-play basis. Both matter when the league argues about how well the team actually played."
+  ],
+  "seasonBiggestUpset": [
+    "The game that broke the script\nThe saved preview gave {winner} a {chance} shot against {opponent} in Week {week}. They won {score}. If you kept the original issue, this is the game to look up.",
+    "Why we keep the old edition\nGo back to Week {week} and you'll see {winner} at {chance} against {opponent}. The final went their way, {score}. The surprise belongs to the real forecast and the real result.",
+    "The one we didn't see coming\n{winner} had a {chance} pregame chance in Week {week} and beat {opponent} {score}. The saved preview gives the league a specific prediction to argue about."
   ]
 }

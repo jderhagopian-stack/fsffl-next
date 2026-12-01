@@ -137,12 +137,22 @@ const r=vm.runInContext(`
   const missing = preseasonNarratives({...view,position_strengths:[position('TE',2,168,6)],draft_picks:[],
     utility:{competitive_outcome:{playoff_probability:.72,championship_probability:.09,
     championship_unavailability_reason:'withheld'}}},12,compose());
+  const lineup = {team_id:'hungry',as_of:'2026-09-01',horizon:'rest_of_season',expected_points:600,
+    assignments:[{player_id:'qb'}],unfilled_slots:[],missing_forecast_player_ids:[]};
+  const exposed = {...view,optimized_lineup:lineup,players:[{player_id:'qb',full_name:'Example Starter'}],
+    utility:{...view.utility,as_of:lineup.as_of,roster_resilience:{
+      team_id:'hungry',starter_count:1,missing_forecast_count:0,
+      largest_single_player_lineup_drop:103.7,largest_single_player_lineup_drop_player_ids:['qb']}}};
+  const exposure = preseasonNarratives(exposed,12,compose());
+  const wrongVintage = preseasonNarratives({...exposed,optimized_lineup:{...lineup,as_of:'2026-08-31'}},12,compose());
+  const bye = preseasonNarratives({...view,draft_picks:[],utility:{competitive_outcome:{
+    playoff_probability:.9,bye_probability:.62,championship_probability:.20,expected_wins:11}}},12,compose());
   const championship = {champion:'Blitzers',opponent:'King B',winnerScore:'188.50',loserScore:'122.00',margin:'66.50'};
   const final = compose()('championshipFinal','2025',championship);
   const unsupportedFinal = compose()('championshipFinal','2025',{...championship,margin:null});
   const sameEdition = compose();
   const varied = Array.from({length:bank.positionContrast.length},()=>preseasonNarratives(view,12,sameEdition)[0].headline);
-  ({stories,same,missing,final,unsupportedFinal,varied});
+  ({stories,same,missing,final,unsupportedFinal,varied,exposure,wrongVintage,bye});
 `,context);
 assert.equal(JSON.stringify(r.stories),JSON.stringify(r.same));
 assert.equal(r.stories[0].angle,'positionContrast');
@@ -154,6 +164,16 @@ assert.equal(r.missing.length,0);
 assert.match(r.final.body,/188.50/);
 assert.equal(r.unsupportedFinal,null);
 assert.equal(new Set(r.varied).size,bank.positionContrast.length);
+assert(Object.keys(bank).length>=30);
+const library=Object.values(bank).flat();
+assert(library.length>=98 && new Set(library).size===library.length);
+assert.equal(r.exposure[0].angle,'starterExposure');
+assert.match(r.exposure[0].body,/Example Starter/);
+assert.match(r.exposure[0].body,/at least 103/);
+assert.match(r.exposure[0].body,/rest of the season/);
+assert.equal(r.wrongVintage[0].angle,'positionContrast');
+assert.equal(r.bye[0].angle,'contenderWeakSpot');
+assert.equal(r.bye[1].angle,'byeAdvantage');
 """
     bank = REPORTS.with_name("report_narratives.json")
     result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
