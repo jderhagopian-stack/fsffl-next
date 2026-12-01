@@ -5,7 +5,7 @@ from math import isfinite
 from .owner_current_season import asset_labels
 from .trade_report_faab import cash_sale_context, comparable_waivers, faab_rule_note
 from .trade_annual_editorial import reviewed_trade
-from .trade_annual_voice import choose_punchline
+from .report_voice import choose_report_line
 from .trade_report_story import (
     opening_terms, production_index, side_story, story_headline, story_watch, trade_one_liner,
 )
@@ -299,7 +299,7 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
     # Older trades get first choice so an added receipt does not reshuffle their lines.
     used_lines: set[str] = set()
     for deal, (cue, receipt) in zip(reversed(ledger), reversed(editorial_cues), strict=True):
-        punchline = choose_punchline(cue, receipt, used_lines)
+        punchline = choose_report_line(cue, receipt, used_lines)
         if punchline:
             deal["punchline"] = punchline
     busiest = max(ledger, key=lambda deal: sum(len(s["received"]) for s in deal["sides"]), default=None)

@@ -1,3 +1,11 @@
+## Phase 4 — Shared writing for publications
+
+Draft from deployed Weekly baseline #626 (`6e46f2dda282d4a76303383ec833eba3e871d714`). The Weekly, Trade Annual, Power Rankings, and Preseason Guide use the same editorial library in `src/fsffl/product/static/report_voice.json` with 351 lines across 30 situations. A report must establish the facts before it selects a situation. Selection is deterministic for the same edition inputs and library, with no repeated line within an edition. Missing or exhausted copy leaves the factual text readable. The report archive should freeze the selected copy when an annual issue is published.
+
+The library includes copy for future annuals. A first-round bye or playoff upset requires a verified bracket and, for the upset, finalized result and seeds. Championship roster construction and pick stories require verified acquisition or ownership lineage. Preseason surprises need a real frozen forecast and comparable later results. Offseason activity requires a stated cutoff and deduplicated trades, and top-heavy roster copy requires measured concentration and depth evidence. These situations are available to future editions when those facts are established.
+
+Seventeen focused tests passed. Saved FSFFL browser replay verified The Weekly, Power Rankings, and Preseason Guide in portrait. The Weekly preserved its eight-page PDF across six print configurations. All eight original Trade Annual pools and their selection behavior are unchanged. The beta still runs #626.
+
 ## Phase 4 — Weekly Playoff Pulse columns
 
 On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column follows the same resolved playoff rules as Simulation.
