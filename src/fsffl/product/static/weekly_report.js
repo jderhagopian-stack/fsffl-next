@@ -32,11 +32,19 @@ const weeklyReportStyle = `
 .weekly-trend{margin:0;min-width:0}
 .weekly-trend img,.weekly-distribution img{width:100%;height:auto;display:block}
 .weekly-axis{display:flex;justify-content:space-between;gap:2px;font-size:.69em;color:var(--dim);font-variant-numeric:tabular-nums}
-.weekly-pulse{margin-top:10px}
-.weekly-pulse-row,.weekly-schedule-row{display:grid;grid-template-columns:minmax(0,1.2fr) 5.5ch minmax(28px,1fr) 6.5ch;align-items:center;gap:6px;border-bottom:1px solid var(--rule);padding:4px 0;font-size:.85em}
-.weekly-schedule-row{grid-template-columns:minmax(0,1.2fr) minmax(38px,1fr) 6.5ch}
-.weekly-pulse-row>span:last-child,.weekly-schedule-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.weekly-pulse-row.weekly-kicker{letter-spacing:0}
+.weekly-pulse{margin-top:10px;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:.85em}
+#generic-screen .weekly-pulse{min-width:0}
+.weekly-pulse :is(th,td){padding:4px;border:0;border-bottom:1px solid var(--rule);vertical-align:middle;color:inherit;font-size:inherit;text-transform:none;letter-spacing:normal}
+.weekly-pulse thead{color:var(--dim)}
+.weekly-pulse :is(th,td):first-child{text-align:left}
+.weekly-pulse tbody tr:nth-child(even){background:#e9eee5}
+.weekly-pulse-number{width:7.5ch;text-align:right;font-variant-numeric:tabular-nums}
+.weekly-pulse-playoff{width:25%}
+.weekly-pulse thead .weekly-pulse-playoff{text-align:left}
+.weekly-pulse-odds{display:grid;grid-template-columns:5.5ch minmax(0,1fr);align-items:center;gap:6px}
+.weekly-pulse-compact-record{display:none}
+.weekly-schedule-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(38px,1fr) 6.5ch;align-items:center;gap:6px;border-bottom:1px solid var(--rule);padding:4px 0;font-size:.85em}
+.weekly-schedule-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .weekly-subhead{margin-top:15px!important;padding-top:8px;border-top:1px solid var(--rule)}
 .weekly-chart-bar{display:block;position:relative;height:6px;background:#e1e6d9;border-radius:4px;overflow:hidden}
 .weekly-chart-bar i{display:block;height:100%;background:#a45231}
@@ -68,7 +76,19 @@ const weeklyReportStyle = `
 .weekly-edition .weekly-matchup-detail{margin-top:4px}
 .weekly-edition .weekly-chart-source{margin-top:9px;color:var(--dim);font-size:.74em}
 .weekly-running-head,.weekly-running-foot{display:none}
-@media screen and (max-width:680px){.weekly-grid,.weekly-order{grid-template-columns:1fr}.weekly-order{grid-auto-flow:row;grid-template-rows:none}.weekly-profile{grid-template-columns:minmax(0,1fr)}.weekly-trend{max-width:300px}.weekly-pulse-row{grid-template-columns:minmax(0,1fr) 5ch minmax(25px,.6fr) 6.5ch}}
+@media screen and (max-width:680px){
+  .weekly-grid,.weekly-order{grid-template-columns:1fr}.weekly-order{grid-auto-flow:row;grid-template-rows:none}.weekly-profile{grid-template-columns:minmax(0,1fr)}.weekly-trend{max-width:300px}
+  .weekly-pulse{font-size:.76em}
+  .weekly-pulse :is(th,td){padding-inline:2px}
+  .weekly-pulse-number,.weekly-pulse-playoff{width:6.5ch}
+  .weekly-pulse thead .weekly-pulse-playoff{text-align:right}
+  .weekly-pulse-odds{grid-template-columns:minmax(0,1fr)}
+  .weekly-pulse-odds .weekly-chart-bar{display:none}
+}
+@media screen and (max-width:360px){
+  .weekly-pulse-compact-record{display:block;color:var(--dim);font-weight:400}
+  .weekly-pulse-record{display:none}
+}
 @media screen and (max-width:680px){.weekly-trend-side{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:7px}.weekly-trend-side>strong{grid-column:2}.weekly-trend-side>small{grid-column:2}.weekly-trend-side>.weekly-trend{grid-column:1;grid-row:1/span 2}}
 @media print{
   @page{size:480pt 720pt;margin:0}
@@ -89,7 +109,14 @@ const weeklyReportStyle = `
   .weekly-print{display:none}.weekly-card,.weekly-story,.weekly-pulse-row,.weekly-schedule-row{break-inside:avoid}
   .weekly-profile-list{gap:1pt}.weekly-profile{padding:6pt 0;min-height:76pt;grid-template-columns:minmax(0,2.35fr) minmax(80pt,1fr)}
   .weekly-profile-detail{font-size:9pt}.weekly-stats{margin-top:4pt;gap:1pt 6pt}
-  .weekly-pulse-row,.weekly-schedule-row{padding:2pt 0}
+  .weekly-pulse{font-size:.89em}
+  .weekly-pulse :is(th,td){padding:2.75pt 4pt}
+  .weekly-pulse thead{color:var(--green)}
+  .weekly-pulse thead th{border-bottom-color:#67917e}
+  .weekly-pulse thead th:first-child{width:29%}
+  .weekly-pulse-number{width:12%}
+  .weekly-pulse .weekly-pulse-playoff{width:auto;padding-inline-start:9pt;border-inline-start:1px solid var(--rule)}
+  .weekly-schedule-row{padding:2pt 0}
   .weekly-recap-list,.weekly-game-list{margin-top:8pt;gap:6pt}
   .weekly-recap-list .weekly-card{padding:6pt 8pt}.weekly-final{margin:3pt 0;gap:0 8pt}
   .weekly-game-list .weekly-card{padding:7pt 9pt}.weekly-game{margin:3pt 0}
@@ -609,10 +636,11 @@ function weeklyReportMarkup(issue) {
   const profilePages = weeklyPageGroups(cards,6).map((group,index) =>
     `<section class="weekly-section"><p class="weekly-kicker">Power rankings</p><h3>${!ranked.length?'Team by team':index===0&&group.length===6?'The front six':index===0?'Team by team':'The chase'}</h3>
       <p class="weekly-note">Head-to-head records, scoring and three-week form.${issue.missing_weeks.length?` Verified weeks only. Missing weeks ${h(issue.missing_weeks.join(', '))}.`:''}${history.length?` Score trends share a ${floor}–${ceiling} point scale.`:''}</p><div class="weekly-profile-list">${group.join('')}</div></section>`).join('');
+  const showByes = issue.has_playoff_byes;
   const race = [...issue.teams].sort((a,b)=>(b.playoff_odds??-1)-(a.playoff_odds??-1)).map(team => {
     const odds = team.playoff_odds;
     const bar = odds == null ? '' : `<i class="${odds>=.8?'strong-odds':''}" style="width:${odds*100}%"></i>`;
-    return `<div class="weekly-pulse-row"><strong class="weekly-name">${h(team.name)}</strong><span>${record(team)}</span><span class="weekly-chart-bar" aria-hidden="true">${bar}</span><span>${pct(odds)}</span></div>`;
+    return `<tr class="weekly-pulse-row"><th scope="row" class="weekly-name">${h(team.name)}<span class="weekly-pulse-compact-record">${record(team)}</span></th><td class="weekly-pulse-number weekly-pulse-record">${record(team)}</td><td class="weekly-pulse-number">${number(team.expected_wins)}</td><td class="weekly-pulse-number weekly-pulse-playoff"><div class="weekly-pulse-odds"><strong>${pct(odds)}</strong>${bar?`<span class="weekly-chart-bar" aria-hidden="true">${bar}</span>`:''}</div></td>${showByes?`<td class="weekly-pulse-number">${pct(team.bye_odds)}</td>`:''}<td class="weekly-pulse-number">${pct(team.title_odds)}</td></tr>`;
   }).join('');
   const effectTeams = issue.teams.filter(team => team.schedule_effect != null)
     .sort((a,b) => b.schedule_effect-a.schedule_effect);
@@ -662,14 +690,19 @@ function weeklyReportMarkup(issue) {
     ? `${strong} teams sit at 90% or better for ${issue.playoff_spots} spots.${bubble.length>=2?` ${bubble[0].name} is at ${pct(bubble[0].playoff_odds)}. ${bubble[1].name} is right behind at ${pct(bubble[1].playoff_odds)}.`:''}` : '';
   const helped = effectTeams[0];
   const squeezed = bubble.filter(team=>team.schedule_effect<0).sort((a,b)=>a.schedule_effect-b.schedule_effect)[0];
-  const winsLeader = issue.teams.reduce((leader, team) =>
-    team.expected_wins != null && (!leader || leader.expected_wins < team.expected_wins) ? team : leader, null);
+  const missingOutlook = issue.teams.some(team=>team.expected_wins==null || team.playoff_odds==null ||
+    team.title_odds==null || (showByes && team.bye_odds==null));
+  const raceNote = [
+    issue.teams.some(team=>team.playoff_odds!=null || team.bye_odds!=null || team.title_odds!=null)
+      ? 'Odds can round to 0% or 100%. Official clinching and elimination follow league results.' : '',
+    missingOutlook ? 'A dash means the estimate is unavailable.' : '',
+  ].filter(Boolean).join(' ');
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Print or save PDF</button></header>
     <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.${left<=3&&completeOdds?' The front of the field is taking shape. The bubble is getting uncomfortable.':''}</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">The order · Power / 100</p><div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles · playoff pulse${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
     ${profilePages}
-    <section class="weekly-section" data-weekly-section="The race"><p class="weekly-kicker">The race</p><h3>Playoff pulse</h3>${raceTake?`<p>${h(raceTake)}</p>`:''}<div class="weekly-pulse"><div class="weekly-pulse-row weekly-kicker"><span>Team</span><span>W-L-T</span><span></span><span>Odds</span></div>${race}</div><p class="weekly-note">Model estimates may round to 0% or 100%.${winsLeader?' '+h(winsLeader.name)+' leads the projected regular-season finish at '+number(winsLeader.expected_wins,2)+' wins.':''}</p><h4 class="weekly-subhead">The schedule effect</h4><p class="weekly-note">Actual head-to-head wins versus how often the scoring would have beaten a random opponent. Ties count as half a win.</p>${schedule||'<p class="weekly-note">No complete scored weeks.</p>'}${scheduleTake?`<p class="weekly-chart-source">${h(scheduleTake)}</p>`:''}</section>
+    <section class="weekly-section" data-weekly-section="The race"><p class="weekly-kicker">The race</p><h3>Playoff pulse</h3>${raceTake?`<p>${h(raceTake)}</p>`:''}<table class="weekly-pulse" aria-label="Playoff pulse"><thead><tr><th scope="col">Team<span class="weekly-pulse-compact-record">Record</span></th><th scope="col" class="weekly-pulse-number weekly-pulse-record">Record</th><th scope="col" class="weekly-pulse-number" aria-label="Projected final regular-season wins">Proj. wins</th><th scope="col" class="weekly-pulse-number weekly-pulse-playoff">Playoff</th>${showByes?'<th scope="col" class="weekly-pulse-number">Bye</th>':''}<th scope="col" class="weekly-pulse-number">Title</th></tr></thead><tbody>${race}</tbody></table>${raceNote?`<p class="weekly-note">${raceNote}</p>`:''}<h4 class="weekly-subhead">The schedule effect</h4><p class="weekly-note">Actual head-to-head wins versus how often the scoring would have beaten a random opponent. Ties count as half a win.</p>${schedule||'<p class="weekly-note">No complete scored weeks.</p>'}${scheduleTake?`<p class="weekly-chart-source">${h(scheduleTake)}</p>`:''}</section>
     <section class="weekly-section" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>The week that was</h3><div class="weekly-recap-list">${recap||'<p>A complete final-score slate is unavailable.</p>'}</div></section>
     ${matchups||'<section class="weekly-section"><h3>Upcoming matchups</h3><p>No unplayed regular-season slate is available.</p></section>'}</article>`;
 }
