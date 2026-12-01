@@ -30,7 +30,6 @@ def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
     assert "full NFL-season Forecast observations" in source
     assert "FSFFL Cardinal Value remains the authoritative NEXT-3 market-cardinal score" in source
     assert "Starter age is descriptive presentation math" in source
-    assert "report-only team grade" in source
 
 
 def test_report_switcher_exposes_publication_suite() -> None:
@@ -189,6 +188,86 @@ assert.equal(r.unsupportedMovement,null);
 assert.match(r.verifiedTurn.body,/21/);
 assert.match(r.verifiedTurn.body,/2023/);
 assert.equal(r.unsupportedTurn,null);
+"""
+    bank = REPORTS.with_name("report_narratives.json")
+    result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_preseason_guide_connects_competitive_outlook_to_roster_and_owned_picks():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser report contract tests")
+    script = r"""
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const context = vm.createContext({
+  bank: JSON.parse(fs.readFileSync(process.argv[2], 'utf8')),
+  window: {}, document: {createElement:()=>({}),head:{appendChild(){}}}
+});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'),context);
+vm.runInContext(`
+  const context = {league_id:'league',league_state_id:'saved'};
+  const player = (age_years, i) => ({player_id:'p'+i,age_years,projected_starter:true});
+  const pick = (season, pick_id, round=1) => ({
+    pick:{season,pick_id,round,league_id:'league',original_team_id:'original'},
+  });
+  const contender = {
+    team_id:'holder', context, display_name:'Hounds', owner_posture:'rebuild',
+    utility:{team_id:'holder',as_of:'today',calculated_competitive_state:'contender',
+      competitive_outcome:{team_id:'holder',playoff_probability:.98}},
+    players:[30,24,31,25,29,27].map(player),
+    optimized_lineup:{team_id:'holder',as_of:'today',unfilled_slots:[],missing_forecast_player_ids:[],
+      assignments:Array.from({length:6},(_,i)=>({player_id:'p'+i}))},
+    draft_picks:[pick(2028,'late',1),pick(2027,'second',2)],
+  };
+  const other = {...contender,team_id:'original',draft_picks:[pick(2027,'early')]};
+  const year = reportNearestDraftClass([contender,other]);
+  const story = (facts, yearInput=year) => preseasonNarratives(
+    facts,12,reportNarrativeForEdition(bank,'test'),yearInput).find(s=>s.angle.startsWith('window'));
+  const revised = (view, outlook) => ({
+    ...view,utility:{...view.utility,calculated_competitive_state:outlook,
+      competitive_outcome:{...view.utility.competitive_outcome,playoff_probability:.57}},
+  });
+  const young = {...contender,players:[22,23,24,24,25,27].map(player),
+    draft_picks:[pick(2027,'early'),pick(2027,'early'),pick(2027,'another')]};
+  const alien = pick(2026,'foreign'); alien.pick.league_id='other league';
+  const wrongContext = {...other,context:{...context,league_state_id:'different'}};
+  const missingAge = {...contender,players:[30,24,null,25,29,27].map(player)};
+  const wrongLineup = {...contender,optimized_lineup:{...contender.optimized_lineup,as_of:'last week'}};
+  const missingOutcome = {...contender,utility:{...contender.utility,competitive_outcome:
+    {...contender.utility.competitive_outcome,playoff_unavailability_reason:'missing'}}};
+  const delayedRebuild = revised(contender, 'rebuilding');
+  const data = {
+    year, mixed:reportNearestDraftClass([contender,wrongContext]), veteran:story(contender),
+    same:story(contender), young:story(young), retool:story(revised(young,'competitive')),
+    rebuilding:story(revised(young,'rebuilding')), delayedRebuild:story(delayedRebuild),
+    noInventory:story({...contender,draft_picks:[alien]}),
+    missingAge:story(missingAge), wrongLineup:story(wrongLineup),
+    missingOutcome:story(missingOutcome),
+    noDraftComparison:story(contender,null),
+    templateCount:Object.entries(bank).filter(([key])=>key.startsWith('window'))
+      .reduce((sum,[,pool])=>sum+pool.length,0),
+  };
+  globalThis.testResult = data;
+`,context);
+const r = context.testResult;
+assert.equal(r.year,2027);
+assert.equal(r.mixed,null);
+assert.equal(r.veteran.angle,'windowVeteranDelayedPicks');
+assert.match(r.veteran.body,/2028/);
+assert.equal(JSON.stringify(r.veteran),JSON.stringify(r.same));
+assert.equal(r.young.angle,'windowYoungContenderWithPicks');
+assert.match(r.young.body,/\b2 first/);
+assert.equal(r.retool.angle,'windowCompeteAndRetool');
+assert.match(r.retool.body,/57\.0%/);
+assert.equal(r.rebuilding.angle,'windowRebuildYoungCore');
+assert.equal(r.delayedRebuild.angle,'windowRebuildLaterPicks');
+assert.equal(r.noInventory.angle,'windowVeteranContender');
+assert.equal(r.missingAge.angle,'windowContenderLaterPicks');
+assert.equal(r.wrongLineup.angle,'windowContenderLaterPicks');
+assert.equal(r.missingOutcome,undefined);
+assert.equal(r.noDraftComparison.angle,'windowVeteranContender');
+assert(r.templateCount>=60);
 """
     bank = REPORTS.with_name("report_narratives.json")
     result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)

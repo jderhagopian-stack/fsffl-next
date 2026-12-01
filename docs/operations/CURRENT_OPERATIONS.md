@@ -1,3 +1,13 @@
+## Phase 4 — Franchise window writing in the Preseason Guide
+
+Draft #628 adds 60 reusable headline-and-paragraph patterns for 15 team situations to the shared publication library. The Guide leads with one current lineup argument and uses the second story to connect the published competitive outlook to the projected starters and owned future picks when those facts support a distinct point. The writing explains an owner’s options without inferring their goals, predicting a future title window, or changing the underlying model. A contender with a veteran lineup and a first-rounder in a later class gets a different follow-up than a team deciding whether a starter is worth one of its two near-term firsts.
+
+Starter-age claims require a complete, matching projected lineup with known ages. Timing claims compare verified owned firsts with the earliest first-round class in the saved league view, deduplicate pick IDs, and use the holder’s team view. If evidence is missing, the Guide retains the supported current-season story or a simpler angle. The angle thresholds are editorial selection criteria. They have no effect on saved outlook, asset values or trade recommendations. The change adds about 16 KB of static copy with no new data requests.
+
+Replayed saved FSFFL weeks 10 and 12 with the same inputs before and after. Week 10 went from 11 to 14 distinct angles and Week 12 from 11 to 16. All 12 teams have a story in both editions. The Week 12 proof includes a contender with six projected starters aged 29 or older whose first-round picks begin in 2028, a team with a 57.3% playoff chance and two 2027 firsts, and a rebuilding team with six young projected starters and four 2027 firsts. Both saved reports passed 320, 390 and 430 CSS-pixel Chromium portrait checks. Nineteen focused tests passed, including missing age, missing simulation, mismatched lineup date, traded-pick ownership and mixed State IDs. These are saved in-season views of the Guide, not archived preseason editions or physical iPhone results.
+
+The new language is wired into the Guide. Franchise and Trade Center can reuse the library once their callers supply the matching facts. The beta remains on #626. Exact-head release checks and deployment are separate steps.
+
 ## Phase 4 — Publication narratives
 
 The narrative library in `src/fsffl/product/static/report_narratives.json` provides 212 headline-and-paragraph patterns across 68 situations. Reports admit an angle using existing evidence, then fill only supported fields. Missing facts leave the corresponding story out. Selection is repeatable and uses each pattern at most once per edition. The separate library now has 391 optional jokes and closing lines.

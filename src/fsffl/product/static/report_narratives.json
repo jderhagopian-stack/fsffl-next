@@ -346,5 +346,95 @@
     "The first banner\n{champion} beat {opponent} {score} in the final. It's their first title across {years} seasons of verified league history, which gives the final score its place in the record book.",
     "A new name in the champions list\nAfter {years} seasons of verified results, {champion} have their first championship. The clinching game was {score} over {opponent}.",
     "The final that makes the record book\n{champion} earned their first recorded title by beating {opponent} {score}. The league has {years} seasons of confirmed winners to compare."
+  ],
+  "windowVeteranDelayedPicks": [
+    "The run is here. The firsts come later.\n{team} can make a run with this lineup. {veterans} of {starters} projected starters are 29 or older, and their first pick in Round 1 comes in {nextFirst}. If a starter needs replacing sooner, the bench and trade market are the first places to look.",
+    "Two different calendars\n{team} have a lineup built to compete today, with {veterans} projected starters aged 29 or older. Their first-round picks start in {nextFirst}. That's useful trade ammo, but it won't put a rookie in the lineup before then.",
+    "Keep an eye on the succession plan\n{team} are in the title mix with {veterans} starters aged 29 or older. Their earliest first-rounder is in {nextFirst}. The biggest question after this run is where the next starter comes from if one of the veterans needs replacing.",
+    "A contender with a gap between drafts\nWith {veterans} of {starters} starters aged 29 or older and a first-round pick in {nextFirst} at the earliest, {team} have a clear reason to check what the bench can cover before moving another future pick."
+  ],
+  "windowYoungContenderWithPicks": [
+    "A title shot with options left\n{team} are already in the title mix. {young} of {starters} projected starters are 25 or younger, and they hold {nearFirsts} firsts in {draftYear}. They can listen on a pick while still keeping a first-round route to the next starter.",
+    "The young guys are already in the lineup\n{team} have {young} projected starters aged 25 or younger and {nearFirsts} firsts in {draftYear}. The trade question is whether a targeted upgrade helps this title run enough to give up one of those swings.",
+    "Win now without emptying the drawer\n{team} have a contender's outlook and {nearFirsts} first-round picks in {draftYear}. With {young} of {starters} starters 25 or younger, keeping those picks and trying to add to the current group is a real option too.",
+    "Room to buy and room to wait\n{team} can compete with this lineup, where {young} of {starters} starters are 25 or younger. The {nearFirsts} firsts in {draftYear} give them choices if a deal comes up. They can keep drafting if the asking price gets ahead of the upgrade."
+  ],
+  "windowYoungContenderLaterPicks": [
+    "The kids are already winning the jobs\n{young} of {starters} projected starters for {team} are 25 or younger. Their earliest first-round pick is in {nextFirst}, so the young players already starting matter more to the next lineup than waiting on a rookie from Round 1.",
+    "The next group is already playing\n{team} are in the title mix with {young} starters 25 or younger. Their earliest first is in {nextFirst}. Dealing one of those starters would open a lineup spot before a first-round rookie is due.",
+    "Youth in the lineup, patience in the draft\n{young} of {starters} projected starters are 25 or younger for {team}. With their first-round picks starting in {nextFirst}, depth behind that group is worth a closer look before spending a pick or swapping a starter.",
+    "Look at who is already starting\n{team} have the current outlook to compete and {young} projected starters aged 25 or younger. Their first-round picks begin in {nextFirst}. If an injury opens a hole sooner, the answer has to come from elsewhere."
+  ],
+  "windowVeteranContender": [
+    "A run now, a replacement plan later\n{team} are in the title mix, and {veterans} of {starters} projected starters are 29 or older. Those vets are part of the reason the team can make a run. The offseason question is which jobs already have a credible successor.",
+    "The veteran group has earned this run\n{team} can compete this season with {veterans} projected starters aged 29 or older. A long-term move starts with checking who could step in when one of those jobs opens.",
+    "Who takes the next snap?\n{team} have a lineup good enough to contend and {veterans} projected starters age 29 or older. Before paying for another starter, it’s worth looking at which positions could use a younger option behind the incumbent.",
+    "The part of the roster worth monitoring\n{veterans} of {starters} projected starters for {team} are 29 or older. They can still help win the league this season. How much depth is behind them will matter if the roster needs a handoff."
+  ],
+  "windowContenderLaterPicks": [
+    "A contender with no early first handy\n{team} can make a run now. Its first-round picks start in {nextFirst}. If a starter needs replacing before then, the team will need to find help on the roster or another way to acquire it.",
+    "The pick helps the plan on a delay\n{team} are in the title mix. There is a first-round pick on the books in {nextFirst}, their earliest. It can help make a deal today, or deliver a rookie later if they hang on to it.",
+    "Upgrade the lineup the deal actually leaves\n{team} can compete this season, with their first first-rounder in {nextFirst}. If they trade from the current roster for an upgrade, the lineup spot they leave open deserves as much attention as the new arrival.",
+    "A win-now team with a later first\nThe football outlook favors a run for {team}. The earliest first it holds is in {nextFirst}. Trading it can buy help sooner, at the cost of pushing their first-round options further out."
+  ],
+  "windowYoungContender": [
+    "A young lineup with a shot already\n{team} are in the title mix with {young} of {starters} projected starters aged 25 or younger. A meaningful upgrade could add to a run that's already there. Those young starters are already doing jobs a trade would have to replace.",
+    "The window is already open\n{team} have {young} starters age 25 or younger in a lineup that can compete now. Moving one for futures means giving up current lineup production too.",
+    "The young core is playing for something\n{young} of {starters} projected starters for {team} are 25 or younger. The current team can contend, so any move for more youth should account for the starter it takes off this year’s lineup.",
+    "There is a reason to hold this group together\n{team} have a shot this season, and {young} projected starters are 25 or younger. If a deal comes along, check whether it improves the lineup around that group or asks the team to pull a piece out of it."
+  ],
+  "windowCompeteAndRetool": [
+    "Make the playoffs or make the next lineup?\n{team} have a {playoffs} playoff chance and hold {nearFirsts} firsts in {draftYear}. They can shop for a starter who helps now and still keep a first for the next lineup. The deal has to be worth the pick.",
+    "A team with a choice at the deadline\nAt {playoffs} to make the playoffs, {team} have a shot worth weighing. Their {nearFirsts} firsts in {draftYear} give them room to make a targeted buy or take those swings in the draft.",
+    "There’s a playoff bid and a draft plan\n{team} have a {playoffs} playoff chance and {nearFirsts} firsts in {draftYear}. The decision is whether the available upgrade makes the postseason lineup meaningfully better. They can hang on to the picks if the market says otherwise.",
+    "One roster, two live decisions\n{team} have {nearFirsts} firsts in {draftYear} and a {playoffs} playoff chance. If they deal one pick for help, at least one first remains. The question is whether the starter they get back changes enough this season."
+  ],
+  "windowDevelopingWithPicks": [
+    "The draft offers more than one swing\n{team} are still building toward a stronger lineup and hold {nearFirsts} firsts in {draftYear}. Compare what those picks could buy in an established starter with what keeping multiple swings in the draft would give them.",
+    "Help now has an opportunity cost\n{team} have {nearFirsts} first-rounders in {draftYear}. If they use one for current help, the player needs to improve the lineup enough to justify taking a swing away from the draft.",
+    "Options before the roster is finished\nWith {nearFirsts} firsts in {draftYear}, {team} can address more than one lineup need or package picks for a bigger move. Start with what they'd still need after the deal.",
+    "There’s time to price the upgrade\n{team} have {nearFirsts} firsts in {draftYear} and a developing roster. They can ask what an established starter costs, then decide whether the return is stronger than taking those picks into the draft."
+  ],
+  "windowCompetitiveYoungCore": [
+    "The next team is already on the field\n{young} of {starters} projected starters for {team} are 25 or younger, and the team is competitive today. An upgrade around that group could help two seasons of planning. The test is what the move takes out of the current lineup.",
+    "Keep both timelines in the room\n{team} are competitive with {young} projected starters aged 25 or younger. Evaluate a win-now addition on the lineup it gives them this season and the young pieces it asks them to give up.",
+    "Room to retool around the starters\n{young} of {starters} starters for {team} are 25 or younger. The current team has a case for staying in the race. If they want to get younger elsewhere, check how much this year's lineup would change first.",
+    "The good young players have real jobs\n{team} are competitive now and project to start {young} players aged 25 or younger. Those players are already part of the current push, so moving one changes both the lineup and the long-term plan."
+  ],
+  "windowDevelopingYoungCore": [
+    "The young core is getting its reps\n{young} of {starters} projected starters for {team} are 25 or younger. Those are real lineup spots already filled. The next question is which positions need new starters and which need cover behind the ones they have.",
+    "Build around actual lineup jobs\n{team} project to start {young} players aged 25 or younger. That gives a developing roster something to work with. Any addition can be judged against the position it would actually improve.",
+    "Young enough to change the picture\n{team} have {young} players 25 or younger in the projected lineup. Some jobs may be set and others wide open. The position breakdown shows where help could make the biggest difference today.",
+    "The future is already taking snaps\n{young} of {starters} projected starters for {team} are 25 or younger. Before adding more projects, check the jobs where an established player could raise the floor for that group."
+  ],
+  "windowCompetitiveLaterPicks": [
+    "The playoff push comes before the first\n{team} are competitive this season and don't hold a first-round pick before {nextFirst}. An upgrade this year would come through the bench, waivers or a trade. If they deal a regular starter, check who takes that job too.",
+    "Keep the lineup whole\n{team} can stay in the race, but the earliest first they hold is in {nextFirst}. A trade for current help has to improve the lineup after accounting for whoever goes out.",
+    "Run the numbers on the replacement\n{team} are competitive, with first-round picks starting in {nextFirst}. When a deal pulls a current starter out, it’s worth checking who fills the hole right away.",
+    "A trade today, a rookie later\n{team} can compete with the current group. Its earliest first is in {nextFirst}. If the roster needs help sooner, that pick can go into a deal, with the draft opportunity as part of the price."
+  ],
+  "windowRebuildYoungCore": [
+    "Start with the jobs that are already filled\n{team} project to start {young} players aged 25 or younger and hold {nearFirsts} firsts in {draftYear}. There is existing production to build around, and more than one draft swing to address what’s missing.",
+    "A rebuild with pieces already playing\n{young} of {starters} projected starters for {team} are 25 or younger. Their {nearFirsts} firsts in {draftYear} can be aimed at the jobs this group hasn’t filled.",
+    "Two ways to add a starter\n{team} have {nearFirsts} firsts in {draftYear} alongside {young} projected starters age 25 or younger. They can draft more help or trade one pick for a player who already has a lineup role.",
+    "The next lineup is taking shape\n{team} have {young} projected starters aged 25 or younger, plus {nearFirsts} firsts in {draftYear}. The draft plan can start with the positions where the next good starter is hardest to find."
+  ],
+  "windowRebuildDraftCapital": [
+    "The picks are the biggest decision\n{team} hold {nearFirsts} firsts in {draftYear}. The rebuild turns on what those picks become. Compare the case for drafting several players with the price of a young starter who’s already producing.",
+    "A toolbox, still waiting for the build\nWith {nearFirsts} firsts in {draftYear}, {team} have ways to add to the roster. Drafting keeps several chances to hit. Trading a pick could fill a job sooner if the player fits.",
+    "More than one way to use the firsts\n{team} have {nearFirsts} first-rounders for {draftYear}. There's a choice between keeping several chances in the draft and spending one on a player whose role is already clear.",
+    "Picks have to turn into lineup points\n{team} hold {nearFirsts} firsts in {draftYear}. The next step is turning those picks into starters. The open jobs on this roster are the place to start."
+  ],
+  "windowRebuildYoungStarters": [
+    "Some of the next lineup is here\n{team} are rebuilding in the current outlook, and {young} of {starters} projected starters are already 25 or younger. The position breakdown shows which jobs still need a longer-term answer.",
+    "Build around the young players who are playing\n{team} project to start {young} players aged 25 or younger. A trade for future help has to account for whether it adds to that group or sends out a young starter who was already part of it.",
+    "The lineup is young where it counts\n{young} of {starters} projected starters for {team} are 25 or younger. When weighing a move for picks, check whether those picks would fill a bigger need than the player leaving.",
+    "Keep track of who has earned a spot\n{team} have {young} projected starters age 25 or younger in a rebuilding outlook. The moves that make the most sense depend on which of those roles the team can afford to disrupt."
+  ],
+  "windowRebuildLaterPicks": [
+    "The rebuild gets to Round 1 later\n{team} are in a rebuilding spot and their first-round picks start in {nextFirst}. If they want to pick in Round 1 sooner, they’ll have to acquire a first. It’s worth comparing that price with the cost of a young player who already has a role.",
+    "There’s a wait for the first first\n{team}’s earliest first-rounder is in {nextFirst}. A team building toward its next lineup can use that pick in a trade sooner, or keep it and use later rounds to look for help in the meantime.",
+    "The next starter may come from somewhere else\n{team} have a rebuilding outlook and a first-rounder in {nextFirst} at the earliest. The question is which jobs they can start filling through trades and later picks while they wait for that first.",
+    "Before putting the plan on hold\n{team}’s first-round picks start in {nextFirst}. They can shop for a sooner pick, look for a player ready to help, or keep the later first. The best route depends on what the roster would have to give up."
   ]
 }
