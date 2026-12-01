@@ -109,10 +109,14 @@ const weeklyReportStyle = `
   .weekly-print{display:none}.weekly-card,.weekly-story,.weekly-pulse-row,.weekly-schedule-row{break-inside:avoid}
   .weekly-profile-list{gap:1pt}.weekly-profile{padding:6pt 0;min-height:76pt;grid-template-columns:minmax(0,2.35fr) minmax(80pt,1fr)}
   .weekly-profile-detail{font-size:9pt}.weekly-stats{margin-top:4pt;gap:1pt 6pt}
-  .weekly-pulse :is(th,td){padding:2pt 3pt}.weekly-schedule-row{padding:2pt 0}
-  .weekly-pulse thead th:first-child{width:31%}
-  .weekly-pulse-number{width:11.25%}
-  .weekly-pulse-playoff{width:auto}
+  .weekly-pulse{font-size:.89em}
+  .weekly-pulse :is(th,td){padding:2.75pt 4pt}
+  .weekly-pulse thead{color:var(--green)}
+  .weekly-pulse thead th{border-bottom-color:#67917e}
+  .weekly-pulse thead th:first-child{width:29%}
+  .weekly-pulse-number{width:12%}
+  .weekly-pulse .weekly-pulse-playoff{width:auto;padding-inline-start:9pt;border-inline-start:1px solid var(--rule)}
+  .weekly-schedule-row{padding:2pt 0}
   .weekly-recap-list,.weekly-game-list{margin-top:8pt;gap:6pt}
   .weekly-recap-list .weekly-card{padding:6pt 8pt}.weekly-final{margin:3pt 0;gap:0 8pt}
   .weekly-game-list .weekly-card{padding:7pt 9pt}.weekly-game{margin:3pt 0}
