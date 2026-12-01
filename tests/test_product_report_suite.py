@@ -50,10 +50,11 @@ def test_report_voice_is_optional_stable_and_follows_available_evidence() -> Non
     script = r"""
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
 const panel = {};
+const bank = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const context = vm.createContext({
   document: {createElement: () => ({}), head: {appendChild() {}},
              querySelector: () => panel, querySelectorAll: () => []},
-  window: {}, state: {context: {}}, panel
+  window: {}, state: {context: {}}, panel, bank
 });
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
 vm.runInContext(`
@@ -75,21 +76,26 @@ vm.runInContext(`
   }}}));
   fsfflReportState.teamViews = {team_views: [teams[2], teams[0], teams[3], teams[1]]};
   fsfflReportState.kind = 'power';
-  renderPowerRankings();
+  renderPowerRankings(bank);
   const power = panel.innerHTML;
-  renderPowerRankings();
+  renderPowerRankings(bank);
   const powerRepeated = panel.innerHTML;
   fsfflReportState.kind = 'preseason';
-  renderPreseasonGuide();
+  renderPreseasonGuide(bank);
   const renderedGuide = panel.innerHTML;
+  const pick = reportLinePicker(bank, 'edition');
+  const picks = Array.from({length: bank.crowdedTop.length}, () => pick('crowdedTop', 'same subject'));
+  const exhausted = pick('crowdedTop', 'same subject');
+  const missingBank = reportVoiceForEdition(null, 'edition')('crowdedTop', 'team', 'Close race.');
   result = {split, crowded: powerEditionVoice(crowded, 3, lines), clear: powerEditionVoice(clear, 3, lines),
     incomplete: powerEditionVoice(teams, 5, lines), wrongTitle: powerEditionVoice(wrongTitle, 4, lines),
     guide: [...guide.values()].map(note => note.cue), missing: missing.size,
-    power, powerRepeated, renderedGuide, bank: Object.values(reportVoiceLines).flat()};
+    power, powerRepeated, renderedGuide, picks, exhausted, missingBank};
 `, context);
 const r = context.result;
-assert.equal(r.bank.length, 48);
-assert.equal(new Set(r.bank).size, 48);
+assert.deepEqual(new Set(r.picks), new Set(bank.crowdedTop));
+assert.equal(r.exhausted, '');
+assert.equal(r.missingBank, '<p class="report-voice">Close race.</p>');
 assert.equal(r.split.cue, 'splitFavorites');
 assert.match(r.split.fact, /South has the best title odds at 32.0%/);
 assert.equal(r.crowded.cue, 'crowdedTop');
@@ -102,7 +108,8 @@ assert.equal(r.power, r.powerRepeated);
 assert.match(r.power, /&lt;North&gt; leads at 10.00 projected wins/);
 assert.match(r.power, /power-rank-number">1[\s\S]*?<h3>&lt;North&gt;<\/h3>/);
 assert.match(r.renderedGuide, /West has 4 first-round picks/);
-assert.equal((r.renderedGuide.match(/class="report-voice"/g) || []).length, 4);
+assert.equal((r.renderedGuide.match(/class="report-voice"/g) || []).length, 5);
 """
-    result = subprocess.run([node, "-e", script, str(REPORTS)], capture_output=True, text=True)
+    bank = REPORTS.with_name("report_voice.json")
+    result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
