@@ -263,7 +263,7 @@
     "How the last seed got dangerous\n{team} take seed No. {seed} into the playoffs after finishing No. {scoringRank} in points. If their scoring travels with them, the opening round has room for trouble."
   ],
   "playoffLateSurge": [
-    "They arrived playing better\n{team} reached the playoffs with {recent} all-play wins out of {chances} across the last {weeks} regular-season weeks. That's how their weekly scores held up across the league heading into the bracket.",
+    "They arrived in form\n{team} reached the playoffs with {recent} all-play wins out of {chances} across the last {weeks} regular-season weeks. That's how their weekly scores held up across the league heading into the bracket.",
     "The run before the bracket\nAcross the final {weeks} regular-season weeks, {team} took {recent} of {chances} available all-play wins. The rest of the bracket is getting a team that has been putting up points lately.",
     "The late scoring case\n{team} took {recent} of {chances} all-play wins over the final {weeks} regular-season weeks. The form matters because it reflects what they scored against the full league each week."
   ],
@@ -288,9 +288,9 @@
     "The season took a turn on the scoreboard\nAt the Week {splitWeek} cutoff, {champion} were averaging {early}. They went on to average {late} over the remaining regular-season weeks. That's where the next part of the story starts."
   ],
   "titleBenchPlayerReturns": [
-    "A new starter who was already on the team\n{player} was on {champion}'s bench in {before} and started in the final, scoring {points}. That puts one of the biggest lineup changes inside the roster the owner already had.",
-    "The title lineup found help on its own bench\nIn {before}, {player} was outside the starting lineup. In the final, {player} started for {champion} and gave them {points}. That's what the move delivered.",
-    "The promotion on the final lineup card\n{champion} started {player} in the final after leaving that player on the bench in {before}. The return was {points} in the game that mattered most."
+    "A new starter who was already on the team\n{player} was on {champion}'s roster and outside the starters in {before} and started in the final, scoring {points}. That puts a lineup change inside the roster the owner already had.",
+    "The title lineup found help on its own roster\nIn {before}, {player} was outside the starting lineup. In the final, {player} started for {champion} and gave them {points}. That's what the move delivered.",
+    "The promotion on the final lineup card\n{champion} started {player} in the final after leaving that player out of the starting lineup in {before}. The return was {points} in the game that mattered most."
   ],
   "titleCloseEscape": [
     "The game they had to survive\nIn the {round}, {champion} escaped {opponent} by {margin}. The final may have looked different, but that result was the one that kept the title run going.",
@@ -314,13 +314,13 @@
   ],
   "yearTopScoreInLoss": [
     "A big score with nowhere to go\n{team} scored {points} in Week {week} and lost to {opponent}, who scored {winningPoints}. It was the highest losing score in the completed regular season.",
-    "The unluckiest losing box score\nThe best losing score of the regular season came from {team}, {points} in Week {week}. {opponent} had {winningPoints} that same week and took the game.",
+    "The toughest losing box score\nThe best losing score of the regular season came from {team}, {points} in Week {week}. {opponent} had {winningPoints} that same week and took the game.",
     "How much it took to beat them\n{opponent} needed {winningPoints} to beat the {points} from {team} in Week {week}. That losing total led every other regular-season loss."
   ],
   "yearWaiverStarterRun": [
     "The pickup that kept getting starts\n{team} added {player} off waivers on {when}. From then through the stated cutoff, the player started {starts} fantasy games and scored {points} in those lineups.",
     "Production on the waiver receipt\nThe {when} claim brought {player} to {team}. The payoff in the saved lineups is {starts} starts and {points} points through the cutoff.",
-    "The cheap source of a starting slot\nAfter the {when} waiver pickup, {player} gave {team} {starts} starts and {points} points in those starts. That's the roster evidence behind this waiver story."
+    "A starter from waivers\nAfter the {when} waiver pickup, {player} gave {team} {starts} starts and {points} points in those starts. That's the roster evidence behind this waiver story."
   ],
   "draftAssetPlayedFinal": [
     "The pick has a name in the final\n{team} obtained {pick} in a trade, drafted {player} with it, and started that player in the final. The last link in the chain is {points} actual points in the title game.",

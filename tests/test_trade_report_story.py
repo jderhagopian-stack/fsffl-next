@@ -57,7 +57,7 @@ def test_ledger_summary_uses_post_trade_production_and_names_the_extra_pick():
 
 def test_editorial_lines_are_stable_distinct_and_optional_when_exhausted():
     bank = [line for lines in LINES.values() for line in lines]
-    assert len(bank) >= 350 and len(set(bank)) == len(bank)
+    assert len(bank) >= 391 and len(set(bank)) == len(bank)
 
     def edition(cue, trade_count):
         used = set()

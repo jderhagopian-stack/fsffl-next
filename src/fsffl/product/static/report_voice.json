@@ -409,5 +409,61 @@
     "The league may need a preseason just to catch up on who owns whom.",
     "Some owners use summer to take a break. This league uses it to renegotiate the depth chart.",
     "Anybody trying to keep one clean roster spreadsheet had a rough offseason."
+  ],
+  "starterJobChange": [
+    "The old depth chart is having a short shelf life.",
+    "Somebody should tell the old edition to stop saving that seat.",
+    "The lineup card did the explaining this time.",
+    "The first roster argument of the season already has two versions.",
+    "That is a fairly direct way to get a fresh scouting report."
+  ],
+  "finalRematchNarrowFirst": [
+    "There was more room to breathe in the rematch.",
+    "If you were expecting another one-point game, blame the first receipt.",
+    "The first meeting was a better sales pitch for suspense.",
+    "The first box score needed a magnifying glass. The second needed a bigger scoreboard.",
+    "Close games have a way of making the rematch look more polite than it turns out to be."
+  ],
+  "firstChampionship": [
+    "The trophy finally has a new address.",
+    "Their first ring is going to be an aggressively visible part of the league chat.",
+    "Everybody who asked when can enjoy a break from asking.",
+    "The next media guide needs one extra line.",
+    "The champions list has a new name and the owner has a new profile picture to consider."
+  ],
+  "starterFromWaivers": [
+    "Somebody remembered to check the waiver wire.",
+    "Once the starts pile up, the waiver receipt is worth saving.",
+    "A waiver receipt looks better with a stack of lineup cards behind it.",
+    "The scouting department will be retaining this screenshot.",
+    "The most useful player in the transaction log can look pretty ordinary on claim day."
+  ],
+  "separateTradeTimelines": [
+    "Draft night still gets a vote.",
+    "The box score has reported in. The pick has an appointment for later.",
+    "One owner can hang up a highlight. The other is still making a list.",
+    "There is a good reason this receipt is still on the desk.",
+    "Some trade arguments come with a calendar reminder."
+  ],
+  "regularSeasonVersusBracket": [
+    "A good seed gets you a better question to answer.",
+    "The standings got them in the door. Now everybody has to set a lineup again.",
+    "An excellent regular season is a fine thing to bring to an elimination game.",
+    "The bracket does its best to make old arguments feel irrelevant.",
+    "There is a lot of football left for a team with a short path."
+  ],
+  "rivalrySplit": [
+    "There are two receipts and absolutely no reason to expect a quiet offseason.",
+    "Both owners have a box score saved. Neither is likely to start with the other one.",
+    "One win each makes for an unusually durable argument.",
+    "The season series had something for everybody except the person trying to settle it.",
+    "At least the league gets to talk about this again next year."
+  ],
+  "highScoreLoss": [
+    "Everyone who lost with less is invited to keep their sympathy brief.",
+    "The score would make a better story with almost any other opponent.",
+    "There was plenty of scoring for a Sunday that ended with nothing in the standings.",
+    "The matchup draw found a way to ruin a very respectable box score.",
+    "Few things are more expensive than playing a team having an even better week."
   ]
 }
