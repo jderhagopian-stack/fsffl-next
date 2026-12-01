@@ -59,7 +59,7 @@
     for(const [h,name] of [['three_year','3-Year'],['career','Career']]){
       const value=native(h);if(finite(value)&&value!==0)facts.push((value>0?'adds ':'gives up ')+name+' contribution');
     }
-    const rationale=facts.length?facts.join('; ')+'.':'';
+    const rationale=facts.length?facts.join('. ')+'.':'';
     const competitive=view.result?.team_competitive_contexts?.[team];
     const calculated=competitive?.calculated_competitive_state||assessment?.context?.calculated_competitive_state||'unknown';
     return {teamId:team,assessment,points,three:native('three_year'),career:native('career'),market,marketDelta,rationale,calculated};
@@ -69,7 +69,7 @@
   function impact(row,name){
     const sides=[['side_a','You'],['side_b',name]].map(([key,title])=>({...sideData(row,key),title}));
     const weekly=row.preliminary_decision_screen?.current_points_basis==='remaining_regular_season_weekly_mean';
-    return `<div class="se-impact"><table><caption>Change after trade</caption><thead><tr><th scope="col">Franchise</th><th scope="col">Current<small>${weekly?'pts / week':'lineup pts'}</small></th><th scope="col">3-Year<small>contribution</small></th><th scope="col">Career<small>contribution</small></th></tr></thead><tbody>${sides.map(d=>`<tr><th scope="row">${esc(d.title)}</th>${metric(d.points)}${metric(d.three)}${metric(d.career)}</tr>`).join('')}</tbody></table></div>${sides.filter(d=>d.market?.required_cut_count||d.assessment?.protected_players_lost?.length).map(d=>`<p class="${d.assessment?.protected_players_lost?.length?'se-caution':'se-cut'}">${esc(d.title)}: ${d.assessment?.protected_players_lost?.length?'a protected player would be lost.':esc(d.market.required_cut_count)+' required roster cut(s).'}</p>`).join('')}<details class="se-evidence se-accounting"><summary>Team context & accounting</summary>${sides.map(d=>`<section><b>${esc(d.title)}</b><p>${esc(stateNames[d.calculated]||d.calculated)} · ${esc(priorities(d.assessment?.context))}</p>${irPlacement(row,d.teamId)}${weeklyAccounting(row,d.teamId)}${d.teamId===row.counterparty_team_id?(window.fsfflOwnerHistoryFacts?.(row.owner_history,d.teamId,view.result?.league_state_id)||[]).map((fact,index)=>`<p>${index===0?'<b>Trading history</b><br>':''}${esc(fact)}</p>`).join(''):''}${d.rationale?`<p>${esc(d.rationale[0].toUpperCase()+d.rationale.slice(1))}</p>`:''}<p>Net Market change after cuts: <b>${esc(signed(d.marketDelta,0))}</b></p></section>`).join('')}<p>3-Year and Career show raw Shapley contribution, with required cuts included. They overlap and must not be added. Current averages use each team’s own replacements, byes and required cuts. Simulation supplies competitive outcomes. A dash means evidence is unavailable.</p></details>`;
+    return `<div class="se-impact"><table><caption>Change after trade</caption><thead><tr><th scope="col">Franchise</th><th scope="col">Current<small>${weekly?'pts / week':'lineup pts'}</small></th><th scope="col">3-Year<small>contribution</small></th><th scope="col">Career<small>contribution</small></th></tr></thead><tbody>${sides.map(d=>`<tr><th scope="row">${esc(d.title)}</th>${metric(d.points)}${metric(d.three)}${metric(d.career)}</tr>`).join('')}</tbody></table></div>${sides.filter(d=>d.market?.required_cut_count||d.assessment?.protected_players_lost?.length).map(d=>`<p class="${d.assessment?.protected_players_lost?.length?'se-caution':'se-cut'}">${esc(d.title)}: ${d.assessment?.protected_players_lost?.length?'a protected player would be lost.':d.market.required_cut_count===1?'one player would need to be cut.':esc(d.market.required_cut_count)+' players would need to be cut.'}</p>`).join('')}<details class="se-evidence se-accounting"><summary>Why the numbers change</summary>${sides.map(d=>`<section><b>${esc(d.title)}</b><p>${esc(stateNames[d.calculated]||d.calculated)} · ${esc(priorities(d.assessment?.context))}</p>${irPlacement(row,d.teamId)}${weeklyAccounting(row,d.teamId)}${d.teamId===row.counterparty_team_id?(window.fsfflOwnerHistoryFacts?.(row.owner_history,d.teamId,view.result?.league_state_id)||[]).map((fact,index)=>`<p>${index===0?'<b>Trading history</b><br>':''}${esc(fact)}</p>`).join(''):''}${d.rationale?`<p>${esc(d.rationale[0].toUpperCase()+d.rationale.slice(1))}</p>`:''}<p>Net Market change after cuts: <b>${esc(signed(d.marketDelta,0))}</b></p></section>`).join('')}<p>Both future estimates include required cuts. Career includes the first three years, so adding the two would count those years twice. Lineup points reflect who can start after the trade, with byes and cuts included. A dash means we’re missing an estimate.</p></details>`;
   }
   function pickSlotRange(pick){
     const ranges=pick.intrinsic_slot_ranges||{};
@@ -206,30 +206,22 @@
   function choiceSummary(row,name){
     if(row.evidence_status!=='pre_simulation_screened')return '';
     const proof=row.screen_confirmation;
-    if(proof?.status==='not_worthwhile'){
-      const names=(proof.limiting_team_ids||[]).map(id=>id===row.focal_team_id?'your team':teamName(id));
-      return `<p class="se-choice-summary">The season check found no clear competitive gain for ${esc(names.join(' or ')||'both teams')}.</p>`;
-    }
+    const limiting=(proof?.limiting_team_ids||[]).map(id=>id===row.focal_team_id?'your team':teamName(id));
+    const warning=proof?.status==='not_worthwhile'
+      ?`<p>The season check found no clear competitive gain for ${esc(limiting.join(' or ')||'both teams')}.</p>`:'';
     const sentence=(side,label)=>{
       const current=row.preliminary_decision_screen?.[side==='side_a'?'focal':'counterparty']?.starter_points_delta;
       const future=['three_year','career'].map(h=>row.horizon_asset_economics?.[h]?.roster_adjusted?.[side]?.roster_adjusted_intrinsic_delta);
       const weekly=row.preliminary_decision_screen?.current_points_basis==='remaining_regular_season_weekly_mean';
-      let now=!Number.isFinite(current)?'Current lineup estimate unavailable':Math.abs(current)<.05?'Little change to the lineup':`${current>0?'Adds':'Gives up'} about ${Math.abs(current).toFixed(1)} ${weekly?'points a week':'total points over the projection period'}`;
       const checked=proof?.material?.[side],change=checked&&proof?.competitive?.[checked.team_id];
-      if(change){
-        for(const [metric,title] of [['championship_probability','title chances'],['playoff_probability','playoff chances'],['expected_wins','expected wins']]){
-          if(!Number.isFinite(change[metric])||(metric!=='championship_probability'&&!['material_gain','material_loss'].includes(checked[metric])))continue;
-          const delta=change[metric],amount=metric==='expected_wins'?Math.abs(delta).toFixed(2):Math.abs(delta*100).toFixed(1);
-          now=`${title[0].toUpperCase()+title.slice(1)} ${delta>0?'rise':'fall'} by ${amount}${metric==='expected_wins'?'':' percentage points'}`;break;
-        }
-      }
-      if(!Number.isFinite(change?.championship_probability)&&proof?.roster_supported_future_team_ids?.includes(checked?.team_id))now='Trades bench depth while keeping the current outlook steady';
-      const later=!future.every(Number.isFinite)?future.map((v,i)=>Number.isFinite(v)?`${i===0?'Three-year':'Career'} contribution ${v>=0?'rises':'falls'}.`:`${i===0?'Three-year':'Career'} estimate unavailable.`).join(' '):future.every(v=>v>=-1e-9)&&future.some(v=>v>1e-9)?'More long-term upside.':future.every(v=>v<=1e-9)&&future.some(v=>v < -1e-9)?'The price is less future upside.':future.every(v=>Math.abs(v)<=1e-9)?'No projected change to future production.':future[0]>0?'More help over the next few seasons, with a longer-term cost.':'More long-term upside, less help over the next few seasons.';
-      const risk=checked?.largest_single_player_lineup_drop==='material_loss'?' Less cover if a starter is lost.':'';
-      return `<p><b>${esc(label)}:</b> ${esc(now)}. ${esc(later)}${esc(risk)}</p>`;
+      const story=window.fsfflExploreTradeStory?.({
+        current,weekly,three:future[0],career:future[1],focal:side==='side_a',competitive:change,material:checked,
+        depthPreserved:proof?.roster_supported_future_team_ids?.includes(checked?.team_id),
+      });
+      return story?`<p><b>${esc(label)}:</b> ${esc(story)}</p>`:'';
     };
     const comparison=row.shortlist_quality?.reason==='better_focal_alternative'&&row.shortlist_quality?.comparison_basis==='confirmed'?'<p>Another evaluated offer gives you comparable or better results with less sacrifice.</p>':'';
-    return `<div class="se-choice-summary">${sentence('side_a','You')}${sentence('side_b',name)}${comparison}</div>`;
+    return `<div class="se-choice-summary">${warning}${sentence('side_a','You')}${sentence('side_b',name)}${comparison}</div>`;
   }
   function emptyResult(){
     const pending=view.result?.search_progress?.pending_confirmation_count;

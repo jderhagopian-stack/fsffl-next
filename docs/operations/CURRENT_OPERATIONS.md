@@ -100,6 +100,12 @@ In two private saved comparisons, each bounded to 24 evaluations, the buyer reta
 
 Release base `fec89aa0`. A saved publication with scored Forecast rows, two partial rows outside the simulation blockers, and current rest-of-season simulation inputs exposed a presentation bug. Shared readiness and Franchise mapped nonblocking coverage to “unavailable.” Both now report limited coverage. Provisional and missing evidence retain separate labels. The provider's full-season fallback remains a separate freshness issue. Verify the shared status on a signed-in phone after release approval.
 
+## Explore and Trade Center plain-language summaries
+
+The first shared trade writing pass uses the existing football-story presenter for both sides of an Explore card and Trade Center. Copy distinguishes lineup points per week from totals, shows meaningful opposing playoff and title movements, explains split future horizons, and names missing estimates. Explore keeps the two sides readable beneath a failed season check. The package, evidence, priorities, rankings, and numerical models are unaffected. Copy has no external service dependency.
+
+The saved November 24 FSFFL replay covered 32 screened packages and three authoritative Trade Center comparisons. Twenty-four focused tests passed, including the disclosure path and browser viewports from 320 to 1200 pixels. The changes are on the draft trade-story branch from beta #626.
+
 ## Explore negotiation closeout — PR #612
 
 Branch `explore-negotiating-terms`, main `fec89aa0`. The price comparison reads each side’s existing cut-adjusted Market Capital delta, alone or alongside a lineup goal. Four regression cases reproduced the earlier exception. 91 focused tests passed after correction. Two private saved mobile replays followed the fallback buttons through full analysis, verifying the exact assets, both owners’ objective contexts, future contributions and cuts. A seller can consider a concession independently of the decision to keep the player. Physical Safari and release approval remain pending. The next product workstream after acceptance is Reports & History.
