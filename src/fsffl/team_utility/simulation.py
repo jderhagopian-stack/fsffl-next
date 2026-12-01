@@ -4,11 +4,12 @@ from array import array
 import hashlib
 import json
 from enum import StrEnum
-from math import sqrt
+from math import hypot, isfinite, sqrt
 import logging
 import os
 import platform
 from random import Random
+from statistics import NormalDist
 from time import perf_counter, process_time
 from typing import Annotated, Callable, Literal
 
@@ -76,6 +77,55 @@ class WeeklyTeamScoringDistribution(FrozenModel):
         if not self.team_id.strip() or not self.model_version.strip():
             raise ValueError("weekly team scoring identifiers cannot be blank")
         return self
+
+
+class RegularSeasonMatchupChances(FrozenModel):
+    home_win: float
+    away_win: float
+    tie: float
+
+
+def regular_season_matchup_chances(
+    home: WeeklyTeamScoringDistribution,
+    away: WeeklyTeamScoringDistribution,
+) -> RegularSeasonMatchupChances | None:
+    """Read a matchup's win and tie chances from governed weekly scoring.
+
+    Use the regular-season independent normal draws and zero floor. This
+    projection does not draw new season trials or replace the retained run.
+    """
+    if (home.week != away.week or home.team_id == away.team_id
+            or home.distribution_kind != ScoringDistributionKind.NORMAL
+            or away.distribution_kind != ScoringDistributionKind.NORMAL):
+        return None
+    a, sa, b, sb = home.mean_points, home.stddev_points, away.mean_points, away.stddev_points
+    if not all(isfinite(value) for value in (a, sa, b, sb)) or sa <= 0 or sb <= 0:
+        return None
+    unit = NormalDist()
+    floor_a = -a / sa
+    tie = unit.cdf(floor_a) * unit.cdf(-b / sb)
+    home_win = unit.cdf((a - b) / hypot(sa, sb))
+
+    # Clipping can only turn a raw win into a tie when both draws are
+    # nonpositive. Integrate P(B < A | A) over that part of A's distribution.
+    if tie > 1e-12:
+        end = min(10.0, floor_a)
+        # Split around B's CDF transition so a narrow B distribution is resolved.
+        center = (b - a) / sa
+        spread = sb / sa
+        cuts = [-10.0, *(point for point in (center - 8 * spread, center, center + 8 * spread)
+                         if -10.0 < point < end), end]
+
+        def density(z: float) -> float:
+            return unit.pdf(z) * unit.cdf((z - center) / spread)
+
+        for left, right in zip(cuts, cuts[1:]):
+            step = (right - left) / 128
+            interior = sum((4 if index % 2 else 2) * density(left + index * step)
+                           for index in range(1, 128))
+            home_win -= step * (density(left) + interior + density(right)) / 3
+    home_win = min(1.0 - tie, max(0.0, home_win))
+    return RegularSeasonMatchupChances(home_win=home_win, away_win=1.0 - tie - home_win, tie=tie)
 
 
 class ScheduledMatchup(FrozenModel):

@@ -68,6 +68,12 @@ def cached_behavior_profile_for_team(
         return _profile_cache.get((league_state.state_id, team_id))
 
 
+def cached_behavior_profiles_for_state(league_state: LeagueState) -> dict[str, OwnerBehaviorProfile]:
+    state_id = league_state.state_id
+    with _profile_cache_lock:
+        return {team_id: profile for (sid, team_id), profile in _profile_cache.items() if sid == state_id}
+
+
 def cached_behavior_profile_readiness(league_state: LeagueState) -> dict[str, object]:
     """Inspect the exact-State lookup without loading or rebuilding history."""
     state_id = league_state.state_id

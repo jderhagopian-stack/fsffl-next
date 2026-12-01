@@ -1750,6 +1750,32 @@ def create_app(
 
     from .owner_current_season import current_owner_view
 
+    @application.get("/api/reports/weekly")
+    def weekly_edition(user_id: str = Depends(require_beta_user)) -> dict:
+        from .behavioral_runtime import cached_behavior_profiles_for_state
+        from .trade_report_names import report_franchise_names
+        from .weekly_report import build_weekly_report
+
+        runtime = store.get(user_id)
+        state = runtime.league_state
+        if state is None:
+            raise HTTPException(status_code=409, detail="Load a league to read its weekly report.")
+        league_ids = [ref.external_id for ref in state.league.provider_refs if ref.provider == "sleeper"]
+        rosters = {
+            int(ref.external_id): team.team_id for team in state.teams for ref in team.provider_refs
+            if ref.provider == "sleeper" and ref.external_id.isdecimal()
+        }
+        aliases = {}
+        if len(league_ids) == 1 and rosters:
+            profiles = cached_behavior_profiles_for_state(state)
+            owners = {roster: profiles[team_id].owner_id for roster, team_id in rosters.items()
+                      if team_id in profiles}
+            if owners:
+                names = report_franchise_names(league_ids[0], owners, rosters)
+                aliases = {rosters[roster]: name for roster, name in names.items()
+                           if roster in owners and name != f"Team {roster}"}
+        return build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases)
+
     @application.post("/api/reports/trade-season")
     def trade_season_edition(archived: bool = False, user_id: str = Depends(require_beta_user)) -> dict:
         from .trade_edition import build_edition, collect_trades
