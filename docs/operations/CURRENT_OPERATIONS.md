@@ -2,7 +2,7 @@
 
 On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column appears where league rules or published evidence support byes.
 
-Saved Week 12 verified every displayed estimate for all 12 teams. Chromium checks passed at 320, 390 and 430 CSS pixels. All six print settings kept the complete Playoff Pulse and schedule-effect chart on page 4 of eight. Twelve focused tests passed. This change remains a draft.
+Saved Week 12 verified every displayed estimate for all 12 teams. Chromium checks passed at 320, 390 and 430 CSS pixels. The print layout gives the team column 31% of the table and places each playoff bar to the right of its percentage. All six print settings kept the complete Playoff Pulse and schedule-effect chart on page 4 of eight. Twelve focused tests passed. This change remains a draft.
 
 ## Phase 4 — Weekly beta release and writing follow-up
 

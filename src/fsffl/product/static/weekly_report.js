@@ -40,9 +40,8 @@ const weeklyReportStyle = `
 .weekly-pulse tbody tr:nth-child(even){background:#e9eee5}
 .weekly-pulse-number{width:7.5ch;text-align:right;font-variant-numeric:tabular-nums}
 .weekly-pulse-playoff{width:25%}
-.weekly-pulse-odds{display:flex;align-items:center;justify-content:flex-end;gap:6px}
-.weekly-pulse-odds .weekly-chart-bar{flex:1}
-.weekly-pulse-odds strong{min-width:5.5ch}
+.weekly-pulse thead .weekly-pulse-playoff{text-align:left}
+.weekly-pulse-odds{display:grid;grid-template-columns:5.5ch minmax(0,1fr);align-items:center;gap:6px}
 .weekly-pulse-compact-record{display:none}
 .weekly-schedule-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(38px,1fr) 6.5ch;align-items:center;gap:6px;border-bottom:1px solid var(--rule);padding:4px 0;font-size:.85em}
 .weekly-schedule-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -82,6 +81,8 @@ const weeklyReportStyle = `
   .weekly-pulse{font-size:.76em}
   .weekly-pulse :is(th,td){padding-inline:2px}
   .weekly-pulse-number,.weekly-pulse-playoff{width:6.5ch}
+  .weekly-pulse thead .weekly-pulse-playoff{text-align:right}
+  .weekly-pulse-odds{grid-template-columns:minmax(0,1fr)}
   .weekly-pulse-odds .weekly-chart-bar{display:none}
 }
 @media screen and (max-width:360px){
@@ -109,6 +110,9 @@ const weeklyReportStyle = `
   .weekly-profile-list{gap:1pt}.weekly-profile{padding:6pt 0;min-height:76pt;grid-template-columns:minmax(0,2.35fr) minmax(80pt,1fr)}
   .weekly-profile-detail{font-size:9pt}.weekly-stats{margin-top:4pt;gap:1pt 6pt}
   .weekly-pulse :is(th,td){padding:2pt 3pt}.weekly-schedule-row{padding:2pt 0}
+  .weekly-pulse thead th:first-child{width:31%}
+  .weekly-pulse-number{width:11.25%}
+  .weekly-pulse-playoff{width:auto}
   .weekly-recap-list,.weekly-game-list{margin-top:8pt;gap:6pt}
   .weekly-recap-list .weekly-card{padding:6pt 8pt}.weekly-final{margin:3pt 0;gap:0 8pt}
   .weekly-game-list .weekly-card{padding:7pt 9pt}.weekly-game{margin:3pt 0}
@@ -632,7 +636,7 @@ function weeklyReportMarkup(issue) {
   const race = [...issue.teams].sort((a,b)=>(b.playoff_odds??-1)-(a.playoff_odds??-1)).map(team => {
     const odds = team.playoff_odds;
     const bar = odds == null ? '' : `<i class="${odds>=.8?'strong-odds':''}" style="width:${odds*100}%"></i>`;
-    return `<tr class="weekly-pulse-row"><th scope="row" class="weekly-name">${h(team.name)}<span class="weekly-pulse-compact-record">${record(team)}</span></th><td class="weekly-pulse-number weekly-pulse-record">${record(team)}</td><td class="weekly-pulse-number">${number(team.expected_wins)}</td><td class="weekly-pulse-number weekly-pulse-playoff"><div class="weekly-pulse-odds">${bar?`<span class="weekly-chart-bar" aria-hidden="true">${bar}</span>`:''}<strong>${pct(odds)}</strong></div></td>${showByes?`<td class="weekly-pulse-number">${pct(team.bye_odds)}</td>`:''}<td class="weekly-pulse-number">${pct(team.title_odds)}</td></tr>`;
+    return `<tr class="weekly-pulse-row"><th scope="row" class="weekly-name">${h(team.name)}<span class="weekly-pulse-compact-record">${record(team)}</span></th><td class="weekly-pulse-number weekly-pulse-record">${record(team)}</td><td class="weekly-pulse-number">${number(team.expected_wins)}</td><td class="weekly-pulse-number weekly-pulse-playoff"><div class="weekly-pulse-odds"><strong>${pct(odds)}</strong>${bar?`<span class="weekly-chart-bar" aria-hidden="true">${bar}</span>`:''}</div></td>${showByes?`<td class="weekly-pulse-number">${pct(team.bye_odds)}</td>`:''}<td class="weekly-pulse-number">${pct(team.title_odds)}</td></tr>`;
   }).join('');
   const effectTeams = issue.teams.filter(team => team.schedule_effect != null)
     .sort((a,b) => b.schedule_effect-a.schedule_effect);
