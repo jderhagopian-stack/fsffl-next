@@ -1,0 +1,60 @@
+{
+  "positionContrast": [
+    "The case for the lineup\n{team} rank No. {strongRank} at {strong} and No. {weakRank} at {weak}. The strong group gives them a way to win now. The lower-ranked group is the first place to look for more points.",
+    "The lineup has a hinge\nThe {strong} group ranks No. {strongRank} in the league. At {weak}, {team} are No. {weakRank}. How much they can close that second gap is a better question than whether the first group is good.",
+    "A strength and a shopping list\nLook at {strong} first. {team} are No. {strongRank} there. Then look at {weak}, where they rank No. {weakRank}. That's where one upgrade could change what the lineup asks of everybody else.",
+    "Where the points have to come from\nThe projection puts {team} No. {strongRank} at {strong} and No. {weakRank} at {weak}. There's a clear source of points and a clear place to look if those points aren't enough.",
+    "The cleanest case for a move\nAt {strong}, {team} sit No. {strongRank}. At {weak}, they sit No. {weakRank}. If the owner wants help for this lineup, the second number tells them where to start.",
+    "Different ends of the board\n{team} have a No. {strongRank} group at {strong} and a No. {weakRank} group at {weak}. An improvement at the weaker position would give the high end less work to do.",
+    "A lineup with an obvious swing spot\nThe No. {strongRank} projection at {strong} is the selling point. No. {weakRank} at {weak} is the concern. Watch whether {team} can close that gap as the season gets going.",
+    "What travels on Sundays\nThe {strong} group gives {team} a No. {strongRank} projection. At {weak}, the same team ranks No. {weakRank}. How far the stronger group can carry that imbalance is the story to follow.",
+    "First job, find points at {weak}\n{team} are No. {weakRank} there and No. {strongRank} at {strong}. The league comparison gives the owner a specific place to look if they're trying to find more projected points.",
+    "Start with the mismatch\nThe projection ranks {team} No. {strongRank} at {strong} and No. {weakRank} at {weak}. The roster argument is about the distance between those groups and what it would take to narrow it.",
+    "One group does the heavy lifting\n{team} sit No. {strongRank} at {strong}. Their No. {weakRank} projection at {weak} puts a lot more pressure on that strength holding up all season.",
+    "The hole to watch\n{team} rank No. {strongRank} at {strong} and No. {weakRank} at {weak}. Is there another starter already on the roster who could change the second number?"
+  ],
+  "positionStrength": [
+    "A place to start\n{team} rank No. {rank} at {position}. That group is the clearest starting point for the case that this lineup can keep up.",
+    "The lineup's selling point\nThe No. {rank} projection at {position} gives {team} a group they can build the weekly lineup around. How much of that advantage they can keep each week is worth watching.",
+    "Where the scoring case begins\nAt {position}, {team} rank No. {rank} in the league. If the lineup takes a step forward, this is one group already projected to hold up its end."
+  ],
+  "positionNeed": [
+    "The first place to look\n{team} rank No. {rank} at {position}. That's a practical starting point for checking the bench or asking what an upgrade would cost.",
+    "A place to pick up points\nThe projection has {team} No. {rank} at {position}. The rest of the lineup could use a little more help from that spot.",
+    "The spot that needs watching\n{team} are No. {rank} at {position}. A better answer there would give the rest of the lineup more room for a quiet week."
+  ],
+  "playoffPath": [
+    "Getting in is the easier part\n{team} are at {playoffs} to make the playoffs and {title} to win the league. A playoff berth puts the team in position to take a shot. The lower title number is a reason to ask what they'd still need once they're there.",
+    "A postseason path, with work left\nThe playoff chance is {playoffs}. The title chance is {title}. If {team} get in, the next test is whether this lineup can keep pace with the strongest teams in the field.",
+    "The berth and the banner\n{team} have a {playoffs} playoff chance and a {title} title chance. That makes a push for the postseason easier to defend than spending as though the roster is already the team to beat."
+  ],
+  "draftLeverage": [
+    "Choices on draft night\n{team} hold {firsts} first-round picks. They can let the rookie board come to them or price an upgrade without committing the whole draft before it starts.",
+    "Room to wait\nWith {firsts} firsts on the books, {team} can wait to see how the lineup holds up. They have enough picks to ask about players without needing to turn every first into present-day help.",
+    "Options beyond this lineup\n{team} control {firsts} future firsts. Those give the franchise more than one way to add a player, depending on how this season starts."
+  ],
+  "competeWithPicks": [
+    "A playoff push with picks to spare\n{team} are at {playoffs} to make the playoffs and still hold {firsts} first-rounders. That gives them room to wait for the season to show where a deal would make a difference.",
+    "Two ways to get better\nThe lineup has a {playoffs} playoff chance. The front office has {firsts} firsts. {team} can give this group a chance to win and still have options when the rookie board arrives.",
+    "They can afford to be selective\n{team} have a {playoffs} playoff chance and {firsts} firsts. An upgrade is an option. So is waiting to see whether the current starters are enough."
+  ],
+  "championshipFinal": [
+    "The last word\n{champion} beat {opponent} {winnerScore}–{loserScore} in the final. The {margin}-point margin is the payoff. The roster moves that got them there go back further than the final.",
+    "How it ended\n{champion} put up {winnerScore} when it counted most. {opponent} scored {loserScore}, leaving a {margin}-point gap in the game that decided the title.",
+    "The final\n{champion} won the title {winnerScore}–{loserScore} over {opponent}. A {margin}-point final margin gave the whole season a decisive ending."
+  ],
+  "championshipTurnaround": [
+    "The season before the ring\n{team} went {priorRecord} in {priorYear} and {titleRecord} in {titleYear}. The jump of {winGain} regular-season wins is the part of this title story worth working backward from.",
+    "How the season changed\nThe year before the title, {team} went {priorRecord}. They came back {titleRecord}, a gain of {winGain} regular-season wins. What changed between those two teams is the story.",
+    "A very different team by fall\n{team} had a {priorRecord} season in {priorYear}. The champions were {titleRecord} in {titleYear}. The records put a number on what the roster history has to explain."
+  ],
+  "championshipReturners": [
+    "The names that carried over\n{players} started both the {firstYear} and {titleYear} finals for {team}. The road back to the title ran through players who had already done it once.",
+    "The familiar part of the lineup\nLook at the two finals and {players} are there both times. {team} had some familiar starters to build around on the way from {firstYear} to {titleYear}.",
+    "Two finals, same core\n{team} started {players} in both title games. They were there in {firstYear} and again in {titleYear} when the franchise had another chance at the ring."
+  ],
+  "pickLineage": [
+    "The pick that kept moving\n{firstReturn} and {pick} arrived in the first deal. {team} later sent that same pick in the package that brought in {laterReturn}. Follow the pick and the two transactions become one roster story.",
+    "Read both receipts\nThe first trade brought {firstReturn} and {pick} to {team}. On the later receipt, that exact pick went out in the package that brought in {laterReturn}. The price paid for the new lineup starts with the earlier move."
+  ]
+}

@@ -1,3 +1,11 @@
+## Phase 4 — Publication narratives
+
+The narrative library in `src/fsffl/product/static/report_narratives.json` provides 38 headline-and-paragraph patterns across 10 situations. Reports admit an angle using existing evidence, then fill only supported fields. Missing facts leave the corresponding story out. Selection is repeatable and uses each pattern at most once per edition. The separate joke library remains optional.
+
+The existing Preseason Guide now writes franchise stories from published position comparisons, playoff and title outlook, and distinct owned first-round picks. It reads the current saved league view. A separately frozen annual Almanac and native Championship Magazine remain to be published.
+
+The saved 12-team Guide produced 16 narratives and passed three Chromium phone widths. The private 2025 championship proof reproduced four sections using saved regular-season scores, the final receipts and starters corroborated against the supplied magazine, and the two completed trades involving The Associate's 2026 first. Withholding pick identity suppressed the lineage story. Eighteen focused tests passed. The draft builds on #627 and is separate from the live beta.
+
 ## Phase 4 — Shared writing for publications
 
 Draft from deployed Weekly baseline #626 (`6e46f2dda282d4a76303383ec833eba3e871d714`). The Weekly, Trade Annual, Power Rankings, and Preseason Guide use the same editorial library in `src/fsffl/product/static/report_voice.json` with 351 lines across 30 situations. A report must establish the facts before it selects a situation. Selection is deterministic for the same edition inputs and library, with no repeated line within an edition. Missing or exhausted copy leaves the factual text readable. The report archive should freeze the selected copy when an annual issue is published.

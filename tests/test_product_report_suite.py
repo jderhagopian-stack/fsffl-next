@@ -113,3 +113,48 @@ assert.equal((r.renderedGuide.match(/class="report-voice"/g) || []).length, 5);
     bank = REPORTS.with_name("report_voice.json")
     result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_publication_narratives_require_facts_and_explain_roster_tradeoffs() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    script = r"""
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const bank=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const context=vm.createContext({bank,window:{},document:{createElement:()=>({}),head:{appendChild(){}}}});
+vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
+const r=vm.runInContext(`
+  const position = (position,league_rank,strength_index,team_count=12) =>
+    ({team_id:'hungry',position,league_rank,strength_index,team_count});
+  const view = {team_id:'hungry',display_name:'Hungry Dawgs',
+    position_strengths:[position('TE',2,168),position('RB',12,37),position('WR',8,102)],
+    draft_picks:Array.from({length:4},(_,i)=>({pick:{round:1,pick_id:'first'+i}})),
+    utility:{competitive_outcome:{playoff_probability:.72,championship_probability:.09}}};
+  const compose = () => reportNarrativeForEdition(bank,'edition');
+  const stories = preseasonNarratives(view,12,compose());
+  const same = preseasonNarratives(view,12,compose());
+  const missing = preseasonNarratives({...view,position_strengths:[position('TE',2,168,6)],draft_picks:[],
+    utility:{competitive_outcome:{playoff_probability:.72,championship_probability:.09,
+    championship_unavailability_reason:'withheld'}}},12,compose());
+  const championship = {champion:'Blitzers',opponent:'King B',winnerScore:'188.50',loserScore:'122.00',margin:'66.50'};
+  const final = compose()('championshipFinal','2025',championship);
+  const unsupportedFinal = compose()('championshipFinal','2025',{...championship,margin:null});
+  const sameEdition = compose();
+  const varied = Array.from({length:bank.positionContrast.length},()=>preseasonNarratives(view,12,sameEdition)[0].headline);
+  ({stories,same,missing,final,unsupportedFinal,varied});
+`,context);
+assert.equal(JSON.stringify(r.stories),JSON.stringify(r.same));
+assert.equal(r.stories[0].angle,'positionContrast');
+assert.match(r.stories[0].body,/tight end/);
+assert.match(r.stories[0].body,/running back/);
+assert.equal(r.stories[1].angle,'competeWithPicks');
+assert.match(r.stories[1].body,/72.0%/);
+assert.equal(r.missing.length,0);
+assert.match(r.final.body,/188.50/);
+assert.equal(r.unsupportedFinal,null);
+assert.equal(new Set(r.varied).size,bank.positionContrast.length);
+"""
+    bank = REPORTS.with_name("report_narratives.json")
+    result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
