@@ -1,3 +1,9 @@
+## Phase 4 — Weekly recap superlatives
+
+The recap adds a bank of 32 award types based on final scores, scoring trends, verified streaks, known opponents and published playoff outlook. It selects up to three, with at most one per game and per kind of story. Awards replace a card heading and one-liner, so the cover retains the edition's lead stories. Score swings already highlighted on the cover are ineligible for a second award. Pregame prediction receipts remain outside this pass.
+
+The saved Week 11 slate selected Worst draw, A win is a win, and Spoiler special. A results-only Week 10 replay selected New high-water mark and A win is a win, with no schedule or playoff claims. The new recap remains on page 5 of eight under all six tested print settings and passed three phone widths and 33 focused tests. This follow-up is based on the print-pagination fix.
+
 ## Phase 4 — Weekly print pagination follow-up
 
 The deployed Weekly (#621, `428ccc6980fde260b505d2d5562684bfc3ba817c`) split the saved eight-page issue into 16 pages when Letter margins were 0.6 inches. The print sheet had reserved almost the entire height of the prototype paper for every section. The follow-up uses natural section height with explicit page breaks, tighter print spacing, and a compact setting for smaller paper.
