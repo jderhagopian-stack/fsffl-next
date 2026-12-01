@@ -1,6 +1,7 @@
 """Assemble a weekly edition from the connected league's retained publication."""
 
 from collections import Counter, defaultdict
+from itertools import combinations
 from math import isfinite
 from statistics import NormalDist, fmean
 
@@ -14,6 +15,7 @@ def _complete_slates(state, team_ids, completed):
     weeks = defaultdict(list)
     for matchup in state.matchups:
         if (matchup.week <= completed and matchup.team_a_points is not None
+                and matchup.team_b_points is not None
                 and isfinite(matchup.team_a_points) and isfinite(matchup.team_b_points)):
             weeks[matchup.week].append(matchup)
     return {
@@ -21,6 +23,32 @@ def _complete_slates(state, team_ids, completed):
         if Counter(team for game in games for team in (game.team_a_id, game.team_b_id))
         == Counter(team_ids)
     }
+
+
+def _rank_by_weekly_power(teams, weekly_scoring):
+    """Apply the Weekly prototype's editorial index to a complete league panel."""
+    if len(teams) < 2 or any(team["recent_credit"] is None for team in teams):
+        return
+    if Counter(row.team_id for row in weekly_scoring) != Counter(team["id"] for team in teams):
+        return
+    projected_credit = Counter()
+    for a, b in combinations(weekly_scoring, 2):
+        chances = regular_season_matchup_chances(a, b)
+        if chances is None:
+            return
+        projected_credit[a.team_id] += chances.home_win + .5 * chances.tie
+        projected_credit[b.team_id] += chances.away_win + .5 * chances.tie
+    for team in teams:
+        wins, losses, ties = team["record"]
+        team["power_rating"] = (
+            45 * projected_credit[team["id"]] / (len(teams) - 1)
+            + 25 * team["all_play"]
+            + 20 * team["recent_credit"] / team["recent_opportunities"]
+            + 10 * (wins + .5 * ties) / (wins + losses + ties)
+        )
+    teams.sort(key=lambda team: (-team["power_rating"], team["id"]))
+    for rank, team in enumerate(teams, 1):
+        team["rank"] = rank
 
 
 def _scoring_note(row):
@@ -92,10 +120,11 @@ def build_weekly_report(
         outcomes = {}
     preparation = simulation.scenario_preparation if exact else None
     preparation = preparation if preparation is not None and preparation.source_state_id == state_id else None
-    week_points = ({
-        row.team_id: row
+    weekly_scoring = tuple(
+        row
         for row in preparation.forward_weekly_scoring if row.week == preview_week
-    } if preparation is not None else {})
+    ) if preparation is not None and preview_week is not None else ()
+    week_points = {row.team_id: row for row in weekly_scoring}
     listed = _listed_players(state, preparation.lineups, preview_week) if preparation is not None else {}
 
     histories = {team_id: [] for team_id in team_ids}
@@ -113,7 +142,7 @@ def build_weekly_report(
                 histories[team].append({"week": week, "points": points, "result": result, "credit": credit})
 
     teams = []
-    for team_id in sorted(team_ids, key=lambda team: (-outcomes[team].expected_wins if outcomes else 0, team)):
+    for team_id in sorted(team_ids):
         history = histories[team_id]
         record = Counter(game["result"] for game in history)
         credit = sum(game["credit"] for game in history)
@@ -121,7 +150,7 @@ def build_weekly_report(
         recent = history[-3:] if len(history) >= 3 and [g["week"] for g in history[-3:]] == list(range(cutoff - 2, cutoff + 1)) else []
         outcome = outcomes.get(team_id)
         teams.append({
-            "id": team_id, "name": names[team_id], "rank": len(teams) + 1 if outcomes else None,
+            "id": team_id, "name": names[team_id], "rank": None, "power_rating": None,
             "record": [record["W"], record["L"], record["T"]] if history else None,
             "points_per_game": fmean(game["points"] for game in history) if history else None,
             "all_play": credit / opportunities if opportunities else None,
@@ -135,17 +164,17 @@ def build_weekly_report(
             "history": history,
         })
 
+    if not missing:
+        _rank_by_weekly_power(teams, weekly_scoring)
+
     recap = [{
         "a": game.team_a_id, "b": game.team_b_id,
         "a_points": game.team_a_points, "b_points": game.team_b_points,
     } for game in slates.get(cutoff, ())]
     previews = [_preview_game(game, week_points) for game in preview_games]
     by_id = {team["id"]: team for team in teams}
-    if outcomes and previews:
+    if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
-        headline = max(previews, key=lambda game: outcomes[game["a"]].expected_wins + outcomes[game["b"]].expected_wins)
-        previews.remove(headline)
-        previews.insert(0, headline)
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,

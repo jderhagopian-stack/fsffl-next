@@ -1,5 +1,9 @@
 from types import SimpleNamespace
+from pathlib import Path
+import shutil
+import subprocess
 
+import pytest
 from fastapi.testclient import TestClient
 
 from fsffl.product.runtime import PrivateBetaRuntimeStore
@@ -57,7 +61,7 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
         simulation_result=SimpleNamespace(outcomes=(outcome("team:a", 5), outcome("team:b", 4))),
     )
     edition = build_weekly_report(state, simulation)
-    assert edition["teams"][0]["rank"] == 1
+    assert all(team["rank"] is None and team["power_rating"] is None for team in edition["teams"])
     assert edition["teams"][0]["playoff_odds"] == .5
     scores = edition["matchups"][0]["a_scoring"]
     assert scores["low"] < scores["mean"] == 100 < scores["high"]
@@ -66,8 +70,17 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
 
     opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110})
     preparation.forward_weekly_scoring = (scoring, opponent)
-    matchup = build_weekly_report(state, simulation)["matchups"][0]
+    ranked = build_weekly_report(state, simulation)
+    matchup = ranked["matchups"][0]
     assert 0.23 < matchup["a_win_estimate"] < 0.25
+    b, a = ranked["teams"]
+    assert (b["id"], b["rank"], b["expected_wins"]) == ("team:b", 1, 4)
+    assert (a["id"], a["rank"], a["expected_wins"]) == ("team:a", 2, 5)
+    assert a["power_rating"] == pytest.approx(27.5 + 45 * (matchup["a_win_estimate"] + .5 * matchup["tie_estimate"]))
+    assert b["power_rating"] + a["power_rating"] == pytest.approx(100)
+
+    preparation.forward_weekly_scoring = (scoring, opponent, scoring)
+    assert all(team["rank"] is None for team in build_weekly_report(state, simulation)["teams"])
     preparation.forward_weekly_scoring = (scoring, opponent.model_copy(update={"stddev_points": 0}))
     assert build_weekly_report(state, simulation)["matchups"][0]["a_win_estimate"] is None
 
@@ -78,6 +91,12 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert stale["matchups"][0]["a_win_estimate"] is None
     assert stale["missing_weeks"] == [3] and not stale["recap"]
     assert stale["teams"][0]["recent_credit"] is None
+    # Same-state projections still cannot rank a partially recorded season.
+    context.league_state_id = preparation.source_state_id = changed.state_id
+    preparation.forward_weekly_scoring = (scoring, opponent)
+    incomplete = build_weekly_report(changed, simulation)
+    assert incomplete["matchups"][0]["a_win_estimate"] is not None
+    assert all(team["power_rating"] is None for team in incomplete["teams"])
 
 
 def test_saved_lineup_names_exclude_players_known_out_for_the_preview_week():
@@ -112,3 +131,34 @@ def test_matchup_chances_apply_the_simulation_floor_and_separate_ties():
     reversed_order = regular_season_matchup_chances(b, a)
     assert abs(forward.home_win - reversed_order.away_win) < 1e-7
     assert regular_season_matchup_chances(a, b.model_copy(update={"week": 5})) is None
+
+
+def test_weekly_superlatives_pick_three_distinct_games_and_require_future_stakes():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js").resolve()
+    script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({window:{},document:{createElement:()=>({}),head:{append(){}}},
+  reportNum:(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—',
+  reportPct:(n,d=1)=>Number.isFinite(n)?(n*100).toFixed(d)+'%':'—'});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const result = vm.runInContext(`
+  const team = (id,playoff_odds) => ({id,name:id,playoff_odds,record:[1,1,0],history:[]});
+  const teams = [team('A',null),team('B',.57),team('C',null),team('D',null),team('E',.01),team('F',null)];
+  const matchup = (a,b,a_points,b_points) => ({a,b,a_points,b_points});
+  const issue = {teams,missing_weeks:[],recap_week:2,matchups:[{a:'B',b:'E'}],
+    recap:[matchup('A','B',140,130),matchup('C','D',60,50),matchup('E','F',110,70)]};
+  const map = new Map(teams.map(t=>[t.id,t]));
+  const select = issue => weeklyRecapTakes(issue,map,false,null).filter(take=>take.superlative).map(take=>take.title).sort();
+  JSON.stringify({full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
+    ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]})});
+`, context);
+const actual = JSON.parse(result);
+assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
+assert(!actual.withoutSchedule.includes('Spoiler special'));
+assert.deepEqual(actual.ties, ['No daylight']);
+"""
+    result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

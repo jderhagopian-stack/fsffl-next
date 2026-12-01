@@ -1,3 +1,21 @@
+## Phase 4 — Weekly prototype power ratings
+
+Management approved restoring the prototype's editorial Power / 100 rating on the Weekly cover and profiles. The implementation uses 45% projected all-play against the league from the edition week's saved scoring distributions, 25% season all-play, 20% last-three all-play, and 10% regular-season record. Ties earn half credit. The Weekly requires the complete same-State projection panel and finalized scoring history through the cutoff. It shows team profiles without ranks when that evidence is unavailable. Projected regular-season wins and playoff odds retain their existing Simulation authority in The Race. The research candidates in #579 and #580 do not replace any production model.
+
+The standalone change on `feature/weekly-prototype-power` follows #623. Against saved Week 12 inputs, all 12 published prototype ratings matched to one decimal and ranks 2–4 were separated by 0.29 points. The same replay preserved every final score, projected win total, playoff probability, and matchup estimate. Twelve focused tests passed. Chromium replay verified 320, 390 and 430 CSS-pixel widths and eight pages across six print settings. Physical Safari and release checks remain open.
+
+## Phase 4 — Weekly recap superlatives
+
+The recap adds a bank of 32 award types based on final scores, scoring trends, verified streaks, known opponents and published playoff outlook. It selects up to three, with at most one per game and per kind of story. Awards replace a card heading and one-liner, so the cover retains the edition's lead stories. Score swings already highlighted on the cover are ineligible for a second award. Pregame prediction receipts remain outside this pass.
+
+The saved Week 11 slate selected Worst draw, A win is a win, and Spoiler special. A results-only Week 10 replay selected New high-water mark and A win is a win, with no schedule or playoff claims. The new recap remains on page 5 of eight under all six tested print settings and passed three phone widths and 33 focused tests. This follow-up is based on the print-pagination fix.
+
+## Phase 4 — Weekly print pagination follow-up
+
+The deployed Weekly (#621, `428ccc6980fde260b505d2d5562684bfc3ba817c`) split the saved eight-page issue into 16 pages when Letter margins were 0.6 inches. The print sheet had reserved almost the entire height of the prototype paper for every section. The follow-up uses natural section height with explicit page breaks, tighter print spacing, and a compact setting for smaller paper.
+
+Replaying the same print button produced exactly eight numbered pages at the prototype trim, Letter with 0.6-inch and 1-inch margins, Letter with the browser choosing the paper size, A4, and A5. All six recap summaries stayed on page 5 and two complete matchup charts remained on each of pages 6–8. Thirty-two focused report tests passed. Physical iPhone Safari printing remains open.
+
 ## Phase 4 — Weekly Power Rankings and Preview
 
 The Weekly starts on its own branch from live PR #620 (`ede9651d45a4881086a7a07dfa90517b4d544d64`, Render `dep-dc6us3ivcj2c73ekrjp0`). The first native edition follows the supplied Week 12 prototype through its cover, club profiles, playoff pulse, finals, and matchup previews. The authenticated reader uses the connected league's retained State and admits published Simulation numbers only for the exact State. It orders teams by published expected wins and shows realized all-play separately. The prototype's separate 100-point ranking remains open. The presentation now draws team trend sparklines on one scale, playoff probability bars, schedule-effect bars around zero, and paired pregame curves with shaded overlap. Pregame win splits consume the Simulation matchup-chances contract for the saved weekly scoring distributions, including the zero floor and a separate tie probability. Reading the Weekly runs no new season trials.
