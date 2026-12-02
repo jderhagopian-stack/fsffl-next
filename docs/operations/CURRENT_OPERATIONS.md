@@ -1,3 +1,9 @@
+## Preseason Almanac — roster economics and what survived the offseason
+
+Draft #631 follows main 6e46f2d. The deep editorial proof uses the September 8 opening publication. The receiver comparison matches the league’s actual dedicated slot count and the projected lineup. Active players already starting in FLEX are in use. A missing projection withholds the affected comparison. The Superflex spread compares individual season forecasts without estimating a trade’s win impact. The March trade follow-up traces named assets through later receipts into the opening lineup. Nine inventory pages connect a verified incoming acquisition to its opening job. A back page ties three preseason arguments to actual scheduled meetings.
+
+Private proof: 43 designed sheets on 43 Letter pages, seven-page reader sample, twelve franchise pairs, 236 roster entries. The report route was exercised locally with saved inputs at 320, 390 and 430 CSS pixels, testing chart selection, roster order, print and incomplete-input omission. Four focused test files passed 54 tests. The prototype uses a September 9 modern replay; the September 8 original does not establish the same title probabilities, historical Intrinsic values or all of its player forecasts. Hosted and physical Safari checks remain pending.
+
 ## Preseason Almanac editorial proof on draft #631
 
 The September 8 replay opens with the price of a first across three franchises. The lead requires complete pick and outlook coverage and three distinct examples. The capital chart labels its three subjects directly. The highest documented concentration of starting WR points from receivers aged 30 or older now anchors a franchise file. Paths to contention reflect named starters, Superflex usage and the draft hand.

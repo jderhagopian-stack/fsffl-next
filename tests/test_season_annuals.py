@@ -274,3 +274,23 @@ def test_pick_plot_uses_a_single_odds_measure_and_requires_known_holdings():
     """
     result = subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True)
     assert json.loads(result)==["championship","playoff",None]
+
+
+def test_almanac_depth_uses_the_last_dedicated_starter_and_an_unused_active_player():
+    from fsffl.product.almanac_depth import depth_board
+
+    def player(name, saved, lineup, points):
+        return NS(player_id=name, full_name=name, projected_starter=bool(lineup),
+                  position=NS(value="WR"), roster_slot=NS(value=saved),
+                  projected_lineup_slot=NS(value=lineup), age_years=25,
+                  season_fantasy_points_projection=points)
+
+    players = [player("First", "WR", "WR", 190), player("Second", "BENCH", "WR", 160),
+               player("Already starting", "BENCH", "FLEX", 180),
+               player("Saved starter", "WR", None, 151), player("Bench", "BENCH", None, 150),
+               player("Unavailable", "IR", None, 195), player("Taxi", "TAXI", None, 192)]
+    room = depth_board(NS(players=players))["WR"]
+    assert (room["count"], room["starter"]["name"], room["reserve"]["name"]) == (2, "Second", "Saved starter")
+    players[-3].season_fantasy_points_projection = None
+    assert depth_board(NS(players=players)) == {}
+    assert depth_board(NS(players=players[:2]))["WR"]["reserve"] is None
