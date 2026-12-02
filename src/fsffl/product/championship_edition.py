@@ -223,10 +223,24 @@ def _lineage(moves, focus_move, names, acquired_player, labels):
                                     players=acquired, laterDate=move[0].date().isoformat(), laterPlayer=acquired_player,
                                     origin=labels[move[1]][pick["roster_id"]],
                                     originAtAcquisition=labels[source_move[1]][pick["roster_id"]],
-                                    originalTerms=_asset_price(source_move, names, labels[source_move[1]]))
+                                    originalTerms=_asset_price(source_move, names, labels[source_move[1]]),
+                                    receipt=f"{source_move[1]}-{source_move[2]}")
             if pick.get("owner_id") == roster:
                 held[key] = (move, pick)
     return None
+
+
+def _linked_trade_payoff(starters, first_receipt, second_receipt, final_score):
+    receipts = {first_receipt, second_receipt}
+    if None in receipts or len(receipts) != 2:
+        return None
+    contributors = [row for row in starters if row.get("receipt") in receipts]
+    if ({row["receipt"] for row in contributors} != receipts or
+            any(row["name"].startswith("Archived player ") for row in contributors)):
+        return None
+    points = round(sum(row["points"] for row in contributors), 2)
+    share = points/final_score if final_score > 0 and abs(sum(row["points"] for row in starters)-final_score) < .02 else None
+    return dict(players=[row["name"] for row in contributors], points=points, share=share)
 
 
 def _story(bank, angle, seed, **facts):
@@ -236,6 +250,32 @@ def _story(bank, angle, seed, **facts):
     index = int(canonical_fingerprint(seed, angle)[:8], 16) % len(pool)
     headline, body = pool[index].format(**facts).split("\n", 1)
     return dict(headline=headline, body=body)
+
+
+def _season_finish(season, roster, winner):
+    league = season["league"]
+    try:
+        rules = playoff_rules(league)
+        path = _path(season, rules)
+    except ValueError:
+        path = ()
+    if not path:
+        declared = not season.get("bracket") and str(winner) == str(roster)
+        return "Champion" if declared else "Finish unverified"
+    actual_winner = path[-1].winner
+    if winner is not None and str(winner) != actual_winner:
+        return "Finish unverified"
+    team = str(roster)
+    if team == actual_winner:
+        return "Champion"
+    loss = next((game for game in path if game.loser == team), None)
+    if loss is None:
+        return "Missed playoffs"
+    if loss == path[-1]:
+        return "Runner-up"
+    if loss.week == path[-1].week-1:
+        return "Lost in semifinal"
+    return f"Lost in Round {rules.round_weeks.index(loss.week)+1}"
 
 
 def _historical_franchise(seasons, owner, final, names):
@@ -258,9 +298,10 @@ def _historical_franchise(seasons, owner, final, names):
         wins, losses, ties = counts
         record = f"{wins}–{losses}" + (f"–{ties}" if ties else "")
         winner = (league.get("metadata") or {}).get("latest_league_winner_roster_id")
-        won_title = str(winner) == str(row["roster_id"])
+        finish = _season_finish(season, row["roster_id"], winner)
+        won_title = finish == "Champion"
         timeline.append(dict(year=year, record=record, wins=wins, games=sum(counts),
-                             points=round(whole+decimals/100, 2), title=won_title))
+                             points=round(whole+decimals/100, 2), title=won_title, finish=finish))
         if not won_title:
             continue
         try:
@@ -489,7 +530,7 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
     owner = _owners(season).get(champion)
     final_box = _roster_box(season, champion, title.week)
     prior_records, retained = _historical_franchise(seasons[1:], owner, final_box, names) if owner else ([], None)
-    timeline = [*prior_records, dict(year=year, record=_record(results), title=True, games=len(results),
+    timeline = [*prior_records, dict(year=year, record=_record(results), title=True, finish="Champion", games=len(results),
                         points=round(totals[champion], 2), wins=sum(row["won"] for row in results))]
     playoff = []
     for game in path:
@@ -542,6 +583,10 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
         featured = dict(**receipt, player=focus, postseason=[{"week": week, "points": pts}
                         for week, pts in points if pts is not None],
                         lineage=_lineage(moves, focus_move, names, focus["name"], labels_by_league))
+        if featured["lineage"]:
+            payoff = _linked_trade_payoff(starters, featured["lineage"]["receipt"], featured["id"], winning_points)
+            if payoff:
+                featured["finalPayoff"] = payoff
     story_seed = (league_id, year)
     spend = _pick_spend(moves, league_id, year)
     chronology = _acquisition_chronology(starters)

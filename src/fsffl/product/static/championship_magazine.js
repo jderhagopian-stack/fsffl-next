@@ -61,7 +61,7 @@
     const values = rows.map(row=>{
       const [wins,losses,ties=0] = row.record.split('–').map(Number);
       return {label:row.year,detail:row.record,
-        note:row.title?'Champion':'',values:{wins,losses,ties},games:row.games??wins+losses+ties};
+        note:row.finish??(row.title?'Champion':'Finish unverified'),values:{wins,losses,ties},games:row.games??wins+losses+ties};
     });
     const series = [{key:'wins',label:'Wins',tone:'dark'},{key:'losses',label:'Losses',tone:'light'}];
     if (values.some(row=>row.values.ties>0)) series.push({key:'ties',label:'Ties',tone:'tie'});
@@ -114,6 +114,9 @@
     const pick = `${lineage.origin}’s ${lineage.year} Round ${lineage.round}`;
     const differentLabel = lineage.originAtAcquisition && lineage.originAtAcquisition!==lineage.origin;
     const playoff = featured.postseason || [];
+    const payoff = featured.finalPayoff;
+    const contributors = payoff?.players ?? [];
+    const names = contributors.length>2 ? `${contributors.slice(0,-1).join(', ')} and ${contributors.at(-1)}` : contributors.join(' and ');
     return chapter('championship-reset','The reset',lineage.round===1?'Two trades. One first.':'Two trades. One pick.',
       `<figure class="cm-deal-diagram" aria-label="The same pick connects both trades">
         <div class="cm-deal-start"><small>${date(lineage.date)} · First trade</small><h3>Sent ${esc(lineage.originalTerms.outgoing.join(' + '))}</h3></div>
@@ -123,7 +126,9 @@
           ${differentLabel?`<span>${esc(lineage.originAtAcquisition)} on the earlier receipt</span>`:''}</div></div>
         <div class="cm-deal-out"><small>${date(featured.date)} · That pick went out</small>
           <h3>The package brought back ${playerLink(featured.player)}</h3></div>
-        ${playoff.length?`<div class="cm-deal-payoff"><b>${points(playoff.reduce((sum,row)=>sum+row.points,0))}</b>
+        ${payoff?`<div class="cm-deal-payoff"><b>${points(payoff.points)}</b>
+          <span>${esc(names)} combined in the final${payoff.share!=null?` · ${percent(payoff.share)} of the championship score`:''}</span></div>`
+        :playoff.length?`<div class="cm-deal-payoff"><b>${points(playoff.reduce((sum,row)=>sum+row.points,0))}</b>
           <span>${esc(featured.player.name)}’s points across ${playoff.length} playoff start${playoff.length===1?'':'s'}</span></div>`:''}
       </figure>
       <div class="cm-trade-pair">

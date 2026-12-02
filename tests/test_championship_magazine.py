@@ -127,6 +127,7 @@ def test_two_title_rosters_require_explicit_earlier_winner_and_complete_lineups(
     prior["weeks"]["3"][0]["players"] = ["1", "4"]
     prior["weeks"]["3"][0]["starters_points"] = [81]
     prior["transactions"] = []
+    prior["bracket"] = []
 
     def edition():
         return build_championship([finished, prior], {"1": "Returning Starter"}, _narratives(),
@@ -234,3 +235,61 @@ def test_historical_title_week_score_requires_a_declared_winner_and_unique_pair(
     champions, earlier = _previous_champions([finished], franchises, "1")
     assert "margin" not in champions[0]
     assert not earlier["games"]
+
+
+def test_record_chart_finish_uses_verified_winners_bracket(finished):
+    from fsffl.product.championship_edition import _season_finish
+
+    finished["rosters"].append({"roster_id": 3, "owner_id": "3"})
+    assert _season_finish(finished, 1, "1") == "Champion"
+    assert _season_finish(finished, 2, "1") == "Runner-up"
+    assert _season_finish(finished, 3, "1") == "Missed playoffs"
+    assert _season_finish(finished, 1, "2") == "Finish unverified"
+    finished["bracket"][0]["w"] = 2
+    assert _season_finish(finished, 1, "1") == "Finish unverified"
+    finished["bracket"] = []
+    assert _season_finish(finished, 1, "1") == "Champion"
+    assert _season_finish(finished, 2, "1") == "Finish unverified"
+
+
+def test_trade_payoff_counts_only_final_starters_with_verified_receipt_identity():
+    from fsffl.product.championship_edition import _linked_trade_payoff
+
+    starters = [
+        {"name": "Maye", "receipt": "two-seasons-ago", "points": 32.44},
+        {"name": "Henry", "receipt": "deadline", "points": 45.60},
+        {"name": "Kelce", "receipt": "deadline", "points": 6.10},
+        {"name": "Other", "receipt": "different", "points": 104.36},
+    ]
+    result = _linked_trade_payoff(starters, "two-seasons-ago", "deadline", 188.50)
+    assert result["players"] == ["Maye", "Henry", "Kelce"]
+    assert result["points"] == 84.14
+    assert result["share"] == pytest.approx(.446366)
+    assert _linked_trade_payoff(starters, "two-seasons-ago", "deadline", 191)["share"] is None
+    assert _linked_trade_payoff(starters, "missing", "deadline", 188.50) is None
+
+
+def test_season_finish_distinguishes_first_round_and_semifinal_exits():
+    from fsffl.product.championship_edition import _season_finish
+
+    season = {
+        "league": {"status": "complete", "settings": {
+            "playoff_week_start": 3, "playoff_teams": 6, "last_scored_leg": 5,
+        }},
+        "rosters": [{"roster_id": team} for team in range(1, 7)],
+        "weeks": {
+            "3": [_box(3, 95), _box(6, 90), _box(4, 93), _box(5, 89)],
+            "4": [_box(1, 101), _box(3, 95), _box(2, 98), _box(4, 93)],
+            "5": [_box(1, 105), _box(2, 101)],
+        },
+        "bracket": [
+            {"r": 1, "m": 1, "t1": 3, "t2": 6, "w": 3, "l": 6},
+            {"r": 1, "m": 2, "t1": 4, "t2": 5, "w": 4, "l": 5},
+            {"r": 2, "m": 3, "t1": 1, "t2": 3, "t2_from": {"w": 1}, "w": 1, "l": 3},
+            {"r": 2, "m": 4, "t1": 2, "t2": 4, "t2_from": {"w": 2}, "w": 2, "l": 4},
+            {"r": 3, "m": 5, "p": 1, "t1": 1, "t2": 2, "t1_from": {"w": 3},
+             "t2_from": {"w": 4}, "w": 1, "l": 2},
+        ],
+    }
+    assert _season_finish(season, 6, "1") == "Lost in Round 1"
+    assert _season_finish(season, 3, "1") == "Lost in semifinal"

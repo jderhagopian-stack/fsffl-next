@@ -1,3 +1,9 @@
+## Phase 4 — Title-year chart finishes and the linked trade payoff
+
+Draft #630 labels each record bar with its postseason finish when an official winners bracket and archived scores agree. The labels distinguish a miss, first-round exit, semifinal exit, runner-up and champion. The declared champion can still be shown when the bracket is missing. Other missing or contradictory finishes are marked unverified. Completed box scores alone cannot distinguish title games from consolation. The saved 2025 replay continues to show the 2023 and 2025 championships. Sleeper’s public 2022 and 2024 bracket requests returned 403 from this workspace, so the saved render labels those years unverified. The attached prototype says the Blitzers missed the 2024 championship bracket.
+
+The trade spread now leads with the 84.14 points Maye, Henry and Kelce combined for in the final, 44.6% of the 188.50 scored. The calculation joins title-game starters to both exact acquisition receipts. It leaves the share out if adjusted totals don't reconcile and never adds bench scoring. The saved app replay passed 320, 390 and 430 px and exported 14 Letter pages. No deployment or changes to official playoff modeling.
+
 ## Phase 4 — Championship signature spreads
 
 Draft #630 revises three spreads from the attached prototype review. The Herbert-to-Maye trade forks into the acquired players and the original-franchise pick, and the pick’s separate path leads to the Henry package and 69.40 playoff starter points. Both receipts remain visible. The expense page leads with the net firsts and later rounds, uses equal scales on both sides of the pick-flow chart, and lists gross packages separately. The playoff graph draws edges from the saved official winner links and highlights the champion’s bye, semifinal and final. Phones lead with the compact champion path and retain individual round cards and links.
