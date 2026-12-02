@@ -116,3 +116,51 @@ def test_linked_archive_requires_real_ancestor_and_matching_provider_identity(fi
     rows["10"] = {**rows["10"], "league_id": "99"}
     with pytest.raises(ValueError, match="could not be verified"):
         _linked_league(LinkedSource(), "20", 2025)
+
+
+def test_two_title_rosters_require_explicit_earlier_winner_and_complete_lineups(finished):
+    finished["weeks"]["3"][0]["players"] = ["1", "3"]
+    prior = deepcopy(finished)
+    prior["league"].update(league_id="9", season="2023", metadata={"latest_league_winner_roster_id": "1"})
+    prior["rosters"][0]["settings"] = dict(wins=1, losses=1, ties=0, fpts=199, fpts_decimal=36)
+    prior["weeks"]["3"][0]["players"] = ["1", "4"]
+    prior["weeks"]["3"][0]["starters_points"] = [81]
+    prior["transactions"] = []
+
+    def edition():
+        return build_championship([finished, prior], {"1": "Returning Starter"}, _narratives(),
+                                  final_cutoff=datetime(2025, 12, 26, tzinfo=UTC))
+
+    result = edition()
+    assert [row["year"] for row in result["timeline"] if row["title"]] == [2023, 2025]
+    assert result["continuity"]["retained"] == ["Returning Starter"]
+    assert result["continuity"]["returningStarters"][0]["before"] == 81
+    assert result["continuity"]["returningStarters"][0]["after"] == 135
+
+    prior["league"].pop("metadata")
+    result = edition()
+    assert result["continuity"] is None
+    assert result["timeline"][0]["record"] == "1–1"
+    finished["league"]["metadata"] = {"latest_league_winner_roster_id": "2"}
+    with pytest.raises(ValueError, match="winner conflicts"):
+        edition()
+
+
+def test_pick_bill_counts_transfers_for_the_shown_classes_only(finished):
+    from fsffl.product.championship_edition import _pick_spend
+
+    trade = {"type": "trade", "draft_picks": [
+        {"season": "2026", "round": 1, "roster_id": 2, "owner_id": 1, "previous_owner_id": 2},
+        {"season": "2026", "round": 1, "roster_id": 1, "owner_id": 2, "previous_owner_id": 1},
+        {"season": "2027", "round": 2, "roster_id": 2, "owner_id": 2, "previous_owner_id": 1},
+        {"season": "2029", "round": 3, "roster_id": 1, "owner_id": 2, "previous_owner_id": 1},
+    ]}
+    owners = {1: "one", 2: "two"}
+    moves = [(datetime(2025, 4, 17, tzinfo=UTC), "10", "first", 1, owners, trade),
+             (datetime(2024, 4, 17, tzinfo=UTC), "9", "older", 1, owners, trade)]
+    bill = _pick_spend(moves, finished["league"]["league_id"], 2025)
+    assert bill["trades"] == 1
+    assert bill["roundFlows"] == [
+        {"round": 1, "received": 1, "sent": 1},
+        {"round": 2, "received": 0, "sent": 1},
+    ]

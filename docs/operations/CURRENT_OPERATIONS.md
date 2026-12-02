@@ -1,3 +1,11 @@
+## Phase 4 — Championship Magazine expansion
+
+Draft #630 now carries the full 2025 story arc in ten Letter pages. The completed 2022–25 Sleeper standings show the two titles and the intervening 6–8 season. The prior title is admitted from Sleeper’s explicit completed-season winner field and joined to the archived title-week box for the same franchise. This adds the 21-player roster comparison, five holdovers and three returning starters. The three delivered 34.40 and 60.20 points in the respective finals. The earlier receipt for the Drake Maye move and the later Derrick Henry package use the same original franchise, year and round, with historical franchise naming preserved.
+
+The magazine includes an acquisition timeline, the complete title lineup, the current-season pick ledger, an all-play and scoring comparison of the finalists, weekly score drill-down, and links tracing official bracket advancement. Fifteen pre-final trades were verified for 2025. Across the 2026–28 classes the champion sent three firsts and acquired three, and sent six more seconds and thirds than it acquired. These are trade flows. They do not establish pick inventory or valuation. The report does not grade projected dynasty outcomes or add a forward roster outlook.
+
+The saved API replay generated and reopened the expanded edition with source acquisition turned off. Initial generation used 88 provider requests excluding the schedule, versus 96 in the first version. The archived rollup now reads prior season standings instead of downloading an extra full slate. Ninety focused tests passed. Chromium rechecked 320, 390 and 430 px and exported ten Letter pages with chapter text within the page bounds. Hosted access and physical Safari print still need the release check. No deployment or new service.
+
 ## Phase 4 — Anatomy of a Champion pilot
 
 The Championship Magazine lives in Reports. An owner opens a season in the connected Sleeper lineage and reads the completed season, final lineup, trade receipts and official playoff path. Current player cards, individual games and the underlying trade receipts are tappable. The magazine uses selected passages from the shared writing library and has a separate Letter print treatment. The local proof is the 2025 FSFFL season.

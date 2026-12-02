@@ -436,5 +436,13 @@
     "There’s a wait for the first first\n{team}’s earliest first-rounder is in {nextFirst}. A team building toward its next lineup can use that pick in a trade sooner, or keep it and use later rounds to look for help in the meantime.",
     "The next starter may come from somewhere else\n{team} have a rebuilding outlook and a first-rounder in {nextFirst} at the earliest. The question is which jobs they can start filling through trades and later picks while they wait for that first.",
     "Before putting the plan on hold\n{team}’s first-round picks start in {nextFirst}. They can shop for a sooner pick, look for a player ready to help, or keep the later first. The best route depends on what the roster would have to give up."
+  ],
+  "titleCoreBacksGain": [
+    "The old pieces still mattered\n{first} and {second} added {twoGain} points over their previous final. The returning starters as a group improved by {groupGain}. Those two did more than cover the drop elsewhere in the group.",
+    "The returners changed the score\nCompared with the earlier final, {first} and {second} added {twoGain} between them. That's more than the {groupGain} the returning group gained overall. This roster changed around players who were still delivering."
+  ],
+  "titleCapitalBalancedFirsts": [
+    "The firsts broke even. The middle rounds paid the bill.\n{champion} sent {firstsSent} firsts and brought back {firstsReceived} across the {pickYears} classes. The second- and third-round ledger finished {laterNetOut} picks lighter. The net counts can balance even when the individual picks carry different value.",
+    "Where the spending actually showed up\nThe {pickYears} classes had {firstsSent} firsts out and {firstsReceived} back for {champion}. The lasting loss in the trade ledger was {laterNetOut} net picks across rounds two and three. That’s where the owner gave up multiple chances to add rookies."
   ]
 }

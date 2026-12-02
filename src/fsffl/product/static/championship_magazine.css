@@ -88,3 +88,34 @@
   .cm-edition figcaption{font-size:10pt}
 }
 #generic-screen .cm-edition .cm-lineup,.cm-edition .cm-lineup{min-width:0}
+.cm-edition .cm-cover-thesis{margin-top:.75rem;color:#e9d5a3;font:italic 1.2rem/1.35 Georgia,serif;text-transform:none;letter-spacing:0}
+.cm-running{display:flex;justify-content:space-between;gap:.5rem;margin-bottom:1rem;padding-bottom:.45rem;border-bottom:1px solid #aab6a8;color:var(--muted);font-size:.65rem;font-weight:800;letter-spacing:.09em}
+.cm-split-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.25rem 0;padding:1rem;background:var(--soft)}
+.cm-split-stat b{display:block;font:700 clamp(1.5rem,6vw,2.4rem)/1 Georgia,serif;margin-bottom:.35rem}
+.cm-split-stat p,.cm-note{font-size:.83rem;color:var(--muted)}
+.cm-edition .cm-note{margin-top:.7rem}
+.cm-feature{margin:1.15rem 0;padding:1rem;background:var(--soft)}
+.cm-feature figcaption{font-weight:750;margin-bottom:.7rem}
+.cm-timeline-chart>div{display:grid;grid-template-columns:auto minmax(20px,1fr) minmax(70px,auto);gap:.5rem;align-items:center;margin-bottom:.6rem}
+.cm-timeline-chart small{display:block;font-size:.7rem;color:var(--muted)}
+.cm-track{background:#d5ddd0}
+.cm-track .cm-bar{height:.75rem}
+.cm-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1rem 0}
+.cm-flow>div{display:flex;flex-direction:column;gap:.28rem;padding:.75rem;background:var(--soft);border-top:3px solid #408067}
+.cm-flow span,.cm-flow small{color:var(--muted);font-size:.78rem}
+.cm-name-list{display:flex;gap:.4rem;flex-wrap:wrap;padding:0;list-style:none}
+.cm-name-list li{background:var(--soft);padding:.3rem .45rem;font-size:.83rem}
+.cm-build-timeline{border-left:2px solid #829f8e;margin:.65rem 0;padding-left:1rem;display:grid;gap:.65rem}
+.cm-build-timeline>div{display:grid;grid-template-columns:minmax(5.5rem,auto) 1fr;gap:.1rem .7rem;border-bottom:1px solid #c2cbbd;padding-bottom:.42rem}
+.cm-build-timeline span{font-size:.75rem;color:var(--muted);padding-top:.16rem}
+.cm-build-timeline small{grid-column:2;color:var(--muted)}
+.cm-lineup .cm-total{background:var(--soft);font-weight:800}
+@media(max-width:540px){.cm-flow{grid-template-columns:1fr}.cm-timeline-chart>div{gap:.35rem}}
+@media print{
+  .cm-cover{gap:.18in}
+  .cm-split-stat,.cm-flow,.cm-build-timeline>div,.cm-feature{break-inside:avoid}
+  .cm-figure{margin:.65rem 0}
+  .cm-lineup{margin-top:.5rem}
+}
+.cm-edition .cm-closer{margin-top:1rem;font-family:Georgia,serif;font-size:1.1em;border-top:1px solid #aab6a8;padding-top:.8rem}
+.cm-champion-game{border-left:3px solid #277658}

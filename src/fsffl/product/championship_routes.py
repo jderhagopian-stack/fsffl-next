@@ -45,7 +45,7 @@ def _linked_league(source, active_id, year):
     raise ValueError("That season could not be verified in the connected league’s history.")
 
 
-def _read_season(source, league, *, scoreboard):
+def _read_season(source, league, *, scoreboard, transactions=True):
     league_id = str(league["league_id"])
     rules = playoff_rules(league)
     final_week = rules.round_weeks[-1]
@@ -54,8 +54,8 @@ def _read_season(source, league, *, scoreboard):
     paths = ["users", "rosters"]
     if edition:
         paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
-    elif scoreboard == "regular":
-        paths += [f"matchups/{i}" for i in range(1, rules.round_weeks[0])]
+    elif (league.get("metadata") or {}).get("latest_league_winner_roster_id"):
+        paths += [f"matchups/{final_week}"]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for path, data in zip(paths, pool.map(lambda part: source.fetch_championship_evidence(league_id, part), paths)):
             if not isinstance(data, list):
@@ -64,16 +64,17 @@ def _read_season(source, league, *, scoreboard):
                 season["weeks"][path.split("/")[-1]] = data
             else:
                 season["bracket" if path == "winners_bracket" else path] = data
-        try:
-            receipts = []
-            for rows in pool.map(lambda week: source.fetch_championship_evidence(league_id, f"transactions/{week}"),
-                                 range(1, 19)):
-                if not isinstance(rows, list):
-                    raise ValueError("Incomplete league transaction archive.")
-                receipts.extend(rows)
-            season["transactions"] = receipts
-        except (OSError, ValueError):
-            pass
+        if transactions:
+            try:
+                receipts = []
+                for rows in pool.map(lambda week: source.fetch_championship_evidence(league_id, f"transactions/{week}"),
+                                     range(1, 19)):
+                    if not isinstance(rows, list):
+                        raise ValueError("Incomplete league transaction archive.")
+                    receipts.extend(rows)
+                season["transactions"] = receipts
+            except (OSError, ValueError):
+                pass
     if not season["rosters"] or not season["users"]:
         raise ValueError("Missing archived franchises.")
     return season
@@ -92,7 +93,7 @@ def _final_cutoff(source, year, week):
 
 def _generate(source, league, names):
     years = [league]
-    for _ in range(2):
+    for _ in range(3):
         previous = years[-1].get("previous_league_id")
         if not previous:
             break
@@ -100,7 +101,7 @@ def _generate(source, league, names):
         years.append(prior)
     seasons = [_read_season(source, years[0], scoreboard="full")]
     for index, row in enumerate(years[1:]):
-        seasons.append(_read_season(source, row, scoreboard="regular" if index == 0 else None))
+        seasons.append(_read_season(source, row, scoreboard=None, transactions=index<2))
     return build_championship(seasons, names, _narratives(),
                               final_cutoff=_final_cutoff(source, int(league["season"]),
                                                          playoff_rules(league).round_weeks[-1]))
