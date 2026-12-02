@@ -10,6 +10,33 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 _admission = BoundedSemaphore(1)
 
 
+def verified_lineups(rows, roster_ids, scores):
+    lineups = {}
+    for row in rows:
+        rid = int(row["roster_id"])
+        score = row.get("custom_points") if row.get("custom_points") is not None else row.get("points")
+        expected = scores.get(roster_ids[rid])
+        if expected is None or score is None or not isfinite(float(score)) or abs(float(score)-expected) > .011 or rid in lineups:
+            raise ValueError("Weekly totals conflict with the saved standings")
+        starters, points = row["starters"], row["starters_points"]
+        if not starters or len(starters) != len(points):
+            raise ValueError("Incomplete weekly starters")
+        lineup = {}
+        for player, pts in zip(starters, points):
+            if str(player) == "0":
+                continue
+            if not player or type(pts) not in (int, float) or not isfinite(pts):
+                raise ValueError("Missing starter score")
+            ref = f"sleeper:player:{player}"
+            if ref in lineup:
+                raise ValueError("Duplicate starter")
+            lineup[ref] = pts
+        lineups[rid] = lineup
+    if lineups.keys() != roster_ids.keys():
+        raise ValueError("Missing weekly lineup")
+    return lineups
+
+
 def scored_weeks(state, league, cutoff, source):
     end = min(state.completed_through_week or 0, state.league.rules.fantasy_regular_season_end_week or 0)
     if not end:
@@ -25,29 +52,7 @@ def scored_weeks(state, league, cutoff, source):
               ((m.team_a_id, m.team_a_points), (m.team_b_id, m.team_b_points))}
     def read(week):
         rows = source.fetch_league_matchup_week(league, week)
-        lineups = {}
-        for row in rows:
-            rid = int(row["roster_id"])
-            score = row.get("custom_points") if row.get("custom_points") is not None else row.get("points")
-            expected = scores.get((week, roster_ids[rid]))
-            if expected is None or score is None or abs(float(score)-expected) > .011 or rid in lineups:
-                raise ValueError("Weekly totals conflict with the saved standings")
-            starters, points = row["starters"], row["starters_points"]
-            if not starters or len(starters) != len(points):
-                raise ValueError("Incomplete weekly starters")
-            lineup = {}
-            for player, pts in zip(starters, points):
-                if str(player) == "0":
-                    continue
-                if not player or type(pts) not in (int, float) or not isfinite(pts):
-                    raise ValueError("Missing starter score")
-                ref = f"sleeper:player:{player}"
-                if ref in lineup:
-                    raise ValueError("Duplicate starter")
-                lineup[ref] = pts
-            lineups[rid] = lineup
-        if lineups.keys() != roster_ids.keys():
-            raise ValueError("Missing weekly lineup")
+        lineups = verified_lineups(rows, roster_ids, {team: scores.get((week, team)) for team in roster_ids.values()})
         return min(dates[week]), max(dates[week]), lineups
     def available(week):
         try:

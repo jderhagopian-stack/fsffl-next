@@ -208,3 +208,54 @@ assert.equal(actual.level.title, 'Too close to call');
 """
     result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_shared_run_and_lineup_stories_require_observed_changes():
+    from fsffl.product.report_storylines import lineup_changes, trailing_wins
+
+    names = {"a":"Starter A", "b":"Starter B", "c":"Starter C", "d":"Starter D"}
+    assert not lineup_changes({"a":20,"b":9}, {"b":0,"a":2}, names)
+    assert not lineup_changes({"a":20,"b":9}, {"c":0}, names)
+    changes = lineup_changes({"a":20,"b":9}, {"d":10,"c":0}, names)
+    assert {c["player"] for c in changes} == {"Starter C","Starter D"}
+    assert all(c["changes"] == 2 and c["departed"] == "Starter A and Starter B" for c in changes)
+    assert changes[0]["points"] == "0.00"
+    wins = [{"week":w, "points":100,"opposingPoints":99} for w in (2,4,5,6)]
+    assert len(trailing_wins(wins)) == 3
+    wins[-1]["opposingPoints"] = 100
+    assert not trailing_wins(wins)
+
+
+def test_weekly_box_conflict_withholds_lineup_and_preserves_score_story(monkeypatch):
+    from fsffl.product import weekly_report
+
+    state = _three_completed_weeks()
+    teams = sorted(t.team_id for t in state.teams)
+    rosters = dict(enumerate(teams,1))
+    slates = weekly_report._complete_slates(state, set(teams), 3)
+    def conflicting(*_):
+        raise ValueError("scores differ")
+    monkeypatch.setattr(weekly_report, "_weekly_box", conflicting)
+    assert weekly_report.weekly_lineup_pair(state,"123",rosters,slates,3) == {}
+    issue = build_weekly_report(state, None)
+    assert issue["features"]["change"]
+    assert "90.00" in issue["features"]["change"]["body"]
+
+
+def test_verified_weekly_changes_join_the_same_franchise_and_completed_weeks(monkeypatch):
+    from fsffl.product import weekly_report
+
+    state = _three_completed_weeks()
+    rosters = {1:"team:a", 2:"team:b"}
+    slates = weekly_report._complete_slates(state, set(rosters.values()), 3)
+    second = {1:{"old":90},2:{"retained":70}}
+    third = {1:{"new":60},2:{"retained":90}}
+    def saved_box(state_id, league_id, week, roster_pairs, scores):
+        assert state_id == state.state_id and league_id=="123"
+        return {2:second, 3:third}[week]
+    monkeypatch.setattr(weekly_report, "_weekly_box", saved_box)
+    pair = weekly_report.weekly_lineup_pair(state,"123",rosters,slates,3)
+    assert pair["team:a"] == (second[1],third[1])
+    third[1]["new"] = 45
+    pair = weekly_report.weekly_lineup_pair(state,"123",rosters,slates,3)
+    assert set(pair) == {"team:b"}

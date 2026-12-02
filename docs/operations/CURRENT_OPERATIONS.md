@@ -1,3 +1,9 @@
+## Phase 4 — The change in the lineup and the scores behind the streak
+
+Draft #630 builds from 00b60d4 with main verified at 6e46f2d. Both publications use the existing narrative bank and shared starter-membership and winning-run evidence. The Weekly uses its existing cover slots. Explicit generation can check the two completed lineup boxes against saved league scores. Missing or contradictory evidence falls back to the scoreboard. The magazine can link an earlier trade, first observed start, outgoing starters and verified finals contribution. Existing immutable editions retain their published stories.
+
+Private consecutive 2025 recap replays selected different entrants in weeks 10 and 11. The saved 2026 Week 12 publication supported score stories only. The 2025 championship replay linked Diggs’ October acquisition to 10.40 points in Week 7 and 19.10 in the final. Letter output occupied eight Weekly and fourteen magazine pages. Both covers passed 320, 390 and 430 CSS pixel checks. Physical Safari and stable release acceptance remain open. Management sequencing after this pass is foundational reports (Preseason Preview and Year in Review), then discussion of a Start/Sit Decision Tool.
+
 ## Phase 4 — Championship print and shared editorial library
 
 Draft #630 builds from a262910 with main verified at 6e46f2d. Letter print uses a title-game receipt on the cover, acquisition terms alongside the chronology, consistent folios and one connected bracket. The compact path and receipt navigation remain available on phones. The existing libraries gained 32 headline-and-body variants and 24 one-liners. Magazine copy requires the facts used by each variant. The 2025 private replay produced a 14-page Letter edition and passed 320, 390 and 430 CSS pixel browser checks. The release still needs the stable-head suite and physical Safari acceptance.

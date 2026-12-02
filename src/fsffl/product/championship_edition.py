@@ -2,7 +2,6 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 from math import isfinite
-from string import Formatter
 from types import SimpleNamespace
 
 from fsffl.persistence.contracts import canonical_fingerprint
@@ -10,6 +9,7 @@ from fsffl.providers.sleeper_bracket import championship_path
 from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
+from .report_storylines import render_story as _story, lineup_changes, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
 
 VERSION = "championship-magazine-v1"
@@ -242,19 +242,6 @@ def _linked_trade_payoff(starters, first_receipt, second_receipt, final_score):
     points = round(sum(row["points"] for row in contributors), 2)
     share = points/final_score if final_score > 0 and abs(sum(row["points"] for row in starters)-final_score) < .02 else None
     return dict(players=[row["name"] for row in contributors], points=points, share=share)
-
-
-def _story(bank, angle, seed, **facts):
-    available = {key for key, value in facts.items()
-                 if (isinstance(value, str) and value.strip())
-                 or (type(value) in (int, float) and isfinite(value))}
-    pool = [line for line in bank.get(angle, ())
-            if all(key in available for _, key, _, _ in Formatter().parse(line) if key is not None)]
-    if not pool:
-        return None
-    index = int(canonical_fingerprint(seed, angle)[:8], 16) % len(pool)
-    headline, body = pool[index].format(**facts).split("\n", 1)
-    return dict(headline=headline, body=body)
 
 
 def _season_finish(season, roster, winner):
@@ -751,15 +738,36 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
             stories["capital"] = _story(bank, angle, story_seed, champion=name, season=year,
                 trades=spend["trades"], pickYears=f"{spend['firstYear']}–{str(spend['lastYear'])[-2:]}",
                 firstsSent=first["sent"], firstsReceived=first["received"], laterNetOut=later_net)
-    last_loss = next((row["week"] for row in reversed(results) if not row["won"] and not row["tied"]), None)
-    run = [row for row in results if last_loss is not None and row["week"] > last_loss]
-    close_wins = [(row["week"], row["points"]-row["opposingPoints"]) for row in run
-                  if 0 < row["points"]-row["opposingPoints"] <= 3]
-    if len(run) >= 4 and len(close_wins) == 2 and all(row["won"] for row in run):
-        (first_week, first_margin), (second_week, second_margin) = close_wins
-        stories["seasonRun"] = _story(bank, "championshipCloseCalls", story_seed, champion=name,
-            lastLoss=last_loss, firstWeek=first_week, secondWeek=second_week,
-            firstMargin=f"{first_margin:.2f}", secondMargin=f"{second_margin:.2f}")
+    run = trailing_wins(results)
+    stories["seasonRun"] = winning_run(bank, story_seed, name, run)
+    # Look for a regular-season change whose entrant actually started the final.
+    # Compare membership across complete adjacent boxes, never inferred depth order.
+    changes = []
+    boxes = {}
+    for game in results:
+        box = _lineup(season, champion, game["week"])
+        boxes[game["week"]] = box if box and abs(sum(box.values()) - game["points"]) < .011 else {}
+    deals = {f"{move[1]}-{move[2]}": move for move in moves or () if move[1] == league_id}
+    for previous, current in zip(results, results[1:]):
+        before, after = boxes[previous["week"]], boxes[current["week"]]
+        for change in lineup_changes(before, after, names):
+            pid = change["player_id"]
+            if pid not in final:
+                continue
+            starter = first_lineup[f"sleeper:player:{pid}"]
+            # Only attach a receipt to a start when this was the first observed
+            # start and the deal preceded that game (Sleeper transaction leg).
+            deal = deals.get(starter.get("receipt"))
+            earlier_boxes = (box for week, box in boxes.items() if week < current["week"])
+            leg = deal[-1].get("leg") if deal else None
+            if type(leg) is int and 0 < leg < current["week"] and all(box and pid not in box for box in earlier_boxes):
+                change["joined"] = deal[0].strftime("%B ") + str(deal[0].day)
+            changes.append((bool(change.get("joined")), final[pid], current["week"], change))
+    if changes:
+        linked, final_points, week, change = max(changes, key=lambda row: row[:3])
+        angle = "titleTradeToStart" if linked else "titleStarterChange" if change["changes"]==1 else "titleLineupShuffle"
+        stories["lineupChange"] = _story(bank, angle, story_seed, team=name, week=week, prior=week-1,
+                                         finalPoints=f"{final_points:.2f}", **change)
     if retained and featured and len(retained["returningStarters"]) >= 2:
         returners = retained["returningStarters"]
         featured_id = featured["player"]["id"]

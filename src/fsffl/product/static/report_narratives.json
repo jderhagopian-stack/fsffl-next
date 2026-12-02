@@ -488,5 +488,37 @@
     "Keep the young core. Find the next back.\n{youngFirst} and {youngSecond} already have lineup jobs. The veteran backs, led by {olderFirst} and {olderSecond}, delivered {veteranPoints} in the final, {veteranShare} of the winning score. Another run starts with finding a way to cover those backfield jobs.",
     "Who gets the next carry?\n{youngFirst} and {youngSecond} give this roster a younger core. The succession question sits at running back. The veteran group including {olderFirst} and {olderSecond} supplied {veteranPoints} points, {veteranShare} of the final score.",
     "A ring and a backfield decision\nThe lineup already has {youngFirst} and {youngSecond}. Replacing what the veteran backs gave it is another question. With {olderFirst} and {olderSecond} in that group, it supplied {veteranPoints} points in the final."
+  ],
+  "winningRunMargins": [
+    "Inside the {count}-game run\n{team} averaged {average} points from Week {first} through Week {last} and won every game. {opponent} came closest, finishing {margin} points back in Week {week}.",
+    "Who came closest to stopping them?\n{opponent} had the best shot in Week {week}. The margin was {margin}. Across those {count} straight wins, {team} averaged {average} points.",
+    "The run behind the record\nFrom Week {first} through Week {last}, {team} won {count} straight on {average} points a game. The tightest finish came against {opponent} in Week {week}, by {margin}."
+  ],
+  "weeklyStarterChange": [
+    "{player} gets the start\n{team} made one change among the starters. {departed} scored {previousPoints} last week. This week {player} entered the lineup and scored {points} against {opponent}.",
+    "One different name on Sunday\n{team} started {player} against {opponent} and got {points} points. The only starter who came out was {departed}, who had scored {previousPoints} the week before.",
+    "Who got the call?\n{player} put up {points} for {team} against {opponent}. Compared with last week’s starters, {player} came in and {departed} came out."
+  ],
+  "titleStarterChange": [
+    "Follow that lineup spot\nIn Week {week}, {player} came into the starting lineup for {team} and {departed} came out. {player} scored {points} that week and {finalPoints} in the championship game.",
+    "A change that reached the final\n{departed} started in Week {prior}. A week later {player} took a place among the starters and scored {points}. Come the final, {team} got another {finalPoints} from {player}."
+  ],
+  "weeklyTurnaround": [
+    "What changed on the scoreboard?\n{team} lost with {previous} points last week. This time they put up {points} and beat {opponent} by {margin}.",
+    "A different Sunday for {team}\nA week after scoring {previous} in a loss, {team} put {points} on the board against {opponent}. They won by {margin}."
+  ],
+  "twoNarrowWins": [
+    "Two teams nearly stopped the run\n{team} averaged {average} points in {count} straight wins. {first} came within {marginA} in Week {weekA}. {second} finished {marginB} back in Week {weekB}.",
+    "Who made them sweat?\nAcross {count} straight wins, {team} averaged {average}. Ask {first} or {second} how comfortable that run looked. Their games came down to {marginA} in Week {weekA} and {marginB} in Week {weekB}."
+  ],
+  "weeklyLineupShuffle": [
+    "{player} joins the starters\n{team} changed {changes} starters against {opponent}. {departed} came out. Among the newcomers, {player} put up {points}.",
+    "A new name in the box score\n{player} scored {points} in the starting lineup against {opponent}. {team} made {changes} changes from last week, with {departed} coming out."
+  ],
+  "titleLineupShuffle": [
+    "From the lineup shuffle to the final\n{team} changed {changes} starters in Week {week}. {departed} came out. {player} came in, scored {points}, and later put up {finalPoints} in the title game."
+  ],
+  "titleTradeToStart": [
+    "When the deal reached the lineup\n{team} traded for {player} on {joined}. His first start for them that season came in Week {week}, worth {points}. He scored {finalPoints} in the final. The starters who came out that week included {departed}."
   ]
 }

@@ -10,7 +10,7 @@ from threading import RLock
 from uuid import uuid4
 from typing import Callable, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
@@ -1756,10 +1756,11 @@ def create_app(
     install_championship_routes(application, store, persistence_store, require_beta_user)
 
     @application.get("/api/reports/weekly")
-    def weekly_edition(user_id: str = Depends(require_beta_user)) -> dict:
+    @application.post("/api/reports/weekly")
+    def weekly_edition(request: Request, user_id: str = Depends(require_beta_user)) -> dict:
         from .behavioral_runtime import cached_behavior_profiles_for_state
         from .trade_report_names import report_franchise_names
-        from .weekly_report import build_weekly_report
+        from .weekly_report import build_weekly_report, weekly_lineup_pair
 
         runtime = store.get(user_id)
         state = runtime.league_state
@@ -1779,7 +1780,9 @@ def create_app(
                 names = report_franchise_names(league_ids[0], owners, rosters)
                 aliases = {rosters[roster]: name for roster, name in names.items()
                            if roster in owners and name != f"Team {roster}"}
-        return build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases)
+        return build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases,
+            lineup_loader=(lambda slates, week: weekly_lineup_pair(state, league_ids[0], rosters, slates, week))
+            if request.method == "POST" and len(league_ids) == 1 and league_ids[0].isdecimal() and rosters else None)
 
     @application.post("/api/reports/trade-season")
     def trade_season_edition(archived: bool = False, user_id: str = Depends(require_beta_user)) -> dict:

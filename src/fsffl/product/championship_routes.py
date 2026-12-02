@@ -1,9 +1,6 @@
 """Explicit generation and immutable archive for connected-league magazines."""
-import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, time
-from functools import lru_cache
-from pathlib import Path
 from threading import BoundedSemaphore
 
 from fastapi import Depends, HTTPException
@@ -13,14 +10,10 @@ from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, can
 from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.providers.trade_report_results import weekly_player_bios
 
+from .report_storylines import narrative_bank as _narratives
 from .championship_edition import build_championship, playoff_rules
 
 _admission = BoundedSemaphore(1)
-
-
-@lru_cache(maxsize=1)
-def _narratives():
-    return json.loads(Path(__file__).with_name("static").joinpath("report_narratives.json").read_text())
 
 
 def _linked_league(source, active_id, year):

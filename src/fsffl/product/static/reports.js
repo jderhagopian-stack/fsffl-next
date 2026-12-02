@@ -329,7 +329,7 @@ async function loadWeeklyEdition() {
   const active = () => loading?.isConnected && fsfflReportState.kind === 'weekly' && state.context?.league_id === leagueId;
   try {
     const [issue, voiceBank] = await Promise.all([
-      api('/api/reports/weekly'),
+      api('/api/reports/weekly', {method:'POST'}),
       loadReportVoice(),
       lazyProductScript('fsfflWeeklyReportMarkup', '/static/weekly_report.js', 'Unable to open The Weekly',
         () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value)

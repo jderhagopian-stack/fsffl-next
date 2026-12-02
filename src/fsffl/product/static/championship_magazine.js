@@ -361,7 +361,7 @@
     if (issue.chronology?.length) chapters.push(chapter('championship-build','The build','When the starters arrived',buildTimeline(issue)));
     if (featured?.lineage?.originalTerms) chapters.push(resetChapter(featured.lineage,featured));
     chapters.push(chapter('championship-lineup','The starting lineup','The lineup that won it',
-      `${story(issue.stories.build)}
+      `${story(issue.stories.lineupChange || issue.stories.build)}
       ${issue.starters.length?`<div class="cm-starter-cards">${issue.starters.map(row=>{
         const slot = issue.finalComparison?.find(item=>item.left?.id===row.id)?.slot;
         return `<div><small>${esc(slot?.replace('SUPER_FLEX','SF')||'Starter')}</small>
