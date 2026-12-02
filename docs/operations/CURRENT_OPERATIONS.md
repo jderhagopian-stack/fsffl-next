@@ -1,3 +1,7 @@
+## Preseason Almanac — the lineup decision in each GM file
+
+Draft #631 now sorts each position by Starter (including Flex and Superflex), Bench, IR, then Taxi. The report reads recorded assignments before selecting a decision about depth, a positional imbalance or future picks. The September 4 replay verified the rendered order for 243 players across 12 franchises and 108 draft rights. Shared phone and print markup passed three portrait widths and printed 21 sheets on 21 Letter pages. Thirty-three focused tests passed. The prototype’s September 9 team projections and coverage are a separate evidence gap; physical Safari and release checks remain open.
+
 ## Preseason Almanac — GM files and prototype comparison
 
 Draft #631, feature/foundational-annuals, adds roster and draft-hand pages from a matching archived preseason State. The prototype's 46-page September 9 edition contains 238 players, 108 picks and a two-page argument and ledger for each franchise. A separate private September 4 replay of the pinned Sleeper archive at 72c926c produced 243 players and 108 picks across 12 franchises. The two dates have different Superflex occupants for Hungry Dawgs. Neither the prototype's player values nor its title board were imported into the generated report. The current team guide is a separate latest-publication view, previously labeled Preseason Guide.

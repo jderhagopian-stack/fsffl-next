@@ -1,4 +1,25 @@
 {
+  "gmQbRoom": [
+    "Who gets a helmet on Sunday?\n{left} and {right} filled the two starting spots for quarterbacks. Another {count} sat on the bench: {reserves}. If another GM calls about a quarterback, the first decision is which backup you would trust to start."
+  ],
+  "gmNoFirsts": [
+    "Two quarterbacks worth building around. A short shopping list.\n{left} and {right} were already in the lineup. The earliest pick on hand was a {year} round {round}, with no firsts in the cupboard. If a starter needs help elsewhere, which player would you put on the table?"
+  ],
+  "gmUnevenBench": [
+    "The bench has plenty of bodies. Look where they play.\n{names} all started, leaving {lone} as the only {position} on the bench. There were {depth} bench options at {deep}. If a deal takes {lone} away, ask for cover at {position} in return.",
+    "Where one absence changes the deal\n{lone} was the only bench option at {position} behind {names}. Compare that with {depth} reserves at {deep}. An owner asking for depth should start with that longer list."
+  ],
+  "gmSuperflexChoice": [
+    "The second quarterback question\n{qb} took the QB spot. {flex} got the Superflex spot. With {count} future firsts to work with, the GM could ask what a second starting quarterback would cost. The benchmark for any offer was the upgrade over {flex}."
+  ],
+  "gmNoCover": [
+    "Who takes the next snap?\nThe lineup used {names} at {position} or flex. Every {position} on the active roster was already in the lineup. Before dealing one away, pencil in the lineup for their bye.",
+    "The bye-week test\n{names} accounted for every active {position} on this roster. If one sits, another {position} has to come from outside the active bench or the lineup has to change shape."
+  ],
+  "gmOneBackup": [
+    "One name between the starters and the waiver wire\n{names} made the lineup. At {position}, {reserve} was the only player on the bench. An offer for {reserve} also puts a price on covering the starters’ bye weeks.",
+    "What would it cost to trade the backup?\nBehind {names}, the bench had one {position}: {reserve}. Before moving that player, look at who would fill the spot the first time a starter sits."
+  ],
   "positionContrast": [
     "The case for the lineup\n{team} rank No. {strongRank} at {strong} and No. {weakRank} at {weak}. The strong group gives them a way to win now. The lower-ranked group is the first place to look for more points.",
     "The lineup has a hinge\nThe {strong} group ranks No. {strongRank} in the league. At {weak}, {team} are No. {weakRank}. How much they can close that second gap is a better question than whether the first group is good.",

@@ -43,11 +43,17 @@
     else if(team.picksKnown && incoming.length)take=`Another team's season matters here. ${incoming[0].origin} originally owned a ${incoming[0].year} first that now belongs to ${team.name}. Keep the pick and a rough season for its original owner could pay off.`;
     else if(team.picksKnown && !firsts.length && team.picks.length)take='There is no first-rounder in this draft hand. Buying a starter would mean dealing from the roster or asking the other owner to take later picks.';
     else if(team.picksKnown && own.length)take=`The ${own[0].year} first is still in hand. That's the first question when someone offers a veteran: does the upgrade justify handing over your own draft position?`;
+    const reserveOrder={BENCH:1,IR:2,TAXI:3};
+    const role=p=>reserveOrder[p.slot]??0;
+    const label=p=>role(p)===0 ? `Starter · ${p.slot}` : ({BENCH:'Bench',IR:'IR',TAXI:'Taxi'})[p.slot];
+    for(const players of groups.values()){
+      players.sort((a,b)=>role(a)-role(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
     const roster=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([pos,players])=>
-      `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(p.slot)}</small></li>`).join('')}</ul></section>`).join('');
+      `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(label(p))}</small></li>`).join('')}</ul></section>`).join('');
     const years=[...new Set(team.picks.map(p=>p.year))];
     const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
-    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${take?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>`);
+    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${team.decision?story(team.decision):''}${take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>`);
   }
   function edition(issue){
     const pre=issue.kind==='preseason', history=issue.kind==='preseason-history', teams=issue.teams;

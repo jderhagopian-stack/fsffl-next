@@ -11,7 +11,7 @@ from fsffl.state.matchups import completed_matchups
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
 from .league_atlas_preseason import read_preseason_baseline
-from .report_storylines import narrative_bank, render_story, trailing_wins, winning_run
+from .report_storylines import narrative_bank, render_story, roster_decision, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
 
 
@@ -172,12 +172,15 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
 
         def with_holdings(issue, league_id):
             cutoff_text = issue.get("inventoryCutoff")
-            if issue.get("inventory") or not cutoff_text or not snapshot_store:
+            inventory = issue.get("inventory")
+            if not inventory and cutoff_text and snapshot_store:
+                cutoff = min(datetime.fromisoformat(cutoff_text), state.as_of)
+                snapshot = snapshot_store.latest_at_or_before(league_id, cutoff)
+                inventory = opening_inventory(snapshot, league_id, year, cutoff,issue.get("franchiseNames",{}))
+            if not inventory:
                 return issue
-            cutoff = min(datetime.fromisoformat(cutoff_text), state.as_of)
-            snapshot = snapshot_store.latest_at_or_before(league_id, cutoff)
-            inventory = opening_inventory(snapshot, league_id, year, cutoff,issue.get("franchiseNames",{}))
-            return dict(issue, inventory=inventory) if inventory else issue
+            teams = [dict(t, decision=roster_decision(t)) for t in inventory["teams"]]
+            return dict(issue, inventory=dict(inventory, teams=teams))
 
         try:
             link_key = ArtifactKey("season_annual_link", "account_league_season",

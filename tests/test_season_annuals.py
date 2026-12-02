@@ -67,3 +67,41 @@ def test_opening_inventory_tracks_origins_and_withholds_incomplete_pick_evidence
     state.as_of = cutoff
     state.league.league_id = "other"
     assert read() is None
+
+
+def test_gm_file_counts_flex_as_a_starter_and_keeps_injured_and_taxi_players_off_the_bench():
+    from fsffl.product.report_storylines import roster_decision
+
+    slots = ["RB", "FLEX", "IR", "TAXI"]
+    team = dict(name="Test club", picksKnown=False, picks=[], players=[
+        dict(id=str(i), name=name, position="RB", slot=slot)
+        for i, (name,slot) in enumerate(zip(("Alice","Bob","Casey","Devin"), slots))
+    ])
+    story = roster_decision(team)["body"]
+    assert "Alice and Bob" in story and "Casey" not in story and "Devin" not in story
+    team["players"][2]["slot"] = "BENCH"
+    assert "Casey" in roster_decision(team)["body"]
+
+
+def test_print_and_phone_roster_markup_orders_shuffled_slots_within_each_position():
+    import json
+    from pathlib import Path
+    import subprocess
+
+    script = Path(__file__).parents[1] / "src/fsffl/product/static/season_annual.js"
+    team = dict(id="t", name="T", wins=8, title=.1, playoff=.5, players=[], picks=[])
+    inventory = dict(name="T", picks=[], picksKnown=False, players=[
+        dict(name=slot, id=slot, position="WR", slot=slot)
+        for slot in ("TAXI", "IR", "FLEX", "BENCH", "WR")
+    ])
+    issue = dict(kind="preseason", season=2026, teams=[team], inventory=dict(asOf="2026-09-01",teams=[inventory]))
+    program = """
+        global.window={};global.reportEsc=String;global.reportNum=String;global.reportPct=String;
+        require(process.argv[1]);
+        const html=window.fsfflSeasonAnnual.edition(JSON.parse(process.argv[2]));
+        console.log(html.split('class="sa-depth"')[1].split('</ul>')[0]);
+    """
+    html = subprocess.check_output(["node", "-e", program, str(script), json.dumps(issue)], text=True)
+    labels = ["Starter · FLEX", "Starter · WR", "Bench", "IR", "Taxi"]
+    offsets = [html.index(f"<small>{label}</small>") for label in labels]
+    assert offsets == sorted(offsets)
