@@ -209,3 +209,26 @@ def test_rebuilding_pick_illustration_preserves_origins_and_uses_the_recorded_su
     assert "Receiver" in feature["lead"]
     team["competitiveState"] = "unknown"
     assert scouting_feature(team,view) is None
+
+
+def test_schedule_warning_requires_an_unambiguous_opening_franchise():
+    from fsffl.product.almanac_features import opening_chapters
+
+    warning = dict(code="bye_week_unfilled_lineup_slots",
+                   message="Bye-week availability leaves at least one legal starter slot unfilled for: Same W4; Known W11. Those week-specific slots contribute zero points.")
+    result = opening_chapters({}, {"a":"Same", "b":"Same", "c":"Known"}, [warning])
+    assert result["byes"] == {"c":[11]}
+    assert result["leaders"] == {}
+
+
+def test_cash_only_offseason_receipt_keeps_both_sides(finished,monkeypatch):
+    from datetime import UTC, datetime
+    from fsffl.product import season_annuals
+
+    cutoff=datetime(2026,9,8,tzinfo=UTC)
+    receipt=dict(status="complete",type="trade",roster_ids=[1,2],transaction_id="cash",
+                 status_updated=cutoff.timestamp()*1000-1000,waiver_budget=[dict(sender=1,receiver=2,amount=20)])
+    source=NS(fetch_championship_evidence=lambda _,part:[receipt] if part=="transactions/1" else finished[part])
+    monkeypatch.setattr(season_annuals,"_final_cutoff",lambda *args:cutoff)
+    tape=season_annuals.offseason_deals(source,finished["league"],cutoff,{},ledger=True)
+    assert [(p["incoming"],p["outgoing"]) for p in tape[0]["parties"]]==[([],["$20 FAAB"]),(["$20 FAAB"],[])]

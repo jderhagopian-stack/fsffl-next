@@ -12,7 +12,7 @@ from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, can
 from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.state.matchups import completed_matchups
 
-from .almanac_features import scouting_feature
+from .almanac_features import franchise_file, opening_chapters
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
 from .league_atlas_preseason import read_preseason_baseline
@@ -137,15 +137,38 @@ def archived_preseason_issue(record, league_id, year, cutoff, labels):
         board = OpeningBoard(league_id=league_id, season=year,state_id=record["scope_id"],state_as_of=as_of,
             teams=[OpeningTeam.model_validate({k:v for k,v in r.items() if not k.startswith("championship_")}) for r in rows])
         issue = preseason_issue(board,labels,views)
-        for team in issue["teams"]:
-            feature = scouting_feature(team, views[team["id"]])
-            if feature:
-                team["feature"] = feature
+        add_franchise_chapters(issue,views,{r["team_id"]:r.get("display_name",r["team_id"]) for r in rows},context.get("warnings",[]))
+        issue["sourceTime"] = as_of.isoformat()
         issue["inventory"] = dict(asOf=issue["asOf"],teams=sorted(inventory,key=lambda t:t["name"].casefold()))
         issue["archivedOpening"] = True
         return issue
     except (ValueError,KeyError,TypeError):
         return None
+
+
+def add_franchise_chapters(issue, views, aliases, warnings):
+    chapters = opening_chapters(views,aliases,warnings)
+    issue["chapters"] = chapters
+    for team in issue["teams"]:
+        feature = franchise_file(team,views[team["id"]],chapters["byes"].get(team["id"],[]))
+        if feature:
+            team["feature"] = feature
+
+
+def add_schedule(issue, opening_state, league_id, year, stamp, labels):
+    if (opening_state and opening_state.league.league_id==league_id
+            and opening_state.league.season==year and opening_state.as_of<=stamp
+            and not opening_state.completed_through_week and not completed_matchups(opening_state)
+            and {t.team_id for t in opening_state.teams}==set(labels)):
+        rules = opening_state.league.rules
+        if not rules.fantasy_regular_season_end_week:
+            return
+        games = [dict(week=g.week,left=g.team_a_id,right=g.team_b_id)
+                 for g in opening_state.matchups if g.week<=rules.fantasy_regular_season_end_week
+                 and g.team_a_id in labels and g.team_b_id in labels]
+        issue["chapters"]["format"] = dict(playoffs=rules.playoff_team_count,
+            weeks=rules.fantasy_regular_season_end_week,asOf=opening_state.as_of.date().isoformat(),
+            slots={r.slot.value:r.count for r in rules.lineup},games=games)
 
 
 def review_issue(season):
@@ -189,7 +212,7 @@ def review_issue(season):
     return dict(kind="review",closest=closest,hardLuck=hard_luck,season=int(season["league"]["season"]),weeks=end,teams=rows,final=final)
 
 
-def offseason_deals(source, league, cutoff, names):
+def offseason_deals(source, league, cutoff, names, *, ledger=False):
     """Selected two-team receipts from the opening ledger, closed before the cutoff."""
     try:
         lid = str(league["league_id"])
@@ -214,10 +237,19 @@ def offseason_deals(source, league, cutoff, names):
             close = _transaction_time(row)
             if not receipt or row.get("type")!="trade" or row.get("status")!="complete" or not close or close>=cutoff:
                 continue
-            if len(set(sides))!=2 or len(sides)!=2 or any(r not in labels for r in sides):
+            if len(sides)<2 or len(set(sides))!=len(sides) or any(r not in labels for r in sides):
                 continue
             move = (close,lid,receipt,sides[0],owners,row)
             if any(not _pick_key(move,pick) for pick in row.get("draft_picks") or []):
+                continue
+            if ledger:
+                parties = [dict(name=labels[r], **_asset_price((close,lid,receipt,r,owners,row),names,labels)) for r in sides]
+                received = sorted(a for party in parties for a in party["incoming"])
+                sent = sorted(a for party in parties for a in party["outgoing"])
+                if sent and sent==received and all(p["incoming"] or p["outgoing"] for p in parties):
+                    rows.append(dict(id=receipt,date=close.date().isoformat(),closed=close.isoformat(),parties=parties))
+                continue
+            if len(sides)!=2:
                 continue
             terms = _asset_price(move,names,labels)
             other = _asset_price((close,lid,receipt,sides[1],owners,row),names,labels)
@@ -229,6 +261,8 @@ def offseason_deals(source, league, cutoff, names):
                     story = render_story(narrative_bank(),"offseasonOneForMany",receipt,
                         buyer=labels[sides[index]], seller=labels[sides[1-index]],asset=incoming[0],count=len(outgoing))
             rows.append(dict(id=receipt,date=close.date().isoformat(),left=labels[sides[0]],right=labels[sides[1]],story=story,**terms))
+        if ledger:
+            return sorted(rows,key=lambda r:(r["closed"],r["id"]))
         return sorted(rows,key=lambda r:(len(r["incoming"])+len(r["outgoing"]),r["date"],r["id"]),reverse=True)[:2]
     except (OSError,KeyError,TypeError,ValueError):
         return []
@@ -254,7 +288,7 @@ def opening_inventory(state, league_id, season, cutoff, labels):
         roster = [dict(id=e.player_id, name=players[e.player_id].full_name,
                        position=players[e.player_id].position.value, slot=e.slot.value)
                   for e in team.roster]
-        teams.append(dict(name=names[team.team_id], players=roster, picksKnown=picks_known,
+        teams.append(dict(id=team.team_id,name=names[team.team_id], players=roster, picksKnown=picks_known,
                           picks=sorted(holdings[team.team_id], key=lambda p:(p["year"],p["round"],p["origin"]))))
     return dict(asOf=state.as_of.date().isoformat(), teams=sorted(teams, key=lambda t:t["name"].casefold()))
 
@@ -272,6 +306,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
         if not _admission.acquire(blocking=False):
             raise HTTPException(429,"Another annual is opening. Try again shortly.")
         active = refs[0]
+        historical = None
         known = None
         baseline = None
 
@@ -287,17 +322,21 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             teams = [dict(t, decision=roster_decision(t)) for t in inventory["teams"]]
             return dict(issue, inventory=dict(inventory, teams=teams))
 
-        def opening_edition(league_id, labels, cutoff, deals):
+        def opening_edition(league_id, labels, cutoff, deals, tape=None):
             reader = getattr(persistence, "get_opening_simulation", None)
             if not reader or not cutoff or not labels:
                 return None
             record = reader(league_id, year, min(state.as_of, cutoff))
             issue = archived_preseason_issue(record,league_id,year,min(state.as_of,cutoff),labels)
             if issue:
+                if snapshot_store:
+                    stamp = datetime.fromisoformat(issue["sourceTime"])
+                    add_schedule(issue,snapshot_store.latest_at_or_before(league_id,stamp),league_id,year,stamp,labels)
+                issue["tradeTape"] = [r for r in tape or [] if datetime.fromisoformat(r["closed"]) < datetime.fromisoformat(issue["sourceTime"])]
                 issue["deals"] = [d for d in deals if d["date"] < issue["asOf"]]
                 issue = with_holdings(issue,league_id)
                 key = ArtifactKey("season_annual_preseason_opening","account_league_season",
-                                  canonical_fingerprint(user_id,league_id,year),"completed","v2")
+                                  canonical_fingerprint(user_id,league_id,year),"completed","v3")
                 return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,state.as_of)).payload)
             return None
 
@@ -326,18 +365,14 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                         return with_holdings(dict(frozen.payload),canonical)
                 else:
                     opening = persistence.get_reusable_artifact(ArtifactKey("season_annual_preseason_opening",
-                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v2"))
+                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v3"))
                     if opening:
                         return dict(opening.payload)
                     historical = persistence.get_reusable_artifact(historical_key)
                     if historical:
                         old = dict(historical.payload)
-                        if old.get("inventoryCutoff"):
-                            opening = opening_edition(canonical,old.get("franchiseNames"),
-                                datetime.fromisoformat(old["inventoryCutoff"]),old.get("deals",[]))
-                            if opening:
-                                return opening
-                        return with_holdings(old,canonical)
+                        if not getattr(persistence,"get_opening_simulation",None):
+                            return with_holdings(old,canonical)
             source = source_factory(timeout_seconds=4)
             league = _linked_league(source,active,year) if year!=state.league.season or kind=="review" else None
             lid = str(league["league_id"]) if league else active
@@ -370,7 +405,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                     except (KeyError, TypeError, ValueError, OSError):
                         labels = {}
                     deals = offseason_deals(source,league,state.as_of,names)
-                    opening = opening_edition(canonical,labels,opener,deals)
+                    opening = opening_edition(canonical,labels,opener,deals,offseason_deals(source,league,state.as_of,names,ledger=True))
                     if opening:
                         return opening
                 previous = league.get("previous_league_id")
@@ -417,11 +452,23 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             issue["franchiseNames"] = labels
             issue["inventoryCutoff"] = baseline.state_as_of.isoformat()
             issue["deals"] = offseason_deals(source,{"league_id":lid,"season":year},baseline.state_as_of,names)
+            team_ids = {t.team_id for t in baseline.teams}
+            if set(views)==team_ids and team_ids and all(
+                    v.context.league_id==canonical and v.context.league_state_id==baseline.state_id for v in views.values()):
+                inventory = opening_inventory(state,canonical,year,baseline.state_as_of,labels)
+                if inventory:
+                    issue["inventory"] = inventory
+                    add_franchise_chapters(issue,views,{tid:v.display_name for tid,v in views.items()},
+                                           [w.model_dump(mode="json") for w in sim.league_view.context.warnings])
+                    add_schedule(issue,state,canonical,year,baseline.state_as_of,labels)
+                    issue["tradeTape"] = offseason_deals(source,{"league_id":lid,"season":year},baseline.state_as_of,names,ledger=True)
             issue = with_holdings(issue,canonical)
             if issue["teams"] and all(t["picks"] is not None for t in issue["teams"]):
                 persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,baseline.state_as_of))
             return issue
         except (ValueError,KeyError,OSError,TypeError) as exc:
+            if historical:
+                return dict(historical.payload)
             if kind == "preseason" and persistence and known:
                 old_key = ArtifactKey("season_annual_preseason_history","account_league_season",
                     canonical_fingerprint(user_id,known,year),"completed","v1")

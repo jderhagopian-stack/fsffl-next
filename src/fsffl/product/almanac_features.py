@@ -67,3 +67,96 @@ def scouting_feature(team, view):
                     chart=dict(kind="picks",title="When the firsts come due",unit="One square per first-round pick",
                                rows=[dict(label=str(year),value=n,own=own[year]) for year,n in sorted(years.items())]))
     return None
+
+
+def franchise_file(team, view, waves):
+    """Four separate editorial calls from the club's own opening lineup and league ranks."""
+    feature = scouting_feature(team, view)
+    strengths = sorted(view.position_strengths, key=lambda r:(r.league_rank, r.position.value))
+    starters = [p for p in view.players if p.projected_starter and p.season_fantasy_points_projection is not None]
+    if not strengths or not starters or not team.get("competitiveState"):
+        return feature
+    high, low = strengths[0], strengths[-1]
+    def leaders(position):
+        return sorted((p for p in starters if p.position == position),
+                      key=lambda p:(-p.season_fantasy_points_projection,p.player_id))
+    anchors, exposed = leaders(high.position), leaders(low.position)
+    if not anchors or not exposed:
+        return feature
+    anchor = " and ".join(p.full_name for p in anchors[:2])
+    starter = exposed[0].full_name
+    reserves = [p for p in view.players if p.position==low.position and p.roster_slot.value=="BENCH" and not p.projected_starter]
+    if waves:
+        breaking = f"Circle Week {waves[0]}. Even after shuffling the lineup for byes, the projection left a starting spot empty. A trade for depth has a specific Sunday to pay for itself."
+    elif reserves:
+        backup = max(reserves,key=lambda p:p.season_fantasy_points_projection or 0)
+        breaking = f"If {starter} misses time, {backup.full_name} is a bench option at {low.position.value}. That asks more of a group already ranked No. {low.league_rank}."
+    else:
+        breaking = f"{starter} is in the projected lineup. There’s no spare {low.position.value} on the bench outside that lineup. One missed start could force a shuffle elsewhere."
+    path = f"The {high.position.value} group ranks No. {high.league_rank}, with {anchor} in the projected lineup. "
+    if team["competitiveState"]=="rebuilding":
+        path += f"A future title team can build around that group. This season’s test is finding another position that can do as much, starting with {low.position.value}."
+    else:
+        path += f"The playoff route runs through those starts. Getting steadier points out of {low.position.value} would give this team a second way to win."
+    if not feature:
+        calls = {
+            "contender":f"I’d shop for a player who could start ahead of {starter} this season. Keep the price low enough to leave the {high.position.value} starters together.",
+            "competitive":f"Get a price on help at {low.position.value}. Before accepting, put the outgoing player’s replacement into the lineup too. The deal has to improve the whole Sunday.",
+            "developing":f"Give {starter} the opening stretch. If the {low.position.value} group still trails the field while {anchor} keeps the team in games, that’s the time to buy.",
+            "rebuilding":f"I’d keep {anchor} in the plan. At {low.position.value}, look for a player who could still hold the job next year, even if it costs points in September."}
+        firsts=sum(p.pick.round==1 for p in view.draft_picks)
+        if waves and high.league_rank==1:
+            headline=f"The No. 1 {high.position.value} room still has to survive Week {waves[0]}."
+        elif waves:
+            headline=f"Buy cover for Week {waves[0]}."
+        elif not firsts:
+            headline=f"{anchor} have to carry the draft bill." if len(anchors)>1 else f"The next move starts with {anchor}."
+        elif low.league_rank==low.team_count and firsts>=2:
+            headline=f"How much is a starting {low.position.value} worth to this team?"
+        elif high.league_rank==1:
+            headline=f"The best {high.position.value} room is a place to bargain from."
+        else:
+            headline=f"Back {anchor}. Shop for help at {low.position.value}."
+        feature=dict(headline=headline,
+                     lead=f"{anchor} give this lineup its strongest group at No. {high.league_rank}." if len(anchors)>1 else f"{anchor} leads its best group, ranked No. {high.league_rank}.",
+                     call=calls[team["competitiveState"]],chart=dict(kind="rank",title="The lineup across positions",
+                     unit=f"Position rank among {high.team_count} teams",max=high.team_count,
+                     rows=[dict(label=r.position.value,value=r.league_rank) for r in strengths]))
+        feature["lead"] += f" At {team['wins']:.1f} projected wins, the hard call is how much to pay for help at {low.position.value}, where the team ranks No. {low.league_rank}."
+    return dict(feature,breaking=breaking,path=path)
+
+
+def opening_chapters(views, labels, warnings):
+    """Count observed assignments. Carry only identified preseason warnings into the book."""
+    from collections import defaultdict
+    from re import fullmatch
+    aliases = defaultdict(list)
+    for team_id, name in labels.items():
+        aliases[name].append(team_id)
+    byes = defaultdict(list)
+    for w in warnings:
+        if w.get("code")=="bye_week_unfilled_lineup_slots":
+            listing=w["message"].partition("unfilled for: ")[2].partition(". Those week")[0]
+            for item in listing.split("; "):
+                match=fullmatch(r"(.+) W(\d+)", item)
+                if match and len(aliases[match[1]])==1:
+                    byes[aliases[match[1]][0]].append(int(match[2]))
+    players = defaultdict(list)
+    auditions = []
+    sf = Counter()
+    slots = Counter()
+    for tid, view in views.items():
+        for p in view.players:
+            if p.projected_starter:
+                slots[p.projected_lineup_slot.value]+=1
+                if p.roster_slot.value=="BENCH" and p.season_fantasy_points_projection is not None:
+                    auditions.append(dict(team=tid,id=p.player_id,name=p.full_name,slot=p.projected_lineup_slot.value,
+                                          points=p.season_fantasy_points_projection))
+                if p.projected_lineup_slot.value=="SUPERFLEX":
+                    sf[p.position.value]+=1
+            if p.season_fantasy_points_projection is not None:
+                players[p.position.value].append(dict(id=p.player_id,name=p.full_name,team=tid,
+                    points=p.season_fantasy_points_projection))
+    leaders={pos:sorted(group,key=lambda p:(-p["points"],p["id"]))[:2] for pos,group in players.items()}
+    return dict(leaders=leaders,slots=dict(slots),superflex=dict(sf),byes=dict(byes),
+                auditions=sorted(auditions,key=lambda p:(-p["points"],p["id"])))
