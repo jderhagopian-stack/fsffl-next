@@ -271,11 +271,96 @@ def _season_finish(season, roster, winner):
     loss = next((game for game in path if game.loser == team), None)
     if loss is None:
         return "Missed playoffs"
-    if loss == path[-1]:
+    return _round_exit(loss.week, rules)
+
+
+def _standings_finish(season, roster, declared_winner):
+    """Reconstruct a standard opening field from finalized standings and scorecards."""
+    league = season["league"]
+    settings = league.get("settings") or {}
+    rosters = season["rosters"]
+    divisions = settings.get("divisions")
+    no_divisions = divisions == 0 or (divisions is None
+        and not any(key.startswith("division_") for key in (league.get("metadata") or {}))
+        and not any((row.get("settings") or {}).get("division") for row in rosters))
+    if (season.get("bracket") or not no_divisions or settings.get("playoff_seed_type") != 0
+            or settings.get("playoff_type") != 0 or settings.get("league_average_match") != 0
+            or settings.get("start_week") != 1):
+        return None
+    try:
+        rules = playoff_rules(league)
+    except ValueError:
+        return None
+    opening = rules.round_weeks[0]
+    if settings.get("last_report") != opening-1 or len(rosters) != settings.get("num_teams"):
+        return None
+
+    def standing(row):
+        stats = row.get("settings") or {}
+        wins, losses, ties = (stats.get(field) for field in ("wins", "losses", "ties"))
+        if (not all(type(value) is int and value >= 0 for value in (wins, losses, ties))
+                or wins+losses+ties != opening-1):
+            return None
+        decimals = [(stats.get(key), stats.get(key+"_decimal")) for key in ("fpts", "fpts_against")]
+        if not all(type(whole) is int and type(part) is int and 0 <= part < 100 for whole, part in decimals):
+            return None
+        return (2*wins+ties, *(100*whole+part for whole, part in decimals))
+
+    scores = {row["roster_id"]:standing(row) for row in rosters}
+    if len(scores) != len(rosters) or roster not in scores or any(value is None for value in scores.values()):
+        return None
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    count = rules.playoff_team_count
+    field = ranked[:count]
+    # An unresolved tiebreak in the playoff field could change the expected matchups.
+    if (len(field) != count or len({scores[team] for team in field}) != count
+            or (len(ranked)>count and scores[ranked[count]] == scores[field[-1]])
+            or str(declared_winner) not in {str(team) for team in field}):
+        return None
+    rank = 1+sum(value>scores[roster] for value in scores.values())
+
+    first_week = season["weeks"].get(str(opening), ())
+    boxes = {row["roster_id"]:row for row in first_week}
+    if len(boxes) != len(first_week) or boxes.keys() != scores.keys():
+        return None
+    if any(boxes[field[seed-1]].get("matchup_id") is not None for seed in rules.bye_seeds):
+        return None
+    pairs = {}
+    for box in first_week:
+        if box.get("matchup_id") is not None:
+            pairs.setdefault(box["matchup_id"], set()).add(box["roster_id"])
+    opening_losses = set()
+    for game in rules.effective_matchups():
+        if game.round_number != 1:
+            continue
+        a = field[game.participant_a.seed_number-1]
+        b = field[game.participant_b.seed_number-1]
+        if pairs.get(boxes[a].get("matchup_id")) != {a,b}:
+            return None
+        try:
+            left, right = _score(boxes[a]), _score(boxes[b])
+        except ValueError:
+            return None
+        if left != right:
+            opening_losses.add(a if left < right else b)
+    if str(declared_winner) in {str(team) for team in opening_losses}:
+        return None
+
+    if roster not in field:
+        finish = "Missed playoffs"
+    elif roster in opening_losses:
+        finish = _round_exit(opening, rules)
+    else:
+        finish = "Made playoffs"
+    return dict(finish=finish, qualificationRank=rank, qualificationCutoff=count, finishBasis="standings_and_opening_scores")
+
+
+def _round_exit(week, rules):
+    if week == rules.round_weeks[-1]:
         return "Runner-up"
-    if loss.week == path[-1].week-1:
+    if week == rules.round_weeks[-2]:
         return "Lost in semifinal"
-    return f"Lost in Round {rules.round_weeks.index(loss.week)+1}"
+    return f"Lost in Round {rules.round_weeks.index(week)+1}"
 
 
 def _historical_franchise(seasons, owner, final, names):
@@ -300,8 +385,10 @@ def _historical_franchise(seasons, owner, final, names):
         winner = (league.get("metadata") or {}).get("latest_league_winner_roster_id")
         finish = _season_finish(season, row["roster_id"], winner)
         won_title = finish == "Champion"
+        outcome = _standings_finish(season, row["roster_id"], winner) if finish == "Finish unverified" else None
         timeline.append(dict(year=year, record=record, wins=wins, games=sum(counts),
-                             points=round(whole+decimals/100, 2), title=won_title, finish=finish))
+                             points=round(whole+decimals/100, 2), title=won_title,
+                             **(outcome or {"finish":finish})))
         if not won_title:
             continue
         try:

@@ -65,8 +65,10 @@
     });
     const series = [{key:'wins',label:'Wins',tone:'dark'},{key:'losses',label:'Losses',tone:'light'}];
     if (values.some(row=>row.values.ties>0)) series.push({key:'ties',label:'Ties',tone:'tie'});
-    return window.fsfflReportCharts.stackedBars({title:'Regular-season record',rows:values,series,
+    const chart = window.fsfflReportCharts.stackedBars({title:'Regular-season record',rows:values,series,
       maximum:Math.max(1,...values.map(row=>row.games)),unit:'games'});
+    const reconstructed = rows.filter(row=>row.finishBasis==='standings_and_opening_scores');
+    return chart + (reconstructed.length?`<p class="cm-note">The ${reconstructed.map(row=>row.year).join(' and ')} finishes come from final standings and matching opening-round scores.</p>`:'');
   }
 
   function continuityChapter(data, issue) {

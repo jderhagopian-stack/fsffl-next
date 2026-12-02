@@ -293,3 +293,39 @@ def test_season_finish_distinguishes_first_round_and_semifinal_exits():
     }
     assert _season_finish(season, 6, "1") == "Lost in Round 1"
     assert _season_finish(season, 3, "1") == "Lost in semifinal"
+
+
+def test_reconstructed_finish_requires_known_rules_and_matching_opening_field():
+    from fsffl.product.championship_edition import _standings_finish
+
+    rosters = [{"roster_id": rid, "settings": {
+        "wins": 1, "losses": 1, "ties": 0, "fpts": 100-rid, "fpts_decimal": 0,
+        "fpts_against": 99, "fpts_against_decimal": 0,
+    }} for rid in range(1, 7)]
+    first = [_box(rid, 100-rid) for rid in range(1, 7)]
+    for box in first:
+        box["matchup_id"] = {1:1, 4:1, 2:2, 3:2, 5:3, 6:3}[box["roster_id"]]
+    settings = {"divisions": 0, "playoff_seed_type": 0, "playoff_type": 0,
+                "league_average_match": 0, "start_week": 1, "last_report": 2, "num_teams": 6,
+                "playoff_week_start": 3, "playoff_teams": 4, "last_scored_leg": 4}
+    season = {"league": {"status": "complete", "settings": settings},
+              "rosters": rosters, "weeks": {"3": first}, "bracket": []}
+
+    assert _standings_finish(season, 4, "1")["finish"] == "Lost in semifinal"
+    assert _standings_finish(season, 5, "1") == {
+        "finish": "Missed playoffs", "qualificationRank": 5, "qualificationCutoff": 4,
+        "finishBasis": "standings_and_opening_scores",
+    }
+    assert _standings_finish(season, 5, "4") is None
+    assert _standings_finish(season, 1, "1")["finish"] == "Made playoffs"
+
+    settings["divisions"] = 2
+    assert _standings_finish(season, 5, "1") is None
+    settings["divisions"] = 0
+    first[3]["matchup_id"] = 3
+    assert _standings_finish(season, 5, "1") is None
+    first[3]["matchup_id"] = 1
+    rosters[4]["settings"]["fpts"] = rosters[3]["settings"]["fpts"]
+    assert _standings_finish(season, 5, "1") is None
+    rosters[4]["settings"]["fpts_against_decimal"] = 1
+    assert _standings_finish(season, 5, "1") is None  # Points Against flips the field; scores no longer agree.
