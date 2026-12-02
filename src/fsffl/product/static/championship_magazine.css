@@ -1,0 +1,90 @@
+.cm-edition{--ink:#132a2d;--muted:#425758;--paper:#f8f4e9;--gold:#dfbc74;--accent:#276954;--soft:#e9eadd;max-width:960px;margin:0 auto;color:var(--ink);background:var(--paper);font-family:system-ui,sans-serif;line-height:1.48;overflow-wrap:anywhere}
+.cm-edition *{box-sizing:border-box}
+.cm-edition h2,.cm-edition h3,.cm-edition p{margin:0}
+.cm-edition button,.cm-edition a{touch-action:manipulation}
+.cm-edition a{color:inherit;text-decoration:underline;text-underline-offset:.18em}
+.cm-edition a:focus-visible,.cm-edition [tabindex="-1"]:focus-visible{outline:3px solid #b98221;outline-offset:2px}
+.cm-actions,.cm-contents{display:flex;gap:.65rem;flex-wrap:wrap}
+.cm-actions{justify-content:flex-end;margin:0 auto .8rem;max-width:960px}
+.cm-actions button{border:1px solid #486469;background:#142d34;color:#e6f6f1;border-radius:.4rem;padding:.6rem .75rem}
+.cm-contents{padding:1rem 1.2rem;background:#e8eadc}
+.cm-contents a{padding:.3rem .45rem}
+.cm-sheet{padding:clamp(1rem,5vw,3.7rem);border-bottom:2px solid #babfa7;scroll-margin-top:1rem}
+.cm-cover{min-height:34rem;background:#132b30;color:#f9f4e7;display:flex;flex-direction:column;gap:1.6rem;border-bottom:0}
+.cm-mast{display:flex;justify-content:space-between;gap:1rem;font-size:.72rem;font-weight:800;letter-spacing:.1em;border-bottom:1px solid #647578;padding-bottom:.75rem}
+.cm-cover-title{margin-top:auto}
+.cm-cover-title p,.cm-cover .cm-final-score p{color:var(--gold);font-weight:750;text-transform:uppercase;letter-spacing:.09em;font-size:.78rem}
+.cm-cover-title h2,.cm-sheet>h2{font-family:Georgia,serif;font-weight:700;letter-spacing:-.045em}
+.cm-cover-title h2{font-size:clamp(2.65rem,8vw,6rem);line-height:.93;margin:.45rem 0 1.1rem}
+.cm-cover-title h3{font-size:clamp(1.2rem,4vw,2rem);line-height:1.1}
+.cm-stats,.cm-season-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.cm-stats{border-block:1px solid #647578;padding:.8rem 0}
+.cm-stats strong,.cm-season-cards b{font:700 clamp(1.3rem,4vw,2.3rem)/1 Georgia,serif;display:block;font-variant-numeric:tabular-nums}
+.cm-stats small,.cm-season-cards small{display:block;font-size:.74rem;margin-top:.35rem}
+.cm-final-score{background:#203b3e;padding:.85rem 1rem}
+.cm-final-score div,.cm-game>div{display:flex;justify-content:space-between;gap:.65rem;align-items:baseline}
+.cm-final-score div{margin-top:.35rem}
+.cm-final-score b,.cm-game b{font-variant-numeric:tabular-nums}
+.cm-preview-flag{font-size:.79rem;color:#f2dbab}
+.cm-sheet>h2{font-size:clamp(1.9rem,6vw,3.5rem);line-height:1.03;margin:.22rem 0 1rem}
+.cm-kicker{color:var(--accent);font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.cm-story{margin:.9rem 0}
+.cm-story h3{font-size:1.12rem;margin-bottom:.2rem}
+.cm-season-cards{margin:.85rem 0}
+.cm-season-cards>div{background:var(--soft);padding:.75rem .55rem}
+.cm-season-cards span,.cm-source{color:var(--muted);font-size:.81rem}
+.cm-season-cards b{margin:.25rem 0}
+.cm-figure{margin:1rem 0 .55rem}
+.cm-figure figcaption,.cm-lineup caption{font-weight:750;text-align:left;margin-bottom:.4rem}
+.cm-chart-legend{display:flex;gap:1.1rem;font-size:.74rem;margin-bottom:.45rem}
+.cm-chart-legend span::before{content:"";display:inline-block;width:.65rem;height:.65rem;background:#277658;margin-right:.3rem}
+.cm-chart-legend span+span::before{background:#aebbb3}
+.cm-week-chart{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .8rem}
+.cm-week-chart>div{display:grid;grid-template-columns:1.8rem minmax(0,1fr);gap:.2rem .35rem;align-items:center;padding:.1rem 0}
+.cm-week-label{grid-row:span 2;font-variant-numeric:tabular-nums;font-size:.81rem;padding:.25rem}
+.cm-score-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.28rem}
+.cm-score-bar span{font-size:.67rem;font-variant-numeric:tabular-nums}
+.cm-edition .cm-byes{margin:0 0 .65rem}
+.cm-bar{width:var(--bar);height:.46rem;background:#277658}
+.cm-bar.opposing{background:#aebbb3}
+.cm-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cm-week-receipts,.cm-receipts{margin-top:.6rem}
+.cm-week-receipts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.cm-edition details{scroll-margin-top:1rem;padding:.35rem .55rem;background:#efeee2;font-size:.86rem}
+.cm-edition summary{cursor:pointer;font-weight:700}
+.cm-edition details p{margin:.3rem 0 0}
+.cm-lineup{width:100%;border-collapse:collapse;font-size:.88rem;table-layout:auto;background:transparent;color:inherit}
+.cm-lineup th,.cm-lineup td{text-align:left;padding:.44rem .35rem;border-bottom:1px solid #cad3c6;white-space:normal}
+.cm-lineup td:last-child,.cm-lineup th:last-child{text-align:right}
+.cm-lineup td small{display:block;font-size:.73rem;color:var(--muted)}
+.cm-receipts details{margin:.35rem 0}
+.cm-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.55rem 0}
+.cm-terms ul{margin:.3rem 0 0;padding-left:1.15rem}
+.cm-full-receipt{margin:.65rem 0}
+.cm-callout{background:#173137;color:#f9f4e7;padding:.85rem 1rem;margin:1rem 0}
+.cm-callout .cm-story{margin:0}
+.cm-rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.65rem}
+.cm-round h3{font-size:1rem}
+.cm-round h3 small{display:block;color:var(--muted)}
+.cm-game{margin:.38rem 0;padding:.4rem .55rem;background:var(--soft);font-size:.87rem}
+.cm-game .winner{font-weight:750;color:#174e38}
+.cm-print-root{display:none}
+@media print{
+  @page{size:letter portrait;margin:.55in}
+  body.cm-printing{background:white;margin:0;padding:0}
+  body.cm-printing > :not(.cm-print-root){display:none!important}
+  body.cm-printing > .cm-print-root{display:block}
+  .cm-edition{max-width:none;font-size:10.5pt}
+  .cm-edition,.cm-edition *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .cm-contents,.cm-receipts,.cm-week-receipts{display:none}
+  .cm-edition a{text-decoration:none}
+  .cm-sheet{break-after:page;padding:.24in .28in;border-bottom:0}
+  .cm-sheet:last-child{break-after:auto}
+  .cm-cover{min-height:9.1in;gap:.24in;padding:.4in}
+  .cm-cover-title h2{font-size:74pt}
+  .cm-sheet>h2{font-size:32pt}
+  .cm-week-chart,.cm-season-cards,.cm-lineup tr,.cm-terms,.cm-game,.cm-callout{break-inside:avoid}
+  .cm-lineup th,.cm-lineup td{padding:.26rem .35rem}
+  .cm-edition figcaption{font-size:10pt}
+}
+#generic-screen .cm-edition .cm-lineup,.cm-edition .cm-lineup{min-width:0}

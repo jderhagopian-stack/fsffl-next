@@ -468,6 +468,7 @@ def _runtime_context_payload(
         "user_id": user_id,
         "league_id": league_state.league.league_id if league_state is not None else None,
         "league_name": league_state.league.name if league_state is not None else None,
+        "season": league_state.league.season if league_state is not None else None,
         "team_id": runtime.selected_team_id,
         "state_id": league_state.state_id if league_state is not None else None,
         "evidence_as_of": league_state.as_of.isoformat() if league_state is not None else None,
@@ -1749,6 +1750,10 @@ def create_app(
         }
 
     from .owner_current_season import current_owner_view
+
+    from .championship_routes import install_championship_routes
+
+    install_championship_routes(application, store, persistence_store, require_beta_user)
 
     @application.get("/api/reports/weekly")
     def weekly_edition(user_id: str = Depends(require_beta_user)) -> dict:
