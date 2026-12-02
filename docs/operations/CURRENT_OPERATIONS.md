@@ -1,3 +1,9 @@
+## Almanac — four editorial spreads for review
+
+Draft #631 includes four evidence-selected scouting arguments in the original September 8 report. A contender compares its projected starting and reserve tight ends; a competitive club prices its fourth receiver against the next FLEX option; a developing club auditions a receiver; and a rebuilding club weighs its Superflex room against future firsts. Each feature leads with a verdict, includes a chart, gives a GM call and identifies what would change it. The paired inventory keeps the same franchise identity, lineup order and two-page folio. The older format serves other franchises pending editorial review.
+
+Private proof contains eight Letter pages extracted from the 27-page app print edition. Chromium checked 320, 390 and 430 CSS pixels and 236 player assignments. All eight folios were recovered from the print text. Forty-nine focused tests passed. Physical Safari and hosted acceptance remain open. Release is on hold for editorial review.
+
 ## Preseason Almanac — original September 8 FSFFL team views
 
 Draft #631 now reuses the earliest original, league-matched pre-opener simulation when the formal preseason baseline is absent. The retained September 8 13:59 UTC team views and 14:01 UTC publication supplied four competitive states, playoff chances, position ranks, projected starters, recorded lineup slots and pick ownership. The legacy regular-season simulation lacks verified championship odds. The account archive reopens the generated edition offline. No new simulation, migration or paid service was needed.

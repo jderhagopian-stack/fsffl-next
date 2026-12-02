@@ -192,3 +192,20 @@ def test_archived_scouting_spread_requires_an_original_matching_preseason_public
     view["context"] = dict(context)
     view["utility"]["calculated_competitive_state"] = "competitive"
     assert read() is None
+
+
+def test_rebuilding_pick_illustration_preserves_origins_and_uses_the_recorded_superflex():
+    from fsffl.product.almanac_features import scouting_feature
+
+    def player(name, position, slot):
+        return NS(full_name=name,position=NS(value=position),roster_slot=NS(value=slot),projected_starter=False)
+
+    view = NS(players=[player("Quarterback","QB","QB"),player("Receiver","WR","SUPERFLEX")],
+              position_strengths=[NS(position=NS(value="RB"),league_rank=12,team_count=12)],
+              draft_picks=[NS(pick=NS(round=1,season=2027,original_team_id=origin)) for origin in ("me","other")])
+    team = dict(id="me",wins=3,competitiveState="rebuilding")
+    feature = scouting_feature(team,view)
+    assert feature["chart"]["rows"] == [dict(label="2027",value=2,own=1)]
+    assert "Receiver" in feature["lead"]
+    team["competitiveState"] = "unknown"
+    assert scouting_feature(team,view) is None

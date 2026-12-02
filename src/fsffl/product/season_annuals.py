@@ -12,6 +12,7 @@ from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, can
 from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.state.matchups import completed_matchups
 
+from .almanac_features import scouting_feature
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
 from .league_atlas_preseason import read_preseason_baseline
@@ -136,6 +137,10 @@ def archived_preseason_issue(record, league_id, year, cutoff, labels):
         board = OpeningBoard(league_id=league_id, season=year,state_id=record["scope_id"],state_as_of=as_of,
             teams=[OpeningTeam.model_validate({k:v for k,v in r.items() if not k.startswith("championship_")}) for r in rows])
         issue = preseason_issue(board,labels,views)
+        for team in issue["teams"]:
+            feature = scouting_feature(team, views[team["id"]])
+            if feature:
+                team["feature"] = feature
         issue["inventory"] = dict(asOf=issue["asOf"],teams=sorted(inventory,key=lambda t:t["name"].casefold()))
         issue["archivedOpening"] = True
         return issue
@@ -292,7 +297,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 issue["deals"] = [d for d in deals if d["date"] < issue["asOf"]]
                 issue = with_holdings(issue,league_id)
                 key = ArtifactKey("season_annual_preseason_opening","account_league_season",
-                                  canonical_fingerprint(user_id,league_id,year),"completed","v1")
+                                  canonical_fingerprint(user_id,league_id,year),"completed","v2")
                 return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,state.as_of)).payload)
             return None
 
@@ -321,7 +326,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                         return with_holdings(dict(frozen.payload),canonical)
                 else:
                     opening = persistence.get_reusable_artifact(ArtifactKey("season_annual_preseason_opening",
-                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v1"))
+                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v2"))
                     if opening:
                         return dict(opening.payload)
                     historical = persistence.get_reusable_artifact(historical_key)

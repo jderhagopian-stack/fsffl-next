@@ -29,7 +29,32 @@
     }
     return `<article class="sa-dossier" id="sa-team-${index}"><h3>${h(t.name)}</h3><div class="sa-metrics">${metrics.map(([v,k])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>${body}</article>`;
   }
-  function gmFile(team,date,index){
+  function featureChart(chart){
+    const peak=Math.max(1,...chart.rows.map(r=>r.value));
+    const rows=chart.rows.map(r=>{
+      let mark;
+      if(chart.kind==='rank'){
+        const offset=(r.value-1)/Math.max(chart.max-1,1)*100;
+        mark=`<i class="sa-rank-track"><em style="left:${offset}%"></em></i>`;
+      }else if(chart.kind==='picks'){
+        mark=`<i class="sa-pick-marks">${'<em></em>'.repeat(r.own)}${'<em class="via"></em>'.repeat(r.value-r.own)}</i>`;
+      }else{
+        mark=`<i class="sa-point-track"><em style="width:${Math.max(0,r.value)/peak*100}%"></em></i>`;
+      }
+      return `<li><span>${h(r.label)}</span><div aria-hidden="true">${mark}</div><b>${chart.kind==='rank'?'#':''}${h(r.value)}</b></li>`;
+    }).join('');
+    return `<figure class="sa-evidence"><figcaption>${h(chart.title)}</figcaption><small>${h(chart.unit)}</small><ul>${rows}</ul>${chart.kind==='rank'?`<div class="sa-axis">1st <span>Last</span></div>`:chart.kind==='picks'?'<small class="sa-key"><b>■</b> Own first <b>▧</b> Acquired first</small>':''}</figure>`;
+  }
+  function folio(name,page){
+    return `<footer class="sa-folio"><span>${h(name)}</span><b>Franchise file · ${page} / 2</b></footer>`;
+  }
+  function scoutingPage(t,index){
+    const f=t.feature;
+    return `<article id="sa-team-${index}" class="sa-feature"><header><p class="sa-kicker">${h(t.name)} <span>${h(t.competitiveState)}</span></p><h3>${h(f.headline)}</h3><p class="sa-deck">${h(f.lead)}</p></header>
+      <div class="sa-tale"><span><b>${num(t.wins,1)}</b> projected wins</span><span><b>${t.playoff>0 && t.playoff<0.001?'&lt;0.1%':pct(t.playoff)}</b> playoff chance</span></div>
+      ${featureChart(f.chart)}<aside class="sa-call"><h4>The GM call</h4><p>${h(f.call)}</p></aside><h4>What would change my mind</h4><p>${h(f.turn)}</p></article>${folio(t.name,1)}`;
+  }
+  function gmFile(team,date,index,paired=false){
     const groups = new Map();
     for(const player of team.players){
       if(!groups.has(player.position))groups.set(player.position,[]);
@@ -54,7 +79,7 @@
       `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(label(p))}</small></li>`).join('')}</ul></section>`).join('');
     const years=[...new Set(team.picks.map(p=>p.year))];
     const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
-    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${team.decision?story(team.decision):''}${take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>`);
+    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${!paired&&team.decision?story(team.decision):''}${!paired&&take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>${paired?folio(team.name,2):''}`);
   }
   function edition(issue){
     const pre=issue.kind==='preseason', history=issue.kind==='preseason-history', teams=issue.teams;
@@ -100,9 +125,9 @@
       const files=issue.inventory.teams;
       const indexes=new Map(files.map((file,index)=>[file.id,index]));
       teams.forEach((team,index)=>{
-        pages.push(sheet('Preseason scouting · '+issue.asOf,dossier(team,index,true,false,0)));
+        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index):dossier(team,index,true,false,0)));
         const fileIndex=indexes.get(team.id);
-        pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex));
+        pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature)));
       });
       return pages.join('');
     }
