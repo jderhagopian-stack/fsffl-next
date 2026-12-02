@@ -1,3 +1,11 @@
+## Phase 4 — Championship Magazine editorial close
+
+Draft #630 gives the Maye-to-Henry sequence a dedicated spread. It shows both gross trade packages side by side in print and stacks them on narrow screens. A shared first-round-pick timeline connects the two receipts, preserving the original franchise and its historical display name. The main Henry chapter retains the associated playoff return.
+
+The closing spread describes one specific offseason question from the title-week roster. Public NFLverse weekly rosters join by exact Sleeper ID, season and week. The edition calculates the verified ages as of the first kickoff date for the championship week, combines them with the saved fantasy box and preserves missing scores and conflicting identities. Without suitable biographies, the edition falls back to its verified roster-continuity story. No forecasting or current player values enter the historical story. The public source uses the existing bounded CSV reader once when building an edition and is not read on archive retrieval.
+
+For FSFFL 2025, Drake Maye (23) and Puka Nacua (24) already had lineup jobs. Derrick Henry and Christian McCaffrey totaled 71.70 in the final, 38% of the winning score. D’Andre Swift was already the third starting back and scored 20.90. The bench lists the actual 2025 Week 17 fantasy points and NFL roster statuses for Braelon Allen, Brian Robinson Jr. and Jordan Mason. The replay used the actual public weekly roster release with private saved league evidence. It reopened the same archive with source acquisition disabled. Chromium passed 320, 390 and 430 px, and the 11-page Letter export kept the full trade and closing chapters on their intended pages. Ninety-three focused tests passed. Hosted generation and physical Safari printing still need release verification.
+
 ## Phase 4 — Shared report charts in the championship magazine
 
 Draft #630 restores horizontal records as requested. Wins are dark green and losses are light green on one track, with tied games separate when present. The longest season sets the shared scale, so the 2022–25 record comparison uses 14 games in all four rows. Shorter seasons leave the extra track empty. Existing archived editions can render from their saved record lines.

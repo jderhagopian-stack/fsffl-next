@@ -101,3 +101,25 @@ def published_results(season):
             _cache.pop(next(iter(_cache)))
         _cache[season]=monotonic()+ttl,current
         return current
+
+
+def weekly_player_bios(season, week, player_ids):
+    """Exact Sleeper-ID joins to a dated NFL roster for championship reporting."""
+    wanted = set(player_ids)
+    found = {}
+    conflicts = set()
+    try:
+        for row in _rows(ROSTERS.format(season)):
+            player = row.get("sleeper_id")
+            if (player not in wanted or row.get("season") != str(season)
+                    or row.get("week") != str(week) or row.get("game_type") != "REG"):
+                continue
+            try:
+                bio = (date.fromisoformat(row["birth_date"]), row["position"], row.get("status"))
+            except (TypeError, ValueError, KeyError):
+                continue
+            if found.setdefault(player, bio) != bio:
+                conflicts.add(player)
+    except (OSError, ValueError, KeyError, csv.Error):
+        return {}
+    return {player: bio for player, bio in found.items() if player not in conflicts}

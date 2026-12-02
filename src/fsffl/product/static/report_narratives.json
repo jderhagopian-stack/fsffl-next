@@ -452,5 +452,9 @@
   "championshipWhatCarries": [
     "The question after the ring\nThe {count} returning starters put up {corePoints} in the final. The deal for {player} brought in another starter who scored {featuredPoints}. The part worth carrying forward is the core. The hard part is finding the next player who can do what that trade did.",
     "What can they take into next year?\nThe {count} starters who played in both finals delivered {corePoints} this time. {player} added {featuredPoints} on top of that from a separate trade. If the franchise wants another run, where does the next upgrade come from?"
+  ],
+  "championshipRepeatVeteranBackfield": [
+    "The next job is in the backfield\n{youngFirst} and {youngSecond} give the franchise younger starters to build around. {olderFirst} and {olderSecond} show how much the title team leaned on veteran running backs. That group scored {veteranPoints}, {veteranShare} of the final total. The offseason question is who can take those starts when one of the veterans needs cover.",
+    "Keep the young core. Find the next back.\n{youngFirst} and {youngSecond} already have lineup jobs. The veteran backs, led by {olderFirst} and {olderSecond}, delivered {veteranPoints} in the final, {veteranShare} of the winning score. Another run starts with finding a way to cover those backfield jobs."
   ]
 }

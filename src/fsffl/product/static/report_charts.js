@@ -83,7 +83,7 @@
   function sequence({title, nodes}) {
     return `<figure class="rc-figure"><figcaption>${esc(title)}</figcaption><ol class="rc-sequence">
       ${nodes.map(node=>`<li><small>${esc(node.kicker)}</small><strong>${node.link ?? esc(node.title)}</strong>
-      <span>${esc(node.detail)}</span></li>`).join('')}</ol></figure>`;
+      ${node.detail?`<span>${esc(node.detail)}</span>`:""}</li>`).join('')}</ol></figure>`;
   }
 
   window.fsfflReportCharts = {stackedBars,lineChart,heatmap,groupedBars,sequence};

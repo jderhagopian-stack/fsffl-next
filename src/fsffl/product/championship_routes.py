@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException
 from fsffl.forecast.late_start_snapshot import _schedule_coordinate
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
 from fsffl.providers.sleeper_live import SleeperLiveSource
+from fsffl.providers.trade_report_results import weekly_player_bios
 
 from .championship_edition import build_championship, playoff_rules
 
@@ -102,9 +103,9 @@ def _generate(source, league, names):
     seasons = [_read_season(source, years[0], scoreboard="full")]
     for index, row in enumerate(years[1:]):
         seasons.append(_read_season(source, row, scoreboard=None, transactions=index<2))
-    return build_championship(seasons, names, _narratives(),
-                              final_cutoff=_final_cutoff(source, int(league["season"]),
-                                                         playoff_rules(league).round_weeks[-1]))
+    cutoff = _final_cutoff(source, int(league["season"]), playoff_rules(league).round_weeks[-1])
+    return build_championship(seasons, names, _narratives(), final_cutoff=cutoff,
+                              bio_loader=weekly_player_bios)
 
 
 class ChampionshipArchive:

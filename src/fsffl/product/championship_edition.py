@@ -326,7 +326,45 @@ def _acquisition_chronology(starters):
                 key=lambda item: (item[0][0], item[0][1] or "", item[0][2]))]
 
 
-def build_championship(seasons, names, bank, *, final_cutoff):
+def _runway(starters, box, names, bios, at, final_score):
+    if not starters or not at:
+        return None
+    young, older, other_starting_backs = [], [], []
+    known = 0
+    for player in starters:
+        pid = player["id"].rsplit(":", 1)[-1]
+        bio = bios.get(pid)
+        if not bio or player["name"].startswith("Archived player "):
+            continue
+        birth, position, _ = bio
+        years = at.year-birth.year-((at.month, at.day)<(birth.month, birth.day))
+        if not 18 <= years <= 60:
+            continue
+        known += 1
+        row = dict(id=player["id"], name=player["name"], position=position, age=years, points=player["points"])
+        if years <= 25 and position in {"QB", "RB", "WR", "TE"}:
+            young.append(row)
+        if position == "RB":
+            (older if years >= 29 else other_starting_backs).append(row)
+    if not young or not older:
+        return None
+    older_points = round(sum(player["points"] for player in older), 2)
+    scoring_matches = abs(sum(row["points"] for row in starters)-final_score) < .02
+    reserve_backs = []
+    for pid in sorted(_full_roster(box) - {row["id"].rsplit(":", 1)[-1] for row in starters}):
+        bio = bios.get(pid)
+        if bio and bio[1] == "RB" and pid in names:
+            points = (box.get("players_points") or {}).get(pid)
+            reserve_backs.append(dict(id=f"sleeper:player:{pid}", name=names[pid],
+                status={"ACT": "Active", "INA": "Inactive", "RES": "Reserve"}.get(bio[2]),
+                points=points if type(points) in (int, float) and isfinite(points) else None))
+    return dict(asOf=at.isoformat(), young=young, veteranBacks=older, coverage=known,
+                starters=len(starters), veteranPoints=older_points, benchBacks=reserve_backs,
+                otherStartingBacks=other_starting_backs,
+                veteranShare=older_points/final_score if scoring_matches and final_score > 0 else None)
+
+
+def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
     season = seasons[0]
     league = season["league"]
     year = int(league["season"])
@@ -376,6 +414,10 @@ def build_championship(seasons, names, bank, *, final_cutoff):
     final = _lineup(season, champion, title.week)
     moves = _moves(seasons[:3], owner, final_cutoff) if owner and final_cutoff else None
     starters, receipts = _starter_routes(moves, final, names, labels_by_league)
+    runway = None
+    if bio_loader and final_cutoff and final:
+        bios = bio_loader(year, title.week, _full_roster(final_box) | final.keys())
+        runway = _runway(starters, final_box, names, bios, final_cutoff.date(), winning_points)
     focus = next((p for p in starters if p.get("receipt") and not p["name"].startswith("Archived player ")), None)
     featured = None
     if focus:
@@ -474,6 +516,13 @@ def build_championship(seasons, names, bank, *, final_cutoff):
             stories["closing"] = _story(bank, "championshipWhatCarries", story_seed,
                 count=len(returners), corePoints=f"{sum(row['after'] for row in returners):.2f}",
                 player=featured["player"]["name"], featuredPoints=f"{featured['player']['points']:.2f}")
+    if runway and len(runway["young"]) >= 2 and len(runway["veteranBacks"]) >= 2 and runway["veteranShare"] is not None:
+        first, second = runway["young"][:2]
+        older_first, older_second = runway["veteranBacks"][:2]
+        stories["runway"] = _story(bank, "championshipRepeatVeteranBackfield", story_seed,
+            youngFirst=first["name"], youngSecond=second["name"],
+            olderFirst=older_first["name"], olderSecond=older_second["name"],
+            veteranPoints=f"{runway['veteranPoints']:.2f}", veteranShare=f"{runway['veteranShare']:.0%}")
     stories["final"] = _story(bank, "championshipFinal", story_seed, champion=name, opponent=labels[runner_up],
                               winnerScore=f"{winning_points:.2f}", loserScore=f"{losing_points:.2f}",
                               margin=f"{winning_points-losing_points:.2f}")
@@ -483,7 +532,7 @@ def build_championship(seasons, names, bank, *, final_cutoff):
                 streak=streak, points=round(totals[champion], 2),
                 allPlay=round(sum(r["allPlay"] for r in results), 2), timeline=timeline,
                 weekly=results, playoffs=playoff, byes=byes, starters=starters, featured=featured, receipts=receipts,
-                continuity=retained, capital=spend, chronology=chronology, finalists=comparison,
+                continuity=retained, capital=spend, chronology=chronology, finalists=comparison, runway=runway,
                 stories={key:value for key,value in stories.items() if value}, hasAcquisitionHistory=moves is not None,
                 evidenceThroughWeek=title.week,
-                factsFingerprint=canonical_fingerprint(seasons, names, final_cutoff))
+                factsFingerprint=canonical_fingerprint(seasons, names, final_cutoff, runway))

@@ -85,17 +85,47 @@
   }
 
   function resetChapter(lineage, featured) {
-    return chapter('championship-reset','The reset','One deal paid into the next',
-      `<p>The ${date(lineage.date)} deal for ${esc(lineage.players.join(' and '))} also brought in ${esc(lineage.origin)}’s
-        ${lineage.year} Round ${lineage.round} pick. The same pick went back out in the ${esc(featured.player.name)} deal.
-        ${lineage.originAtAcquisition!==lineage.origin?`The earlier receipt lists that franchise as ${esc(lineage.originAtAcquisition)}.`:''}</p>
-      ${window.fsfflReportCharts.sequence({title:'How the pick moved',nodes:[
-        {kicker:date(lineage.date),title:lineage.players.join(' + '),detail:'Players acquired in the first deal'},
-        {kicker:'THE LINK',title:`${lineage.origin}’s ${lineage.year} Round ${lineage.round}`,detail:'Same original franchise, year and round'},
-        {kicker:date(featured.date),link:playerLink(featured.player),detail:'The pick went out in his package'},
-      ]})}
-      <h3>The first receipt</h3>${receipt(lineage.originalTerms)}
-      <p><a href="#championship-trade">Read the later receipt and the playoff return</a></p>`);
+    const pick = `${lineage.origin}’s ${lineage.year} Round ${lineage.round}`;
+    const differentLabel = lineage.originAtAcquisition && lineage.originAtAcquisition!==lineage.origin;
+    return chapter('championship-reset','The reset','Two trades. One first.',
+      `<div class="cm-signature">${window.fsfflReportCharts.sequence({title:'How the pick moved',nodes:[
+        {kicker:date(lineage.date),title:'Acquired the pick'},
+        {kicker:date(featured.date),title:'Spent it on the next deal'},
+      ]})}<div class="cm-pick-ticket"><small>The asset that connects both trades</small><strong>${esc(pick)}</strong>
+        ${differentLabel?`<span>Listed as ${esc(lineage.originAtAcquisition)} on the first receipt</span>`:''}</div></div>
+      <div class="cm-trade-pair">
+        <section><p class="cm-kicker">The first deal</p><h3>${esc(lineage.players.join(' and '))}</h3>
+        ${receipt(lineage.originalTerms)}</section>
+        <section><p class="cm-kicker">The second deal</p><h3>${playerLink(featured.player)}</h3>
+        ${receipt(featured)}</section>
+      </div>
+      <p class="cm-spread-note">The earlier receipt brought in the pick. The later receipt sent the same original franchise, year and round back out.
+      <a href="#championship-trade">See what the second deal delivered in the playoffs.</a></p>`);
+  }
+
+  function runwayChapter(issue) {
+    const runway = issue.runway;
+    if (!runway) return issue.stories.closing ? chapter('championship-runway','The next run',
+      'What the roster can carry forward',story(issue.stories.closing)) : null;
+    const starters = (label, rows) => `<section><h3>${esc(label)}</h3><ul class="cm-depth-list">${rows.map(row=>
+      `<li><div>${playerLink(row)}<small>${esc(row.position)} · age ${row.age}</small></div><b>${points(row.points)}</b></li>`
+    ).join('')}</ul></section>`;
+    const bench = runway.benchBacks ?? [];
+    const otherBacks = runway.otherStartingBacks ?? [];
+    const remainingBack = otherBacks.length===1 ? otherBacks[0] : null;
+    return chapter('championship-runway','The next run','What the roster can carry forward',
+      `${story(issue.stories.runway || issue.stories.closing)}
+      <div class="cm-runway-pair">
+        ${starters('Young starters',runway.young)}
+        ${starters('Veteran running backs',runway.veteranBacks)}
+      </div>
+      ${bench.length?`<section class="cm-bench-backs"><h3>Who else was in the backfield?</h3>
+      ${remainingBack?`<p>${playerLink(remainingBack)} was already in the starting lineup and scored ${points(remainingBack.points)}. Here’s who was behind that lineup in Week ${issue.evidenceThroughWeek}.</p>`:''}
+      <h4>Title-week bench</h4>
+      <ul class="cm-depth-list">${bench.map(row=>`<li><div>${playerLink(row)}<small>${esc(row.status||'NFL status unavailable')}</small></div><b>${points(row.points)}</b></li>`).join('')}</ul>
+      </section>`:''}
+      <p class="cm-note">Points are from the final week. Ages are as of ${date(runway.asOf)}.
+      ${runway.coverage < runway.starters?` Verified ages for ${runway.coverage} of ${runway.starters} starters.`:''}</p>`);
   }
 
   function buildTimeline(issue) {
@@ -156,8 +186,9 @@
       <div class="${row.winner===row.left?'winner':''}"><span>${row.leftFrom!=null?`<a href="#cm-game-${row.leftFrom}">${esc(row.left)}</a>`:esc(row.left)}</span><b>${points(row.leftPoints)}</b></div>
       <div class="${row.winner===row.right?'winner':''}"><span>${row.rightFrom!=null?`<a href="#cm-game-${row.rightFrom}">${esc(row.right)}</a>`:esc(row.right)}</span><b>${points(row.rightPoints)}</b></div></div>`).join('')}</div>`).join('')}</div>
       ${story(issue.stories.rematch)}
-      ${issue.stories.final?`<div class="cm-callout">${story(issue.stories.final)}</div>`:''}
-      ${issue.stories.closing?`<div class="cm-closer">${story(issue.stories.closing)}</div>`:''}`));
+      ${issue.stories.final?`<div class="cm-callout">${story(issue.stories.final)}</div>`:''}`));
+    const runway = runwayChapter(issue);
+    if (runway) chapters.push(runway);
     return `<div class="cm-actions"><button type="button" data-cm-back>Season archive</button><button type="button" data-cm-print>Print / Save PDF</button></div>
       <article class="cm-edition" aria-label="Anatomy of a Champion">
         <header class="cm-cover cm-sheet">

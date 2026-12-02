@@ -166,3 +166,44 @@ def test_pick_bill_counts_transfers_for_the_shown_classes_only(finished):
         {"round": 1, "received": 1, "sent": 1},
         {"round": 2, "received": 0, "sent": 1},
     ]
+
+
+def test_title_week_bios_join_by_exact_identity_and_withhold_conflicts(monkeypatch):
+    from fsffl.providers import trade_report_results
+
+    def record(player, week="17", born="2000-10-01"):
+        return {"season": "2025", "game_type": "REG", "week": week, "sleeper_id": player,
+                "position": "RB", "birth_date": born, "status": "ACT"}
+
+    monkeypatch.setattr(trade_report_results, "_rows", lambda _: iter([
+        record("1"), record("1", week="16", born="1990-10-01"),
+        record("2"), record("2", born="1999-10-01"),
+        record("3", born="unknown"),
+    ]))
+    bios = trade_report_results.weekly_player_bios(2025, 17, {"1", "2", "3"})
+    assert set(bios) == {"1"}
+    assert bios["1"][0].isoformat() == "2000-10-01"
+
+
+def test_repeat_outlook_uses_birthdays_at_the_title_date_and_keeps_missing_bench_scores():
+    from datetime import date
+
+    from fsffl.product.championship_edition import _runway
+
+    starters = [{"id": "sleeper:player:1", "name": "Young Starter", "points": 12},
+                {"id": "sleeper:player:2", "name": "Veteran Back", "points": 24}]
+    bios = {"1": (date(2000, 12, 31), "QB", "ACT"),
+            "2": (date(1996, 6, 1), "RB", "ACT"),
+            "3": (date(2002, 1, 1), "RB", "RES")}
+    box = {"players": ["1", "2", "3"], "starters": ["1", "2"]}
+    result = _runway(starters, box, {"3": "Reserve Back"}, bios, date(2025, 12, 25), 36)
+    assert result["young"][0]["age"] == 24
+    assert result["veteranBacks"][0]["age"] == 29
+    assert result["veteranShare"] == pytest.approx(2 / 3)
+    assert result["benchBacks"] == [
+        {"id": "sleeper:player:3", "name": "Reserve Back", "status": "Reserve", "points": None},
+    ]
+
+    assert _runway(starters, box, {}, {"1": bios["1"]}, date(2025, 12, 25), 36) is None
+    adjusted = _runway(starters, box, {}, bios, date(2025, 12, 25), 40)
+    assert adjusted["veteranShare"] is None
