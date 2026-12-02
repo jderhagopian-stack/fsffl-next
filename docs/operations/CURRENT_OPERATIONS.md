@@ -1,3 +1,7 @@
+## Almanac — questions for the owner
+
+Draft #631 selects one opening question from ten per governed competitive state. Matching preseason team views can supply projected FLEX/Superflex starters, positional contrasts and multiple owned firsts. Specific combinations take priority; equally applicable questions favor unused wording within an edition and use franchise, league and season for repeatable tie breaking. Forecast-only teams get outlook questions. The historical September 4 inventory still lacks a published competitive state. Twenty-seven focused tests passed. Hosted and physical Safari acceptance remain outstanding.
+
 ## Preseason Almanac — each published competitive state
 
 Draft #631 retains the governed competitive state in each new League Atlas preseason team row and uses it to frame the Almanac scouting page. Contender, competitive, developing and rebuilding get distinct football questions. Unknown, older snapshots missing the field, and unverified playoff evidence retain the ordinary team files. The private September 4 roster replay lacks a frozen competitiveness publication. Twenty-six focused tests passed, including team identity through capture and all four editorial paths. This change awaits release review.

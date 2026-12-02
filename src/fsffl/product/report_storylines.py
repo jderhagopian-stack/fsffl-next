@@ -26,6 +26,22 @@ def render_story(bank, angle, seed, **facts):
     return dict(headline=headline, body=body)
 
 
+def almanac_question(bank, outlook, seed, facts, usage):
+    """Favor questions supported by specific roster evidence, then vary equally fitting leads."""
+    choices = []
+    for template in bank.get("almanac_" + outlook, ()):
+        fields = {field for _, field, _, _ in Formatter().parse(template) if field}
+        if fields <= facts.keys():
+            topics = fields & {"firsts", "weak", "flex", "sf"}
+            choices.append((-len(topics), usage[template], canonical_fingerprint(seed, template), template))
+    if not choices:
+        return None
+    template = min(choices)[-1]
+    usage[template] += 1
+    headline, body = template.format(**facts).split("\n", 1)
+    return dict(headline=headline, body=body)
+
+
 def trailing_wins(games):
     run = []
     for game in reversed(games):

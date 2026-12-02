@@ -136,3 +136,24 @@ def test_frozen_outlooks_join_on_team_id_even_when_league_order_differs():
                     league_view=NS(teams=[NS(team_id="b", calculated_competitive_state=State.DEVELOPING),
                                           NS(team_id="a", calculated_competitive_state=State.COMPETITIVE)]))
     assert [r.calculated_competitive_state for r in _team_rows(simulation)] == [State.COMPETITIVE,State.DEVELOPING]
+
+
+def test_almanac_questions_follow_each_teams_evidence_and_repeat_on_restore():
+    from collections import Counter
+    from fsffl.product.report_storylines import almanac_question, narrative_bank
+
+    bank = narrative_bank()
+    basic = dict(team="North", wins="7.0", playoffs="50%", title="8%")
+    for state in ("contender", "competitive", "developing", "rebuilding"):
+        def select(facts, team="A", usage=None):
+            result = almanac_question(bank,state,("league",2026,team),facts,
+                                    Counter() if usage is None else usage)
+
+            return result["headline"] + "\n" + result["body"]
+        second = dict(basic, firsts=3, weak="TE", weakRank=11, strong="WR", strongRank=2)
+        assert "TE" in select(second)
+        assert "Player A" in select(dict(basic, flex="Player A"))
+        assert "Player B" in select(dict(basic, sf="Player B"))
+        assert select(second) == select(second)
+        usage = Counter()
+        assert select(basic,"A",usage) != select(basic,"B",usage)

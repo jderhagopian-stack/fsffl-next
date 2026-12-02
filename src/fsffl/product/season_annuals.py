@@ -11,19 +11,23 @@ from fsffl.state.matchups import completed_matchups
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
 from .league_atlas_preseason import read_preseason_baseline
-from .report_storylines import narrative_bank, render_story, roster_decision, trailing_wins, winning_run
+from .report_storylines import almanac_question, narrative_bank, render_story, roster_decision, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
 
 
 def preseason_issue(baseline, labels, views):
     rows = []
     bank = narrative_bank()
+    question_usage = Counter()
     for team in sorted(baseline.teams, key=lambda t: (-t.expected_wins, t.team_id)):
         name = labels.get(team.team_id, team.team_id)
         row = dict(id=team.team_id, name=name, wins=team.expected_wins,
                    playoff=None if team.playoff_unavailability_reason else team.playoff_probability,
                    title=None if team.championship_unavailability_reason else team.championship_probability,
                    players=[], picks=None, story=None)
+        facts = dict(team=name, wins=f"{team.expected_wins:.1f}")
+        if row["title"] is not None:
+            facts["title"] = f"{row['title']:.1%}"
         view = views.get(team.team_id)
         if (view and view.context.league_state_id == baseline.state_id
                 and view.context.league_id == baseline.league_id and view.team_id == team.team_id):
@@ -32,18 +36,27 @@ def preseason_issue(baseline, labels, views):
                               for p in view.players if p.projected_starter]
             rounds = Counter((p.pick.season, p.pick.round) for p in view.draft_picks)
             row["picks"] = [dict(year=y, round=r, count=n) for (y,r),n in sorted(rounds.items())]
+            firsts = sum(count for (_, round_number), count in rounds.items() if round_number == 1)
+            if firsts >= 2:
+                facts["firsts"] = firsts
+            for slot, key in (("FLEX", "flex"), ("SUPERFLEX", "sf")):
+                starters = sorted(p["name"] for p in row["players"] if p["slot"] == slot and p["name"])
+                if starters:
+                    facts[key] = starters[0]
             positions = sorted(view.position_strengths, key=lambda p: (p.league_rank,p.position.value))
             if len(positions)>1 and positions[0].league_rank < positions[-1].league_rank:
                 strong,weak = positions[0],positions[-1]
+                facts.update(strong=strong.position.value, weak=weak.position.value,
+                             strongRank=strong.league_rank, weakRank=weak.league_rank)
                 row["story"] = render_story(bank,"positionContrast",(baseline.state_id,team.team_id),
                     team=name,strong=strong.position.value,weak=weak.position.value,
                     strongRank=strong.league_rank,weakRank=weak.league_rank)
         outlook = getattr(team, "calculated_competitive_state", None)
         if outlook and outlook.value != "unknown" and row["playoff"] is not None:
             row["competitiveState"] = outlook.value
-            row["outlookStory"] = render_story(bank, "almanac_" + outlook.value,
-                (baseline.state_id,team.team_id), team=name, playoffs=f"{row['playoff']:.0%}",
-                wins=f"{team.expected_wins:.1f}")
+            facts["playoffs"] = f"{row['playoff']:.1%}"
+            row["outlookStory"] = almanac_question(bank, outlook.value,
+                (baseline.league_id, baseline.season, team.team_id), facts, question_usage)
         rows.append(row)
     return dict(kind="preseason", season=baseline.season, asOf=baseline.state_as_of.date().isoformat(),
                 stateId=baseline.state_id, teams=rows)

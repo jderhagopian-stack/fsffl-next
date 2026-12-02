@@ -1,15 +1,51 @@
 {
   "almanac_contender": [
-    "Where would one upgrade matter most?\n{team} made the playoffs in about {playoffs} of preseason simulations. Start with the lineup you would trust in a semifinal. Which starter would you spend a pick to improve, and who takes that spot if the starter misses a week?"
+    "Which first would you put on the table for help at {weak}?\n{team} held {firsts} first-rounders and ranked No. {weakRank} at {weak}. If one pick is the price, which starter would the new arrival actually replace?",
+    "How much insurance do you want behind {flex}?\nThe projection puts {flex} at FLEX. If the first reserve had to start a playoff game, would you trust that lineup or shop for another option now?",
+    "Would you spend one of those {firsts} firsts before Week 1?\nA contender with that many first-rounders can afford to listen. Which upgrade would make you move today, and which could wait until you know where the injuries hit?",
+    "Can your {strong} group carry a playoff game if {weak} has a quiet week?\nThe preseason board had {team} No. {strongRank} at {strong} and No. {weakRank} at {weak}. Which side of the lineup would you reinforce before the deadline?",
+    "Who covers Superflex if {sf} misses a Sunday?\n{sf} held the projected Superflex job. Look one name further down the roster before sending a backup away for a pick.",
+    "How much would you pay for one more shot at the title?\nThe preseason title chance was {title}. Which addition would actually change the lineup you expect to field in December?",
+    "Which starter would be hardest to replace for a month?\n{team} opened with a {playoffs} playoff chance. Look at the first player off the bench at each position before deciding where to spend.",
+    "What price would make you walk away from help at {weak}?\nThere are {firsts} firsts on hand. The preseason board puts {weak} at No. {weakRank}. Before calling a seller, decide how much better the incoming starter has to be to justify one of those picks.",
+    "Which starter would you hate to face in someone else’s lineup?\nWith {wins} projected wins, {team} can expect calls about its players. Decide whose departure would hurt twice if the buyer ends up across from you in the playoffs.",
+    "Which job would still worry you after a 3–0 start?\nThe preseason playoff chance was {playoffs}. A fast start could hide a thin spot. Which position would you keep shopping for even while the wins come in?"
   ],
   "almanac_competitive": [
-    "What would turn a playoff team into a title threat?\nAt {wins} projected wins, {team} had a real race to run. Before paying for a veteran, name the starter who would come out of the lineup. A small upgrade there leaves room to keep the pick and revisit the deal in October."
+    "Would one first at {weak} put you in the title conversation?\n{team} ranked No. {weakRank} at {weak} and held {firsts} first-rounders. Ask for the seller’s price, then name the weekly starter that pick would buy.",
+    "Who would actually take {flex}’s place?\n{flex} projects to start at FLEX. A veteran who would sit behind that player is a depth purchase. What would you pay for the starter instead?",
+    "How many of those firsts should still be yours in December?\nWith {firsts} first-rounders in hand, you can test the price of an upgrade and keep another route open if the season breaks the other way.",
+    "Could {strong} buy the help you need at {weak}?\nYour {strong} group ranks No. {strongRank}, while {weak} ranks No. {weakRank}. Which deal would improve the second group and still leave the first one strong?",
+    "Would another Superflex option earn Sundays here?\n{sf} already projects into Superflex. Make the case for starting the newcomer over {sf} before discussing a price.",
+    "What would turn a playoff appearance into a championship run?\n{team} had a {playoffs} playoff chance and a {title} title chance. If you could improve one matchup against the best teams, where would you start?",
+    "What would make you buy before the deadline?\nThe forecast put {team} at {wins} wins. Decide which early-season performance would convince you to trade for immediate help.",
+    "Could the answer at {weak} already be on the roster?\n{team} held {firsts} firsts. Before offering one to improve the No. {weakRank} group at {weak}, give the best internal option a side-by-side look with the trade target.",
+    "Which result in September would make you hold your picks?\n{team} opened with a {playoffs} playoff chance. A close loss with a healthy, productive lineup calls for a different response than a win where two starters lose their jobs. Which signal matters to you?",
+    "Where would one more reliable starter change your Sundays?\nAt {wins} projected wins, look for the lineup call you expect to agonize over every week. What would it cost to settle it?"
   ],
   "almanac_developing": [
-    "Who could change the timetable?\nThe preseason forecast gave {team} a {playoffs} playoff chance. The first few starts matter here. If a young player wins a weekly job, the next move can address a hole elsewhere. Until then, keeping a pick leaves both options open."
+    "Is {weak} the place to spend a first or the place to give someone time?\nWith {firsts} first-rounders and a No. {weakRank} group at {weak}, this owner can shop. Which player deserves a few Sundays before that call?",
+    "Who could play their way past {flex}?\n{flex} opens as the projected FLEX. A bench player taking that job would change which position deserves the next investment.",
+    "Would you turn one first into a player whose role is already clear?\n{team} held {firsts} first-rounders. Which job on this roster would you fill that way, and which would you leave open for a rookie?",
+    "Which group gets the first month to prove itself?\n{strong} ranks No. {strongRank} and {weak} ranks No. {weakRank}. What would you need to see at {weak} to take it off the shopping list?",
+    "Does {sf} keep the Superflex job all season?\nThe preseason lineup starts {sf} there. If another player earns that spot, which future roster decision gets easier?",
+    "What would put a playoff push on the table?\nThe opening playoff chance was {playoffs}. Which player earning a regular starting job would change how aggressively you approach the deadline?",
+    "Where would you give a player four starts to settle the question?\nAt {wins} projected wins, {team} has a reason to learn something early. Pick the lineup job where a clear answer would matter most.",
+    "Would a trade at {weak} close the door on someone you need to see?\nThe No. {weakRank} group is an obvious place to ask for help. With {firsts} firsts, the harder call is whose playing time you would give the newcomer.",
+    "Which breakout would let you cross a position off next year’s draft list?\nAt {wins} projected wins, this team has something to play for while it sorts out its roster. Pick a player whose role you want settled before rookie-draft season.",
+    "Which September box score would make you pick up the phone?\n{team} opened with a {playoffs} playoff chance. Whose emergence would make it worth asking another GM for immediate help?"
   ],
   "almanac_rebuilding": [
-    "Which players belong on the next good team?\nThe preseason forecast put {team} at {wins} wins. A trade for short-term points needs a second reason to work. Would the incoming player still have a place in this lineup next season?"
+    "Which first could solve {weak} for more than one season?\n{team} held {firsts} first-rounders and ranked No. {weakRank} at {weak}. What kind of player would make you give up one of those chances to draft?",
+    "Who needs a look in the spot {flex} occupies?\n{flex} projects to start at FLEX. Which younger option, if any, would you give Sundays there to find out whether the next good lineup already has a piece?",
+    "Would you keep every first if another owner offered a young starter?\n{team} has {firsts} first-rounders. Which position would make a player you can start now worth one of those picks?",
+    "Which pieces of the {strong} room will still be here when {weak} catches up?\nThe preseason board ranks those groups No. {strongRank} and No. {weakRank}. Before selling from the better group, decide which players you want beside the next draft class.",
+    "What would make {sf} part of the next good lineup?\n{sf} projects into Superflex. Is that a job you expect this player to hold next year, or a spot you still need to fill?",
+    "What offer would make moving a starter worthwhile?\n{team} opened at {wins} projected wins. Which return would still matter two seasons from now, even if the outgoing player has a big September?",
+    "Which job should you know more about by December?\nThe preseason playoff chance was {playoffs}. Identify one lineup spot where a season of starts would answer a question before the rookie draft.",
+    "Would you take another first or a young starter at {weak}?\nThere are already {firsts} firsts in the drawer and the {weak} group ranks No. {weakRank}. If someone comes shopping for a veteran, decide which return would get this roster closer to fielding a full lineup.",
+    "Who would you give a longer audition if you started 0–3?\nThe forecast called for {wins} wins. Decide which player deserves a run of starts even if the first Sunday goes badly.",
+    "Which veteran would you keep through a rebuild?\n{team} opened with a {playoffs} playoff chance. If a buyer calls, ask who fills that job next year before naming a price."
   ],
   "gmQbRoom": [
     "Who gets a helmet on Sunday?\n{left} and {right} filled the two starting spots for quarterbacks. Another {count} sat on the bench: {reserves}. If another GM calls about a quarterback, the first decision is which backup you would trust to start."
