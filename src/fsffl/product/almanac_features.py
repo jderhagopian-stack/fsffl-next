@@ -126,6 +126,31 @@ def franchise_file(team, view, waves):
     return dict(feature,breaking=breaking,path=path)
 
 
+def age_of_production(view):
+    """Compare entire-roster age with the players supplying projected starter points."""
+    roster = view.players
+    starters = [p for p in roster if p.projected_starter]
+    if not roster or not starters or any(p.age_years is None for p in roster):
+        return None
+    profile = dict(rosterAge=sum(p.age_years for p in roster)/len(roster), starterCount=len(starters))
+    missing = [p.full_name for p in starters if p.season_fantasy_points_projection is None]
+    profile["missing"] = missing
+    if not missing:
+        total = sum(p.season_fantasy_points_projection for p in starters)
+        if total > 0 and all(p.season_fantasy_points_projection >= 0 for p in starters):
+            profile["pointsAge"] = sum(p.age_years*p.season_fantasy_points_projection for p in starters)/total
+    receivers = [p for p in starters if p.position.value == "WR"]
+    if receivers and all(p.season_fantasy_points_projection is not None and
+                         p.season_fantasy_points_projection >= 0 for p in receivers):
+        total = sum(p.season_fantasy_points_projection for p in receivers)
+        older = [p for p in receivers if p.age_years >= 30]
+        if total > 0:
+            profile["wr30Share"] = sum(p.season_fantasy_points_projection for p in older)/total
+            profile["wr30"] = [dict(name=p.full_name,age=p.age_years,points=p.season_fantasy_points_projection)
+                               for p in older]
+    return profile
+
+
 def opening_chapters(views, labels, warnings):
     """Count observed assignments. Carry only identified preseason warnings into the book."""
     from collections import defaultdict
@@ -142,10 +167,14 @@ def opening_chapters(views, labels, warnings):
                 if match and len(aliases[match[1]])==1:
                     byes[aliases[match[1]][0]].append(int(match[2]))
     players = defaultdict(list)
+    ages = {}
     auditions = []
     sf = Counter()
     slots = Counter()
     for tid, view in views.items():
+        profile = age_of_production(view)
+        if profile:
+            ages[tid] = profile
         for p in view.players:
             if p.projected_starter:
                 slots[p.projected_lineup_slot.value]+=1
@@ -158,5 +187,5 @@ def opening_chapters(views, labels, warnings):
                 players[p.position.value].append(dict(id=p.player_id,name=p.full_name,team=tid,
                     points=p.season_fantasy_points_projection))
     leaders={pos:sorted(group,key=lambda p:(-p["points"],p["id"]))[:2] for pos,group in players.items()}
-    return dict(leaders=leaders,slots=dict(slots),superflex=dict(sf),byes=dict(byes),
+    return dict(ages=ages,leaders=leaders,slots=dict(slots),superflex=dict(sf),byes=dict(byes),
                 auditions=sorted(auditions,key=lambda p:(-p["points"],p["id"])))

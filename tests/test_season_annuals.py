@@ -232,3 +232,45 @@ def test_cash_only_offseason_receipt_keeps_both_sides(finished,monkeypatch):
     monkeypatch.setattr(season_annuals,"_final_cutoff",lambda *args:cutoff)
     tape=season_annuals.offseason_deals(source,finished["league"],cutoff,{},ledger=True)
     assert [(p["incoming"],p["outgoing"]) for p in tape[0]["parties"]]==[([],["$20 FAAB"]),(["$20 FAAB"],[])]
+
+
+def test_age_comparison_counts_bench_only_in_roster_age_and_preserves_missing_projections():
+    from fsffl.product.almanac_features import age_of_production
+
+    def player(age, points, starts, pos="WR"):
+        return NS(full_name=str(age), age_years=age, projected_starter=starts, position=NS(value=pos),
+                  season_fantasy_points_projection=points)
+
+    players = [player(33, 150, True), player(23, 50, True), player(20, 100, False)]
+    profile = age_of_production(NS(players=players))
+    assert profile["rosterAge"] == 76/3
+    assert profile["pointsAge"] == 30.5
+    assert profile["wr30Share"] == .75
+    players.append(player(28,None,True,"QB"))
+    profile = age_of_production(NS(players=players))
+    assert "pointsAge" not in profile and profile["missing"] == ["28"]
+    assert profile["wr30Share"] == .75
+
+
+def test_pick_plot_uses_a_single_odds_measure_and_requires_known_holdings():
+    import json
+    import subprocess
+    from pathlib import Path
+
+    script = Path(__file__).parents[1] / "src/fsffl/product/static/season_annual.js"
+    teams = [dict(id=t,name=t,wins=7,title=.2,playoff=.6,players=[],picks=[]) for t in ("A","B")]
+    issue = dict(kind="preseason",season=2026,teams=teams,inventory=dict(teams=[
+        dict(id=t,name=t,picksKnown=True,picks=[],players=[]) for t in ("A","B")]),
+        chapters=dict(superflex={},leaders={},byes={}))
+    program = r"""
+        global.window={};global.reportEsc=String;global.reportNum=String;global.reportPct=String;
+        require(process.argv[1]);
+        const issue=JSON.parse(process.argv[2]);
+        const chart=()=>window.fsfflSeasonAnnual.edition(issue).match(/First-round picks × (\w+) chance/)?.[1];
+        const result=[chart()];
+        issue.teams[0].title=null;result.push(chart());
+        issue.inventory.teams[0].picksKnown=false;result.push(chart());
+        console.log(JSON.stringify(result));
+    """
+    result = subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True)
+    assert json.loads(result)==["championship","playoff",None]

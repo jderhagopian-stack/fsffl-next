@@ -1,3 +1,9 @@
+## Almanac — the age of the points and the price of a first
+
+Draft #631 replaces the separate pick list and outlook grid with one capital-versus-odds plot. Complete championship probabilities take precedence; September 8 supplies playoff odds only. Each interactive point is joined to verified inventory by franchise ID. The new age spread compares whole-roster age with full-season projected starter points weighted by player age. The separate WR comparison counts all projected starting receivers, including FLEX. Missing projections remain missing. The receipt for Ball Knower shows ages 26.5 and 28.3; Adams and Evans accounted for 71.8% of projected starting WR points.
+
+The private print proof includes three chart pages from a 39-page Letter edition. Chromium tested 320, 390 and 430 CSS pixels plus franchise selection. The private historical edition still lacks verified championship odds; no use of prototype replay odds. Stable release and physical Safari checks remain pending.
+
 ## Preseason Almanac — league book and all twelve franchise arguments
 
 Draft #631 expands the September 8 opening edition beyond four illustrative spreads. The league section now includes the four competitive outlooks, monthly offseason trade activity, multi-team receipt economics, playoff odds, starting-slot demand, Superflex usage, player projections and auditions, bye-week exposure, early opponents and draft capital. Twelve opening rosters each receive the team in one take, breaking point, GM decision and path to the title. The earlier September 4 matchup schedule is dated separately; its league, year, team set, cutoff and absence of completed games are checked. No current values or results supply missing historical evidence.
