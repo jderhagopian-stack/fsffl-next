@@ -20,14 +20,21 @@ def test_card_keeps_confirmed_title_with_missing_future_and_correct_points_units
     script=r"""
 const vm=require('vm'),fs=require('fs'),assert=require('assert');
 const c={window:{addEventListener:()=>{}},console};vm.createContext(c);
+vm.runInContext(fs.readFileSync('src/fsffl/product/static/trade_football_story.js','utf8'),c);
 vm.runInContext(fs.readFileSync('src/fsffl/product/static/strategic_explore.js','utf8').replace('{render,run,priorities,applyIntent}','{render,run,priorities,applyIntent,choiceSummary}'),c);
 const r={evidence_status:'pre_simulation_screened',preliminary_decision_screen:{current_points_basis:'optimized_horizon_lineup',focal:{starter_points_delta:20}},horizon_asset_economics:{three_year:{roster_adjusted:{side_a:{roster_adjusted_intrinsic_delta:10}}}},screen_confirmation:{material:{side_a:{team_id:'a',championship_probability:'material_gain'}},competitive:{a:{championship_probability:.04}}}};
 let text=c.window.fsfflStrategicExplore.choiceSummary(r,'Other');
-assert(text.includes('Title chances rise by 4.0 percentage points'));assert(text.includes('Career estimate unavailable'));assert(text.includes('Three-year contribution rises'));
+assert(text.includes('Title chances rise by 4.0 percentage points'));assert(text.includes('Career estimate is unavailable'));assert(text.includes('Three-year value improves'));
+r.screen_confirmation.competitive.a.playoff_probability=-.025;
+r.screen_confirmation.material.side_a.playoff_probability='material_loss';
+assert(c.window.fsfflStrategicExplore.choiceSummary(r,'Other').includes('Playoff chances fall by 2.5 percentage points'));
+r.screen_confirmation.competitive.a.championship_probability=0;
+text=c.window.fsfflStrategicExplore.choiceSummary(r,'Other');
+assert(text.includes('Playoff chances fall by 2.5 percentage points'));assert(!text.includes('fall by 0.0'));
 r.screen_confirmation={};text=c.window.fsfflStrategicExplore.choiceSummary(r,'Other');
-assert(text.includes('20.0 total points over the projection period'));assert(!text.includes('20.0 points a week'));
+assert(text.includes('20.0 projected lineup points in total'));assert(!text.includes('20.0 projected lineup points a week'));
 r.preliminary_decision_screen.current_points_basis='remaining_regular_season_weekly_mean';
-assert(c.window.fsfflStrategicExplore.choiceSummary(r,'Other').includes('20.0 points a week'));
+assert(c.window.fsfflStrategicExplore.choiceSummary(r,'Other').includes('20.0 projected lineup points a week'));
 """
     subprocess.run(['node','-e',script],check=True,capture_output=True,text=True)
 

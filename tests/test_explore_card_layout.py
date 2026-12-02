@@ -48,15 +48,25 @@ def test_explore_impact_cells_fit_inside_real_generic_screen(tmp_path):
         for width in (320,390,430,768,1200):
             page=engine.new_page(viewport={'width':width,'height':1000})
             page.set_content(html)
-            page.evaluate("document.querySelectorAll('.route-screen').forEach(n=>n.hidden=n.id!=='generic-screen')")
+            page.evaluate("""() => {
+                document.querySelector('.fsffl-critical-boot')?.remove();
+                document.documentElement.classList.remove('fsffl-booting');
+                document.body.classList.remove('fsffl-booting');
+                document.querySelectorAll('.route-screen').forEach(n=>n.hidden=n.id!=='generic-screen');
+            }""")
             page.add_script_tag(content=setup)
-            for name in ('strategic_explore.js','north_star_market.js'):
+            for name in ('trade_football_story.js','strategic_explore.js','north_star_market.js'):
                 page.add_script_tag(content=(STATIC/name).read_text())
             page.evaluate('window.fsfflMarketNorthStar.render({status:"ready"})')
+            page.locator('[data-se-tradeoffs] > summary').click()
             page.wait_for_selector('.se-card')
             assert page.locator('.se-card').count()==2
             assert page.locator('.se-card .se-asset').count()==12
             for card in page.locator('.se-card').all():
+                summary=card.locator('.se-choice-summary')
+                assert '8.5 projected lineup points a week' in summary.inner_text()
+                assert 'with less value over the players’ careers' in summary.inner_text()
+                assert summary.evaluate('(node) => node.scrollWidth <= node.clientWidth + 1'),width
                 measurements=card.evaluate('''card=>{const bounds=card.getBoundingClientRect(),table=card.querySelector('.se-impact table');return {cardWidth:card.clientWidth,tableWidth:table.scrollWidth,minWidth:getComputedStyle(table).minWidth,cells:[...table.querySelectorAll('th,td')].map(cell=>{const b=cell.getBoundingClientRect();return {text:cell.textContent,left:b.left,right:b.right,inside:b.left>=bounds.left&&b.right<=bounds.right}})}}''')
                 assert measurements['tableWidth']<=measurements['cardWidth'],(width,measurements)
                 assert all(c['inside'] for c in measurements['cells']),(width,measurements)

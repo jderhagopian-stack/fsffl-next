@@ -1,3 +1,7 @@
+## Shared trade language — confirmed season and future tradeoffs
+
+Draft #629 builds from 5868d63 with main verified at 6e46f2d. The existing shared Explore and Trade Center writer can explain eight combinations of a visible title-odds move and two available future asset estimates. Preliminary, rounded and incomplete evidence retain the corresponding limited language. Focused checks cover both owners, all eight directions, missing estimates and Explore geometry. Replayed both sides of three saved full evaluations. Release and physical Safari acceptance remain pending.
+
 ## Phase 4 — Weekly Playoff Pulse columns
 
 On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column follows the same resolved playoff rules as Simulation.
@@ -99,6 +103,12 @@ In two private saved comparisons, each bounded to 24 evaluations, the buyer reta
 ## Forecast availability label — 2026-11-27
 
 Release base `fec89aa0`. A saved publication with scored Forecast rows, two partial rows outside the simulation blockers, and current rest-of-season simulation inputs exposed a presentation bug. Shared readiness and Franchise mapped nonblocking coverage to “unavailable.” Both now report limited coverage. Provisional and missing evidence retain separate labels. The provider's full-season fallback remains a separate freshness issue. Verify the shared status on a signed-in phone after release approval.
+
+## Explore and Trade Center plain-language summaries
+
+The first shared trade writing pass uses the existing football-story presenter for both sides of an Explore card and Trade Center. Copy distinguishes lineup points per week from totals, shows meaningful opposing playoff and title movements, explains split future horizons, and names missing estimates. Explore keeps the two sides readable beneath a failed season check. The package, evidence, priorities, rankings, and numerical models are unaffected. Copy has no external service dependency.
+
+The saved November 24 FSFFL replay covered 32 screened packages and three authoritative Trade Center comparisons. Twenty-four focused tests passed, including the disclosure path and browser viewports from 320 to 1200 pixels. The changes are on the draft trade-story branch from beta #626.
 
 ## Explore negotiation closeout — PR #612
 
