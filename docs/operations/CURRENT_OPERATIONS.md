@@ -1,3 +1,9 @@
+## Preseason Almanac — original September 8 FSFFL team views
+
+Draft #631 now reuses the earliest original, league-matched pre-opener simulation when the formal preseason baseline is absent. The retained September 8 13:59 UTC team views and 14:01 UTC publication supplied four competitive states, playoff chances, position ranks, projected starters, recorded lineup slots and pick ownership. The legacy regular-season simulation lacks verified championship odds. The account archive reopens the generated edition offline. No new simulation, migration or paid service was needed.
+
+Private replay produced 12 paired scouting and holdings files covering 236 players and 108 picks on September 8. These counts are specific to the original publication. Chromium checked the actual report loader, franchise links, roster ordering and print action at phone widths; 27 sheets fit 27 Letter pages. Forty-eight focused tests passed. Live hosted report and physical Safari checks await release. Private league data and the PDF remain outside Git.
+
 ## Almanac — questions for the owner
 
 Draft #631 selects one opening question from ten per governed competitive state. Matching preseason team views can supply projected FLEX/Superflex starters, positional contrasts and multiple owned firsts. Specific combinations take priority; equally applicable questions favor unused wording within an edition and use franchise, league and season for repeatable tie breaking. Forecast-only teams get outlook questions. The historical September 4 inventory still lacks a published competitive state. Twenty-seven focused tests passed. Hosted and physical Safari acceptance remain outstanding.

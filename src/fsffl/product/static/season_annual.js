@@ -68,6 +68,7 @@
     let cover=`<header class="sa-cover"><p>${issue.season} · League annual</p><h2>${pre||history?'The Preseason Almanac':'The Season in Review'}</h2><h3>${history?`The field after ${issue.previousSeason}`:h(headline)}</h3><p>${history?`${h(first.name)} ${tied.length>1?'shared the scoring lead':'led the league'} with ${num(first.points,2)} points last season.`:h(intro)}</p></header>`;
     if(!pre && issue.final)cover+=`<p class="sa-final"><strong>${h(issue.final.winner)} took the title.</strong> Week ${issue.final.week} finished ${num(issue.final.points,2)}–${num(issue.final.against,2)} against ${h(issue.final.loser)}.</p>`;
     if(!pre && !issue.final)cover+='<p>The championship result is unverified.</p>';
+    if(issue.archivedOpening)cover+='<p>Win projections and playoff chances come from the original preseason simulation. That edition did not verify championship odds.</p>';
     if(history)cover+='<p>This edition opens with last season’s results. Team win and title projections are unavailable in this edition.</p>';
     if(pre && teams.some(t=>t.picks===null))cover+='<p>The archived outlook has team projections. Player and pick details appear only for matching preseason rosters.</p>';
     const boardTitle=pre?'Projected regular-season wins':history?`${issue.previousSeason} regular-season points`:'Regular-season points';
@@ -95,6 +96,16 @@
 
     }
     const scale=Math.max(0,...teams.flatMap(t=>t.weekly||[]));
+    if(issue.archivedOpening){
+      const files=issue.inventory.teams;
+      const indexes=new Map(files.map((file,index)=>[file.id,index]));
+      teams.forEach((team,index)=>{
+        pages.push(sheet('Preseason scouting · '+issue.asOf,dossier(team,index,true,false,0)));
+        const fileIndex=indexes.get(team.id);
+        pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex));
+      });
+      return pages.join('');
+    }
     const size=pre&&teams.some(t=>t.players.length)?1:2;
     for(let i=0;i<teams.length;i+=size)pages.push(sheet(pre?'Franchise files':history?`${issue.previousSeason} franchise files`:'Season files',teams.slice(i,i+size).map((t,j)=>dossier(t,i+j,pre,history,scale)).join('')));
     if(issue.inventory)issue.inventory.teams.forEach((t,i)=>pages.push(gmFile(t,issue.inventory.asOf,i)));

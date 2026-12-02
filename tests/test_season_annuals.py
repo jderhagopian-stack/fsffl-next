@@ -157,3 +157,38 @@ def test_almanac_questions_follow_each_teams_evidence_and_repeat_on_restore():
         assert select(second) == select(second)
         usage = Counter()
         assert select(basic,"A",usage) != select(basic,"B",usage)
+
+
+def test_archived_scouting_spread_requires_an_original_matching_preseason_publication():
+    from datetime import UTC, datetime, timedelta
+    from fsffl.product.season_annuals import archived_preseason_issue
+
+    as_of = datetime(2026,9,8,10,tzinfo=UTC)
+    cutoff = as_of + timedelta(days=1)
+    context = dict(schema_version="1",league_id="L",league_state_id="before",as_of=as_of.isoformat(),
+                   generated_at=as_of.isoformat(),lineage=[])
+    row = dict(team_id="a",player_count=1,draft_pick_count=0,expected_wins=7.1,
+               playoff_probability=.4, championship_probability=0, calculated_competitive_state="developing")
+    player = dict(player_id="x",full_name="Runner",position="RB",roster_slot="BENCH",projected_starter=True,
+                  projected_lineup_slot="FLEX",season_fantasy_points_projection=120)
+    view = dict(team_id="a",context=dict(context),position_strengths=[],players=[player],draft_picks=[],
+                utility=dict(team_id="a",calculated_competitive_state="developing"))
+    record = dict(computed_at=as_of, scope_id="before", trials=50000,
+                  league_view=dict(context=context,teams=[row]),team_views=[view])
+
+    def read():
+        return archived_preseason_issue(record,"L",2026,cutoff,{"a":"North"})
+
+    issue = read()
+    assert issue["teams"][0]["title"] is None
+    assert issue["teams"][0]["competitiveState"] == "developing"
+    assert issue["teams"][0]["players"][0]["slot"] == "FLEX"
+    assert issue["inventory"]["teams"][0]["players"][0]["slot"] == "BENCH"
+    record["computed_at"] = cutoff
+    assert read() is None
+    record["computed_at"] = as_of
+    view["context"]["league_state_id"] = "another"
+    assert read() is None
+    view["context"] = dict(context)
+    view["utility"]["calculated_competitive_state"] = "competitive"
+    assert read() is None

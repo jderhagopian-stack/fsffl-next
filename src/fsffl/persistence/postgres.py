@@ -466,6 +466,24 @@ class PostgresPersistenceStore(PersistenceStore):
             row = cursor.fetchone()
         return self._artifact_from_row(row) if row else None
 
+    @trace_persistence_read("get_opening_simulation")
+    def get_opening_simulation(self, league_id: str, season: int, cutoff: datetime):
+        """Read the first original league publication before kickoff, without reconstructing it."""
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                """select scope_id, computed_at, payload->'league_view' as league_view,
+                          payload->'team_views' as team_views,
+                          payload#>'{simulation_result,simulation_count}' as trials
+                   from fsffl.derived_artifact
+                   where artifact_kind='live_simulation_analytics' and scope_kind='league_state'
+                     and invalidated_at is null and computed_at >= %s and computed_at < %s
+                     and payload#>>'{league_view,context,league_id}'=%s
+                     and payload#>>'{league_view,context,league_state_id}'=scope_id
+                   order by computed_at, id limit 1""",
+                (datetime(season, 1, 1, tzinfo=cutoff.tzinfo), cutoff, league_id),
+            )
+            return cursor.fetchone()
+
     @trace_persistence_read("get_forecast_archive")
     def get_forecast_archive(self, *, artifact_id: int, league_id: str, season: int):
         """Read one baseline-linked historical source, with its original rules.
