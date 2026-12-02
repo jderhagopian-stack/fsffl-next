@@ -1,4 +1,16 @@
 {
+  "almanac_contender": [
+    "Where would one upgrade matter most?\n{team} made the playoffs in about {playoffs} of preseason simulations. Start with the lineup you would trust in a semifinal. Which starter would you spend a pick to improve, and who takes that spot if the starter misses a week?"
+  ],
+  "almanac_competitive": [
+    "What would turn a playoff team into a title threat?\nAt {wins} projected wins, {team} had a real race to run. Before paying for a veteran, name the starter who would come out of the lineup. A small upgrade there leaves room to keep the pick and revisit the deal in October."
+  ],
+  "almanac_developing": [
+    "Who could change the timetable?\nThe preseason forecast gave {team} a {playoffs} playoff chance. The first few starts matter here. If a young player wins a weekly job, the next move can address a hole elsewhere. Until then, keeping a pick leaves both options open."
+  ],
+  "almanac_rebuilding": [
+    "Which players belong on the next good team?\nThe preseason forecast put {team} at {wins} wins. A trade for short-term points needs a second reason to work. Would the incoming player still have a place in this lineup next season?"
+  ],
   "gmQbRoom": [
     "Who gets a helmet on Sunday?\n{left} and {right} filled the two starting spots for quarterbacks. Another {count} sat on the bench: {reserves}. If another GM calls about a quarterback, the first decision is which backup you would trust to start."
   ],

@@ -1,3 +1,7 @@
+## Preseason Almanac — each published competitive state
+
+Draft #631 retains the governed competitive state in each new League Atlas preseason team row and uses it to frame the Almanac scouting page. Contender, competitive, developing and rebuilding get distinct football questions. Unknown, older snapshots missing the field, and unverified playoff evidence retain the ordinary team files. The private September 4 roster replay lacks a frozen competitiveness publication. Twenty-six focused tests passed, including team identity through capture and all four editorial paths. This change awaits release review.
+
 ## Preseason Almanac — the lineup decision in each GM file
 
 Draft #631 now sorts each position by Starter (including Flex and Superflex), Bench, IR, then Taxi. The report reads recorded assignments before selecting a decision about depth, a positional imbalance or future picks. The September 4 replay verified the rendered order for 243 players across 12 franchises and 108 draft rights. Shared phone and print markup passed three portrait widths and printed 21 sheets on 21 Letter pages. Thirty-three focused tests passed. The prototype’s September 9 team projections and coverage are a separate evidence gap; physical Safari and release checks remain open.

@@ -7,7 +7,8 @@
   function dossier(t,index,pre,history,scale){
     const metrics=pre?[[num(t.wins),'Projected wins'],[pct(t.playoff),'Playoffs'],[pct(t.title),'Title']]:
       [[h(t.record),'Record'],[num(t.points,2),'Points scored'],[num(t.allPlay,1),'Schedule-neutral wins']];
-    let body=story(t.story);
+    let body=pre&&t.outlookStory ? `<p class="sa-label">Preseason outlook · ${h(t.competitiveState)}</p>${story(t.outlookStory)}` : '';
+    body+=story(t.story);
     if(pre){
       if(t.players.length)body+=`<h4>Projected starters</h4><ul class="sa-lineup">${t.players.map(p=>
         `<li><small>${h(p.slot)}</small> <button data-sa-player="${h(p.id)}">${h(p.name)}</button><b>${num(p.points)}</b></li>`).join('')}</ul><small>Projected points over the full NFL season</small>`;

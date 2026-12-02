@@ -105,3 +105,34 @@ def test_print_and_phone_roster_markup_orders_shuffled_slots_within_each_positio
     labels = ["Starter · FLEX", "Starter · WR", "Bench", "IR", "Taxi"]
     offsets = [html.index(f"<small>{label}</small>") for label in labels]
     assert offsets == sorted(offsets)
+
+
+def test_preseason_uses_all_four_frozen_outlooks_and_withholds_unknown():
+    from datetime import UTC, datetime
+    from fsffl.team_utility.utility import CalculatedCompetitiveState
+    states = list(CalculatedCompetitiveState)
+    teams = [NS(team_id=s.value, expected_wins=7, playoff_probability=.4, championship_probability=.1,
+                playoff_unavailability_reason=None, championship_unavailability_reason=None,
+                calculated_competitive_state=s) for s in states]
+    baseline = NS(teams=teams, state_id="opening", league_id="league", season=2026,
+                  state_as_of=datetime(2026,9,1,tzinfo=UTC))
+    rows = preseason_issue(baseline, {}, {})["teams"]
+    assert {r.get("competitiveState") for r in rows} == {None,"contender","competitive","developing","rebuilding"}
+    assert len({r["outlookStory"]["headline"] for r in rows if "outlookStory" in r}) == 4
+    teams[-1].playoff_unavailability_reason = "unverified field"
+    assert all("outlookStory" not in r for r in preseason_issue(baseline,{}, {})["teams"] if r["id"]==teams[-1].team_id)
+
+
+def test_frozen_outlooks_join_on_team_id_even_when_league_order_differs():
+    from fsffl.product.league_atlas_preseason import _team_rows
+    from fsffl.team_utility.utility import CalculatedCompetitiveState as State
+
+    outcome = dict(playoff_probability=.5, playoff_unavailability_reason=None,
+                   championship_probability=.1, championship_unavailability_reason=None,
+                   first_place_probability=.2, expected_wins=7)
+    result = NS(outcomes=[NS(team_id=t, **outcome) for t in ("a","b")],finish_distributions=[])
+    lineup = NS(assignments=[NS(expected_points=100)])
+    simulation = NS(simulation_result=result, team_views=[NS(team_id=t,optimized_lineup=lineup) for t in ("a","b")],
+                    league_view=NS(teams=[NS(team_id="b", calculated_competitive_state=State.DEVELOPING),
+                                          NS(team_id="a", calculated_competitive_state=State.COMPETITIVE)]))
+    assert [r.calculated_competitive_state for r in _team_rows(simulation)] == [State.COMPETITIVE,State.DEVELOPING]

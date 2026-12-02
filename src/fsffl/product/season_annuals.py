@@ -38,6 +38,12 @@ def preseason_issue(baseline, labels, views):
                 row["story"] = render_story(bank,"positionContrast",(baseline.state_id,team.team_id),
                     team=name,strong=strong.position.value,weak=weak.position.value,
                     strongRank=strong.league_rank,weakRank=weak.league_rank)
+        outlook = getattr(team, "calculated_competitive_state", None)
+        if outlook and outlook.value != "unknown" and row["playoff"] is not None:
+            row["competitiveState"] = outlook.value
+            row["outlookStory"] = render_story(bank, "almanac_" + outlook.value,
+                (baseline.state_id,team.team_id), team=name, playoffs=f"{row['playoff']:.0%}",
+                wins=f"{team.expected_wins:.1f}")
         rows.append(row)
     return dict(kind="preseason", season=baseline.season, asOf=baseline.state_as_of.date().isoformat(),
                 stateId=baseline.state_id, teams=rows)
