@@ -458,6 +458,22 @@ def build_championship(seasons, names, bank, *, final_cutoff):
             stories["capital"] = _story(bank, angle, story_seed, champion=name, season=year,
                 trades=spend["trades"], pickYears=f"{spend['firstYear']}–{str(spend['lastYear'])[-2:]}",
                 firstsSent=first["sent"], firstsReceived=first["received"], laterNetOut=later_net)
+    last_loss = next((row["week"] for row in reversed(results) if not row["won"] and not row["tied"]), None)
+    run = [row for row in results if last_loss is not None and row["week"] > last_loss]
+    close_wins = [(row["week"], row["points"]-row["opposingPoints"]) for row in run
+                  if 0 < row["points"]-row["opposingPoints"] <= 3]
+    if len(run) >= 4 and len(close_wins) == 2 and all(row["won"] for row in run):
+        (first_week, first_margin), (second_week, second_margin) = close_wins
+        stories["seasonRun"] = _story(bank, "championshipCloseCalls", story_seed, champion=name,
+            lastLoss=last_loss, firstWeek=first_week, secondWeek=second_week,
+            firstMargin=f"{first_margin:.2f}", secondMargin=f"{second_margin:.2f}")
+    if retained and featured and len(retained["returningStarters"]) >= 2:
+        returners = retained["returningStarters"]
+        featured_id = featured["player"]["id"]
+        if all(row["id"] != featured_id for row in returners) and featured["player"]["points"] > 0:
+            stories["closing"] = _story(bank, "championshipWhatCarries", story_seed,
+                count=len(returners), corePoints=f"{sum(row['after'] for row in returners):.2f}",
+                player=featured["player"]["name"], featuredPoints=f"{featured['player']['points']:.2f}")
     stories["final"] = _story(bank, "championshipFinal", story_seed, champion=name, opponent=labels[runner_up],
                               winnerScore=f"{winning_points:.2f}", loserScore=f"{losing_points:.2f}",
                               margin=f"{winning_points-losing_points:.2f}")

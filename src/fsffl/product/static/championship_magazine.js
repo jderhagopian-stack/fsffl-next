@@ -8,10 +8,12 @@
   let stylesheet;
 
   function loadStyle() {
-    stylesheet ??= fetch('/static/championship_magazine.css').then(response => {
-      if (!response.ok) throw new Error('The magazine layout could not load.');
-      return response.text();
-    }).catch(error => { stylesheet = null; throw error; });
+    stylesheet ??= Promise.all(['report_charts','championship_magazine'].map(asset=>
+      fetch(`/static/${asset}.css`).then(response=>{
+        if (!response.ok) throw new Error('The magazine layout could not load.');
+        return response.text();
+      })
+    )).then(styles=>styles.join('\n')).catch(error=>{stylesheet=null;throw error});
     return stylesheet;
   }
 
@@ -29,18 +31,12 @@
       <div><strong>Sent</strong><ul>${row.outgoing.map(name=>`<li>${esc(name)}</li>`).join('')||'<li>No recorded assets</li>'}</ul></div></div>`;
   }
 
-  function scoreBar(value, max, opponent=false) {
-    return `<div class="cm-score-bar"><div class="cm-bar${opponent?' opposing':''}" style="--bar:${Math.max(0,value)/max*100}%"></div>
-      <span>${points(value)}</span></div>`;
-  }
-
   function seasonChart(weekly) {
-    const max = Math.max(1, ...weekly.flatMap(row=>[row.points,row.opposingPoints]));
-    return `<div class="cm-chart-legend"><span>Champion</span><span>Opponent</span></div>
-      <div class="cm-week-chart">${weekly.map(row=>`<div>
-        <a class="cm-week-label" href="#cm-week-${row.week}">${row.week}<span class="cm-sr"> Week ${row.week}, ${row.won?'won':row.tied?'tied':'lost'}</span></a>
-        ${scoreBar(row.points,max)}${scoreBar(row.opposingPoints,max,true)}
-      </div>`).join('')}</div>`;
+    return window.fsfflReportCharts.lineChart({
+      title:'Weekly scoring · points',
+      series:[{key:'champion',label:'Champion',tone:'dark'},{key:'opponent',label:'Opponent',tone:'light'}],
+      rows:weekly.map(row=>({label:`Week ${row.week}`,shortLabel:`W${row.week}`,values:{champion:row.points,opponent:row.opposingPoints}})),
+    });
   }
 
   function chapter(id, label, title, content) {
@@ -48,24 +44,15 @@
   }
 
   function timelineChart(rows) {
-    const games = row => row.games ?? row.record.split('–').reduce((total, part) => total + Number(part), 0);
-    const scale = Math.max(2, ...rows.map(row => Math.max(row.wins, games(row))));
-    const ticks = [scale, Math.floor(scale/2), 0];
-    const wholePoints = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
-    return `<figure class="cm-feature"><figcaption>Regular-season wins</figcaption>
-      <div class="cm-timeline-chart" style="--seasons:${rows.length}">
-        <div class="cm-timeline-axis" aria-hidden="true">${ticks.map(value=>`
-          <span style="--tick:${value/scale*100}%">${value}</span>`).join('')}</div>
-        <div class="cm-timeline-plot" role="img" aria-label="${esc(rows.map(row=>`${row.year}: ${row.wins} wins`).join(', '))}">
-          <div class="cm-timeline-grid" aria-hidden="true">${ticks.map(value=>`
-            <i style="--tick:${value/scale*100}%"></i>`).join('')}</div>
-          ${rows.map(row=>`<div class="cm-season-column"><span class="cm-win-bar${row.title?' cm-title-bar':''}"
-            style="--wins:${row.wins/scale*100}%" data-wins="${row.wins}"></span></div>`).join('')}
-        </div>
-        <div class="cm-timeline-labels">${rows.map(row=>`<div>
-          <b>${row.year}</b><span>${esc(row.record)}</span><small>${wholePoints.format(row.points)} pts</small>
-          ${row.title?'<strong>Champion</strong>':''}</div>`).join('')}</div>
-      </div></figure>`;
+    const values = rows.map(row=>{
+      const [wins,losses,ties=0] = row.record.split('–').map(Number);
+      return {label:row.year,detail:row.record,
+        note:row.title?'Champion':'',values:{wins,losses,ties},games:row.games??wins+losses+ties};
+    });
+    const series = [{key:'wins',label:'Wins',tone:'dark'},{key:'losses',label:'Losses',tone:'light'}];
+    if (values.some(row=>row.values.ties>0)) series.push({key:'ties',label:'Ties',tone:'tie'});
+    return window.fsfflReportCharts.stackedBars({title:'Regular-season record',rows:values,series,
+      maximum:Math.max(1,...values.map(row=>row.games)),unit:'games'});
   }
 
   function continuityChapter(data, issue) {
@@ -75,11 +62,13 @@
         <div class="cm-split-stat"><div><b>${data.retained.length} of ${data.previousSize}</b><p>players on both title-week rosters</p></div>
         <div><b>${common.length}</b><p>starters in both finals</p></div></div>
         <h3>Who was still there</h3><ul class="cm-name-list">${data.retained.map(name=>`<li>${esc(name)}</li>`).join('')}</ul>
-        ${common.length?`<table class="cm-lineup"><caption>Points in the two finals</caption>
-            <thead><tr><th scope="col">Returning starter</th><th scope="col">${data.year}</th><th scope="col">${issue.season}</th></tr></thead>
-            <tbody>${common.map(row=>`<tr><th scope="row">${playerLink(row)}</th><td>${points(row.before)}</td><td>${points(row.after)}</td></tr>`).join('')}
-            <tr class="cm-total"><th scope="row">Combined</th><td>${points(common.reduce((sum,row)=>sum+row.before,0))}</td>
-            <td>${points(common.reduce((sum,row)=>sum+row.after,0))}</td></tr></tbody></table>`:''}`);
+        ${common.length?window.fsfflReportCharts.heatmap({
+          title:'What the returning starters scored',rowHeading:'Player',columns:[data.year,issue.season],
+          rows:common.map(row=>({link:playerLink(row),values:[row.before,row.after]})),
+          totals:['before','after'].map(field=>common.reduce((sum,row)=>sum+row[field],0)),
+          key:'Darker green marks more points. Both finals use the same scale.',
+        }):''}`);
+
   }
 
   function capitalChapter(capital, issue) {
@@ -87,10 +76,11 @@
       `${story(issue.stories.capital)}
         <div class="cm-split-stat"><div><b>${capital.trades}</b><p>completed trades before championship week</p></div>
         <div><b>${capital.firstYear}–${String(capital.lastYear).slice(-2)}</b><p>future classes tracked below</p></div></div>
-        <table class="cm-lineup"><caption>Pick movement in those three classes</caption><thead><tr>
-          <th scope="col">Round</th><th scope="col">Received</th><th scope="col">Sent</th><th scope="col">Net</th></tr></thead>
-        <tbody>${capital.roundFlows.map(row=>`<tr><th scope="row">${row.round}</th><td>${row.received}</td><td>${row.sent}</td>
-          <td>${row.received>row.sent?'+':''}${row.received-row.sent}</td></tr>`).join('')}</tbody></table>
+        ${window.fsfflReportCharts.groupedBars({title:'Picks moved by round',
+          series:[{key:'sent',label:'Sent',tone:'dark'},{key:'received',label:'Received',tone:'light'}],
+          rows:capital.roundFlows.map(row=>({label:`Round ${row.round}`,
+            values:{sent:row.sent,received:row.received}})),
+        })}
         <p class="cm-note">Net movement counts every transfer. A first traded away and another first received can cancel on this page and still come from different teams.</p>`);
   }
 
@@ -99,11 +89,12 @@
       `<p>The ${date(lineage.date)} deal for ${esc(lineage.players.join(' and '))} also brought in ${esc(lineage.origin)}’s
         ${lineage.year} Round ${lineage.round} pick. The same pick went back out in the ${esc(featured.player.name)} deal.
         ${lineage.originAtAcquisition!==lineage.origin?`The earlier receipt lists that franchise as ${esc(lineage.originAtAcquisition)}.`:''}</p>
-      <div class="cm-flow">
-        <div><small>${date(lineage.date)}</small><strong>${esc(lineage.players.join(' + '))}</strong><span>Players acquired in the first deal</span></div>
-        <div><small>THE LINK</small><strong>${esc(lineage.origin)}’s ${lineage.year} Round ${lineage.round}</strong><span>Same original franchise, year and round on both receipts</span></div>
-        <div><small>${date(featured.date)}</small><strong>${playerLink(featured.player)}</strong><span>The pick went out in his package</span></div>
-      </div><h3>The first receipt</h3>${receipt(lineage.originalTerms)}
+      ${window.fsfflReportCharts.sequence({title:'How the pick moved',nodes:[
+        {kicker:date(lineage.date),title:lineage.players.join(' + '),detail:'Players acquired in the first deal'},
+        {kicker:'THE LINK',title:`${lineage.origin}’s ${lineage.year} Round ${lineage.round}`,detail:'Same original franchise, year and round'},
+        {kicker:date(featured.date),link:playerLink(featured.player),detail:'The pick went out in his package'},
+      ]})}
+      <h3>The first receipt</h3>${receipt(lineage.originalTerms)}
       <p><a href="#championship-trade">Read the later receipt and the playoff return</a></p>`);
   }
 
@@ -148,7 +139,8 @@
     chapters.push(chapter('championship-season','The season','The scores behind the streak',
       `<p><strong>${points(issue.allPlay)} all-play wins</strong> if every weekly score had been compared with the whole league.
       The actual head-to-head record was <strong>${esc(issue.record)}</strong>.</p>
-      <figure class="cm-figure"><figcaption>Regular-season scores</figcaption>${seasonChart(issue.weekly)}</figure>
+      ${story(issue.stories.seasonRun)}
+      ${seasonChart(issue.weekly)}
       <div class="cm-week-receipts">${issue.weekly.map(row=>`<details id="cm-week-${row.week}"><summary>Week ${row.week}</summary><p>
       ${esc(row.opponent)} · ${row.won?'Win':row.tied?'Tie':'Loss'} ${points(row.points)}–${points(row.opposingPoints)}</p></details>`).join('')}</div>
       ${finalistTable(issue.finalists)}`));
@@ -165,8 +157,7 @@
       <div class="${row.winner===row.right?'winner':''}"><span>${row.rightFrom!=null?`<a href="#cm-game-${row.rightFrom}">${esc(row.right)}</a>`:esc(row.right)}</span><b>${points(row.rightPoints)}</b></div></div>`).join('')}</div>`).join('')}</div>
       ${story(issue.stories.rematch)}
       ${issue.stories.final?`<div class="cm-callout">${story(issue.stories.final)}</div>`:''}
-      ${issue.continuity&&featured?`<p class="cm-closer">The argument for the rebuild is in the lineup cards.
-      ${issue.continuity.returningStarters.length} starters made both finals. The rest of the title lineup shows what the franchise had to build around them.</p>`:''}`));
+      ${issue.stories.closing?`<div class="cm-closer">${story(issue.stories.closing)}</div>`:''}`));
     return `<div class="cm-actions"><button type="button" data-cm-back>Season archive</button><button type="button" data-cm-print>Print / Save PDF</button></div>
       <article class="cm-edition" aria-label="Anatomy of a Champion">
         <header class="cm-cover cm-sheet">

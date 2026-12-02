@@ -444,5 +444,13 @@
   "titleCapitalBalancedFirsts": [
     "The firsts broke even. The middle rounds paid the bill.\n{champion} sent {firstsSent} firsts and brought back {firstsReceived} across the {pickYears} classes. The second- and third-round ledger finished {laterNetOut} picks lighter. The net counts can balance even when the individual picks carry different value.",
     "Where the spending actually showed up\nThe {pickYears} classes had {firstsSent} firsts out and {firstsReceived} back for {champion}. The lasting loss in the trade ledger was {laterNetOut} net picks across rounds two and three. That’s where the owner gave up multiple chances to add rookies."
+  ],
+  "championshipCloseCalls": [
+    "The winning streak still had close calls\n{champion} won every regular-season game after Week {lastLoss}. The wins in Weeks {firstWeek} and {secondWeek} came by {firstMargin} and {secondMargin} points. The run was real. So were the weeks when one play could have ended it.",
+    "Two games kept the streak honest\nAfter the loss in Week {lastLoss}, {champion} never lost again in the regular season. Weeks {firstWeek} and {secondWeek} came down to {firstMargin} and {secondMargin} points. Those Sundays make the finish look a little less inevitable."
+  ],
+  "championshipWhatCarries": [
+    "The question after the ring\nThe {count} returning starters put up {corePoints} in the final. The deal for {player} brought in another starter who scored {featuredPoints}. The part worth carrying forward is the core. The hard part is finding the next player who can do what that trade did.",
+    "What can they take into next year?\nThe {count} starters who played in both finals delivered {corePoints} this time. {player} added {featuredPoints} on top of that from a separate trade. If the franchise wants another run, where does the next upgrade come from?"
   ]
 }

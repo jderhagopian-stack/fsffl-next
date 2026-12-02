@@ -302,14 +302,18 @@ function renderEvidenceReport(){if(fsfflReportState.kind!=='evidence')return;con
 
 let championshipMagazineScript;
 async function loadChampionshipMagazine(){
-  if (!window.fsfflChampionshipMagazine) {
-    championshipMagazineScript ??= new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src='/static/championship_magazine.js';
-      script.onload=resolve;
-      script.onerror=()=>reject(new Error('The championship magazine could not load.'));
-      document.head.append(script);
-    }).catch(error=>{championshipMagazineScript=null;throw error});
+  if (!window.fsfflChampionshipMagazine || !window.fsfflReportCharts) {
+    championshipMagazineScript ??= Promise.all(
+      [['report_charts','fsfflReportCharts'],['championship_magazine','fsfflChampionshipMagazine']]
+        .filter(([,name])=>!window[name])
+        .map(([asset])=>new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          script.src=`/static/${asset}.js`;
+          script.onload=resolve;
+          script.onerror=()=>reject(new Error('The championship magazine could not load.'));
+          document.head.append(script);
+        }))
+    ).catch(error=>{championshipMagazineScript=null;throw error});
     await championshipMagazineScript;
   }
   if(fsfflReportState.kind==='championship')window.fsfflChampionshipMagazine.home();

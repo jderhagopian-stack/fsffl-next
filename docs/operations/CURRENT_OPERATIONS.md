@@ -1,3 +1,11 @@
+## Phase 4 — Shared report charts in the championship magazine
+
+Draft #630 restores horizontal records as requested. Wins are dark green and losses are light green on one track, with tied games separate when present. The longest season sets the shared scale, so the 2022–25 record comparison uses 14 games in all four rows. Shorter seasons leave the extra track empty. Existing archived editions can render from their saved record lines.
+
+The new shared frontend chart module renders stacked and grouped bars, line charts, heat maps and ordered flows. The magazine uses them to compare team records, show where the winning streak nearly broke, compare returning-starter scoring in the two finals, show late-round pick spending and trace the linked trade. Exact values, separate missing states, and print styling are built into the chart components. The new closing passage asks what can be carried forward based on the returning starters and the verified deadline acquisition. It does not use present-day player values or claim a forecast.
+
+Saved FSFFL replay measured the actual 7–7, 7–7, 6–8 and 13–1 bar segments against a common 14-game track at 320, 390 and 430 px and in print. The ten-page Letter PDF kept all chapter text within the page bounds. Ninety-one focused tests passed. The magazine is the first consumer. Hosted and physical Safari verification remain pending.
+
 ## Phase 4 — Championship annual record chart
 
 Draft #630 now uses a shared zero-based vertical axis scaled to the longest regular season shown. The old per-row layout sized the available bar track around each record label, so equal win totals could have different apparent lengths. Saved FSFFL 2022–25 shows 7, 7, 6 and 13 wins on one 0–14 scale. Chromium measured those bar heights against the same plot at 320, 390 and 430 px and in print, with a shared baseline. The reprinted magazine stays at ten Letter pages.
