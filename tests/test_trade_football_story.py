@@ -65,6 +65,19 @@ x.team_deltas[0].competitive.championship_probability=.015;
 x.team_deltas[0].competitive.playoff_probability=-.03;
 assert.match(explain(x,'a',names).summary,/Title chances rise by 1.5 percentage points. Playoff chances fall by 3.0 percentage points/);
 assert.match(explain(x,'a',names).summary,/Career estimate is unavailable/);
+x=JSON.parse(before); x.team_deltas[0].competitive.championship_probability=.015;
+const card=c.window.fsfflExploreTradeStory({three:1.5,career:-80.7,focal:true,competitive:x.team_deltas[0].competitive});
+const confirmedStory=explain(x,'a',names).summary;
+const split='The career comparison favors the package going out.';
+assert(card.includes(split)&&confirmedStory.includes(split));
+x.scenario_computation.authoritative=false;assert(!explain(x,'a',names).summary.includes(split));
+x.scenario_computation.authoritative=true;x.team_deltas[0].competitive.championship_probability=.00001;
+assert(!explain(x,'a',names).summary.includes(split));
+for(const title of [-.02,.02])for(const three of [-2,2])for(const career of [-3,3]){
+  const words=c.window.fsfflExploreTradeStory({three,career,focal:false,competitive:{championship_probability:title}});
+  assert(words.includes('They ')&&words.includes('three')&&words.includes('career'));
+  assert(!/undefined|NaN|\byou\b/i.test(words));
+}
 x=JSON.parse(before);x.positional_context[0].positions[0].baseline_league_strength.strength_index=100;assert(!explain(x,'a',names).summary.includes('below the league average'));
 x=JSON.parse(before);x.positional_context[0].positions=[{position:'WR',expected_points_delta:0,outgoing_bench_ids:['bench']}];x.objective_assessment.side_a.transaction_strategy={};
 story=explain(x,'a',names);assert.match(story.details.join(' '),/still depth/);assert(!story.headline.includes('Trade depth'));

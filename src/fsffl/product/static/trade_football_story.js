@@ -10,10 +10,26 @@
     'up/down': 'get more projected value over the next three seasons, with less value over the players’ careers.',
     'down/up': 'gain value further down the road, but give up projected value over the next three seasons.',
   };
+  // Read these after the season sentence. Each entry is about the assets
+  // changing hands and uses the sign of the displayed title-odds change.
+  const titleHorizonCopy={
+    'up/up/up':'also come out ahead on the players and picks over the next three seasons and across their careers.',
+    'up/down/down':'give up the stronger long-term package to make that run. The players and picks going out project for more over three seasons and across their careers.',
+    'up/up/down':'also gain projected value over the next three seasons. The career comparison favors the package going out.',
+    'up/down/up':'also get more projected career value. The awkward stretch is the next three seasons, when the outgoing package projects for more.',
+    'down/up/up':'give up some chance at this title for a package that projects for more over the next three seasons and across the full careers involved.',
+    'down/down/down':'also give up projected value over the next three seasons and across the full careers involved. Those estimates give little reason to pay this price.',
+    'down/up/down':'get the better three-year package. The smaller title chance comes with a second cost. The outgoing package projects for more over the full careers involved.',
+    'down/down/up':'come out ahead on the career estimate. Over the next three seasons, the outgoing package still projects for more.',
+  };
   const direction=value=>!finite(value)?'missing':value>1e-9?'up':value< -1e-9?'down':'even';
-  function futureStory(three,career,focal,showMissing){
+  function futureStory(three,career,focal,showMissing,titleDelta){
     const subject=focal?'You':'They';
     const near=direction(three),long=direction(career);
+    if(finite(titleDelta) && Number(Math.abs(titleDelta*100).toFixed(1))>0){
+      const angle=titleHorizonCopy[[direction(titleDelta),near,long].join('/')];
+      if(angle)return `${subject} ${angle}`;
+    }
     const split=horizonCopy[near+'/'+long];
     if(split)return `${subject} ${split}`;
     if(near==='missing'&&long==='missing')return showMissing?'Neither future estimate is available yet.':'';
@@ -56,7 +72,7 @@
     }
     const risk=material?.largest_single_player_lineup_drop==='material_loss'
       ? `${subject} have less cover if a starter is out.`:'';
-    return [now,futureStory(three,career,focal,true),risk].filter(Boolean).join(' ');
+    return [now,futureStory(three,career,focal,true,competitive?.championship_probability),risk].filter(Boolean).join(' ');
   };
   window.fsfflOwnerHistoryFacts=function(history,teamId,stateId,focal=false){
     const row=history?.[teamId];
@@ -161,7 +177,7 @@
     }
     const horizon=name=>{const evidence=result?.horizon_asset_economics;if(evidence?.source?.league_state_id!==result.state_id_before)return null;const h=evidence?.[name];const side=[h?.roster_adjusted?.side_a,h?.roster_adjusted?.side_b].find(s=>s?.team_id===teamId);return side?.status==='complete'&&finite(side.roster_adjusted_intrinsic_delta)?side.roster_adjusted_intrinsic_delta:null};
     const three=horizon('three_year'),career=horizon('career');
-    if(three!==null||career!==null)summary.push(futureStory(three,career,focal,true));
+    if(three!==null||career!==null)summary.push(futureStory(three,career,focal,true,confirmed?competitive.championship_probability:null));
     const states={contender:`${focal?'You’re':'They’re'} a contender based on the current season outlook.`,competitive:`${focal?'You’re':'They’re'} competitive in the current season outlook.`,developing:`The current season outlook puts ${focal?'your':'their'} team in the developing group.`,rebuilding:`The current season outlook points toward a rebuild for ${focal?'your':'their'} team.`};
     if(states[context.calculated_competitive_state])details.unshift(states[context.calculated_competitive_state]);
     const goals={current_competitiveness:'win this season',three_year_contribution:'build over the next three years',career_contribution:'build for the long term',resilience:'strengthen backup cover',market_capital:'build market value'};

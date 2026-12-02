@@ -1,3 +1,7 @@
+## Shared trade language — confirmed season and future tradeoffs
+
+Draft #629 builds from 5868d63 with main verified at 6e46f2d. The existing shared Explore and Trade Center writer can explain eight combinations of a visible title-odds move and two available future asset estimates. Preliminary, rounded and incomplete evidence retain the corresponding limited language. Focused checks cover both owners, all eight directions, missing estimates and Explore geometry. Replayed both sides of three saved full evaluations. Release and physical Safari acceptance remain pending.
+
 ## Phase 4 — Weekly Playoff Pulse columns
 
 On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column follows the same resolved playoff rules as Simulation.

@@ -211,7 +211,10 @@
       ?`<p>The season check found no clear competitive gain for ${esc(limiting.join(' or ')||'both teams')}.</p>`:'';
     const sentence=(side,label)=>{
       const current=row.preliminary_decision_screen?.[side==='side_a'?'focal':'counterparty']?.starter_points_delta;
-      const future=['three_year','career'].map(h=>row.horizon_asset_economics?.[h]?.roster_adjusted?.[side]?.roster_adjusted_intrinsic_delta);
+      const future=['three_year','career'].map(h=>{
+        const evidence=row.horizon_asset_economics?.[h]?.roster_adjusted?.[side];
+        return evidence?.status && evidence.status!=='complete'?null:evidence?.roster_adjusted_intrinsic_delta;
+      });
       const weekly=row.preliminary_decision_screen?.current_points_basis==='remaining_regular_season_weekly_mean';
       const checked=proof?.material?.[side],change=checked&&proof?.competitive?.[checked.team_id];
       const story=window.fsfflExploreTradeStory?.({
