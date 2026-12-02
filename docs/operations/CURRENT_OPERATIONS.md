@@ -1,3 +1,9 @@
+## Preseason Almanac editorial proof on draft #631
+
+The September 8 replay opens with the price of a first across three franchises. The lead requires complete pick and outlook coverage and three distinct examples. The capital chart labels its three subjects directly. The highest documented concentration of starting WR points from receivers aged 30 or older now anchors a franchise file. Paths to contention reflect named starters, Superflex usage and the draft hand.
+
+The private 2026 proof printed 39 designed sheets on 39 Letter pages. At 320, 390 and 430 CSS pixels the saved edition fit the viewport. Browser checks exercised chart selection, franchise navigation and the order of all 236 roster entries. The four focused regression files passed 53 tests. This is draft evidence from Chromium with saved inputs. Hosted release and physical Safari remain open.
+
 ## Almanac — the age of the points and the price of a first
 
 Draft #631 replaces the separate pick list and outlook grid with one capital-versus-odds plot. Complete championship probabilities take precedence; September 8 supplies playoff odds only. Each interactive point is joined to verified inventory by franchise ID. The new age spread compares whole-roster age with full-season projected starter points weighted by player age. The separate WR comparison counts all projected starting receivers, including FLEX. Missing projections remain missing. The receipt for Ball Knower shows ages 26.5 and 28.3; Adams and Evans accounted for 71.8% of projected starting WR points.

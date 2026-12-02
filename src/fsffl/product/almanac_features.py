@@ -69,7 +69,7 @@ def scouting_feature(team, view):
     return None
 
 
-def franchise_file(team, view, waves):
+def franchise_file(team, view, waves, *, receiver_profile=None):
     """Four separate editorial calls from the club's own opening lineup and league ranks."""
     feature = scouting_feature(team, view)
     strengths = sorted(view.position_strengths, key=lambda r:(r.league_rank, r.position.value))
@@ -93,20 +93,30 @@ def franchise_file(team, view, waves):
         breaking = f"If {starter} misses time, {backup.full_name} is a bench option at {low.position.value}. That asks more of a group already ranked No. {low.league_rank}."
     else:
         breaking = f"{starter} is in the projected lineup. There’s no spare {low.position.value} on the bench outside that lineup. One missed start could force a shuffle elsewhere."
-    path = f"The {high.position.value} group ranks No. {high.league_rank}, with {anchor} in the projected lineup. "
-    if team["competitiveState"]=="rebuilding":
-        path += f"A future title team can build around that group. This season’s test is finding another position that can do as much, starting with {low.position.value}."
+    firsts = sum(p.pick.round == 1 for p in view.draft_picks)
+    highpos, lowpos = high.position.value, low.position.value
+    sf = next((p for p in starters if p.projected_lineup_slot.value == "SUPERFLEX"), None)
+    if sf and sf.position.value != "QB" and team["competitiveState"] == "rebuilding":
+        path = f"{sf.full_name} projects at Superflex. A quarterback who can win that spot would give this rebuild two chances each Sunday to score quarterback points."
+    elif highpos == "QB" and len(anchors) >= 2:
+        path = f"{anchor} can start together. I’d make the rest of the league try to match those quarterbacks and look for {lowpos} help elsewhere."
+    elif firsts == 0:
+        path = f"There’s no first left to spend. A run depends on getting full seasons from {anchor} and finding help for {starter} inside the roster."
+    elif high.league_rank == 1 and len(anchors) >= 2:
+        path = f"The league has to chase {anchor} at {highpos}. A rival asking for one of them to fill the hole at {lowpos} is asking for the reason this team can win."
+    elif firsts >= 2:
+        path = f"{anchor} give the GM time to shop." if len(anchors)>1 else f"{anchor} gives the GM time to shop."
+        path += f" With {firsts} firsts in hand, the target is someone who can take {starter}’s starting spot and keep it next season."
     else:
-        path += f"The playoff route runs through those starts. Getting steadier points out of {low.position.value} would give this team a second way to win."
+        path = f"{starter} is the swing player. If the No. {low.league_rank} {lowpos} room holds up, {anchor} can carry the stronger side of the lineup."
     if not feature:
         calls = {
             "contender":f"I’d shop for a player who could start ahead of {starter} this season. Keep the price low enough to leave the {high.position.value} starters together.",
-            "competitive":f"Get a price on help at {low.position.value}. Before accepting, put the outgoing player’s replacement into the lineup too. The deal has to improve the whole Sunday.",
-            "developing":f"Give {starter} the opening stretch. If the {low.position.value} group still trails the field while {anchor} keeps the team in games, that’s the time to buy.",
+            "competitive":f"I’d ask what it costs to start someone ahead of {starter}. If the seller wants {anchors[0].full_name}, I’d look for a cheaper fix.",
+            "developing":f"Give {starter} the opening stretch. If the {low.position.value} group still trails the field while the team stays in the race, that’s the time to buy.",
             "rebuilding":f"I’d keep {anchor} in the plan. At {low.position.value}, look for a player who could still hold the job next year, even if it costs points in September."}
-        firsts=sum(p.pick.round==1 for p in view.draft_picks)
         if waves and high.league_rank==1:
-            headline=f"The No. 1 {high.position.value} room still has to survive Week {waves[0]}."
+            headline=f"{anchor} can win Sundays. Who covers Week {waves[0]}?"
         elif waves:
             headline=f"Buy cover for Week {waves[0]}."
         elif not firsts:
@@ -123,6 +133,12 @@ def franchise_file(team, view, waves):
                      unit=f"Position rank among {high.team_count} teams",max=high.team_count,
                      rows=[dict(label=r.position.value,value=r.league_rank) for r in strengths]))
         feature["lead"] += f" At {team['wins']:.1f} projected wins, the hard call is how much to pay for help at {low.position.value}, where the team ranks No. {low.league_rank}."
+    age = receiver_profile
+    if age and age.get("wr30Share", 0) > .5 and age.get("pointsAge") is not None:
+        drivers = " and ".join(f"{p['name']} ({p['age']:g})" for p in age["wr30"] if p["points"] > 0)
+        feature = dict(feature, headline="Who gets the catches after these receivers?",
+                       lead=f"{drivers} supply {age['wr30Share']:.1%} of the projected starting WR points. The average player on this roster is {age['rosterAge']:.1f}. Weight the starters by the points they supply and that age jumps to {age['pointsAge']:.1f}." if age["pointsAge"] > age["rosterAge"] else f"{drivers} supply {age['wr30Share']:.1%} of the projected starting WR points.",
+                       call="I’d use the first few weeks to find out which younger receiver can earn a start. That’s the player I want to know about before spending a pick elsewhere.")
     return dict(feature,breaking=breaking,path=path)
 
 

@@ -81,7 +81,8 @@
     const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
     return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${!paired&&team.decision?story(team.decision):''}${!paired&&take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>${paired?folio(team.name,2):''}`);
   }
-  function capitalPlot(chapter,issue){
+  function capitalComparison(issue){
+    if(!issue.inventory || !issue.teams.length)return;
     const oddsKey=issue.teams.every(t=>Number.isFinite(t.title))?'title':'playoff';
     const metric=oddsKey==='title'?'championship':'playoff';
     const holdings=new Map(issue.inventory.teams.filter(t=>t.picksKnown).map(t=>[t.id,t]));
@@ -98,20 +99,31 @@
     const lean=byOdds.find(r=>r!==top&&r.firsts<top.firsts&&r!==richest);
     const leads=[...new Set([top,lean,richest].filter(Boolean))];
     const rate=r=>r.odds>0&&r.odds<.001?'<0.1%':pct(r.odds);
+    return {rows,maxX,maxY,oddsKey,metric,top,lean,richest,leads,rate};
+  }
+  function capitalPlot(chapter,issue){
+    const comparison=capitalComparison(issue);
+    if(!comparison)return;
+    const {rows,maxX,maxY,oddsKey,metric,top,lean,richest,leads,rate}=comparison;
     const marks=rows.map((r,i)=>{
       const k=leads.indexOf(r);
-      return `<span aria-hidden="true" class="sa-dot ${k>=0?'sa-dot-key':''} ${i===0?'sa-selected':''}" data-plot-index="${i}" style="left:${r.firsts/maxX*100}%;bottom:${r.odds/maxY*100}%">${k<0?'':String.fromCharCode(65+k)}</span>`;
+      return `<button type="button" aria-label="${h(r.name)}" class="sa-dot ${k>=0?'sa-dot-key':''} ${i===0?'sa-selected':''}" data-plot-index="${i}" style="left:${r.firsts/maxX*100}%;bottom:${r.odds/maxY*100}%"></button>`;
     }).join('');
     const ticks=[0,1,2,3,4].map(i=>`<i style="bottom:${i*25}%"><span>${num(i*maxY*25, maxY<.2?1:0)}%</span></i>`).join('');
     const xTicks=Array.from({length:maxX+1},(_,i)=>i).filter(i=>i===maxX||i%Math.ceil(maxX/8)===0)
       .map(i=>`<small style="left:${i/maxX*100}%">${i}</small>`).join('');
-    const legend=leads.map((r,i)=>`<li><b>${String.fromCharCode(65+i)}</b><span>${h(r.name)}</span><strong>${r.firsts} first${r.firsts===1?'':'s'} · ${h(rate(r))}</strong></li>`).join('');
+    const labelled=[...leads].sort((a,b)=>b.odds-a.odds);
+    const labels=labelled.map((r,i)=>{
+      const y=(i+.5)/labelled.length*100;
+      return `<button type="button" data-label-index="${rows.indexOf(r)}" style="top:${y}%">${h(r.name)}</button>`;
+    }).join('');
+    const leaders=labelled.map((r,i)=>`<line x1="${r.firsts/maxX*100}" y1="${100-r.odds/maxY*100}" x2="100" y2="${(i+.5)/labelled.length*100}" vector-effect="non-scaling-stroke"/>`).join('');
     const rest=rows.filter(r=>!leads.includes(r)).map(r=>`<li>${h(r.name)} <b>${r.firsts} · ${h(rate(r))}</b></li>`).join('');
     const options=rows.map((r,i)=>`<option value="${i}">${h(r.name)} · ${r.firsts} first${r.firsts===1?'':'s'} · ${h(rate(r))}</option>`).join('');
-    chapter('07 / Draft capital',oddsKey==='title'?'Who can buy a better shot at the title?':'Who can afford to chase January?',
+    chapter('Opening argument / Draft capital',oddsKey==='title'?'Who can buy a better shot at the title?':'Who can afford to chase January?',
       `<p>${h(top.name)} led the ${metric} board at ${h(rate(top))} with ${top.firsts} first-round picks in hand. ${richest!==top?`${h(richest.name)} controlled ${richest.firsts} firsts at ${h(rate(richest))}. Those owners could hear the same offer and have entirely different reasons to pick up the phone.`:'The team with the best odds also held the most firsts.'}</p>
-       <figure class="sa-capital"><figcaption>First-round picks × ${metric} chance</figcaption><div class="sa-scatter"><div class="sa-gridlines">${ticks}</div>${marks}<div class="sa-xaxis">${xTicks}</div></div><small class="sa-xlabel">Future first-round picks held</small>
-       <ul class="sa-chartkey">${legend}</ul><label class="sa-plot-select">Find a franchise <select>${options}</select></label><div class="sa-printfield"><small>Rest of the field · firsts and ${metric} chance</small><ul>${rest}</ul></div></figure>
+       <figure class="sa-capital"><figcaption>First-round picks × ${metric} chance</figcaption><div class="sa-plot-frame"><div class="sa-scatter"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${leaders}</svg><div class="sa-gridlines">${ticks}</div>${marks}<div class="sa-xaxis">${xTicks}</div></div><div class="sa-point-names">${labels}</div></div><small class="sa-xlabel">Future first-round picks held</small>
+       <label class="sa-plot-select">Find a franchise <select>${options}</select></label><div class="sa-printfield"><small>Rest of the field · firsts and ${metric} chance</small><ul>${rest}</ul></div></figure>
        ${lean?`<p><b>The price of one pick.</b> ${h(lean.name)} had ${lean.firsts} first${lean.firsts===1?'':'s'} and a ${h(rate(lean))} ${metric} chance. An upgrade that costs one first would leave ${top.firsts-1} on ${h(top.name)}’s books${lean.firsts>0?` and ${lean.firsts-1} on ${h(lean.name)}’s.`:`; ${h(lean.name)} would have to acquire the pick first.`}</p>`:''}`);
   }
 
@@ -134,13 +146,6 @@
        <figure class="sa-age"><figcaption>The roster on paper and the lineup doing the scoring</figcaption><small>○ Average roster age &nbsp; ● Age weighted by projected starter points</small><ul>${lines}</ul></figure>
        ${young!==a&&young.pointsAge<young.rosterAge?`<p><b>The reverse case.</b> ${h(young.name)}’s projected points came from a younger lineup (${num(young.pointsAge,1)}) than the roster average (${num(young.rosterAge,1)}).</p>`:''}
        ${missing.length?`<small>Outside this comparison: ${h(missing.join('; '))}.</small>`:''}`);
-    const wr=all.filter(r=>Number.isFinite(r.wr30Share)).sort((a,b)=>b.wr30Share-a.wr30Share);
-    if(!wr.length||!wr[0].wr30Share)return;
-    const t=wr[0],drivers=t.wr30.map(p=>`${p.name} (${p.age})`).join(' and ');
-    chapter('05 / The receiver room','Who will have to replace these catches?',
-      `<p>${h(drivers)} accounted for <b>${pct(t.wr30Share)}</b> of ${h(t.name)}’s projected starter points at wide receiver. A young player elsewhere on the roster does little to answer who gets those catches next.</p>`+
-      featureChart({kind:'probability',title:'Share of projected starting WR points from players 30 or older',unit:'Includes receivers projected at FLEX or Superflex · percent',rows:wr.filter(r=>r.wr30Share>0).map(r=>({label:r.name,value:Number((r.wr30Share*100).toFixed(1))}))})+
-      `<p>${wr.filter(r=>r.wr30Share===0).length} of ${wr.length} teams with complete receiver projections had no such points coming from a receiver aged 30 or older. For ${h(t.name)}, I’d start succession planning at receiver before treating the whole roster as old.</p>`);
   }
   function leagueChapters(issue){
     const c=issue.chapters, teams=issue.teams, name=id=>teams.find(t=>t.id===id)?.name||id;
@@ -148,6 +153,7 @@
     const paragraph=text=>`<p>${h(text)}</p>`;
     const sub=(title,text)=>`<h4>${h(title)}</h4>${paragraph(text)}`;
     const tape=issue.tradeTape||[], format=c.format;
+    capitalPlot(chapter,issue);
     const groups=['contender','competitive','developing','rebuilding'];
     const stateGrid=groups.map(g=>`<section><h4>${h(g)}</h4>${teams.filter(t=>t.competitiveState===g).map(t=>`<div>${h(t.name)} <b>${num(t.wins,1)}</b></div>`).join('')}</section>`).join('');
     const leader=teams[0], tail=teams[teams.length-1];
@@ -235,7 +241,6 @@
           sub('Read the other end, too',`${easy.team.name} opens against ${easy.opp.map(o=>o.name).join(', ')}. If that brings a fast start, check the scoring before paying a contender’s price at the deadline.`));
       }
     }
-    capitalPlot(chapter,issue);
     return pages;
   }
   function edition(issue){
@@ -254,7 +259,15 @@
     if(history)cover+='<p>This edition opens with last season’s results. Team win and title projections are unavailable in this edition.</p>';
     if(pre && teams.some(t=>t.picks===null))cover+='<p>The archived outlook has team projections. Player and pick details appear only for matching preseason rosters.</p>';
     const boardTitle=pre?'Projected regular-season wins':history?`${issue.previousSeason} regular-season points`:'Regular-season points';
-    const pages=[sheet(pre||history?'GM files':'Season book',cover+`<h3>${boardTitle}</h3><div class="sa-board">${board}</div>`)];
+    const field=`<h3>${boardTitle}</h3><div class="sa-board">${board}</div>`;
+    const cap=pre&&issue.chapters&&capitalComparison(issue);
+    const fullStory=cap&&cap.rows.length===teams.length&&cap.leads.length===3&&cap.lean.firsts===1&&cap.lean.odds>0.5&&cap.richest.odds<cap.lean.odds;
+    if(fullStory){
+      const {lean,top,richest,metric,rate}=cap;
+      const clubs=[lean,top,richest].map(r=>`<li><span>${h(r.name)}</span><b>${r.firsts} ${r.firsts===1?'first':'firsts'}</b><small>${h(rate(r))} ${metric} chance</small></li>`).join('');
+      cover=`<header class="sa-cover sa-cover-story"><p>The Preseason Almanac · ${h(issue.season)}</p><h2>The price of one first</h2><p>Offer ${h(lean.name)} and ${h(top.name)} the same starter for a first. Both have a reason to buy. One would be spending its last first. The other would still have ${top.firsts-1}.</p><ul>${clubs}</ul><p>${h(richest.name)} can afford the deal. With a ${h(rate(richest))} ${metric} chance, what would buying one more starter actually accomplish?</p><small>Opening outlook · ${h(issue.asOf)}</small></header>`;
+    }
+    const pages=[sheet(pre||history?'GM files':'Season book',cover+(fullStory?'':field))];
     if(issue.chapters){
       const chapters=leagueChapters(issue);
       const links=chapters.map((html,i)=>{
@@ -262,6 +275,7 @@
         return `<a href="#sa-chapter-${i+1}">${title}</a>`;
       });
       pages.push(sheet('Editor’s letter',`<article class="sa-chapter"><h3>Read the room before you read your roster.</h3><p>${h(first.name)} led the opening win board. The team holding the most firsts could buy a very different future. This issue follows both kinds of power, from the offseason deals to the Sundays when a roster runs short.</p><h4>Inside the Almanac</h4><nav class="sa-index">${links.join('')}<a href="#sa-team-0">The franchise files</a></nav></article>`),...chapters);
+      if(fullStory)pages.push(sheet('The win board',field));
     }
     if(issue.inventory){
       const dated=issue.inventory, files=dated.teams;
@@ -328,7 +342,15 @@
           const chart=e.target.closest('.sa-capital');
           chart.querySelectorAll('.sa-dot').forEach(dot=>dot.classList.toggle('sa-selected',dot.dataset.plotIndex===e.target.value));
         };
-        out.onclick=e=>{const player=e.target.closest('[data-sa-player]');if(player)window.fsfflPlayerIntelligence?.open(player.dataset.saPlayer)};
+        out.onclick=e=>{
+          const point=e.target.closest('.sa-dot,[data-label-index]');
+          if(point){
+            const select=point.closest('.sa-capital').querySelector('select');
+            select.value=point.dataset.plotIndex??point.dataset.labelIndex;
+            select.dispatchEvent(new Event('change',{bubbles:true}));
+            return;
+          }
+          const player=e.target.closest('[data-sa-player]');if(player)window.fsfflPlayerIntelligence?.open(player.dataset.saPlayer)};
       }catch(e){if(active())out.textContent=e.message}finally{submit.disabled=false}
     };
   }
