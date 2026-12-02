@@ -259,8 +259,8 @@ def _historical_franchise(seasons, owner, final, names):
         record = f"{wins}–{losses}" + (f"–{ties}" if ties else "")
         winner = (league.get("metadata") or {}).get("latest_league_winner_roster_id")
         won_title = str(winner) == str(row["roster_id"])
-        timeline.append(dict(year=year, record=record, wins=wins, points=round(whole+decimals/100, 2),
-                             title=won_title))
+        timeline.append(dict(year=year, record=record, wins=wins, games=sum(counts),
+                             points=round(whole+decimals/100, 2), title=won_title))
         if not won_title:
             continue
         try:
@@ -353,7 +353,7 @@ def build_championship(seasons, names, bank, *, final_cutoff):
     owner = _owners(season).get(champion)
     final_box = _roster_box(season, champion, title.week)
     prior_records, retained = _historical_franchise(seasons[1:], owner, final_box, names) if owner else ([], None)
-    timeline = [*prior_records, dict(year=year, record=_record(results), title=True,
+    timeline = [*prior_records, dict(year=year, record=_record(results), title=True, games=len(results),
                         points=round(totals[champion], 2), wins=sum(row["won"] for row in results))]
     playoff = []
     for game in path:

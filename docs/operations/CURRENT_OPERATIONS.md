@@ -1,3 +1,7 @@
+## Phase 4 — Championship annual record chart
+
+Draft #630 now uses a shared zero-based vertical axis scaled to the longest regular season shown. The old per-row layout sized the available bar track around each record label, so equal win totals could have different apparent lengths. Saved FSFFL 2022–25 shows 7, 7, 6 and 13 wins on one 0–14 scale. Chromium measured those bar heights against the same plot at 320, 390 and 430 px and in print, with a shared baseline. The reprinted magazine stays at ten Letter pages.
+
 ## Phase 4 — Championship Magazine expansion
 
 Draft #630 now carries the full 2025 story arc in ten Letter pages. The completed 2022–25 Sleeper standings show the two titles and the intervening 6–8 season. The prior title is admitted from Sleeper’s explicit completed-season winner field and joined to the archived title-week box for the same franchise. This adds the 21-player roster comparison, five holdovers and three returning starters. The three delivered 34.40 and 60.20 points in the respective finals. The earlier receipt for the Drake Maye move and the later Derrick Henry package use the same original franchise, year and round, with historical franchise naming preserved.

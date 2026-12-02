@@ -96,10 +96,20 @@
 .cm-edition .cm-note{margin-top:.7rem}
 .cm-feature{margin:1.15rem 0;padding:1rem;background:var(--soft)}
 .cm-feature figcaption{font-weight:750;margin-bottom:.7rem}
-.cm-timeline-chart>div{display:grid;grid-template-columns:auto minmax(20px,1fr) minmax(70px,auto);gap:.5rem;align-items:center;margin-bottom:.6rem}
-.cm-timeline-chart small{display:block;font-size:.7rem;color:var(--muted)}
-.cm-track{background:#d5ddd0}
-.cm-track .cm-bar{height:.75rem}
+.cm-timeline-chart{display:grid;grid-template-columns:1.4rem minmax(0,1fr);column-gap:.35rem;padding-top:.55rem}
+.cm-timeline-axis,.cm-timeline-plot{position:relative;height:clamp(6rem,24vw,9rem)}
+.cm-timeline-axis span{position:absolute;right:0;bottom:var(--tick);transform:translateY(50%);font-size:.72rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.cm-timeline-plot,.cm-timeline-labels{display:grid;grid-template-columns:repeat(var(--seasons),minmax(0,1fr))}
+.cm-timeline-grid{position:absolute;inset:0}
+.cm-timeline-grid i{position:absolute;left:0;right:0;bottom:var(--tick);height:1px;background:#9bab9d}
+.cm-season-column{position:relative;display:flex;align-items:end;justify-content:center}
+.cm-win-bar{display:block;width:clamp(.7rem,48%,3.4rem);height:var(--wins);background:#648674}
+.cm-title-bar{background:#195d47}
+.cm-timeline-labels{grid-column:2;margin-top:.55rem;text-align:center}
+.cm-timeline-labels b,.cm-timeline-labels span,.cm-timeline-labels small,.cm-timeline-labels strong{display:block;font-variant-numeric:tabular-nums}
+.cm-timeline-labels b,.cm-timeline-labels span{font-size:.84rem}
+.cm-timeline-labels small,.cm-timeline-labels strong{font-size:.67rem;color:var(--muted)}
+.cm-timeline-labels strong{color:var(--accent)}
 .cm-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1rem 0}
 .cm-flow>div{display:flex;flex-direction:column;gap:.28rem;padding:.75rem;background:var(--soft);border-top:3px solid #408067}
 .cm-flow span,.cm-flow small{color:var(--muted);font-size:.78rem}
@@ -110,7 +120,7 @@
 .cm-build-timeline span{font-size:.75rem;color:var(--muted);padding-top:.16rem}
 .cm-build-timeline small{grid-column:2;color:var(--muted)}
 .cm-lineup .cm-total{background:var(--soft);font-weight:800}
-@media(max-width:540px){.cm-flow{grid-template-columns:1fr}.cm-timeline-chart>div{gap:.35rem}}
+@media(max-width:540px){.cm-flow{grid-template-columns:1fr}.cm-feature{padding:.85rem .55rem}}
 @media print{
   .cm-cover{gap:.18in}
   .cm-split-stat,.cm-flow,.cm-build-timeline>div,.cm-feature{break-inside:avoid}

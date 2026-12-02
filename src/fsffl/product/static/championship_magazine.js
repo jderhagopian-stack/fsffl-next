@@ -48,12 +48,24 @@
   }
 
   function timelineChart(rows) {
-    const longest = Math.max(1, ...rows.map(row=>row.wins));
+    const games = row => row.games ?? row.record.split('–').reduce((total, part) => total + Number(part), 0);
+    const scale = Math.max(2, ...rows.map(row => Math.max(row.wins, games(row))));
+    const ticks = [scale, Math.floor(scale/2), 0];
+    const wholePoints = new Intl.NumberFormat('en-US', {maximumFractionDigits:0});
     return `<figure class="cm-feature"><figcaption>Regular-season wins</figcaption>
-      <div class="cm-timeline-chart">${rows.map(row=>`<div><span>${row.year}</span>
-        <div class="cm-track"><div class="cm-bar" style="--bar:${row.wins/longest*100}%"></div></div>
-        <div><b>${esc(row.record)}</b><small>${points(row.points)} pts${row.title?' · Champion':''}</small></div>
-      </div>`).join('')}</div></figure>`;
+      <div class="cm-timeline-chart" style="--seasons:${rows.length}">
+        <div class="cm-timeline-axis" aria-hidden="true">${ticks.map(value=>`
+          <span style="--tick:${value/scale*100}%">${value}</span>`).join('')}</div>
+        <div class="cm-timeline-plot" role="img" aria-label="${esc(rows.map(row=>`${row.year}: ${row.wins} wins`).join(', '))}">
+          <div class="cm-timeline-grid" aria-hidden="true">${ticks.map(value=>`
+            <i style="--tick:${value/scale*100}%"></i>`).join('')}</div>
+          ${rows.map(row=>`<div class="cm-season-column"><span class="cm-win-bar${row.title?' cm-title-bar':''}"
+            style="--wins:${row.wins/scale*100}%" data-wins="${row.wins}"></span></div>`).join('')}
+        </div>
+        <div class="cm-timeline-labels">${rows.map(row=>`<div>
+          <b>${row.year}</b><span>${esc(row.record)}</span><small>${wholePoints.format(row.points)} pts</small>
+          ${row.title?'<strong>Champion</strong>':''}</div>`).join('')}</div>
+      </div></figure>`;
   }
 
   function continuityChapter(data, issue) {

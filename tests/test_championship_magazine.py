@@ -38,6 +38,7 @@ def test_magazine_uses_verified_winner_and_exact_receipt(finished):
     assert (result["champion"], result["runnerUp"], result["record"]) == ("Foxes", "Hawks", "1–1")
     assert result["winningPoints"] == 135
     assert result["streak"] == 2
+    assert result["timeline"][-1]["games"] == 2
     assert result["allPlay"] == 1
     assert result["champion"] in result["stories"]["final"]["body"]
     assert result["featured"]["incoming"] == ["Test Starter"]
@@ -141,6 +142,7 @@ def test_two_title_rosters_require_explicit_earlier_winner_and_complete_lineups(
     result = edition()
     assert result["continuity"] is None
     assert result["timeline"][0]["record"] == "1–1"
+    assert result["timeline"][0]["games"] == 2
     finished["league"]["metadata"] = {"latest_league_winner_roster_id": "2"}
     with pytest.raises(ValueError, match="winner conflicts"):
         edition()
