@@ -207,3 +207,30 @@ def test_repeat_outlook_uses_birthdays_at_the_title_date_and_keeps_missing_bench
     assert _runway(starters, box, {}, {"1": bios["1"]}, date(2025, 12, 25), 36) is None
     adjusted = _runway(starters, box, {}, bios, date(2025, 12, 25), 40)
     assert adjusted["veteranShare"] is None
+
+
+def test_season_contributions_count_starts_once_and_withhold_partial_scoring(finished):
+    from fsffl.product.championship_edition import _starting_contributions
+
+    finished["weeks"]["1"][0]["players_points"] = {"1": 90, "3": 200}
+    assert _starting_contributions(finished, 1, 2, [3], {"1": "Starter"}) == [
+        {"id": "sleeper:player:1", "name": "Starter", "regular": 200, "playoffs": 135},
+    ]
+    finished["weeks"]["2"][0]["starters_points"] = []
+    assert _starting_contributions(finished, 1, 2, [3], {"1": "Starter"}) == []
+
+
+def test_historical_title_week_score_requires_a_declared_winner_and_unique_pair(finished):
+    from fsffl.product.championship_edition import _previous_champions
+
+    franchises = {"10": {1: "Foxes", 2: "Hawks"}}
+    finished["bracket"] = []
+    assert _previous_champions([finished], franchises, "1") == ([], None)
+    finished["league"]["metadata"] = {"latest_league_winner_roster_id": "1"}
+    champions, earlier = _previous_champions([finished], franchises, "1")
+    assert champions[0]["margin"] == 24
+    assert earlier["games"] == [{"week": 3, "points": 135, "opponentPoints": 111, "opponent": "Hawks"}]
+    finished["weeks"]["3"].append(_box(3, 59))
+    champions, earlier = _previous_champions([finished], franchises, "1")
+    assert "margin" not in champions[0]
+    assert not earlier["games"]

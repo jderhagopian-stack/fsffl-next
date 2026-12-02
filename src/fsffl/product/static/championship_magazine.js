@@ -31,11 +31,25 @@
       <div><strong>Sent</strong><ul>${row.outgoing.map(name=>`<li>${esc(name)}</li>`).join('')||'<li>No recorded assets</li>'}</ul></div></div>`;
   }
 
-  function seasonChart(weekly) {
+  function seasonChart(weekly, playoffs) {
+    const championGames = playoffs.filter(game=>game.championPlayed);
+    const rows = weekly.map(row=>({label:`Week ${row.week}`,shortLabel:`W${row.week}`,
+      values:{champion:row.points,opponent:row.opposingPoints}}));
+    if (championGames.length) {
+      const finished = new Map(championGames.map(game=>[game.week,game]));
+      for (let week=weekly.at(-1).week+1; week<=championGames.at(-1).week; week++) {
+        const game = finished.get(week);
+        rows.push({label:game?`Week ${week}`:`Week ${week} · no game`,shortLabel:`W${week}`,values:game?{
+          postseason:game.winner===game.left?game.leftPoints:game.rightPoints,
+          opponent:game.winner===game.left?game.rightPoints:game.leftPoints,
+        }:{}});
+      }
+    }
     return window.fsfflReportCharts.lineChart({
       title:'Weekly scoring · points',
-      series:[{key:'champion',label:'Champion',tone:'dark'},{key:'opponent',label:'Opponent',tone:'light'}],
-      rows:weekly.map(row=>({label:`Week ${row.week}`,shortLabel:`W${row.week}`,values:{champion:row.points,opponent:row.opposingPoints}})),
+      series:[{key:'champion',label:'Champion',tone:'dark'},{key:'opponent',label:'Opponent',tone:'light'},
+        {key:'postseason',label:'Champion in playoffs',tone:'tie'}],
+      rows,
     });
   }
 
@@ -76,6 +90,12 @@
       `${story(issue.stories.capital)}
         <div class="cm-split-stat"><div><b>${capital.trades}</b><p>completed trades before championship week</p></div>
         <div><b>${capital.firstYear}–${String(capital.lastYear).slice(-2)}</b><p>future classes tracked below</p></div></div>
+        ${issue.investments?.length?`<div class="cm-investment"><h3>Three defining packages</h3>
+        ${issue.investments.map(row=>`<details><summary>${esc(row.name)} · ${row.year}</summary>
+          ${receipt({incoming:row.received,outgoing:row.sent})}</details>
+          <div class="cm-investment-summary"><b>${esc(row.name)}</b><span>
+          ${Object.entries(row.rounds).map(([round,count])=>`${count} × Round ${round}`).join(' · ')}
+          ${row.playersSent?` · ${row.playersSent} player${row.playersSent!==1?'s':''}`:''}</span></div>`).join('')}</div>`:''}
         ${window.fsfflReportCharts.groupedBars({title:'Picks moved by round',
           series:[{key:'sent',label:'Sent',tone:'dark'},{key:'received',label:'Received',tone:'light'}],
           rows:capital.roundFlows.map(row=>({label:`Round ${row.round}`,
@@ -142,6 +162,89 @@
         <td>${points(row.points)}</td><td>${points(row.allPlay)}</td></tr>`).join('')}</tbody></table>`;
   }
 
+  const percent = value => `${(100*value).toFixed(1)}%`;
+  const shortPoints = value => Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  function metrics(items) {
+    return `<dl class="cm-metrics">${items.map(([value,label])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
+  }
+
+  function firstTitle(issue) {
+    const prior = issue.earlierTitle;
+    if (!prior || !issue.continuity) return issue.continuity ? continuityChapter(issue.continuity,issue) : null;
+    const detail = continuityChapter(issue.continuity,issue);
+    const stats = metrics([[prior.record,'Record'],[shortPoints(prior.points),'Season points'],[percent(prior.allPlay),'All-play']]);
+    return chapter(detail.id,`${prior.year} / The first ring`,prior.edge>0?'A champion in disguise':'The first title',
+      `${stats}
+      <p>${prior.edge>0?`The record hid the league’s top scoring team. The champs outscored ${esc(prior.nextTeam)} by ${points(prior.edge)}.`:
+        'The regular-season record tells only part of the story.'}</p>
+      ${prior.games.length?`<div class="cm-first-scores"><h3>Recorded postseason scores</h3>${prior.games.map(game=>
+         `<div><small>Week ${game.week} · ${esc(game.opponent)}</small><b>${points(game.points)}–${points(game.opponentPoints)}</b></div>`).join('')}</div>`:''}
+      ${detail.content}`);
+  }
+
+  function reloadChapter(issue) {
+    const lineage = issue.featured?.lineage;
+    if (!lineage?.originalTerms) return null;
+    const year = Number(lineage.date.slice(0,4));
+    const season = issue.timeline.find(row=>row.year===year);
+    const prior = issue.timeline.find(row=>row.year===year-1);
+    if (!prior || !season || season.points>=prior.points) return null;
+    const laterStarters = lineage.players.filter(name=>issue.starters.some(row=>row.name===name)).map(esc);
+    return chapter('championship-reload',`${season.year} / The reload`,'The year between rings',
+      `${metrics([[season.record,'Record'],[`−${points(prior.points-season.points)}`,'Points vs. the year before']])}
+       <p>After the prior season, scoring for ${esc(issue.champion)} fell from ${shortPoints(prior.points)} to ${shortPoints(season.points)}. The roster was already changing.</p>
+       <div class="cm-reload-receipt"><h3>The pivot · ${date(lineage.date)}</h3>${receipt(lineage.originalTerms)}</div>
+       <p>${laterStarters.length?`${laterStarters.join(' and ')} made the next title lineup. `:''}The deal also gave the owner a first to put toward a deadline upgrade.
+       <a href="#championship-reset">Follow the pick to the next deal.</a></p>`);
+  }
+
+  function engineChapter(issue) {
+    const featured = issue.featured;
+    if (!issue.contributions?.length) return null;
+    const rows = issue.contributions.filter(row=>row.regular>=0&&row.playoffs>=0).slice(0,11);
+    if (!rows.length) return null;
+    const maximum = Math.max(...rows.map(row=>row.regular+row.playoffs),1);
+    return chapter('championship-trade','The engine room','Stars and supporting cast',
+      `<p>Points counted only when each player started for the champion. The second color shows what they delivered in the playoffs.</p>
+        ${window.fsfflReportCharts.stackedBars({title:'Points in the fantasy starting lineup',maximum,unit:'points',
+          series:[{key:'regular',label:'Regular season',tone:'dark'},{key:'playoffs',label:'Playoffs',tone:'tie'}],
+          rows:rows.map(row=>({label:row.name,note:points(row.regular+row.playoffs),values:row})),
+        })}
+        ${story(issue.stories.featured)}
+        ${featured?`<div class="cm-receipts"><details id="cm-${esc(featured.id)}"><summary>Featured trade receipt</summary>${receipt(featured)}</details></div>
+        <p><a href="#championship-reset">See how the two trades connect.</a></p>`:''}`);
+  }
+
+  function finalChapter(issue) {
+    const entries = issue.finalComparison ?? [];
+    if (!entries.length) return null;
+    return chapter('championship-final',`Week ${issue.evidenceThroughWeek} / The final`,
+      issue.margin>=30?'A championship rout':'Championship Sunday',
+      `${metrics([[points(issue.winningPoints),issue.champion],[points(issue.losingPoints),issue.runnerUp]])}
+       <div class="cm-box-score"><div class="cm-box-head"><b>Champion</b><b>Runner-up</b></div>
+        ${entries.map(row=>`<div class="cm-box-row"><span>${row.left?playerLink(row.left):'—'}</span>
+         <b>${points(row.left?.points)}</b><small>${esc(row.slot?.replace('SUPER_FLEX','SF')||'')}</small>
+         <b>${points(row.right?.points)}</b><span>${row.right?playerLink(row.right):'—'}</span></div>`).join('')}</div>
+       ${story(issue.stories.finalScoring)}`);
+  }
+
+  function perspectiveChapter(issue) {
+    const editions = issue.leagueChampions ?? [];
+    if (editions.length<2) return null;
+    const current = editions.at(-1);
+    const scoring = [...editions].sort((a,b)=>b.points-a.points)[0];
+    const allPlay = [...editions].sort((a,b)=>b.allPlay-a.allPlay)[0];
+    return chapter('championship-history','The champions in context','Where greatness ranks',
+      `<p>Regular-season record, scoring and all-play compare different parts of a title run.</p>
+       <div class="cm-title-cards">${editions.map(row=>`<article>
+         <h3><small>${row.year}</small> ${esc(row.name)}</h3>${metrics([[row.record,'Record'],[shortPoints(row.points),'Points'],
+         [percent(row.allPlay),'All-play'],[row.margin==null?'—':`+${points(row.margin)}`,'Title-week margin']])}</article>`).join('')}</div>
+       ${scoring.year!==current.year && allPlay.year===current.year?
+         `<p>${esc(scoring.name)} scored ${points(scoring.points-current.points)} more in ${scoring.year}. The ${current.year} champion had the best all-play rate of the editions shown.</p>`:''}
+       <p class="cm-note">Title-week margins use the declared champion’s recorded opponent that week. Only verified bracket links show advancement.</p>`);
+  }
+
   function magazine(issue, archived) {
     const final = issue.playoffs.at(-1);
     const featured = issue.featured;
@@ -150,50 +253,61 @@
       chapter('championship-lead','The lead',issue.continuity?'Two titles. A rebuilt roster.':'How the run took shape',
         `${story(issue.stories.lead || issue.stories.turnaround)}${timelineChart(issue.timeline)}${story(issue.stories.season)}`),
     ];
-    if (issue.continuity) chapters.push(continuityChapter(issue.continuity,issue));
-    if (featured?.lineage?.originalTerms) chapters.push(resetChapter(featured.lineage,featured));
+    const first = firstTitle(issue), reload = reloadChapter(issue);
+    if (first) chapters.push(first);
+    if (reload) chapters.push(reload);
     if (issue.chronology?.length) chapters.push(chapter('championship-build','The build','When the starters arrived',buildTimeline(issue)));
+    if (featured?.lineage?.originalTerms) chapters.push(resetChapter(featured.lineage,featured));
     chapters.push(chapter('championship-lineup','The starting lineup','The lineup that won it',
       `${story(issue.stories.build)}
-      ${issue.starters.length ? `<table class="cm-lineup"><caption>Championship starters and their final scores</caption>
-      <thead><tr><th scope="col">Player</th><th scope="col">How they arrived</th><th scope="col">Points</th></tr></thead>
-      <tbody>${issue.starters.map(row=>`<tr><th scope="row">${playerLink(row)}</th><td>${row.receipt?
-        `<a href="#cm-${esc(row.receipt)}">${route[row.route]}</a>`:esc(route[row.route]||'Unverified')}${row.joined?
-        `<small>${date(row.joined)}</small>`:''}</td><td>${points(row.points)}</td></tr>`).join('')}</tbody></table>`:
-        '<p>The final score is verified. The individual starter lines are incomplete.</p>'}
-      ${story(issue.stories.finalScoring)}
+      ${issue.starters.length?`<div class="cm-starter-cards">${issue.starters.map(row=>{
+        const slot = issue.finalComparison?.find(item=>item.left?.id===row.id)?.slot;
+        return `<div><small>${esc(slot?.replace('SUPER_FLEX','SF')||'Starter')}</small>
+          <h3>${playerLink(row)}</h3><b>${points(row.points)}</b>
+          <p>${row.receipt?`<a href="#cm-${esc(row.receipt)}">${route[row.route]}</a>`:esc(route[row.route]||'Acquisition unverified')}
+          ${row.joined?` · ${date(row.joined)}`:''}</p></div>`;
+      }).join('')}</div>`:'<p>The final score is verified. The individual starter lines are incomplete.</p>'}
+      ${!issue.finalComparison?.length?story(issue.stories.finalScoring):''}
       ${!issue.hasAcquisitionHistory?'<p>The archived moves are incomplete, so how players arrived is left open.</p>':''}
       <div class="cm-receipts">${issue.receipts.filter(row=>row.id!==featured?.id).map(row=>`
         <details id="cm-${esc(row.id)}"><summary>Trade receipt · ${date(row.date)}</summary>${receipt(row)}</details>`).join('')}</div>`));
     if (issue.capital?.roundFlows.length) chapters.push(capitalChapter(issue.capital,issue));
     chapters.push(chapter('championship-season','The season','The scores behind the streak',
-      `<p><strong>${points(issue.allPlay)} all-play wins</strong> if every weekly score had been compared with the whole league.
-      The actual head-to-head record was <strong>${esc(issue.record)}</strong>.</p>
+      `${metrics([[issue.record,'Record'],[reportNum(issue.points/issue.weekly.length),'Points per game'],
+      [percent(issue.allPlay/issue.weekly.length),'All-play']])}
+      <p>Against the entire league each week, those scores were worth ${points(issue.allPlay)} wins. In the actual schedule, the champion won ${issue.weekly.filter(row=>row.won).length}.</p>
       ${story(issue.stories.seasonRun)}
-      ${seasonChart(issue.weekly)}
+      ${seasonChart(issue.weekly,issue.playoffs)}
       <div class="cm-week-receipts">${issue.weekly.map(row=>`<details id="cm-week-${row.week}"><summary>Week ${row.week}</summary><p>
       ${esc(row.opponent)} · ${row.won?'Win':row.tied?'Tie':'Loss'} ${points(row.points)}–${points(row.opposingPoints)}</p></details>`).join('')}</div>
       ${finalistTable(issue.finalists)}`));
-    if (featured) chapters.push(chapter('championship-trade','The playoff payoff',`What ${featured.player.name} cost`,
+    const engine = engineChapter(issue);
+    if (engine) chapters.push(engine);
+    else if (featured) chapters.push(chapter('championship-trade','The playoff payoff',`What ${featured.player.name} cost`,
       `${issue.stories.featured?story(issue.stories.featured):`<p>${playerLink(featured.player)} led the trade acquisitions in final-game scoring.</p>`}
       <div class="cm-season-cards">${featured.postseason.map(row=>`<div><span>Week ${row.week}</span><b>${points(row.points)}</b><small>Starter points</small></div>`).join('')}</div>
       <div id="cm-${esc(featured.id)}" class="cm-full-receipt"><h3>The full package</h3>${receipt(featured)}</div>
       ${featured.lineage?.originalTerms?'<p><a href="#championship-reset">Follow the first-round pick back to the earlier trade</a></p>':''}`));
     chapters.push(chapter('championship-bracket','The playoffs','The road to the title',
       `${issue.byes.length?`<p class="cm-byes"><strong>First-round byes</strong> · ${issue.byes.map(esc).join(' and ')}</p>`:''}
+      ${metrics([[points(issue.playoffs.filter(row=>row.championPlayed).reduce((sum,row)=>sum+(row.winner===row.left?row.leftPoints:row.rightPoints),0)),'Playoff points'],
+      [`+${points(issue.playoffs.filter(row=>row.championPlayed).reduce((sum,row)=>sum+Math.abs(row.leftPoints-row.rightPoints),0))}`,'Combined margin']])}
       <div class="cm-rounds">${weeks.map((week,index)=>`<div class="cm-round"><h3>${week===final.week?'Championship':`Round ${index+1}`} <small>Week ${week}</small></h3>
       ${issue.playoffs.filter(row=>row.week===week).map(row=>`<div id="cm-game-${row.game}" class="cm-game${row.championPlayed?' cm-champion-game':''}">
       <div class="${row.winner===row.left?'winner':''}"><span>${row.leftFrom!=null?`<a href="#cm-game-${row.leftFrom}">${esc(row.left)}</a>`:esc(row.left)}</span><b>${points(row.leftPoints)}</b></div>
       <div class="${row.winner===row.right?'winner':''}"><span>${row.rightFrom!=null?`<a href="#cm-game-${row.rightFrom}">${esc(row.right)}</a>`:esc(row.right)}</span><b>${points(row.rightPoints)}</b></div></div>`).join('')}</div>`).join('')}</div>
       ${story(issue.stories.rematch)}
       ${issue.stories.final?`<div class="cm-callout">${story(issue.stories.final)}</div>`:''}`));
+    const box = finalChapter(issue), history = perspectiveChapter(issue);
+    if (box) chapters.push(box);
+    if (history) chapters.push(history);
     const runway = runwayChapter(issue);
     if (runway) chapters.push(runway);
     return `<div class="cm-actions"><button type="button" data-cm-back>Season archive</button><button type="button" data-cm-print>Print / Save PDF</button></div>
       <article class="cm-edition" aria-label="Anatomy of a Champion">
         <header class="cm-cover cm-sheet">
           <div class="cm-mast"><span>FSFFL NEXT ORIGINALS</span><span>${issue.season} CHAMPIONSHIP EDITION</span></div>
-          <div class="cm-cover-title"><p>${esc(issue.leagueName)}</p><h2>Anatomy of<br>a Champion</h2><h3>${esc(issue.champion)}</h3>
+          <div class="cm-cover-title"><span class="cm-cover-trophy" aria-hidden="true"><i></i></span><p>${esc(issue.leagueName)}</p><h2>Anatomy of<br>a Champion</h2><h3>${esc(issue.champion)}</h3>
           <p class="cm-cover-thesis">${issue.continuity?'Two rings. One rebuilt roster.':'How the title roster came together.'}</p></div>
           <div class="cm-stats"><div><strong>${esc(issue.record)}</strong><small>Regular season</small></div>
           <div><strong>${issue.streak}</strong><small>Straight wins to close</small></div>
@@ -204,10 +318,11 @@
           ${archived?'':'<p class="cm-preview-flag">Preview · this edition has not been archived</p>'}
         </header>
         <nav class="cm-contents" aria-label="Magazine chapters">${chapters.map(item=>`<a href="#${item.id}">${esc(item.label)}</a>`).join('')}</nav>
-        ${chapters.map((item,index)=>`<section id="${item.id}" class="cm-sheet cm-chapter">
+        ${chapters.map((item,index)=>`<section id="${item.id}" class="cm-sheet cm-chapter${['championship-core','championship-reset','championship-season','championship-final','championship-runway'].includes(item.id)?' cm-night':''}">
           <div class="cm-running"><span>${issue.season} CHAMPIONSHIP EDITION</span><span>${String(index+1).padStart(2,'0')}</span></div>
           <p class="cm-kicker">${esc(item.label)}</p><h2>${esc(item.title)}</h2>
           ${item.content}
+          <footer class="cm-folio"><span>Anatomy of a Champion</span><span>${esc(item.label)} / ${String(index+2).padStart(2,'0')}</span></footer>
         </section>`).join('')}
       </article>`;
   }

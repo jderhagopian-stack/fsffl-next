@@ -326,6 +326,104 @@ def _acquisition_chronology(starters):
                 key=lambda item: (item[0][0], item[0][1] or "", item[0][2]))]
 
 
+def _played_pair(season, roster, week, labels):
+    boxes = season["weeks"].get(str(week), ())
+    own = [box for box in boxes if box.get("roster_id")==roster and box.get("matchup_id") is not None]
+    if len(own)!=1:
+        return None
+    others = [box for box in boxes if box.get("matchup_id")==own[0]["matchup_id"]
+              and box.get("roster_id")!=roster]
+    if len(others)!=1 or others[0].get("roster_id") not in labels:
+        return None
+    try:
+        return dict(week=week, points=_score(own[0]), opponentPoints=_score(others[0]),
+                    opponent=labels[others[0]["roster_id"]])
+    except ValueError:
+        return None
+
+
+def _previous_champions(seasons, labels, current_owner):
+    champions = []
+    earlier = None
+    for season in reversed(seasons):
+        league = season["league"]
+        winner = str((league.get("metadata") or {}).get("latest_league_winner_roster_id") or "")
+        if not winner.isdecimal() or league.get("status") != "complete":
+            continue
+        rid = int(winner)
+        league_names = labels[str(league["league_id"])]
+        if rid not in league_names:
+            continue
+        try:
+            rules = playoff_rules(league)
+            games, totals = _regular_season(season, rid, rules.round_weeks[0]-1)
+        except (KeyError, ValueError):
+            continue
+        points = totals[rid]
+        leaders = sorted(totals, key=lambda team: (-totals[team], team))
+        rival = next(team for team in leaders if team != rid)
+        row = dict(year=int(league["season"]), name=league_names[rid], record=_record(games),
+                   points=round(points,2), allPlay=sum(g["allPlay"] for g in games)/len(games),
+                   edge=round(points-totals[rival], 2), nextTeam=league_names[rival])
+        prior_path = _path(season,rules)
+        if prior_path:
+            last = prior_path[-1]
+            if last.winner != winner:
+                continue
+            row["margin"] = round(abs(last.left_points-last.right_points), 2)
+        else:
+            played = _played_pair(season, rid, rules.round_weeks[-1], league_names)
+            if played and played["points"]>played["opponentPoints"]:
+                row["margin"] = round(played["points"]-played["opponentPoints"],2)
+        champions.append(row)
+        if current_owner and _owners(season).get(rid) == current_owner:
+            postseason = [_played_pair(season, rid, week, league_names) for week in rules.round_weeks]
+            earlier = dict(**row, games=[game for game in postseason if game])
+    return champions, earlier
+
+
+def _starting_contributions(season, champion, regular_end, playoff_weeks, names):
+    totals = defaultdict(lambda: [0.0, 0.0])
+    weeks = [*range(1, regular_end+1), *playoff_weeks]
+    for week in weeks:
+        lineup = _lineup(season, champion, week)
+        if not lineup:
+            return []
+        for player, value in lineup.items():
+            totals[player][week>regular_end] += value
+    ordered = sorted(totals, key=lambda player: (-sum(totals[player]), player))
+    return [dict(id=f"sleeper:player:{player}", name=names.get(player, f"Archived player {player}"),
+                 regular=round(totals[player][0],2), playoffs=round(totals[player][1],2))
+            for player in ordered]
+
+
+def _gross_investments(moves, starters, labels, names):
+    if not moves:
+        return []
+    receipt_moves = {f"{move[1]}-{move[2]}": move for move in moves}
+    investments = {}
+    for starter in starters:
+        receipt = starter.get("receipt")
+        if not receipt or receipt in investments:
+            continue
+        move = receipt_moves[receipt]
+        sent = [pick for pick in move[-1].get("draft_picks") or ()
+                if pick.get("previous_owner_id")==move[3]]
+        if not sent or any(_pick_key(move,pick) is None for pick in sent):
+            continue
+        firsts = sum(pick["round"]==1 for pick in sent)
+        groups = defaultdict(int)
+        for pick in sent:
+            groups[pick["round"]] += 1
+        terms = _asset_price(move, names, labels[move[1]])
+        investments[receipt] = dict(name=starter["name"], year=move[0].year,
+                                     firsts=firsts, rounds=dict(sorted(groups.items())),
+                                     sent=terms["outgoing"], received=terms["incoming"],
+                                     playersSent=sum(side==move[3] for side in (move[-1].get("drops") or {}).values()))
+    return sorted(investments.values(), key=lambda row: (-row["firsts"],
+        -sum(row["rounds"].values()), -row["playersSent"], row["year"], row["name"]))[:3]
+
+
 def _runway(starters, box, names, bios, at, final_score):
     if not starters or not at:
         return None
@@ -413,11 +511,27 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
         streak += 1
     final = _lineup(season, champion, title.week)
     moves = _moves(seasons[:3], owner, final_cutoff) if owner and final_cutoff else None
+    current_regular_end = rules.round_weeks[0]-1
+    contributions = _starting_contributions(season, champion, current_regular_end, [r["week"] for r in winning_path], names)
+    prior_champions, earlier_title = _previous_champions(seasons[1:], labels_by_league, owner)
+    prior_champions.append(dict(year=year, name=name, record=_record(results), points=round(totals[champion],2),
+        allPlay=sum(r["allPlay"] for r in results)/len(results), margin=round(winning_points-losing_points,2)))
     starters, receipts = _starter_routes(moves, final, names, labels_by_league)
     runway = None
     if bio_loader and final_cutoff and final:
         bios = bio_loader(year, title.week, _full_roster(final_box) | final.keys())
         runway = _runway(starters, final_box, names, bios, final_cutoff.date(), winning_points)
+    investments = _gross_investments(moves, starters, labels_by_league, names)
+    opposing_lineup = _lineup(season, runner_up, title.week)
+    final_opposition = [dict(id=f"sleeper:player:{player}", name=names.get(player, f"Archived player {player}"),
+                            points=score) for player, score in opposing_lineup.items()]
+    first_lineup = {row["id"]: row for row in starters}
+    final_order = [first_lineup.get(f"sleeper:player:{player}") for player in final]
+    slots = [slot for slot in (league.get("roster_positions") or ()) if slot not in {"BN","IR","TAXI"}]
+    final_comparison = [{
+        "left": left, "right": right,
+        "slot": slots[index] if len(slots)==len(final_order) else None,
+    } for index,(left,right) in enumerate(zip(final_order, final_opposition))] if len(final_order)==len(final_opposition) else []
     focus = next((p for p in starters if p.get("receipt") and not p["name"].startswith("Archived player ")), None)
     featured = None
     if focus:
@@ -533,6 +647,8 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
                 allPlay=round(sum(r["allPlay"] for r in results), 2), timeline=timeline,
                 weekly=results, playoffs=playoff, byes=byes, starters=starters, featured=featured, receipts=receipts,
                 continuity=retained, capital=spend, chronology=chronology, finalists=comparison, runway=runway,
+                leagueChampions=prior_champions, earlierTitle=earlier_title, investments=investments,
+                contributions=contributions, finalComparison=final_comparison,
                 stories={key:value for key,value in stories.items() if value}, hasAcquisitionHistory=moves is not None,
                 evidenceThroughWeek=title.week,
                 factsFingerprint=canonical_fingerprint(seasons, names, final_cutoff, runway))

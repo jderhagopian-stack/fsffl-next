@@ -1,3 +1,11 @@
+## Phase 4 — Championship Magazine prototype alignment
+
+Draft #630 was compared against the reattached 14-page, 480 × 720 pt prototype and rebuilt into the same 14-part editorial sequence. The new spreads cover the 2023 title, the 2024 quarterback pivot, full-season fantasy starter contributions, the paired finalist box scores, and a four-champion comparison. The starting lineup uses individual cards. The capital spread distinguishes the three largest drafted-pick packages for title starters from net pick transfers. The cover, first title, linked trade, season, final and closing use the darker feature treatment, with paper spreads between them. The regular-season record retains the owner-requested horizontal win/loss bars. The generated print edition uses Letter.
+
+Saved evidence reproduced the 2023 scoring edge of 37.54, the 2024 decline of 276.34, McCaffrey’s 341.70 points across fantasy starts, and all 18 final starter lines. Declared winners and complete prior weekly schedules support the four-champion comparison. Where an older official bracket is absent, a historical title-week margin uses the declared champion’s unique recorded opponent in that week. It does not establish bracket advancement. The 2025 route still requires the official winners bracket and matching finalized scores. A missing weekly starter line withholds aggregate contribution rather than recording zero.
+
+The saved replay generated 14 pages at 320, 390 and 430 px and a 14-page Letter PDF with all content within the print bounds. A private contact sheet compares each original page to its generated counterpart. Ninety-five focused tests passed. Generation made 139 bounded Sleeper requests excluding the NFL schedule and existing roster release. Archive replay made no upstream requests. Hosted generation latency and physical Safari printing remain release checks. No new services or deployment.
+
 ## Phase 4 — Championship Magazine editorial close
 
 Draft #630 gives the Maye-to-Henry sequence a dedicated spread. It shows both gross trade packages side by side in print and stacks them on narrow screens. A shared first-round-pick timeline connects the two receipts, preserving the original franchise and its historical display name. The main Henry chapter retains the associated playoff return.

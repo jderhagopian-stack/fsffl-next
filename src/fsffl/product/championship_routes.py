@@ -56,11 +56,20 @@ def _read_season(source, league, *, scoreboard, transactions=True):
     if edition:
         paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
     elif (league.get("metadata") or {}).get("latest_league_winner_roster_id"):
-        paths += [f"matchups/{final_week}"]
+        paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for path, data in zip(paths, pool.map(lambda part: source.fetch_championship_evidence(league_id, part), paths)):
+        def read(part):
+            try:
+                return source.fetch_championship_evidence(league_id, part)
+            except (OSError, KeyError, ValueError):
+                if edition or part in ("users", "rosters"):
+                    raise
+                return []
+        for path, data in zip(paths, pool.map(read, paths)):
             if not isinstance(data, list):
-                raise ValueError("Incomplete league archive.")
+                if edition or path in ("users", "rosters"):
+                    raise ValueError("Incomplete league archive.")
+                continue
             if path.startswith("matchups/"):
                 season["weeks"][path.split("/")[-1]] = data
             else:
