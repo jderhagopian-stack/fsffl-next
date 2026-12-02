@@ -520,5 +520,13 @@
   ],
   "titleTradeToStart": [
     "When the deal reached the lineup\n{team} traded for {player} on {joined}. His first start for them that season came in Week {week}, worth {points}. He scored {finalPoints} in the final. The starters who came out that week included {departed}."
+  ],
+  "offseasonOneForMany": [
+    "One name on one side of the deal\n{buyer} sent {count} assets for {asset}. For {seller}, the return now depends on several pieces earning their keep. For {buyer}, it comes down to one.",
+    "The price of concentrating talent\n{buyer} paid {count} assets to bring home {asset}. {seller} went the other way, turning one holding into several chances to find production."
+  ],
+  "seasonHighLosingScore": [
+    "Plenty of points. Wrong Sunday.\n{team} scored {points} in Week {week}. {opponent} answered with {against}. No team scored more in a regular-season loss.",
+    "The box score to bring to the group chat\nWeek {week} gave {team} the highest losing score of the regular season. Their {points} points landed opposite {against} from {opponent}."
   ]
 }

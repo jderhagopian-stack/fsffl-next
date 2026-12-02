@@ -193,20 +193,24 @@ def load_preseason_baseline(
     *,
     state: LeagueState,
 ) -> LeagueAtlasPreseasonBaseline | None:
+    return read_preseason_baseline(store, state.league.league_id, state.league.season)
+
+
+def read_preseason_baseline(store, league_id, season):
     if store is None:
         return None
     record = store.get_latest_reusable_artifact(
         artifact_kind=LEAGUE_ATLAS_PRESEASON_ARTIFACT_KIND,
         scope_kind=LEAGUE_SEASON_SCOPE_KIND,
-        scope_id=league_season_scope_id(state),
+        scope_id=f"{league_id}:{season}",
         model_version=LEAGUE_ATLAS_PRESEASON_MODEL_VERSION,
     )
     if record is None:
         return None
     baseline = LeagueAtlasPreseasonBaseline.model_validate(record.payload)
     if (
-        baseline.league_id != state.league.league_id
-        or baseline.season != state.league.season
+        baseline.league_id != league_id
+        or baseline.season != season
         or baseline.simulation_count != 50_000
     ):
         return None
