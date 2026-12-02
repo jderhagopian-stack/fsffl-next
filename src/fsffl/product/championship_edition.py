@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 from math import isfinite
+from string import Formatter
 from types import SimpleNamespace
 
 from fsffl.persistence.contracts import canonical_fingerprint
@@ -244,7 +245,11 @@ def _linked_trade_payoff(starters, first_receipt, second_receipt, final_score):
 
 
 def _story(bank, angle, seed, **facts):
-    pool = bank.get(angle, ())
+    available = {key for key, value in facts.items()
+                 if (isinstance(value, str) and value.strip())
+                 or (type(value) in (int, float) and isfinite(value))}
+    pool = [line for line in bank.get(angle, ())
+            if all(key in available for _, key, _, _ in Formatter().parse(line) if key is not None)]
     if not pool:
         return None
     index = int(canonical_fingerprint(seed, angle)[:8], 16) % len(pool)

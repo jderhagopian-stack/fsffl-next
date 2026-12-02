@@ -166,9 +166,22 @@
   }
 
   function buildTimeline(issue) {
-    return `<div class="cm-build-timeline">${issue.chronology.map(row=>`<div>
-       <span>${date(row.date)}</span><strong>${row.players.map(playerLink).join(' · ')}</strong>
-       <small>${esc(route[row.route])}${row.receipt?` · <a href="#cm-${esc(row.receipt)}">See terms</a>`:''}</small></div>`).join('')}</div>`;
+    const receipts = new Map(issue.receipts.map(item=>[item.id,item]));
+    const shortAsset = asset => {
+      const pick = asset.match(/ · (\d{4}) Round (\d+)$/);
+      if (pick) return `${pick[1]} round ${pick[2]} pick`;
+      return /^Archived player \d+$/.test(asset) ? 'one unidentified player' : asset;
+    };
+    return `<div class="cm-build-timeline">${issue.chronology.map(row=>{
+      const terms = receipts.get(row.receipt);
+      const extra = terms?.incoming.filter(asset=>!row.players.some(p=>p.name===asset)) || [];
+      const lines = [];
+      if (terms?.outgoing.length) lines.push('Sent ' + terms.outgoing.map(shortAsset).join(', ') + '.');
+      if (extra.length) lines.push('Also received ' + extra.map(shortAsset).join(', ') + '.');
+      return `<div><span>${date(row.date)}</span><strong>${row.players.map(playerLink).join(' · ')}</strong>
+        <small>${esc(route[row.route])}${row.receipt?`<a class="cm-terms-link" href="#cm-${esc(row.receipt)}"> · See terms</a>`:''}
+        ${lines.length?`<b class="cm-print-context">${esc(lines.join(' '))}</b>`:''}</small></div>`;
+    }).join('')}</div>`;
   }
 
   function finalistTable(rows) {
@@ -401,6 +414,8 @@
           <div class="cm-mast"><span>FSFFL NEXT ORIGINALS</span><span>${issue.season} CHAMPIONSHIP EDITION</span></div>
           <div class="cm-cover-title"><span class="cm-cover-trophy" aria-hidden="true"><i></i></span><p>${esc(issue.leagueName)}</p><h2>Anatomy of<br>a Champion</h2><h3>${esc(issue.champion)}</h3>
           <p class="cm-cover-thesis">${issue.continuity?'Two rings. One rebuilt roster.':'How the title roster came together.'}</p></div>
+          ${featured?.finalPayoff?`<aside class="cm-cover-feature"><b>${points(featured.finalPayoff.points)}</b>
+            <p>Finals points from ${esc(new Intl.ListFormat('en',{style:'long',type:'conjunction'}).format(featured.finalPayoff.players))}. Follow the trades that brought them together.</p></aside>`:''}
           <div class="cm-stats"><div><strong>${esc(issue.record)}</strong><small>Regular season</small></div>
           <div><strong>${issue.streak}</strong><small>Straight wins to close</small></div>
           <div><strong>+${points(issue.margin)}</strong><small>Final margin</small></div></div>
@@ -411,7 +426,7 @@
         </header>
         <nav class="cm-contents" aria-label="Magazine chapters">${chapters.map(item=>`<a href="#${item.id}">${esc(item.label)}</a>`).join('')}</nav>
         ${chapters.map((item,index)=>`<section id="${item.id}" class="cm-sheet cm-chapter${['championship-core','championship-reset','championship-season','championship-final','championship-runway'].includes(item.id)?' cm-night':''}">
-          <div class="cm-running"><span>${issue.season} CHAMPIONSHIP EDITION</span><span>${String(index+1).padStart(2,'0')}</span></div>
+          <div class="cm-running"><span>${issue.season} CHAMPIONSHIP EDITION</span><span>${String(index+2).padStart(2,'0')}</span></div>
           <p class="cm-kicker">${esc(item.label)}</p><h2>${esc(item.title)}</h2>
           ${item.content}
           <footer class="cm-folio"><span>Anatomy of a Champion</span><span>${esc(item.label)} / ${String(index+2).padStart(2,'0')}</span></footer>

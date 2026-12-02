@@ -1,3 +1,7 @@
+## Phase 4 — Championship print and shared editorial library
+
+Draft #630 builds from a262910 with main verified at 6e46f2d. Letter print uses a title-game receipt on the cover, acquisition terms alongside the chronology, consistent folios and one connected bracket. The compact path and receipt navigation remain available on phones. The existing libraries gained 32 headline-and-body variants and 24 one-liners. Magazine copy requires the facts used by each variant. The 2025 private replay produced a 14-page Letter edition and passed 320, 390 and 430 CSS pixel browser checks. The release still needs the stable-head suite and physical Safari acceptance.
+
 ## Phase 4 — Reconstructed historical playoff finishes
 
 Draft #630 can now reconstruct the playoff field in a completed non-division Sleeper season when the official winners bracket is absent. It uses the saved qualifier count and complete regular-season record, points for and points against, then checks the entire expected opening slate and byes against the recorded opponents. A score alone does not establish championship participation. Contradictory brackets, unresolved cutoff ties, nonstandard settings and mismatched opening slates withhold reconstructed labels. Known first-round losses can be labeled; later advancement continues to require verified bracket evidence. [Sleeper qualification rules](https://support.sleeper.com/en/articles/2203518-how-do-playoff-teams-get-determined)

@@ -329,3 +329,13 @@ def test_reconstructed_finish_requires_known_rules_and_matching_opening_field():
     assert _standings_finish(season, 5, "1") is None
     rosters[4]["settings"]["fpts_against_decimal"] = 1
     assert _standings_finish(season, 5, "1") is None  # Points Against flips the field; scores no longer agree.
+
+def test_narrative_uses_only_supplied_facts_and_preserves_real_zero():
+    from fsffl.product.championship_edition import _story
+
+    bank = {"final": ["The final\n{team} scored {points}.", "The margin\nWon by {margin}."]}
+    facts = dict(team="Stars", points=0, margin=None)
+    assert _story(bank, "final", "edition", **facts) == {
+        "headline": "The final", "body": "Stars scored 0."}
+    for missing in ("", "  ", None, float("nan")):
+        assert _story(bank, "final", "edition", team="Stars", points=missing) is None
