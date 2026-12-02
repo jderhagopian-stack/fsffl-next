@@ -43,3 +43,16 @@
   .rc-plot,.rc-axis{height:1.35in}
   .rc-sequence{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 }
+.rc-mirrored{--rc-received:#256c54;--rc-sent:#a15a38;--rc-mid:4.5rem}
+.rc-mirror-heading,.rc-mirrored li{display:grid;grid-template-columns:minmax(0,1fr) var(--rc-mid) minmax(0,1fr);gap:.35rem;align-items:center}
+.rc-mirror-heading{font-size:.75rem;font-weight:750;margin-bottom:.38rem;color:var(--rc-received)}
+.rc-mirror-heading span+span{grid-column:3;text-align:right;color:var(--rc-sent)}
+.rc-mirrored li{font-size:.8rem;padding:.31rem 0;border-top:1px solid #cad8cc;break-inside:avoid}
+.rc-mirrored li>strong{text-align:center}
+.rc-mirror-left,.rc-mirror-right{display:grid;grid-template-columns:2ch minmax(0,1fr);gap:.36rem;align-items:center;font-variant-numeric:tabular-nums}
+.rc-mirror-right{grid-template-columns:minmax(0,1fr) 2ch;text-align:right}
+.rc-mirror-left span,.rc-mirror-right span{display:flex;align-items:center;height:.56rem;background:#d7dfd4}
+.rc-mirror-left span{justify-content:flex-end}
+.rc-mirror-right span{order:-1}
+.rc-mirror-left i,.rc-mirror-right i{display:block;height:100%;width:var(--size)}
+.rc-mirror-left i{background:var(--rc-received)}.rc-mirror-right i{background:var(--rc-sent)}

@@ -295,6 +295,11 @@ const record = charts.stackedBars({title:'Record',maximum:14,unit:'games',
 assert.equal((record.match(/data-size="7" style="--size:50%"/g)||[]).length,3);
 assert.match(record,/Ties: 1/);
 assert.match(record,/data-size="4" style="--size:28\.571/);
+const mirrored = charts.mirroredBars({title:'Picks',leftLabel:'Received',rightLabel:'Sent',
+  rows:[{label:'First',left:3,right:3},{label:'Second',left:0,right:4},{label:'Third',left:2,right:4}]});
+assert.equal((mirrored.match(/--size:75%/g)||[]).length,2);
+assert.match(mirrored,/--size:0%/);
+assert.match(mirrored,/Second\. Received: 0\. Sent: 4\./);
 const line = charts.lineChart({title:'Points',series:[{key:'points',label:'Points',tone:'dark'}],
   rows:[{label:'W1',values:{points:-4}},{label:'W2',values:{points:null}},
         {label:'W3',values:{points:6}},{label:'W4',values:{points:0}}]});

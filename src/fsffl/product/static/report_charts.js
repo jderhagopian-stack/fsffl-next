@@ -80,11 +80,21 @@
        }).join('')}</div></li>`).join('')}</ul></figure>`;
   }
 
+  function mirroredBars({title, leftLabel, rightLabel, rows}) {
+    const max = Math.max(1,...rows.flatMap(row=>[row.left,row.right]).filter(Number.isFinite));
+    const bar = (value, side) => `<div class="rc-mirror-${side}">
+      <b>${number(value)}</b><span><i style="--size:${Number.isFinite(value)?value/max*100:0}%"></i></span></div>`;
+    return `<figure class="rc-figure rc-mirrored"><figcaption>${esc(title)}</figcaption>
+      <div class="rc-mirror-heading"><span>${esc(leftLabel)}</span><span>${esc(rightLabel)}</span></div>
+      <ul>${rows.map(row=>`<li aria-label="${esc(row.label)}. ${esc(leftLabel)}: ${number(row.left)}. ${esc(rightLabel)}: ${number(row.right)}.">
+      ${bar(row.left,'left')}<strong>${esc(row.label)}</strong>${bar(row.right,'right')}</li>`).join('')}</ul></figure>`;
+  }
+
   function sequence({title, nodes}) {
     return `<figure class="rc-figure"><figcaption>${esc(title)}</figcaption><ol class="rc-sequence">
       ${nodes.map(node=>`<li><small>${esc(node.kicker)}</small><strong>${node.link ?? esc(node.title)}</strong>
       ${node.detail?`<span>${esc(node.detail)}</span>`:""}</li>`).join('')}</ol></figure>`;
   }
 
-  window.fsfflReportCharts = {stackedBars,lineChart,heatmap,groupedBars,sequence};
+  window.fsfflReportCharts = {stackedBars,lineChart,heatmap,groupedBars,mirroredBars,sequence};
 })();

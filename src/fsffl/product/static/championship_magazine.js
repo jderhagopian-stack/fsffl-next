@@ -86,41 +86,51 @@
   }
 
   function capitalChapter(capital, issue) {
-    return chapter('championship-capital','The bill','What the picks paid for',
-      `${story(issue.stories.capital)}
-        <div class="cm-split-stat"><div><b>${capital.trades}</b><p>completed trades before championship week</p></div>
-        <div><b>${capital.firstYear}–${String(capital.lastYear).slice(-2)}</b><p>future classes tracked below</p></div></div>
-        ${issue.investments?.length?`<div class="cm-investment"><h3>Three defining packages</h3>
-        ${issue.investments.map(row=>`<details><summary>${esc(row.name)} · ${row.year}</summary>
-          ${receipt({incoming:row.received,outgoing:row.sent})}</details>
-          <div class="cm-investment-summary"><b>${esc(row.name)}</b><span>
-          ${Object.entries(row.rounds).map(([round,count])=>`${count} × Round ${round}`).join(' · ')}
-          ${row.playersSent?` · ${row.playersSent} player${row.playersSent!==1?'s':''}`:''}</span></div>`).join('')}</div>`:''}
-        ${window.fsfflReportCharts.groupedBars({title:'Picks moved by round',
-          series:[{key:'sent',label:'Sent',tone:'dark'},{key:'received',label:'Received',tone:'light'}],
-          rows:capital.roundFlows.map(row=>({label:`Round ${row.round}`,
-            values:{sent:row.sent,received:row.received}})),
+    const first = capital.roundFlows.find(row=>row.round===1);
+    const later = capital.roundFlows.filter(row=>[2,3].includes(row.round));
+    const laterNet = later.reduce((sum,row)=>sum+row.received-row.sent,0);
+    const dateRange = `${capital.firstYear}–${String(capital.lastYear).slice(-2)}`;
+    const signed = value => value===0?'0':value>0?`+${value}`:`−${Math.abs(value)}`;
+    const headline = first && first.received===first.sent && laterNet<0
+      ? 'Even on firsts. The middle rounds paid.' : 'The bill for the ring';
+    return chapter('championship-capital','Capital allocation',headline,
+      `<div class="cm-capital-verdict">
+        ${first?`<div><b>${signed(first.received-first.sent)}</b><span>Net firsts</span></div>`:''}
+        ${later.length?`<div><b>${signed(laterNet)}</b><span>Net seconds and thirds</span></div>`:''}
+        <p>${capital.trades} trades before championship week · ${dateRange} draft classes</p></div>
+        ${window.fsfflReportCharts.mirroredBars({title:'Pick movement by round',leftLabel:'Received',rightLabel:'Sent',
+          rows:capital.roundFlows.map(row=>({label:`Round ${row.round}`,left:row.received,right:row.sent})),
         })}
-        <p class="cm-note">Net movement counts every transfer. A first traded away and another first received can cancel on this page and still come from different teams.</p>`);
+        ${issue.investments?.length?`<div class="cm-investment"><h3>What the biggest packages cost</h3>
+        ${issue.investments.map(row=>`<div class="cm-investment-card"><div class="cm-investment-summary"><div>
+          <small>${row.year}</small><b>${esc(row.name)}</b></div><span>
+          ${Object.entries(row.rounds).map(([round,count])=>`${count} × Round ${round}`).join(' · ')}
+          ${row.playersSent?` · ${row.playersSent} player${row.playersSent!==1?'s':''}`:''}</span></div>
+          <details><summary>Full trade terms</summary>${receipt({incoming:row.received,outgoing:row.sent})}</details></div>`).join('')}</div>`:''}
+        <p class="cm-note">These are transfers across the listed classes. Different picks can cancel in the net count.</p>`);
   }
 
   function resetChapter(lineage, featured) {
     const pick = `${lineage.origin}’s ${lineage.year} Round ${lineage.round}`;
     const differentLabel = lineage.originAtAcquisition && lineage.originAtAcquisition!==lineage.origin;
-    return chapter('championship-reset','The reset','Two trades. One first.',
-      `<div class="cm-signature">${window.fsfflReportCharts.sequence({title:'How the pick moved',nodes:[
-        {kicker:date(lineage.date),title:'Acquired the pick'},
-        {kicker:date(featured.date),title:'Spent it on the next deal'},
-      ]})}<div class="cm-pick-ticket"><small>The asset that connects both trades</small><strong>${esc(pick)}</strong>
-        ${differentLabel?`<span>Listed as ${esc(lineage.originAtAcquisition)} on the first receipt</span>`:''}</div></div>
+    const playoff = featured.postseason || [];
+    return chapter('championship-reset','The reset',lineage.round===1?'Two trades. One first.':'Two trades. One pick.',
+      `<figure class="cm-deal-diagram" aria-label="The same pick connects both trades">
+        <div class="cm-deal-start"><small>${date(lineage.date)} · First trade</small><h3>Sent ${esc(lineage.originalTerms.outgoing.join(' + '))}</h3></div>
+        <div class="cm-deal-branch">
+          <div class="cm-deal-kept"><small>Players acquired</small><strong>${esc(lineage.players.join(' + '))}</strong></div>
+          <div class="cm-deal-pick"><small>Pick acquired</small><strong>${esc(pick)}</strong>
+          ${differentLabel?`<span>${esc(lineage.originAtAcquisition)} on the earlier receipt</span>`:''}</div></div>
+        <div class="cm-deal-out"><small>${date(featured.date)} · That pick went out</small>
+          <h3>The package brought back ${playerLink(featured.player)}</h3></div>
+        ${playoff.length?`<div class="cm-deal-payoff"><b>${points(playoff.reduce((sum,row)=>sum+row.points,0))}</b>
+          <span>${esc(featured.player.name)}’s points across ${playoff.length} playoff start${playoff.length===1?'':'s'}</span></div>`:''}
+      </figure>
       <div class="cm-trade-pair">
-        <section><p class="cm-kicker">The first deal</p><h3>${esc(lineage.players.join(' and '))}</h3>
-        ${receipt(lineage.originalTerms)}</section>
-        <section><p class="cm-kicker">The second deal</p><h3>${playerLink(featured.player)}</h3>
-        ${receipt(featured)}</section>
+        <section><p class="cm-kicker">First receipt</p>${receipt(lineage.originalTerms)}</section>
+        <section><p class="cm-kicker">Second receipt</p>${receipt(featured)}</section>
       </div>
-      <p class="cm-spread-note">The earlier receipt brought in the pick. The later receipt sent the same original franchise, year and round back out.
-      <a href="#championship-trade">See what the second deal delivered in the playoffs.</a></p>`);
+      <p class="cm-spread-note"><a href="#championship-trade">See how the new lineup scored.</a></p>`);
   }
 
   function runwayChapter(issue) {
@@ -245,6 +255,78 @@
        <p class="cm-note">Title-week margins use the declared champion’s recorded opponent that week. Only verified bracket links show advancement.</p>`);
   }
 
+  function bracketSpread(issue) {
+    const games = issue.playoffs;
+    const weeks = [...new Set(games.map(game=>game.week))];
+    const final = games.at(-1);
+    const byId = new Map(games.map(game=>[game.game, game]));
+    const nodes = [], edges = [];
+    const seen = new Set();
+    const byes = new Set(issue.byes);
+    let lanes = 0;
+    function walk(game) {
+      if (!game || seen.has(game.game)) throw new Error('Invalid playoff edge');
+      seen.add(game.game);
+      const col = weeks.indexOf(game.week);
+      const inputs = [['leftFrom','left'],['rightFrom','right']].flatMap(([field,team])=>{
+        const parent = game[field];
+        if (parent!=null) {
+          const previous = byId.get(parent);
+          if (!previous || weeks.indexOf(previous.week)!==col-1 || previous.winner!==game[team])
+            throw new Error('Playoff edge disagrees with recorded winner');
+          return [walk(previous)];
+        }
+        if (col===1 && byes.has(game[team])) {
+          const bye = {game:`bye-${game.game}-${team}`,col:0,lane:lanes++,winner:game[team],bye:true};
+          nodes.push(bye);
+          return [bye];
+        }
+        return [];
+      });
+      const lane = inputs.length ? (inputs[0].lane+inputs.at(-1).lane)/2 : lanes++;
+      const node = {...game,col,lane};
+      nodes.push(node);
+      inputs.forEach(source=>edges.push({source,destination:node}));
+      return node;
+    }
+    try {
+      if (byId.size!==games.length || games.some(game=>game.game==null)) return '';
+      walk(final);
+      if (seen.size!==games.length) return '';
+    } catch {
+      return '';
+    }
+    const heightAt = node => 100*(node.lane+.5)/lanes;
+    const active = node => node.winner===issue.champion;
+    const teamLine = (game,side) => {
+      const label = esc(game[side]);
+      const parent = game[`${side}From`];
+      return `<div class="${game.winner===game[side]?'winner':''}"><span>${parent!=null?
+        `<a href="#cm-game-${parent}" aria-label="${label} · previous game">${label}</a>`:label}</span>
+        <b>${points(game[`${side}Points`])}</b></div>`;
+    };
+    const round = (week,index) => week===final.week?'Championship':`Round ${index+1}`;
+    const labels = weeks.map((week,index)=>`<div><b>${round(week,index)}</b><small>Week ${week}</small></div>`).join('');
+    const championNodes = nodes.filter(active).sort((a,b)=>a.col-b.col);
+    return `<div class="cm-champion-path" aria-label="Champion’s path">${championNodes.map(node=>
+       `<div><small>Week ${node.bye?weeks[0]:node.week}</small><strong>${node.bye?'Bye':points(node.winner===node.left?node.leftPoints:node.rightPoints)}</strong>
+        <span>${node.bye?'Advanced to next round':`Beat ${esc(node.winner===node.left?node.right:node.left)}`}</span></div>`).join('')}</div>
+      <div class="cm-bracket" style="--rounds:${weeks.length};--lanes:${lanes}">
+        <div class="cm-bracket-labels">${labels}</div>
+        <div class="cm-bracket-plot">
+        ${edges.map(({source,destination})=>`<div aria-hidden="true" data-from="${esc(source.game)}" data-to="${esc(destination.game)}"
+          class="cm-bracket-edge${active(source)?' cm-path-edge':''}"
+          style="--next:${100*(source.col+1)/weeks.length}%;--start:${heightAt(source)}%;--end:${heightAt(destination)}%;
+          --upper:${Math.min(heightAt(source),heightAt(destination))}%;--span:${Math.abs(heightAt(source)-heightAt(destination))}%"><i></i></div>`).join('')}
+        ${weeks.map((week,col)=>`<section class="cm-bracket-column"><h3>${round(week,col)} <small>Week ${week}</small></h3>
+          ${nodes.filter(node=>node.col===col).sort((a,b)=>a.lane-b.lane).map(node=>`
+            <div ${node.bye?'':`id="cm-game-${node.game}"`} class="cm-game cm-bracket-node${active(node)?' cm-champion-game':''}"
+              style="--x:${100*col/weeks.length}%;--y:${heightAt(node)}%">
+              ${node.bye?`<div><span>${esc(node.winner)}</span><b>BYE</b></div>`:`${teamLine(node,'left')}${teamLine(node,'right')}`}
+            </div>`).join('')}</section>`).join('')}
+        </div></div>`;
+  }
+
   function magazine(issue, archived) {
     const final = issue.playoffs.at(-1);
     const featured = issue.featured;
@@ -288,16 +370,19 @@
       <div class="cm-season-cards">${featured.postseason.map(row=>`<div><span>Week ${row.week}</span><b>${points(row.points)}</b><small>Starter points</small></div>`).join('')}</div>
       <div id="cm-${esc(featured.id)}" class="cm-full-receipt"><h3>The full package</h3>${receipt(featured)}</div>
       ${featured.lineage?.originalTerms?'<p><a href="#championship-reset">Follow the first-round pick back to the earlier trade</a></p>':''}`));
-    chapters.push(chapter('championship-bracket','The playoffs','The road to the title',
-      `${issue.byes.length?`<p class="cm-byes"><strong>First-round byes</strong> · ${issue.byes.map(esc).join(' and ')}</p>`:''}
-      ${metrics([[points(issue.playoffs.filter(row=>row.championPlayed).reduce((sum,row)=>sum+(row.winner===row.left?row.leftPoints:row.rightPoints),0)),'Playoff points'],
-      [`+${points(issue.playoffs.filter(row=>row.championPlayed).reduce((sum,row)=>sum+Math.abs(row.leftPoints-row.rightPoints),0))}`,'Combined margin']])}
-      <div class="cm-rounds">${weeks.map((week,index)=>`<div class="cm-round"><h3>${week===final.week?'Championship':`Round ${index+1}`} <small>Week ${week}</small></h3>
-      ${issue.playoffs.filter(row=>row.week===week).map(row=>`<div id="cm-game-${row.game}" class="cm-game${row.championPlayed?' cm-champion-game':''}">
-      <div class="${row.winner===row.left?'winner':''}"><span>${row.leftFrom!=null?`<a href="#cm-game-${row.leftFrom}">${esc(row.left)}</a>`:esc(row.left)}</span><b>${points(row.leftPoints)}</b></div>
-      <div class="${row.winner===row.right?'winner':''}"><span>${row.rightFrom!=null?`<a href="#cm-game-${row.rightFrom}">${esc(row.right)}</a>`:esc(row.right)}</span><b>${points(row.rightPoints)}</b></div></div>`).join('')}</div>`).join('')}</div>
-      ${story(issue.stories.rematch)}
-      ${issue.stories.final?`<div class="cm-callout">${story(issue.stories.final)}</div>`:''}`));
+    const bracket = bracketSpread(issue);
+    const won = issue.playoffs.filter(game=>game.championPlayed);
+    const playoffPoints = won.reduce((sum,game)=>sum+(game.winner===game.left?game.leftPoints:game.rightPoints),0);
+    const margin = won.reduce((sum,game)=>sum+Math.abs(game.leftPoints-game.rightPoints),0);
+    const headline = won.length===2 && won.every(game=>Math.abs(game.leftPoints-game.rightPoints)>=30)
+      ? 'Two games. Two routs.' : 'The road to the title';
+    chapters.push(chapter('championship-bracket','The playoffs',headline,
+      `${metrics([[points(playoffPoints),'Playoff points'],[`+${points(margin)}`,'Combined margin']])}
+      ${bracket||`<div class="cm-rounds">${weeks.map((week,index)=>`<div class="cm-round"><h3>${week===final.week?'Championship':`Round ${index+1}`}</h3>
+        ${issue.playoffs.filter(game=>game.week===week).map(game=>`<div class="cm-game">
+         <div><span>${esc(game.left)}</span><b>${points(game.leftPoints)}</b></div>
+         <div><span>${esc(game.right)}</span><b>${points(game.rightPoints)}</b></div></div>`).join('')}</div>`).join('')}</div>`}
+      ${story(issue.stories.rematch)}`));
     const box = finalChapter(issue), history = perspectiveChapter(issue);
     if (box) chapters.push(box);
     if (history) chapters.push(history);
