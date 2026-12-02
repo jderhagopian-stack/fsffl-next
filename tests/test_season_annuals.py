@@ -43,3 +43,27 @@ def test_offseason_receipts_stop_at_first_kickoff_and_skip_unbalanced_terms(fini
     monkeypatch.setattr(season_annuals,"_final_cutoff",lambda *args:day)
     captured=season_annuals.offseason_deals(source,finished["league"],day,{"1":"A","2":"B"})
     assert [(r["id"],r["incoming"],r["outgoing"]) for r in captured]==[("one",["A"],["B"])]
+
+
+def test_opening_inventory_tracks_origins_and_withholds_incomplete_pick_evidence():
+    from datetime import UTC, datetime, timedelta
+    from fsffl.product.season_annuals import opening_inventory
+
+    cutoff = datetime(2026, 9, 1, tzinfo=UTC)
+    teams = [NS(team_id=key, display_name=key) for key in ("buyer", "seller")]
+    state = NS(league=NS(league_id="one", season=2026), as_of=cutoff,
+               completed_through_week=0, matchups=[], teams=teams, players=[],
+               team_states=[NS(team_id=t.team_id, roster=[]) for t in teams],
+               draft_picks=[NS(pick_id="p", original_team_id="seller", season=2027, round=1)],
+               pick_ownership=[NS(pick_id="p", owner_team_id="buyer")], rookie_pick_window=None)
+    def read():
+        return opening_inventory(state, "one", 2026, cutoff, {"seller":"Original franchise"})
+    assert next(t for t in read()["teams"] if t["name"]=="buyer")["picks"] == [
+        dict(year=2027, round=1, origin="Original franchise")]
+    state.pick_ownership = []
+    assert all(not t["picksKnown"] for t in read()["teams"])
+    state.as_of += timedelta(seconds=1)
+    assert read() is None
+    state.as_of = cutoff
+    state.league.league_id = "other"
+    assert read() is None

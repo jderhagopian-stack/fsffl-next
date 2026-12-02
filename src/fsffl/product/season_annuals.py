@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException
 
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
 from fsffl.providers.sleeper_live import SleeperLiveSource
+from fsffl.state.matchups import completed_matchups
 
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
@@ -128,7 +129,32 @@ def offseason_deals(source, league, cutoff, names):
         return []
 
 
-def install_season_annuals(app,store,persistence,require_user,source_factory=SleeperLiveSource):
+def opening_inventory(state, league_id, season, cutoff, labels):
+    """Describe holdings as recorded, independently of projection coverage."""
+    if (state is None or state.league.league_id != league_id or state.league.season != season
+            or state.as_of > cutoff or state.completed_through_week or completed_matchups(state)):
+        return None
+    names = {team.team_id: labels.get(team.team_id,team.display_name) for team in state.teams}
+    players = {p.player_id: p for p in state.players}
+    picks = {p.pick_id: p for p in state.draft_picks}
+    holdings = {tid: [] for tid in names}
+    for owner in state.pick_ownership:
+        p = picks[owner.pick_id]
+        holdings[owner.owner_team_id].append(dict(year=p.season, round=p.round, origin=names[p.original_team_id]))
+    picks_known = bool(picks) and set(picks) == {o.pick_id for o in state.pick_ownership}
+    if state.rookie_pick_window and state.rookie_pick_window.status == "unresolved":
+        picks_known = False
+    teams = []
+    for team in state.team_states:
+        roster = [dict(id=e.player_id, name=players[e.player_id].full_name,
+                       position=players[e.player_id].position.value, slot=e.slot.value)
+                  for e in team.roster]
+        teams.append(dict(name=names[team.team_id], players=roster, picksKnown=picks_known,
+                          picks=sorted(holdings[team.team_id], key=lambda p:(p["year"],p["round"],p["origin"]))))
+    return dict(asOf=state.as_of.date().isoformat(), teams=sorted(teams, key=lambda t:t["name"].casefold()))
+
+
+def install_season_annuals(app,store,persistence,require_user,source_factory=SleeperLiveSource, *, snapshot_store=None):
     @app.post("/api/reports/annual/{kind}/{year}")
     def generate(kind: str,year: int,user_id: str=Depends(require_user)):
         runtime = store.get(user_id)
@@ -141,6 +167,18 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
         if not _admission.acquire(blocking=False):
             raise HTTPException(429,"Another annual is opening. Try again shortly.")
         active = refs[0]
+        known = None
+        baseline = None
+
+        def with_holdings(issue, league_id):
+            cutoff_text = issue.get("inventoryCutoff")
+            if issue.get("inventory") or not cutoff_text or not snapshot_store:
+                return issue
+            cutoff = min(datetime.fromisoformat(cutoff_text), state.as_of)
+            snapshot = snapshot_store.latest_at_or_before(league_id, cutoff)
+            inventory = opening_inventory(snapshot, league_id, year, cutoff,issue.get("franchiseNames",{}))
+            return dict(issue, inventory=inventory) if inventory else issue
+
         try:
             link_key = ArtifactKey("season_annual_link", "account_league_season",
                                    canonical_fingerprint(user_id, active, year), "verified", "v1")
@@ -154,20 +192,20 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             # A later frozen preseason publication supersedes a historical preview.
             # Historical editions can reopen from the account archive while offline.
             historical_key = ArtifactKey("season_annual_preseason_history","account_league_season",
-                                         canonical_fingerprint(user_id,known,year),"completed","v1")
+                                         canonical_fingerprint(user_id,known,year),"completed","v2")
             if known and kind=="preseason" and persistence:
                 canonical = state.league.league_id if known==active else f"sleeper:{known}"
                 baseline = read_preseason_baseline(persistence,canonical,year)
                 if baseline:
                     frozen_key = ArtifactKey("season_annual_preseason","account_league_season",
-                        canonical_fingerprint(user_id,known,year),canonical_fingerprint(baseline.model_dump(mode="json")),"v1")
+                        canonical_fingerprint(user_id,known,year),canonical_fingerprint(baseline.model_dump(mode="json")),"v2")
                     frozen = persistence.get_reusable_artifact(frozen_key)
                     if frozen:
-                        return dict(frozen.payload)
+                        return with_holdings(dict(frozen.payload),canonical)
                 else:
                     historical = persistence.get_reusable_artifact(historical_key)
                     if historical:
-                        return dict(historical.payload)
+                        return with_holdings(dict(historical.payload),canonical)
             source = source_factory(timeout_seconds=4)
             league = _linked_league(source,active,year) if year!=state.league.season or kind=="review" else None
             lid = str(league["league_id"]) if league else active
@@ -200,15 +238,27 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 issue = dict(kind="preseason-history", season=year, previousSeason=year-1,
                             weeks=history["weeks"], teams=history["teams"], final=history["final"],
                             deals=offseason_deals(source,league,state.as_of,names))
+                opener = _final_cutoff(source,year,1)
+                if snapshot_store:
+                    try:
+                        archived_rosters = source.fetch_championship_evidence(lid,"rosters")
+                        labels = franchise_labels(source.fetch_championship_evidence(lid,"users"),
+                            _owners({"rosters":archived_rosters}),[r["roster_id"] for r in archived_rosters])
+                        issue["franchiseNames"] = {f"{canonical}:team:{r}":name for r,name in labels.items()}
+                    except (KeyError, TypeError, ValueError, OSError):
+                        pass
+                if opener:
+                    issue["inventoryCutoff"] = opener.isoformat()
+                issue = with_holdings(issue,canonical)
                 if persistence and issue["deals"] and (year<state.league.season or (state.completed_through_week or 0)>0):
-                    archive_key = ArtifactKey("season_annual_preseason_history","account_league_season",scope,"completed","v1")
-                    return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(archive_key,issue,state.as_of)).payload)
+                    archive_key = ArtifactKey("season_annual_preseason_history","account_league_season",scope,"completed","v2")
+                    persistence.put_immutable_artifact(ReusableArtifactRecord(archive_key,issue,state.as_of))
                 return issue
             key = ArtifactKey("season_annual_preseason","account_league_season",scope,
-                              canonical_fingerprint(baseline.model_dump(mode="json")),"v1")
+                              canonical_fingerprint(baseline.model_dump(mode="json")),"v2")
             saved = persistence.get_reusable_artifact(key)
             if saved:
-                return dict(saved.payload)
+                return with_holdings(dict(saved.payload),canonical)
             users=source.fetch_championship_evidence(lid,"users")
             rosters=source.fetch_championship_evidence(lid,"rosters")
             labels=franchise_labels(users,_owners({"rosters":rosters}),[r["roster_id"] for r in rosters])
@@ -216,11 +266,23 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             sim=runtime.simulation_analytics
             views={v.team_id:v for v in sim.team_views} if sim and state.state_id==baseline.state_id else {}
             issue=preseason_issue(baseline,labels,views)
+            issue["franchiseNames"] = labels
+            issue["inventoryCutoff"] = baseline.state_as_of.isoformat()
             issue["deals"] = offseason_deals(source,{"league_id":lid,"season":year},baseline.state_as_of,names)
+            issue = with_holdings(issue,canonical)
             if issue["teams"] and all(t["picks"] is not None for t in issue["teams"]):
-                return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,baseline.state_as_of)).payload)
+                persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,baseline.state_as_of))
             return issue
         except (ValueError,KeyError,OSError,TypeError) as exc:
+            if kind == "preseason" and persistence and known:
+                old_key = ArtifactKey("season_annual_preseason_history","account_league_season",
+                    canonical_fingerprint(user_id,known,year),"completed","v1")
+                if baseline:
+                    old_key = ArtifactKey("season_annual_preseason","account_league_season",
+                        canonical_fingerprint(user_id,known,year),canonical_fingerprint(baseline.model_dump(mode="json")),"v1")
+                old = persistence.get_reusable_artifact(old_key)
+                if old:
+                    return dict(old.payload)
             raise HTTPException(409,str(exc) if type(exc) is ValueError else "The season archive could not be verified.") from exc
         finally:
             _admission.release()

@@ -28,6 +28,27 @@
     }
     return `<article class="sa-dossier" id="sa-team-${index}"><h3>${h(t.name)}</h3><div class="sa-metrics">${metrics.map(([v,k])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>${body}</article>`;
   }
+  function gmFile(team,date,index){
+    const groups = new Map();
+    for(const player of team.players){
+      if(!groups.has(player.position))groups.set(player.position,[]);
+      groups.get(player.position).push(player);
+    }
+    const firsts=team.picks.filter(p=>p.round===1);
+    const superflex=team.players.find(p=>p.slot==='SUPERFLEX' && p.position!=='QB');
+    const own=firsts.filter(p=>p.origin===team.name);
+    const incoming=firsts.filter(p=>p.origin!==team.name);
+    let take;
+    if(superflex)take=`${superflex.name} was in the Superflex spot. What would it cost to put a second quarterback there?`;
+    else if(team.picksKnown && incoming.length)take=`Another team's season matters here. ${incoming[0].origin} originally owned a ${incoming[0].year} first that now belongs to ${team.name}. Keep the pick and a rough season for its original owner could pay off.`;
+    else if(team.picksKnown && !firsts.length && team.picks.length)take='There is no first-rounder in this draft hand. Buying a starter would mean dealing from the roster or asking the other owner to take later picks.';
+    else if(team.picksKnown && own.length)take=`The ${own[0].year} first is still in hand. That's the first question when someone offers a veteran: does the upgrade justify handing over your own draft position?`;
+    const roster=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([pos,players])=>
+      `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(p.slot)}</small></li>`).join('')}</ul></section>`).join('');
+    const years=[...new Set(team.picks.map(p=>p.year))];
+    const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
+    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${take?`<blockquote>${h(take)}</blockquote>`:''}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>`);
+  }
   function edition(issue){
     const pre=issue.kind==='preseason', history=issue.kind==='preseason-history', teams=issue.teams;
     const first=teams[0], tied=teams.filter(t=>pre?t.wins===first.wins:t.points===first.points);
@@ -40,10 +61,22 @@
     let cover=`<header class="sa-cover"><p>${issue.season} · League annual</p><h2>${pre||history?'The Preseason Almanac':'The Season in Review'}</h2><h3>${history?`The field after ${issue.previousSeason}`:h(headline)}</h3><p>${history?`${h(first.name)} ${tied.length>1?'shared the scoring lead':'led the league'} with ${num(first.points,2)} points last season.`:h(intro)}</p></header>`;
     if(!pre && issue.final)cover+=`<p class="sa-final"><strong>${h(issue.final.winner)} took the title.</strong> Week ${issue.final.week} finished ${num(issue.final.points,2)}–${num(issue.final.against,2)} against ${h(issue.final.loser)}.</p>`;
     if(!pre && !issue.final)cover+='<p>The championship result is unverified.</p>';
-    if(history)cover+='<p>This edition opens with last season’s results. No pre-kickoff team projections were retained for this year.</p>';
+    if(history)cover+='<p>This edition opens with last season’s results. Team win and title projections are unavailable in this edition.</p>';
     if(pre && teams.some(t=>t.picks===null))cover+='<p>The archived outlook has team projections. Player and pick details appear only for matching preseason rosters.</p>';
     const boardTitle=pre?'Projected regular-season wins':history?`${issue.previousSeason} regular-season points`:'Regular-season points';
     const pages=[sheet(pre||history?'GM files':'Season book',cover+`<h3>${boardTitle}</h3><div class="sa-board">${board}</div>`)];
+    if(issue.inventory){
+      const dated=issue.inventory, files=dated.teams;
+      const ranked=files.map((t,i)=>({t,i,firsts:t.picks.filter(p=>p.round===1).length})).sort((a,b)=>b.firsts-a.firsts);
+      const lead=ranked[0];
+      const angles=[];
+      if(lead && files.every(t=>t.picksKnown) && lead.firsts>0 && lead.firsts>ranked[1]?.firsts){
+        const starter=lead.t.players.find(p=>p.slot==='QB');
+        const flex=lead.t.players.find(p=>p.slot==='SUPERFLEX' && p.position!=='QB');
+        angles.push(`<h3>Who controls the next draft?</h3><p>${h(lead.t.name)} held more firsts than anyone else in the league: ${lead.firsts}. ${starter&&flex?`${h(starter.name)} filled the quarterback spot and ${h(flex.name)} lined up at Superflex. The decision was how much of that draft hand to spend on a second quarterback.`:'Any owner looking to buy a first had a reason to call them.'}</p>`);
+      }
+      pages.push(sheet('Inside the front offices',angles.join('')+`<h3>Open a franchise file</h3><p>Rosters and pick ownership as of ${h(dated.asOf)}.</p><nav class="sa-index">${files.map((t,i)=>`<a href="#sa-inventory-${i}">${h(t.name)}</a>`).join('')}</nav>`));
+    }
     if(issue.deals?.length){
       pages.push(sheet('The offseason',`<h3>What the offseason cost</h3>${issue.deals.map(d=>`<article class="sa-dossier"><small>${h(d.date)}</small><h4>${h(d.left)} and ${h(d.right)}</h4>${story(d.story)}<div class="sa-exchange">${[[d.left,d.incoming],[d.right,d.outgoing]].map(([name,assets])=>`<div><b>${h(name)} received</b><ul>${assets.map(asset=>`<li>${h(asset)}</li>`).join('')}</ul></div>`).join('')}</div></article>`).join('')}`));
     }
@@ -57,6 +90,7 @@
     const scale=Math.max(0,...teams.flatMap(t=>t.weekly||[]));
     const size=pre&&teams.some(t=>t.players.length)?1:2;
     for(let i=0;i<teams.length;i+=size)pages.push(sheet(pre?'Franchise files':history?`${issue.previousSeason} franchise files`:'Season files',teams.slice(i,i+size).map((t,j)=>dossier(t,i+j,pre,history,scale)).join('')));
+    if(issue.inventory)issue.inventory.teams.forEach((t,i)=>pages.push(gmFile(t,issue.inventory.asOf,i)));
     return pages.join('');
   }
   let css;

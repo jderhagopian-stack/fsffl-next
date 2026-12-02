@@ -1,3 +1,9 @@
+## Preseason Almanac — GM files and prototype comparison
+
+Draft #631, feature/foundational-annuals, adds roster and draft-hand pages from a matching archived preseason State. The prototype's 46-page September 9 edition contains 238 players, 108 picks and a two-page argument and ledger for each franchise. A separate private September 4 replay of the pinned Sleeper archive at 72c926c produced 243 players and 108 picks across 12 franchises. The two dates have different Superflex occupants for Hungry Dawgs. Neither the prototype's player values nor its title board were imported into the generated report. The current team guide is a separate latest-publication view, previously labeled Preseason Guide.
+
+The 2026 private Preview rendered 21 Letter pages after correcting two overflowing franchise files. Chromium checked 320, 390 and 430 CSS pixels, the franchise index, and the print action. The report restored offline in endpoint replay; 24 focused tests passed. Remaining editorial work includes the dated contender forecast, position-specific strength and risk, and fuller offseason trade coverage. Hosted snapshot availability, physical Safari and stable release acceptance are open. No merge or deployment.
+
 ## Foundational annuals — Preseason Preview and Year in Review
 
 Draft branch feature/foundational-annuals builds on Championship Magazine #630 at fc2d099. Main verified at 6e46f2d. Reports now distinguishes the live Current Scouting Guide from a dated annual. The Preview reads the saved preseason baseline; league, State and franchise must match before player or pick details can enter a GM file. With only prior-season evidence it publishes prior-season franchise files and selected verified offseason trade receipts. Year in Review uses completed regular-season scores, league-relative results, weekly scoring charts and a bracket-checked final. Both can reopen retained editions from the account and connected league archive.
