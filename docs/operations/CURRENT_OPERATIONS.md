@@ -1,3 +1,7 @@
+## Preseason Almanac opening argument
+
+Draft #631, based on main 6e46f2d. The cover and position chart use the same fully measured WR rooms. The league-race graphic plots projected wins against verified firsts. The March verdict connects the actual return to projected September starters, and the relevant franchise files revisit the receiver gap and the price of a first. Coverage occupies a sidebar. The saved September 8 issue yielded 47 designed sheets on 47 Letter pages. Chromium checked 320, 390 and 430 pixel widths, franchise and player navigation, and 236 roster entries. Four focused suites passed 58 tests. Draft review, hosted acceptance and physical Safari remain pending.
+
 ## Preseason Almanac opening book
 
 Draft #631 gives the league its own opening story before the franchise files. The September 8 replay includes a collector cover, editor’s letter, monthly trade receipts, March resale terms and position-room comparisons against the league’s starting requirements. The source preserves 214 full-season forecasts among 236 rostered players. The edition identifies the 22 uncovered players by roster role and excludes incomplete rooms from the comparisons. Later experimental forecasts have a separate vintage.

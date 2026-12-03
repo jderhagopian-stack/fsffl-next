@@ -70,7 +70,7 @@
     const price=paid.slice(0,2).join(' and ');
     return `<aside class="sa-origin"><h4>How this lineup was built</h4><p>On ${h(deal.date.slice(5))}, ${h(t.name)} acquired ${h(player.name)}${party.incoming.length>1?' in a package':''}. ${h(price)} ${paid.length>1?'were':'was'} ${paid.length===party.outgoing.length&&paid.length<=2?'the return':'part of the price'}. By opening day, ${h(player.name)} had the projected ${h(player.slot)} start.</p></aside>`;
   }
-  function scoutingPage(t,index,roster){
+  function scoutingPage(t,index,roster,leagueNote=''){
     const names=new Map();
     for(const player of roster||[])if(player.name)names.set(player.name,names.has(player.name)?null:player.id);
     const labels=[...names.keys()].filter(n=>names.get(n)).sort((a,b)=>b.length-a.length);
@@ -92,7 +92,7 @@
     const f=t.feature;
     return `<article id="sa-team-${index}" class="sa-feature"><header><p class="sa-kicker">${h(t.name)} <span>${h(t.competitiveState)}</span></p><h3>${h(f.headline)}</h3><h4>The team in one take</h4><p class="sa-deck">${h(f.lead)}</p></header>
       <div class="sa-tale"><span><b>${num(t.wins,1)}</b> projected wins</span><span><b>${t.playoff>0 && t.playoff<0.001?'&lt;0.1%':pct(t.playoff)}</b> playoff chance</span></div>
-      ${featureChart(f.chart)}${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${h(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${h(f.path)}</p></section></div>`:''}<aside class="sa-call"><h4>The GM decision</h4><p>${linked(f.call)}</p></aside>${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${linked(f.turn)}</p>`:''}</article>${folio(t.name,1)}`;
+      ${featureChart(f.chart)}${leagueNote?`<p class="sa-file-angle"><b>From the league desk</b> ${linked(leagueNote)}</p>`:''}${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${h(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${h(f.path)}</p></section></div>`:''}<aside class="sa-call"><h4>The GM decision</h4><p>${linked(f.call)}</p></aside>${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${linked(f.turn)}</p>`:''}</article>${folio(t.name,1)}`;
   }
   function gmFile(team,date,index,paired=false,receipt=''){
     const groups = new Map();
@@ -121,35 +121,36 @@
     const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
     return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${!paired&&team.decision?story(team.decision):''}${!paired&&take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}${receipt}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>${paired?folio(team.name,2):''}`);
   }
-  function capitalComparison(issue){
+  function capitalComparison(issue,useWins=false){
     if(!issue.inventory || !issue.teams.length)return;
-    const oddsKey=issue.teams.every(t=>Number.isFinite(t.title))?'title':'playoff';
-    const metric=oddsKey==='title'?'championship':'playoff';
+    const oddsKey=useWins?'wins':issue.teams.every(t=>Number.isFinite(t.title))?'title':'playoff';
+    const metric=useWins?'projected wins':oddsKey==='title'?'championship':'playoff';
     const holdings=new Map(issue.inventory.teams.filter(t=>t.picksKnown).map(t=>[t.id,t]));
     const rows=issue.teams.flatMap(t=>{
       const file=holdings.get(t.id);
-      return file&&Number.isFinite(t[oddsKey])?[{name:t.name,odds:t[oddsKey],firsts:file.picks.filter(p=>p.round===1).length}]:[];
+      return file&&Number.isFinite(t[oddsKey])?[{id:t.id,name:t.name,odds:t[oddsKey],firsts:file.picks.filter(p=>p.round===1).length}]:[];
     });
     if(rows.length<2)return;
     const maxX=Math.max(1,...rows.map(r=>r.firsts));
-    const maxY=Math.min(1,Math.max(.1,Math.ceil(Math.max(...rows.map(r=>r.odds))*10)/10));
+    const maxY=useWins?Math.max(4,4*Math.ceil(Math.max(...rows.map(r=>r.odds))/4)):Math.min(1,Math.max(.1,Math.ceil(Math.max(...rows.map(r=>r.odds))*10)/10));
     const byOdds=[...rows].sort((a,b)=>b.odds-a.odds||b.firsts-a.firsts);
     const richest=[...rows].sort((a,b)=>b.firsts-a.firsts||b.odds-a.odds)[0];
     const top=byOdds[0];
     const lean=byOdds.find(r=>r!==top&&r.firsts<top.firsts&&r!==richest);
     const leads=[...new Set([top,lean,richest].filter(Boolean))];
-    const rate=r=>r.odds>0&&r.odds<.001?'<0.1%':pct(r.odds);
+    const rate=r=>useWins?num(r.odds,1):r.odds>0&&r.odds<.001?'<0.1%':pct(r.odds);
     return {rows,maxX,maxY,oddsKey,metric,top,lean,richest,leads,rate};
   }
   function capitalPlot(chapter,issue){
-    const comparison=capitalComparison(issue);
+    const useWins=Boolean(issue.chapters?.scouts?.length)&&issue.teams.every(t=>Number.isFinite(t.wins));
+    const comparison=capitalComparison(issue,useWins);
     if(!comparison)return;
     const {rows,maxX,maxY,oddsKey,metric,top,lean,richest,leads,rate}=comparison;
     const marks=rows.map((r,i)=>{
       const k=leads.indexOf(r);
       return `<button type="button" aria-label="${h(r.name)}" class="sa-dot ${k>=0?'sa-dot-key':''} ${i===0?'sa-selected':''}" data-plot-index="${i}" style="left:${r.firsts/maxX*100}%;bottom:${r.odds/maxY*100}%"></button>`;
     }).join('');
-    const ticks=[0,1,2,3,4].map(i=>`<i style="bottom:${i*25}%"><span>${num(i*maxY*25, maxY<.2?1:0)}%</span></i>`).join('');
+    const ticks=[0,1,2,3,4].map(i=>`<i style="bottom:${i*25}%"><span>${useWins?num(i*maxY/4,0):num(i*maxY*25,maxY<.2?1:0)+'%'}</span></i>`).join('');
     const xTicks=Array.from({length:maxX+1},(_,i)=>i).filter(i=>i===maxX||i%Math.ceil(maxX/8)===0)
       .map(i=>`<small style="left:${i/maxX*100}%">${i}</small>`).join('');
     const labelled=[...leads].sort((a,b)=>b.odds-a.odds);
@@ -160,11 +161,11 @@
     const leaders=labelled.map((r,i)=>`<line x1="${r.firsts/maxX*100}" y1="${100-r.odds/maxY*100}" x2="100" y2="${(i+.5)/labelled.length*100}" vector-effect="non-scaling-stroke"/>`).join('');
     const rest=rows.filter(r=>!leads.includes(r)).map(r=>`<li>${h(r.name)} <b>${r.firsts} · ${h(rate(r))}</b></li>`).join('');
     const options=rows.map((r,i)=>`<option value="${i}">${h(r.name)} · ${r.firsts} first${r.firsts===1?'':'s'} · ${h(rate(r))}</option>`).join('');
-    chapter('Opening argument / Draft capital',oddsKey==='title'?'Who can buy a better shot at the title?':'Who can afford to chase January?',
-      `<p>${h(top.name)} led the ${metric} board at ${h(rate(top))} with ${top.firsts} first-round picks in hand. ${richest!==top?`${h(richest.name)} controlled ${richest.firsts} firsts at ${h(rate(richest))}. Those owners could hear the same offer and have entirely different reasons to pick up the phone.`:'The team with the best odds also held the most firsts.'}</p>
-       <figure class="sa-capital"><figcaption>First-round picks × ${metric} chance</figcaption><div class="sa-plot-frame"><div class="sa-scatter"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${leaders}</svg><div class="sa-gridlines">${ticks}</div>${marks}<div class="sa-xaxis">${xTicks}</div></div><div class="sa-point-names">${labels}</div></div><small class="sa-xlabel">Future first-round picks held</small>
-       <label class="sa-plot-select">Find a franchise <select>${options}</select></label><div class="sa-printfield"><small>Rest of the field · firsts and ${metric} chance</small><ul>${rest}</ul></div></figure>
-       ${lean?`<p><b>The price of one pick.</b> ${h(lean.name)} had ${lean.firsts} first${lean.firsts===1?'':'s'} and a ${h(rate(lean))} ${metric} chance. An upgrade that costs one first would leave ${top.firsts-1} on ${h(top.name)}’s books${lean.firsts>0?` and ${lean.firsts-1} on ${h(lean.name)}’s.`:`; ${h(lean.name)} would have to acquire the pick first.`}</p>`:''}`);
+    chapter('Opening argument / Draft capital',useWins?'Who can afford a bad September?':oddsKey==='title'?'Who can buy a better shot at the title?':'Who can afford to chase January?',
+      `<p>${h(top.name)} led the ${metric} board at ${h(rate(top))} with ${top.firsts} first-round picks in hand. ${richest!==top?`${h(richest.name)} controlled ${richest.firsts} firsts at ${h(rate(richest))}. Those owners could hear the same offer and have entirely different reasons to pick up the phone.`:'The leader also held the most firsts.'}</p>
+       <figure class="sa-capital"><figcaption>First-round picks × ${metric}${useWins?'':' chance'}</figcaption><div class="sa-plot-frame"><div class="sa-scatter"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${leaders}</svg><div class="sa-gridlines">${ticks}</div>${marks}<div class="sa-xaxis">${xTicks}</div></div><div class="sa-point-names">${labels}</div></div><small class="sa-xlabel">Future first-round picks held</small>
+       <label class="sa-plot-select">Find a franchise <select>${options}</select></label><div class="sa-printfield"><small>Rest of the field · firsts and ${metric}${useWins?'':' chance'}</small><ul>${rest}</ul></div></figure>
+       ${lean&&useWins?`<p><b>One starter on the market.</b> ${h(lean.name)} projects for ${rate(lean)} wins. ${lean.firsts===1?'Spend a first on help and the last first is gone.':`It holds ${lean.firsts} firsts.`} ${h(top.name)} could pay the same price and still have ${top.firsts-1}.</p>`:lean?`<p><b>The price of one pick.</b> ${h(lean.name)} had ${lean.firsts} first${lean.firsts===1?'':'s'} and a ${h(rate(lean))} ${metric} chance. An upgrade that costs one first would leave ${top.firsts-1} on ${h(top.name)}’s books${lean.firsts>0?` and ${lean.firsts-1} on ${h(lean.name)}’s.`:`; ${h(lean.name)} would have to acquire the pick first.`}</p>`:''}`);
   }
 
   function productionAgeChapter(chapter,issue){
@@ -368,23 +369,29 @@
         `<p>${i===0?'Follow the picks as well as the players. Here’s what the sellers had to put in to get those returns.':'The smaller returns tell a different story. Follow the pick as well as the player.'}</p><div class="sa-tape-stories">${body}</div>`);
     }
   }
+  function positionBoard(issue,pos,n){
+    const scouts=issue.chapters?.scouts||[];
+    const rows=[], unresolved=[];
+    for(const team of issue.teams){
+      const room=scouts.filter(p=>p.team===team.id&&p.pos===pos&&!['IR','TAXI'].includes(p.slot));
+      if(room.length<n||room.some(p=>!Number.isFinite(p.points))){
+        unresolved.push(team.name+' ('+(room.length<n?'too few active '+pos+'s':'incomplete forecast')+')');
+        continue;
+      }
+      room.sort((a,b)=>b.points-a.points||a.id.localeCompare(b.id));
+      rows.push({team,player:room[n-1]});
+    }
+
+    rows.sort((a,b)=>b.player.points-a.player.points||a.team.id.localeCompare(b.team.id));
+    return {rows,unresolved};
+  }
   function rosterStress(chapter,issue){
     const {scouts,format}=issue.chapters;
     if(!scouts?.length||!format?.slots)return;
     for(const [pos,n] of [['QB',format.slots.QB+1],['WR',format.slots.WR]]){
       if(!n||n<2||(pos==='QB'&&!format.slots.SUPERFLEX))continue;
-      const rows=[], unresolved=[];
-      for(const team of issue.teams){
-        const room=scouts.filter(p=>p.team===team.id&&p.pos===pos&&!['IR','TAXI'].includes(p.slot));
-        if(room.length<n||room.some(p=>!Number.isFinite(p.points))){
-          unresolved.push(team.name+' ('+(room.length<n?'too few active '+pos+'s':'incomplete forecast')+')');
-          continue;
-        }
-        room.sort((a,b)=>b.points-a.points||a.id.localeCompare(b.id));
-        rows.push({team,player:room[n-1]});
-      }
+      const {rows,unresolved}=positionBoard(issue,pos,n);
       if(rows.length<2)continue;
-      rows.sort((a,b)=>b.player.points-a.player.points||a.team.id.localeCompare(b.team.id));
       const best=rows[0],last=rows.at(-1),max=Math.max(1,best.player.points);
       const title=pos==='QB'&&n===2?'The second quarterback tax.':pos==='QB'?`The QB${n} tax.`:`Who’s your WR${n}?`;
       const comparison=pos==='QB'?`${best.team.name} could get to quarterback No. ${n} and still write down ${best.player.name}. At the other end of the measured rooms, ${last.team.name} reaches ${last.player.name} at the same spot.`:
@@ -399,26 +406,17 @@
     if(!rows?.length)return;
     const known=rows.filter(p=>Number.isFinite(p.points)), missing=rows.filter(p=>!Number.isFinite(p.points));
     const backs=known.filter(p=>p.pos==='RB').sort((a,b)=>b.points-a.points||a.id.localeCompare(b.id));
+    const startingGaps=missing.filter(p=>!['BENCH','IR','TAXI'].includes(p.slot));
+    const coverage=missing.length?`<aside class="sa-file-angle"><b>The blind spot</b> ${known.length} of ${rows.length} rostered players have forecasts. ${startingGaps.length?`The saved starting lineups include ${h(startingGaps.map(p=>p.name).join(', '))} without a projection.`:'Every saved starter has a projection.'}</aside>`:'';
     if(backs.length>=2){
       const teams=new Map(issue.teams.map(t=>[t.id,t.name]));
       const top=backs[0], next=backs[1], topSix=backs.slice(0,6);
       const owners=[...new Set(topSix.map(p=>p.team))];
       chapter('Model room / Running backs','Somebody has to carry the ball.',
         `<p>${h(teams.get(top.team))} starts the year with ${h(top.name)} atop the measured RB board. The gap to ${h(next.name)} is ${num(top.points-next.points,1)} projected points. The first ${topSix.length} backs belong to ${owners.length} franchises.</p>`+
-        featureChart({kind:'points',title:'The leading rostered backs',unit:'Opening full-season fantasy-point forecasts',rows:backs.slice(0,10).map(p=>({label:p.name,value:Number(p.points.toFixed(1))}))}));
+        featureChart({kind:'points',title:'The leading rostered backs',unit:'Opening full-season fantasy-point forecasts',rows:backs.slice(0,10).map(p=>({label:p.name,value:Number(p.points.toFixed(1))}))})+coverage);
     }
-    if(!missing.length)return;
-    const groups=new Map();
-    for(const p of missing){
-      const label=['IR','TAXI','BENCH'].includes(p.slot)?p.slot:'Saved starters';
-      if(!groups.has(label))groups.set(label,[]);
-      groups.get(label).push(p.name);
-    }
-    chapter('Model room / Coverage',`The ${missing.length} without a forecast.`,
-      `<p>A player can be on someone’s roster and still have no full-season projection. That matters most when the owner already has him in a starting spot.</p>
-       <figure class="sa-coverage"><figcaption>${known.length} / ${rows.length} rostered players have an opening forecast</figcaption><i><em style="width:${100*known.length/rows.length}%"></em></i></figure>
-       <div class="sa-missing">${[...groups].map(([label,names])=>`<section><h4>${h(label)} · ${names.length}</h4><p>${h(names.sort().join(' · '))}</p></section>`).join('')}</div>
-       <p class="sa-take"><b>How to read the rankings</b> These players still belong to their franchises. Their point totals stay open. A missing projection at a position can keep that franchise off the depth comparison.</p>`);
+
   }
   function leagueChapters(issue,field,coverDeal){
     const c=issue.chapters, teams=issue.teams, name=id=>teams.find(t=>t.id===id)?.name||id;
@@ -462,9 +460,18 @@
           const party=[...d.parties].sort((a,b)=>b.incoming.length-a.incoming.length)[0];
           return `<section><time>${h(d.date.slice(5))}</time><div><h4>${h(party.name)}</h4><p><b>Received</b> ${h(receiptTerms(party.incoming))}</p><p><b>Sent</b> ${h(receiptTerms(party.outgoing))}</p></div></section>`;
         }).join('')}</div>`);
+      const hands=big.parties.map(p=>{
+        const team=teams.find(t=>t.name===p.name);
+        const starters=(team?.players||[]).filter(player=>p.incoming.includes(player.name));
+        return {name:p.name,starters,firsts:p.incoming.filter(a=>/ · \d{4} Round 1$/.test(a)).length};
+      });
+      const jobs=[...hands].sort((a,b)=>b.starters.length-a.starters.length)[0];
+      const rights=[...hands].sort((a,b)=>b.firsts-a.firsts)[0];
+      const verdict=jobs!==rights&&jobs.starters.length&&rights.firsts?
+        `<p class="sa-file-angle"><b>My September verdict</b> For this season I’d take ${h(jobs.name)}’s return. ${h(new Intl.ListFormat('en-US').format(jobs.starters.map(p=>p.name)))} projected to start by September. ${h(rights.name)} bought time with ${rights.firsts} first-round ${rights.firsts===1?'pick':'picks'} in the deal. What those picks ultimately buy will decide the longer argument.</p>`:'';
       chapter('The trade tape / The blockbuster',marketHeadline,
         paragraph(`${big.date}. ${firsts[0][1]?firsts[0][0]+' came away with '+firsts[0][1]+' first-round picks. ':''}Look at the price in the outgoing column. Then turn the page to see which pieces moved again before kickoff.`)+
-        `<div class="sa-trade-grid">${big.parties.map(p=>`<section><h4>${h(p.name)}</h4><p><b>Got</b> ${h(receiptTerms(p.incoming))}</p><p><b>Gave</b> ${h(receiptTerms(p.outgoing))}</p></section>`).join('')}</div>`);
+        `<div class="sa-trade-grid">${big.parties.map(p=>`<section><h4>${h(p.name)}</h4><p><b>Got</b> ${h(receiptTerms(p.incoming))}</p><p><b>Gave</b> ${h(receiptTerms(p.outgoing))}</p></section>`).join('')}</div>`+verdict);
       tradeAfterlife(chapter,tape,issue,big,coverDeal);
     }
     chapter('The field / The state of the league','How good are they, really?',
@@ -584,11 +591,34 @@
     const fullStory=cap&&cap.rows.length===teams.length&&cap.leads.length===3&&cap.lean.firsts===1&&cap.lean.odds>0.5&&cap.richest.odds<cap.lean.odds;
     const lead=pre&&issue.chapters&&coverExchange(issue);
     const magazine=issue.chapters?.scouts?.length&&pre;
+    const fileAngles=new Map();
     if(magazine){
+      const wr=issue.chapters.format?.slots?.WR;
+      const board=wr>=2?positionBoard(issue,'WR',wr).rows:[];
+      let claim='',deck='';
+      if(board.length>=2){
+        const best=board[0],last=board.at(-1);
+        const gap=best.player.points-last.player.points;
+        if(gap>=1){
+          claim=`The ${Math.round(gap)}-point gap hiding at WR${wr}.`;
+          deck=`${best.player.name} fills the WR${wr} spot for ${best.team.name}. ${last.team.name} turns to ${last.player.name}. The full-season projections put them at opposite ends of the measured field.`;
+          fileAngles.set(best.team.id,`${best.player.name} gives you the highest-scoring projected WR${wr} among the measured rooms. Before you trade away that depth, price the player who would take his place.`);
+          fileAngles.set(last.team.id,`${last.player.name} is your projected WR${wr}. An upgrade there has a starting job waiting, even if your other receivers stay healthy.`);
+        }
+      }
+      if(teams.every(t=>Number.isFinite(t.wins))){
+        const race=capitalComparison(issue,true);
+        if(race?.lean){
+          const {top,lean}=race;
+          for(const [team,note] of [[top,`You hold ${top.firsts} firsts. Even after spending one on a starter, you would have ${top.firsts-1} left to work with.`],[lean,`Your ${num(lean.odds,1)} projected wins put you in the conversation. ${lean.firsts===1?'If help costs your last first, make sure it fixes a starting spot.':lean.firsts===0?'To offer a first for help, you would have to acquire one first.':`An upgrade priced at a first would leave you with ${lean.firsts-1}.`}`]]){
+            if(!fileAngles.has(team.id))fileAngles.set(team.id,note);
+          }
+        }
+      }
       const inventory=issue.inventory?.teams||[];
       const picks=inventory.length===teams.length&&inventory.every(t=>t.picksKnown)?inventory.reduce((n,t)=>n+t.picks.length,0):null;
       cover=`<header class="sa-cover sa-mast"><p>League annual · Opening edition</p><div class="sa-cover-year">${h(issue.season)}</div><h2>Preseason <em>Almanac</em></h2>
-       <p class="sa-mast-deck">${lead?`Inside the ${h(lead.star.name)} trade. Who filled the jobs, who kept the picks, and who can afford to do it again?`:'The trades, the depth charts and the race for the playoffs.'}</p>
+       <p class="sa-mast-deck">${claim?`<strong>${h(claim)}</strong> ${h(deck)}`:lead?`Inside the ${h(lead.star.name)} trade. Who filled the jobs, who kept the picks, and who can afford to do it again?`:'The trades, the depth charts and the race for the playoffs.'}</p>
        <div class="sa-mast-facts"><span><b>${teams.length}</b>franchises</span><span><b>${issue.chapters.scouts.length}</b>rostered players</span>${picks!==null?`<span><b>${picks}</b>draft rights</span>`:''}</div>
        <small>Opening snapshot · ${h(issue.asOf)} · <a href="#sa-contents">Inside the issue</a></small></header>`;
     }else if(lead)cover=tradeCover(issue,lead);
@@ -618,7 +648,7 @@
           <p>${h(opener)}</p>
           ${lead?`<blockquote>${h(lead.seller.name)} could put ${h(lead.players.map(p=>p.name).join(' and '))} straight into the lineup. ${h(lead.buyer.name)} wanted the single spot occupied by ${h(lead.star.name)}. That disagreement is the season in miniature.</blockquote>`:''}
           <h4>Who can stand to lose a starter?</h4><p>Read down the quarterback and receiver rooms. The owner with the strongest first name on the board can still have the hardest time filling the last job on Sunday.</p>
-          <h4>What’s worth saving for next year?</h4><p>Put the pick ledger beside the playoff odds. Spending a first looks different when it is your last one, especially with another owner holding several ways back into the draft.</p></article>`);
+          <h4>What’s worth saving for next year?</h4><p>Put the pick ledger beside the projected standings. Spending a first looks different when it is your last one, especially with another owner holding several ways back into the draft.</p></article>`);
         if(lead){
           const offset=chapters.findIndex(c=>c.section==='The trade tape / After the blockbuster');
           stories.splice(offset>=0?offset:0,0,sheet('Inside the trade',tradeCover(issue,lead)));
@@ -654,7 +684,7 @@
       const files=issue.inventory.teams;
       const indexes=new Map(files.map((file,index)=>[file.id,index]));
       teams.forEach((team,index)=>{
-        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)]?.players):dossier(team,index,true,false,0)));
+        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)]?.players,fileAngles.get(team.id)):dossier(team,index,true,false,0)));
         const fileIndex=indexes.get(team.id);
         pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature),openingReceipt(team,issue)));
       });
