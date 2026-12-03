@@ -31,6 +31,33 @@ def build_admitted_request(
     rules = _settings_derived_playoff_rules(count, start)
     if rules is None:
         raise ValueError("historical playoff rules unavailable")
+    cutoff = source["league_completed_through_week"]
+    if not isinstance(cutoff, int) or isinstance(cutoff, bool) or not 0 <= cutoff <= regular_end:
+        raise ValueError("invalid completed-week boundary")
+    completed, remaining = data["completed_matchups"], data["remaining_matchups"]
+    teams = {row[key] for row in (*completed, *remaining) for key in ("home", "away")}
+    if len(teams) < count or not teams:
+        raise ValueError("historical team coverage unavailable")
+    schedule_keys = []
+    for matches, is_completed in ((completed, True), (remaining, False)):
+        for row in matches:
+            week = row["week"]
+            if not 1 <= week <= regular_end or (week <= cutoff) != is_completed:
+                raise ValueError("matchup crosses factual completion boundary")
+            if is_completed:
+                if not {"home_points", "away_points"} <= row.keys():
+                    raise ValueError("missing completed matchup scores")
+            elif "home_points" in row or "away_points" in row:
+                raise ValueError("future scores are forbidden")
+            schedule_keys.extend((week, row[key]) for key in ("home", "away"))
+    if len(schedule_keys) != len(set(schedule_keys)) or set(schedule_keys) != {
+        (week, team) for week in range(1, regular_end + 1) for team in teams
+    }:
+        raise ValueError("requires complete single-matchup regular-season schedule")
+    keys = [(row["week"], row["team_id"]) for row in data["weekly_scoring"]]
+    expected = {(week, team) for week in (*range(cutoff + 1, regular_end + 1), *rules.round_weeks) for team in teams}
+    if len(keys) != len(set(keys)) or set(keys) != expected:
+        raise ValueError("historical scoring panel coverage mismatch")
     mode = "scenario" if executed_trade else "baseline"
     regular_rows = tuple(
         WeeklyTeamScoringDistribution(
