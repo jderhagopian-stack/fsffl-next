@@ -167,6 +167,16 @@ def age_of_production(view):
     return profile
 
 
+def opening_scouting_board(views):
+    """Publish opening full-season observations, keeping unavailable and zero distinct."""
+    board = []
+    for tid, view in views.items():
+        for p in view.players:
+            board.append(dict(team=tid, id=p.player_id, name=p.full_name, pos=p.position.value,
+                              slot=p.roster_slot.value, points=p.season_fantasy_points_projection))
+    return board
+
+
 def opening_chapters(views, labels, warnings):
     """Count observed assignments. Carry only identified preseason warnings into the book."""
     from collections import defaultdict

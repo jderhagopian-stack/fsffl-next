@@ -1,3 +1,9 @@
+## Preseason Almanac opening book
+
+Draft #631 gives the league its own opening story before the franchise files. The September 8 replay includes a collector cover, editor’s letter, monthly trade receipts, March resale terms and position-room comparisons against the league’s starting requirements. The source preserves 214 full-season forecasts among 236 rostered players. The edition identifies the 22 uncovered players by roster role and excludes incomplete rooms from the comparisons. Later experimental forecasts have a separate vintage.
+
+Private opening-book replay produced a 17-page excerpt and the full 48-page Letter edition. Chromium fit checks at 320, 390 and 430 pixels and four focused suites (58 tests) passed. Physical Safari and hosted acceptance remain pending.
+
 ## Preseason Almanac — the opening six
 
 Draft #631 opens the Sept 8 edition with the July Jefferson exchange. A single projected starter must match the other owner's entire receipt for multiple projected starters and picks. Among qualifying stories the cover favors the most verified starting jobs, then picks. Incomplete matches fall back to the earlier cover. The diagram gives each player an opening assignment and each pick its origin, round and year. The analyst's call includes the buyer's projected FLEX option.

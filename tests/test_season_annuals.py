@@ -377,3 +377,13 @@ def test_cover_requires_a_mirrored_receipt_and_confirmed_opening_jobs():
         console.log(JSON.stringify(results));
     """
     assert json.loads(subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True))==[True,False,False]
+
+
+def test_opening_scouting_board_keeps_unavailable_forecasts_and_zero_separate():
+    from fsffl.product.almanac_features import opening_scouting_board
+
+    def row(name, points):
+        return NS(player_id=name, full_name=name, position=NS(value="QB"),
+                  roster_slot=NS(value="BENCH"), season_fantasy_points_projection=points)
+    result=opening_scouting_board({"team": NS(players=[row("One", None),row("Two", 0)])})
+    assert [(p["team"],p["id"],p["points"]) for p in result]==[("team","One",None),("team","Two",0)]
