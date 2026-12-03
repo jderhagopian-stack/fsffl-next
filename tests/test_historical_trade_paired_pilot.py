@@ -119,3 +119,72 @@ def test_reusable_request_builder_rejects_missing_scoring_and_future_scores():
     case["governance"]["playoff_teams"] = 12
     with pytest.raises(ValueError, match="unsupported historical"):
         build_request(case, executed_trade=False, trials=150)
+
+
+def _canonical_scoring_case():
+    from datetime import timedelta
+    from test_historical_trade_transition import T0, T1, T2, SEASON, states, trade, roster_receipt
+    from fsffl.state.models import LeagueState, LeagueRules, LineupRequirement, RosterSlot, NflTeamBye, Provenance, LeagueMatchup
+    from fsffl.state.historical_coverage import HistoricalEvidenceKind as Kind, HistoricalEvidenceReceipt as Receipt
+    from fsffl.forecast.models import ForecastObservation, ForecastDistribution, ForecastHorizon, ForecastMetric
+    from fsffl.forecast.weekly_volatility import active_game_distribution
+    before, after = states(2)
+    prov = Provenance(source="synthetic", retrieved_at=T0, effective_at=T0)
+    rules = LeagueRules(team_count=2, roster_size=1, lineup=(LineupRequirement(slot=RosterSlot.QB,count=1),),
+                        scoring=(), playoff_team_count=2, fantasy_regular_season_end_week=1, playoff_start_week=2)
+    updates = dict(league=before.league.model_copy(update={"rules":rules}),
+                   completed_through_week=0,
+                   nfl_team_byes=(NflTeamBye(season=2023,nfl_team="KC",week=3,provenance=prov),),
+                   matchups=(LeagueMatchup(week=1,team_a_id="team-0",team_b_id="team-1",provenance=prov),),
+                   player_states=tuple(p.model_copy(update={"provenance":prov}) for p in before.player_states))
+    before = LeagueState.model_validate(before.model_copy(update=updates).model_dump())
+    after = LeagueState.model_validate(after.model_copy(update=updates).model_dump())
+    observations = tuple(ForecastObservation(
+        player_id=p.player_id, position=p.position, horizon=ForecastHorizon.SEASON,
+        metric=ForecastMetric.FANTASY_POINTS, period_start=T0, period_end=T0+timedelta(days=180),
+        distribution=ForecastDistribution(mean=mean,stddev=50),
+        source="synthetic",model_version="synthetic",as_of=T0,provenance=prov,
+    ) for p,mean in zip(before.players,(340,170,100)))
+    expected = {(w,team):active_game_distribution(season_mean=mean,position=before.players[0].position,games_per_team=17)
+                for w in (1,2) for team,mean in (("team-0",340),("team-1",170))}
+    tx = trade()
+    def receipt(kind,id,at):
+        return Receipt(season=SEASON,kind=kind,evidence_id=id,effective_at=at,available_at=at,
+                       availability_basis="verified_archive",source="synthetic")
+    return dict(season=SEASON,trade=tx,before=before,witness=after,
+                before_receipt=roster_receipt(T0,"before"),after_receipt=roster_receipt(T2,"after"),
+                transaction_receipt=receipt(Kind.TRANSACTIONS,tx.transaction_id,T1),
+                forecast_receipt=receipt(Kind.FORECAST,"forecast",T0),forecast_state_id=before.state_id,
+                forecasts=observations,effective_week=1,first_lineup_lock=T2,
+                horizon=ForecastHorizon.SEASON,archived_baseline=expected)
+
+
+def test_canonical_historical_scoring_reuses_trade_and_weekly_authorities():
+    bridge = runpy.run_path(str(ROOT / "scripts/research/historical_trade_canonical_scoring.py"))
+    case = _canonical_scoring_case()
+    before, after = bridge["build_frozen_trade_scoring"](**case)
+    b = {(r.week,r.team_id):r.mean_points for r in before}
+    a = {(r.week,r.team_id):r.mean_points for r in after}
+    assert b[(1,"team-0")] == pytest.approx(20)
+    assert a[(1,"team-0")] == pytest.approx(10)
+    assert a[(2,"team-1")] == pytest.approx(20)
+    worlds = bridge["simulate_frozen_trade_worlds"](case["before"],(before,after),trials=150)
+    assert len(worlds) == 2
+    assert worlds[0].common_world_regular_season_coordinate == worlds[1].common_world_regular_season_coordinate
+
+
+def test_canonical_historical_scoring_rejects_future_forecast_and_bad_baseline():
+    bridge = runpy.run_path(str(ROOT / "scripts/research/historical_trade_canonical_scoring.py"))
+    build = bridge["build_frozen_trade_scoring"]
+    case = _canonical_scoring_case()
+    case["forecast_receipt"] = case["forecast_receipt"].model_copy(update={"available_at":case["witness"].as_of})
+    with pytest.raises(ValueError,match="Forecast unavailable"):
+        build(**case)
+    case = _canonical_scoring_case()
+    case["archived_baseline"][(1,"team-0")] = (0,0)
+    with pytest.raises(ValueError,match="parity failed"):
+        build(**case)
+    case = _canonical_scoring_case()
+    case["first_lineup_lock"] = case["trade"].completed_at
+    with pytest.raises(ValueError,match="lineup lock"):
+        build(**case)
