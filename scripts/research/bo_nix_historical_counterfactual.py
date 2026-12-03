@@ -251,6 +251,27 @@ def execute_paired_experiment(
             "abs_pre_wins_error": abs(baseline_hist[tid]["wins"] - baseline_calc[tid].expected_wins),
             "abs_post_wins_error": abs(scenario_hist[tid]["wins"] - scenario_calc[tid].expected_wins),
         }
+    market = fixture.get("market_snapshot")
+    if not market or market.get("artifact_id") != 6644:
+        raise ValueError("required frozen pretrade market snapshot unavailable")
+    if datetime.fromisoformat(market["as_of"].replace("Z", "+00:00")) >= datetime.fromisoformat(
+        archived["trade_completed_at"].replace("Z", "+00:00")
+    ):
+        raise ValueError("market evidence is post-trade")
+    quotes = {row["asset"]: row["market_points"] for row in market["asset_quotes"]}
+    if len(quotes) != 6:
+        raise ValueError("frozen market quotes incomplete")
+    package_price = quotes["Cam Ward"] + quotes["Jadarian Price"] + (
+        quotes["2028 second-round pick (roster 11 origin)"]
+        + quotes["2029 third-round pick (roster 6 origin)"]
+    )
+    if (package_price != market["ball_knower"]["received"]
+        or quotes["Bo Nix"] != market["ball_knower"]["sent"]
+        or quotes["Hunter Henry"] != market["ball_knower"]["mandatory_release"]
+        or package_price - quotes["Bo Nix"] - quotes["Hunter Henry"]
+        != market["ball_knower"]["net_after_cut"]
+        or quotes["Bo Nix"] - package_price != market["bing_bong"]["net"]):
+        raise ValueError("frozen market transfer balance mismatch")
     return {
         "study_id": fixture["study_id"],
         "as_of": archived["source_state_asof"],
@@ -266,8 +287,19 @@ def execute_paired_experiment(
             "actual_trade": fixture["validation"]["max_postteam_weekly_mean_error"],
         },
         "teams": all_delta,
-        "archive_replay_parity": {
-            "max_abs_expected_wins_error": max(
+        "historical_market_value": market,
+        "legacy_pre_factual_baseline_model_comparison": {
+            "comparable_to_current_factual_week_model": False,
+            "reason": (
+                "Original Oct 1 artifacts 6643/6672 predate Simulation 2.0 "
+                "PR #324, merged Oct 1 22:08 UTC, which first seeded worlds "
+                "from completed factual regular-season scores. Their absolute "
+                "expected wins differ because the prior model re-simulated "
+                "completed weeks. This is model-era drift, not a failed "
+                "frozen forecast or common-world parity check."
+            ),
+            "source_commit": "1e5e3ff982e0507b9dbf10fc35e07d0886996571",
+            "max_abs_expected_wins_difference_due_to_noncomparable_model": max(
                 max(v["abs_pre_wins_error"], v["abs_post_wins_error"]) for v in comparisons.values()
             ),
             "all_teams": comparisons,
@@ -307,8 +339,11 @@ def main() -> None:
             f"[regular CRN={d['regular_season_common_worlds']}; "
             f"postseason CRN={d['postseason_common_worlds']}]"
         )
-    print("Maximum archived expected-wins replay deviation: "
-          + f"{result['archive_replay_parity']['max_abs_expected_wins_error']:.5f}")
+    print("Old pre-#324 model absolute-wins difference (not comparable): "
+          + f"{result['legacy_pre_factual_baseline_model_comparison']['max_abs_expected_wins_difference_due_to_noncomparable_model']:.5f}")
+    print("Pretrade market net (FSFFL Cardinal points, including roster cut): "
+          + f"Ball Knower {result['historical_market_value']['ball_knower']['net_after_cut']:+d}; "
+          + f"Bing Bong {result['historical_market_value']['bing_bong']['net']:+d}")
     print("Research output: " + str(args.output) if args.output else content)
 
 
