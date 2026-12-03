@@ -135,3 +135,7 @@
 @media print{.sa-file-nav,.sa-index a.sa-index-roster{display:none}.sa-index>div{break-inside:avoid}.sa-franchise .sa-file-question{font-size:16pt}.sa-franchise .sa-inline-player{display:inline;font:inherit;padding:0;border:0;text-decoration:none}.sa-file .sa-inventory-key{margin:.04in 0;font-size:9pt}.sa-team-metrics span{display:flex;align-items:baseline;gap:.25em}.sa-depth.sa-scored-depth li{font-size:9.5pt}}
 .sa-roster-audition{border-left:3px solid #ac8843;padding:.35em .7em;background:#eee8d7;color:#233c40}.sa-roster-audition b{display:block;font-size:.86em}
 @media print{.sa-file .sa-roster-audition{margin:.04in 0;font-size:9.5pt}}
+
+.sa-franchise .sa-identity{font:700 clamp(1.25rem,3vw,1.75rem)/1.15 Georgia,serif;color:#173d35;margin:.3em 0}
+.sa-franchise .sa-identity+.sa-file-question{font:500 1rem/1.3 system-ui;color:#425952}
+@media print{.sa-franchise .sa-identity{font-size:17pt}.sa-franchise .sa-identity+.sa-file-question{font-size:10.5pt}}

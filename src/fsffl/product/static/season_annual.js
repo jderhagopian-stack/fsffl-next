@@ -70,7 +70,7 @@
     const price=paid.slice(0,2).join(' and ');
     return `<aside class="sa-origin"><h4>How this lineup was built</h4><p>On ${h(deal.date.slice(5))}, ${h(t.name)} acquired ${h(player.name)}${party.incoming.length>1?' in a package':''}. ${h(price)} ${paid.length>1?'were':'was'} ${paid.length===party.outgoing.length&&paid.length<=2?'the return':'part of the price'}. By opening day, ${h(player.name)} had the projected ${h(player.slot)} start.</p></aside>`;
   }
-  function scoutingPage(t,index,file,fileIndex,leagueNote=''){
+  function scoutingPage(t,index,file,fileIndex,leagueNote='',identity=''){
     const roster=file?.players;
     const names=new Map();
     for(const player of roster||[])if(player.name)names.set(player.name,names.has(player.name)?null:player.id);
@@ -99,7 +99,7 @@
       Number.isFinite(t.title)&&metric(odds(t.title),'Title chance'),
       file?.picksKnown&&metric(file.picks.filter(p=>p.round===1).length,'First-round picks')
     ].filter(Boolean).join('');
-    return `<article id="sa-team-${index}" class="sa-feature sa-franchise"><header><p class="sa-kicker">Franchise file <span>${h(t.competitiveState)}</span></p><h3>${h(t.name)}</h3><p class="sa-file-question">${h(f.headline)}</p></header>
+    return `<article id="sa-team-${index}" class="sa-feature sa-franchise"><header><p class="sa-kicker">Franchise file <span>${h(t.competitiveState)}</span></p><h3>${h(t.name)}</h3>${identity?`<p class="sa-identity">${h(identity)}</p>`:''}<p class="sa-file-question">${h(f.headline)}</p></header>
       <div class="sa-tale sa-team-metrics">${metrics}</div>
       <h4>The team in one take</h4><p class="sa-deck">${linked(f.lead)}</p>
       ${featureChart(f.chart)}
@@ -723,7 +723,7 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
       const files=issue.inventory.teams;
       const indexes=new Map(files.map((file,index)=>[file.id,index]));
       teams.forEach((team,index)=>{
-        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)],indexes.get(team.id),fileAngles.get(team.id)):dossier(team,index,true,false,0)));
+        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)],indexes.get(team.id),fileAngles.get(team.id),issue.franchiseIdentities?.[team.id]):dossier(team,index,true,false,0)));
         const fileIndex=indexes.get(team.id);
         pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature),openingReceipt(team,issue),issue.chapters.scouts,index,team.players));
       });

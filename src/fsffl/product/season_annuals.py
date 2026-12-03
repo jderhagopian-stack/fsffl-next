@@ -14,6 +14,7 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.state.matchups import completed_matchups
 
 from .almanac_depth import depth_board, edit_franchise
+from .franchise_identity import franchise_identities
 from .almanac_leads import opening_stories
 from .almanac_features import franchise_file, opening_chapters, opening_scouting_board
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
@@ -313,7 +314,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
     def generate(kind: str,year: int,user_id: str=Depends(require_user)):
         issue = load_issue(kind, year, user_id)
         if kind == "preseason" and issue.get("chapters"):
-            return dict(issue, openingStories=opening_stories(issue))
+            return dict(issue, openingStories=opening_stories(issue), franchiseIdentities=franchise_identities(issue))
         return issue
 
     def load_issue(kind, year, user_id):
