@@ -2,6 +2,8 @@
 
 ## Historical Intelligence research
 
+The 2025 research replay now covers all 34 receipts. Three have preseason player evidence, 18 have fully priced or bounded market packages, and a one-QB/full-PPR control verified league-dependent conclusions. See the December 3 season checkpoint in the [trade impact study](workstreams/HISTORICAL_TRADE_IMPACT_STUDY_20261202.md).
+
 The December 3 offline checkpoint reconciled 158 trade identities, 48 completed franchise-seasons and a second independent 50,000-trial paired transaction. Read the [historical trade impact study](workstreams/HISTORICAL_TRADE_IMPACT_STUDY_20261202.md) for observed outcomes, admission limits and replay fingerprints. Draft research only; production consumers and model promotion remain open.
 
 
