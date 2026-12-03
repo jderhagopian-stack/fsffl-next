@@ -121,57 +121,10 @@ def build_request(
     trials: int,
     seed: int | None = None,
 ) -> RegularSeasonSimulationInput:
-    if trials < 1:
-        raise ValueError("simulation_count must be positive")
-    source = data["source"]
-    mode = "scenario" if executed_trade else "baseline"
-    regular_rows = tuple(
-        WeeklyTeamScoringDistribution(
-            week=item["week"],
-            team_id=item["team_id"],
-            mean_points=item[f"{mode}_mean"],
-            stddev_points=item[f"{mode}_stddev"],
-            model_version=ENGINE_VERSION + ":validated-source-weekly-variance",
-        )
-        for item in data["weekly_scoring"] if item["week"] <= 14
-    )
-    playoff_rows = tuple(
-        WeeklyTeamScoringDistribution(
-            week=item["week"],
-            team_id=item["team_id"],
-            mean_points=item[f"{mode}_mean"],
-            stddev_points=item[f"{mode}_stddev"],
-            model_version=ENGINE_VERSION + ":validated-source-postseason-variance",
-        )
-        for item in data["weekly_scoring"] if item["week"] >= 15
-    )
-    playoff_rules = _settings_derived_playoff_rules(6, 15)
-    if playoff_rules is None:
-        raise ValueError("six-team bracket construction unexpectedly unavailable")
-    return RegularSeasonSimulationInput(
-        completed_matchups=tuple(
-            CompletedMatchup(
-                week=row["week"], home_team_id=row["home"], away_team_id=row["away"],
-                home_points=row["home_points"], away_points=row["away_points"]
-            )
-            for row in data["completed_matchups"]
-        ),
-        schedule=tuple(
-            ScheduledMatchup(
-                week=row["week"], home_team_id=row["home"], away_team_id=row["away"]
-            )
-            for row in data["remaining_matchups"]
-        ),
-        weekly_scoring=regular_rows,
-        playoff_weekly_scoring=playoff_rows,
-        playoff_team_count=6,
-        playoff_rules=playoff_rules,
-        simulation_count=trials,
-        seed=source["simulation_seed"] if seed is None else seed,
-        rng_protocol=source["archived_baseline_run"]["rng"],
-        rng_batch_size=source["archived_baseline_run"]["batch"],
-        model_version=ENGINE_VERSION,
-    )
+    from runpy import run_path
+    build = run_path(str(Path(__file__).with_name("historical_trade_frozen_request.py")))["build_admitted_request"]
+    return build(data, executed_trade=executed_trade, trials=trials,
+                 seed=seed, model_version=ENGINE_VERSION)
 
 
 def execute_paired_experiment(
