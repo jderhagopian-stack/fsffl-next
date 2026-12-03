@@ -1,6 +1,7 @@
 """Assemble a weekly edition from the connected league's retained publication."""
 
 from collections import Counter, defaultdict
+from functools import lru_cache
 from itertools import combinations
 from math import isfinite
 from statistics import NormalDist, fmean
@@ -11,6 +12,10 @@ from fsffl.team_utility.simulation import (
     resolved_playoff_rules_from_league_state,
 )
 
+from fsffl.providers.sleeper_live import SleeperLiveSource
+from .periodical_stories import scorecard_story
+from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins, winning_run
+from .trade_edition_boxes import verified_lineups
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
 
@@ -97,11 +102,76 @@ def _listed_players(state, lineups, week):
     }
 
 
+@lru_cache(maxsize=8)
+def _weekly_box(state_id, league_id, week, roster_pairs, score_pairs):
+    rows = SleeperLiveSource(timeout_seconds=2).fetch_league_matchup_week(league_id, week)
+    return verified_lineups(rows, dict(roster_pairs), dict(score_pairs))
+
+
+def weekly_lineup_pair(state, league, rosters, slates, week):
+    if week not in slates or week-1 not in slates or set(rosters.values()) != {team.team_id for team in state.teams} or len(rosters)!=len(state.teams):
+        return {}
+    pairs = []
+    for number in (week-1, week):
+        scores = {team: score for game in slates[number] for team, score in (
+            (game.team_a_id, game.team_a_points), (game.team_b_id, game.team_b_points))}
+        try:
+            box = _weekly_box(state.state_id, league, number, tuple(sorted(rosters.items())), tuple(sorted(scores.items())))
+        except (OSError, ValueError, TypeError, KeyError):
+            return {}
+        pairs.append({rid: lineup for rid, lineup in box.items()
+                      if abs(sum(lineup.values()) - scores[rosters[rid]]) < .011})
+    return {team: (pairs[0][rid], pairs[1][rid]) for rid, team in rosters.items()
+            if rid in pairs[0] and rid in pairs[1]}
+
+
+def weekly_features(histories, names, week, pairs, player_names, seed):
+    bank = narrative_bank()
+    runs, changes, turns, recaps = [], [], [], []
+    for team in sorted(histories):
+        games = histories[team]
+        if not games or games[-1]["week"] != week:
+            continue
+        latest = games[-1]
+        run = trailing_wins(games)
+        story = winning_run(bank, (seed,team), names[team], run)
+        if story:
+            runs.append((len(run), team, story))
+        recap = scorecard_story(bank,(seed,team),names[team],games)
+        if recap:
+            recaps.append((abs(latest["points"]-latest["opposingPoints"]),team,recap))
+        if len(games)<2 or games[-2]["week"] != week-1:
+            continue
+        previous = games[-2]
+        for change in lineup_changes(*pairs[team], player_names) if team in pairs else []:
+            angle = "weeklyStarterChange" if change["changes"] == 1 else "weeklyLineupShuffle"
+            story = render_story(bank, angle, (seed,team), team=names[team],
+                                 opponent=latest["opponent"], **change)
+            if story:
+                changes.append((float(change["points"]), team, story))
+        gain = latest["points"] - previous["points"]
+        if gain > 0 and latest["result"]=="W" and previous["result"]=="L":
+            story = render_story(bank, "weeklyTurnaround", (seed,team), team=names[team],
+                opponent=latest["opponent"], points=f"{latest['points']:.2f}", previous=f"{previous['points']:.2f}",
+                margin=f"{latest['points']-latest['opposingPoints']:.2f}")
+            if story:
+                turns.append((gain, team, story))
+    best_run = max(runs, default=None)
+    choices = [row for row in changes if not best_run or row[1]!=best_run[1]]
+    choices = choices or [row for row in turns if not best_run or row[1]!=best_run[1]]
+    if not choices:
+        eligible = [r for r in recaps if not best_run or r[1]!=best_run[1]]
+        choices = sorted(eligible,key=lambda r:(r[0],r[1]))[:1]
+    change = max(choices, key=lambda row: row[:2], default=None)
+    return {"run": best_run[2] if best_run else None, "change": change[2] if change else None}
+
+
 def build_weekly_report(
     state: LeagueState,
     simulation: LiveSimulationAnalyticsResult | None,
     *,
     franchise_names: dict[str, str] | None = None,
+    lineup_loader=None,
 ) -> dict:
     aliases = franchise_names or {}
     names = {team.team_id: aliases.get(team.team_id, team.display_name) for team in state.teams}
@@ -142,7 +212,8 @@ def build_weekly_report(
                 result = "W" if points > scores[opponent] else "L" if points < scores[opponent] else "T"
                 credit = sum(1 if points > other else .5 if points == other else 0
                              for other_id, other in scores.items() if other_id != team)
-                histories[team].append({"week": week, "points": points, "result": result, "credit": credit})
+                histories[team].append({"week": week, "points": points, "result": result, "credit": credit,
+                                        "opponent": names[opponent], "opposingPoints": scores[opponent]})
 
     teams = []
     for team_id in sorted(team_ids):
@@ -176,6 +247,9 @@ def build_weekly_report(
         "a": game.team_a_id, "b": game.team_b_id,
         "a_points": game.team_a_points, "b_points": game.team_b_points,
     } for game in slates.get(cutoff, ())]
+    pairs = lineup_loader(slates, cutoff) if lineup_loader and recap else {}
+    features = weekly_features(histories, names, cutoff, pairs,
+                               {p.player_id: p.full_name for p in state.players}, (state_id,cutoff))
     previews = [_preview_game(game, week_points) for game in preview_games]
     by_id = {team["id"]: team for team in teams}
     if teams and teams[0]["rank"] is not None and previews:
@@ -188,5 +262,5 @@ def build_weekly_report(
         "regular_season_left": max(0, season_end - completed) if season_end is not None and completed is not None else None,
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
         "has_playoff_byes": bool(playoff_rules and playoff_rules.bye_seeds),
-        "teams": teams, "recap": recap, "matchups": previews,
+        "teams": teams, "features": features, "recap": recap, "matchups": previews,
     }

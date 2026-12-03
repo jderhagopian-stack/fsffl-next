@@ -2,7 +2,7 @@ from datetime import date, datetime, UTC
 from types import SimpleNamespace as N
 
 from fsffl.product.trade_report_story import side_story, trade_one_liner
-from fsffl.product.trade_annual_voice import LINES, choose_punchline
+from fsffl.product.report_voice import LINES, choose_report_line
 from fsffl.providers.trade_report_results import read_results
 
 
@@ -57,19 +57,18 @@ def test_ledger_summary_uses_post_trade_production_and_names_the_extra_pick():
 
 def test_editorial_lines_are_stable_distinct_and_optional_when_exhausted():
     bank = [line for lines in LINES.values() for line in lines]
-    assert len(bank) >= 160 and len(set(bank)) == len(bank)
+    assert len(bank) >= 391 and len(set(bank)) == len(bank)
 
     def edition(cue, trade_count):
         used = set()
-        return [choose_punchline(cue, f"receipt-{i}", used) for i in range(trade_count)]
+        return [choose_report_line(cue, f"receipt-{i}", used) for i in range(trade_count)]
 
     for cue, lines in LINES.items():
-        assert len(lines) >= 20
         longer = edition(cue, len(lines) + 2)
         assert longer[:3] == edition(cue, 3)
         assert set(longer[:-2]) == set(lines)
         assert longer[-2:] == [None, None]
-    assert choose_punchline(None, "routine-trade", set()) is None
+    assert choose_report_line(None, "routine-trade", set()) is None
 
 
 def test_injury_context_needs_public_prognosis_before_offer():
