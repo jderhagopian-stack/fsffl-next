@@ -1,5 +1,10 @@
 ## Phase 4 — Weekly Playoff Pulse columns
 
+## Historical Intelligence research
+
+The December 3 offline checkpoint reconciled 158 trade identities, 48 completed franchise-seasons and a second independent 50,000-trial paired transaction. Read the [historical trade impact study](workstreams/HISTORICAL_TRADE_IMPACT_STUDY_20261202.md) for observed outcomes, admission limits and replay fingerprints. Draft research only; production consumers and model promotion remain open.
+
+
 On beta baseline #625 (`a073584d28ca465c16df4b8fd28bbec59618ae9c`), the existing Playoff Pulse gains projected final regular-season wins between record and playoff odds, plus bye and championship odds. It reads the existing exact-State Simulation publication. Unavailable estimates show dashes and the bye column follows the same resolved playoff rules as Simulation.
 
 Saved Week 12 verified every displayed estimate for all 12 teams. Chromium checks passed at 320, 390 and 430 CSS pixels. The print layout widens the numeric columns, uses taller rows, and separates projected wins from the playoff percentage with a rule and gutter. Playoff bars sit to the right of the percentages. All six print settings kept the complete Playoff Pulse and schedule-effect chart on page 4 of eight. Thirteen focused tests passed, including a settings-derived league that awards no byes. This change awaits exact-head release checks.

@@ -39,16 +39,26 @@ def summarize_worlds(before, after, fixture, team_names, trials, *,
         post_points = math.fsum(r["scenario_mean"] for r in rows)
         p0, p1 = baseline.playoff_probability, scenario.playoff_probability
         playoff_bound = 1.96 * (math.sqrt(p0*(1-p0)) + math.sqrt(p1*(1-p1))) / math.sqrt(trials)
+        if not rows:
+            raise ValueError("missing regular-season scoring panel")
         all_delta[tid] = {
+            "remaining_weeks": len(rows),
+            "mean_points_per_remaining_week": {"baseline": pre_points / len(rows), "executed_trade": post_points / len(rows)},
             "franchise": name,
             "remaining_regular_season_points": {"baseline": pre_points, "executed_trade": post_points, "delta": post_points-pre_points},
             "baseline": {
                 "expected_wins": baseline.expected_wins,
+                "expected_remaining_wins": baseline.expected_remaining_wins,
+                "bye_probability": baseline.bye_probability,
+                "first_place_probability": baseline.first_place_probability,
                 "playoff_probability": baseline.playoff_probability,
                 "championship_probability": b_title,
             },
             "executed_trade": {
                 "expected_wins": scenario.expected_wins,
+                "expected_remaining_wins": scenario.expected_remaining_wins,
+                "bye_probability": scenario.bye_probability,
+                "first_place_probability": scenario.first_place_probability,
                 "playoff_probability": scenario.playoff_probability,
                 "championship_probability": s_title,
             },
