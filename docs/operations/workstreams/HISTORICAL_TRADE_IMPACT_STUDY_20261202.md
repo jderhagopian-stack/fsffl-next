@@ -78,3 +78,26 @@ a franchise without page overflow. No historical computations run on read.
 A separate check compared September 8 expected-wins ordering with Week 11
 wins: 48 concordant, 15 discordant and three tied pairs, within one league.
 Incomplete-season rank agreement cannot establish probability calibration.
+
+Economic comparison used identical vendor, source scale, scoring context,
+cardinal scale/version and pick-slot basis across the pre-creation candidate
+marks and a later November vintage. Twelve of thirteen candidate transactions
+had complete player/pick quote pairs. Four changed the sign of the package
+spread; three of the twelve included separately unpriced cash. These are marks
+on the original package; they do not measure the acquiring owner's profit if
+an asset moved again. A pre-app exploratory validation joined 113/121 distinct
+2022–24 traded player-seasons by unique name and birth date to a previously
+retained research forecast board. Year 2 MAE was 67.92 versus 73.89 for flat
+carry-forward (113 rows); Year 3 was 67.22 versus 83.10 (81 rows). The
+research benchmark uses core scoring, previously inspected years, and a
+cohort selected by subsequent trading. This is not a production Forecast
+release, an Intrinsic validation or a warrant to promote the candidate.
+
+Private replay resource measurements: Hampton extracts approximately 1.64 MB
+serialized, never published. Warm local JSON reads of the cohort, matrix and
+second simulation summary were respectively 1.64, 0.32 and 0.10 ms median.
+No hosted read-latency or wire-byte measurement. At two such simulations per
+league, measured CPU extrapolates to about 0.25, 2.53, 253 and 2,528 hours
+for 100/1,000/100,000/1,000,000 comparable leagues. Compact league result
+plus matrix and two summaries extrapolate to 42 MB/421 MB/42 GB/421 GB;
+source retention and model training excluded. No provisioned services.
