@@ -22,7 +22,7 @@ def test_power_rankings_use_authoritative_expected_wins_without_master_score() -
 
 def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
     source = REPORTS.read_text(encoding="utf-8")
-    assert "FSFFL Preseason Guide" in source
+    assert "Current scouting guide" in source
     assert "The league, team by team" in source
     assert "Projected lineup leaders" in source
     assert "Most valuable current assets" in source
@@ -35,7 +35,7 @@ def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
 def test_report_switcher_exposes_publication_suite() -> None:
     source = REPORTS.read_text(encoding="utf-8")
     assert "['power','Power Rankings']" in source
-    assert "['preseason','Preseason Guide']" in source
+    assert "['almanac','Preseason Preview']" in source
     assert "loadPowerRankings" in source
     assert "loadPreseasonGuide" in source
     assert "kind==='power'" in source

@@ -26,6 +26,22 @@ def render_story(bank, angle, seed, **facts):
     return dict(headline=headline, body=body)
 
 
+def almanac_question(bank, outlook, seed, facts, usage):
+    """Favor questions supported by specific roster evidence, then vary equally fitting leads."""
+    choices = []
+    for template in bank.get("almanac_" + outlook, ()):
+        fields = {field for _, field, _, _ in Formatter().parse(template) if field}
+        if fields <= facts.keys():
+            topics = fields & {"firsts", "weak", "flex", "sf"}
+            choices.append((-len(topics), usage[template], canonical_fingerprint(seed, template), template))
+    if not choices:
+        return None
+    template = min(choices)[-1]
+    usage[template] += 1
+    headline, body = template.format(**facts).split("\n", 1)
+    return dict(headline=headline, body=body)
+
+
 def trailing_wins(games):
     run = []
     for game in reversed(games):
@@ -66,3 +82,49 @@ def lineup_changes(before, after, names):
     return [dict(player=names[pid], departed=departed, points=f"{after[pid]:.2f}",
                  previousPoints=f"{before[left[0]]:.2f}" if len(left)==1 else None,
                  changes=len(entered), player_id=pid) for pid in entered if names.get(pid)]
+
+
+def roster_decision(team):
+    """Find a specific September lineup decision using recorded assignments only."""
+    players = sorted(team["players"], key=lambda p: (p["name"], p["id"]))
+    starting = [p for p in players if p["slot"] not in {"BENCH", "IR", "TAXI"}]
+    bench = [p for p in players if p["slot"] == "BENCH"]
+    bank = narrative_bank()
+    seed = team["name"]
+    firsts = [p for p in team["picks"] if p["round"] == 1]
+    flex = next((p for p in starting if p["slot"] == "SUPERFLEX" and p["position"] != "QB"), None)
+    qb = next((p for p in starting if p["slot"] == "QB"), None)
+    if flex and qb and team["picksKnown"] and len(firsts) >= 2:
+        return render_story(bank, "gmSuperflexChoice", seed, qb=qb["name"], flex=flex["name"], count=len(firsts))
+    groups = []
+    positions = {"QB":"quarterback", "RB":"running back", "WR":"wide receiver", "TE":"tight end"}
+    for pos, label in positions.items():
+        starters = [p for p in starting if p["position"] == pos]
+        reserves = [p for p in bench if p["position"] == pos]
+        if starters:
+            groups.append((len(reserves), -len(starters), label, starters, reserves))
+    if not groups:
+        return None
+    count, _, position, starters, reserves = min(groups, key=lambda g:g[:3])
+    starter_names = [p["name"] for p in starters]
+    names = " and ".join(starter_names) if len(starters) <= 2 else ", ".join(starter_names[:-1]) + ", and " + starter_names[-1]
+    qbs = [p for p in starting if p["position"] == "QB"]
+    spare_qbs = [p for p in bench if p["position"] == "QB"]
+    if len(qbs) == 2 and len(spare_qbs) >= 3:
+        return render_story(bank, "gmQbRoom", seed, left=qbs[0]["name"], right=qbs[1]["name"],
+                            count=len(spare_qbs), reserves=", ".join(p["name"] for p in spare_qbs))
+    if team["picksKnown"] and team["picks"] and not firsts and len(qbs)==2:
+        pick = min(team["picks"], key=lambda p:(p["year"],p["round"]))
+        return render_story(bank, "gmNoFirsts", seed, left=qbs[0]["name"], right=qbs[1]["name"],
+                            year=pick["year"], round=pick["round"])
+    if count == 1 and len(starters) >= 3:
+        other = max(groups, key=lambda g:g[0])
+        if other[0] >= 4:
+            return render_story(bank, "gmUnevenBench", seed, position=position, lone=reserves[0]["name"],
+                                deep=other[2], depth=other[0], names=names)
+    if not count:
+        return render_story(bank, "gmNoCover", seed, position=position, names=names)
+    if count == 1:
+        return render_story(bank, "gmOneBackup", seed, position=position, names=names,
+                            reserve=reserves[0]["name"])
+    return None

@@ -1753,7 +1753,10 @@ def create_app(
 
     from .championship_routes import install_championship_routes
 
+    from .season_annuals import install_season_annuals
+
     install_championship_routes(application, store, persistence_store, require_beta_user)
+    install_season_annuals(application, store, persistence_store, require_beta_user, snapshot_store=state_snapshot_store)
 
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")

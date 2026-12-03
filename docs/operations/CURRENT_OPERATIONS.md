@@ -1,3 +1,111 @@
+## Franchise identities before release
+
+PR #631 adds 111 shared voice lines for 37 opening roster, competitive and draft-hand situations. The Almanac chooses a supported line above each GM question on reading the issue, including retained issues. The identity uses the same dated inventory and starting projections. The editor suppresses duplicate templates within an edition and omits an identity when no eligible line remains. The real September 8 replay covers all twelve clubs twice with identical output. The private first edition prints all twelve identities on their scouting pages and the facing roster on the next page, 47 pages overall. Phone widths of 320/390/430 pixels and 236 roster entries passed. 126 focused regressions passed. The private proof includes the franchise excerpt, identity catalog and full edition. The draft synchronization skipped the stable job; this ready-head checkpoint requests the required full suite. Physical Safari and deployment remain pending.
+
+## First Preseason Almanac release candidate
+
+PR #631 promotes twelve franchise spreads after private replay of September 8. Franchise identity, opening outlook, firsts, the GM decision and the conditions for reconsideration share a scouting page. The facing roster lists the saved roles and matched full-season forecasts, including unavailable cells, and identifies bench players who project to start. The index opens each scouting argument with a separate roster entry. Verified links in both directions, 236 player rows, 24 franchise pages across the 47-page issue and portrait widths 320/390/430. Corrected the Python 3.11 import error in almanac_features from the preceding draft CI. 132 focused checks passed, including the previously failing Current-position import path. Private output includes the 24-page franchise excerpt and the 47-page complete edition. The ready-for-review event did not start a separate full-suite run after the draft synchronization skipped it. This closeout checkpoint requests the exact-head check on the ready PR. Physical Safari remains pending.
+
+## Shared periodical story library
+
+Draft #631 now has 100 periodical situations and 200 headline/explanation pairs in the existing narrative bank. The 69 additions cover 24 completed-game situations, 24 trade receipts and 21 roster or draft-inventory situations. Weekly, Year in Review and Championship reuse the same finalized-game reader. Preseason and Trade Annual share the receipt reader; trade grades stay independent. Year in Review avoids repeating new headlines across franchises. The saved September 2026 opener and completed 2025 review reopened consistently and printed on 47 and eight Letter pages; phone layout passed at 320/390/430 pixels. Eight focused suites passed 123 tests. Draft only; beta and physical Safari remain pending.
+
+## Preseason Almanac story selection
+
+Draft #631 adds 31 eligible opening situations (62 headline and explanation pairs) to the shared narrative bank. The response reader selects up to three distinct subjects from the same saved publication, including cached editions. Evidence requirements precede editorial priority, and stable ties use the edition and facts. Production State currently represents offensive positions, K and DST; individual defensive positions have controlled examples only. The saved 2026 replay and offline reopen matched. A second independent full preseason was unavailable. Controlled league formats, 74 focused tests and a three-width browser replay cover the draft change. Physical Safari and hosted checks remain pending.
+
+## Almanac print layout
+
+Draft #631 removes the print-only effect of narrow reading measures in the opening chapters. It uses labeled horizontal bars for monthly trade activity and explicitly colors the verdict and folios on the dark trade page. The saved edition prints 47 populated Letter pages. On page 4 the lead reaches x=548 points against a right content edge near 556. Page 6 verdict text prints in #233c40. Phone-width checks passed at 320, 390 and 430 pixels. Four focused suites passed 58 tests. Physical Safari and hosted checks remain pending.
+
+## Preseason Almanac opening argument
+
+Draft #631, based on main 6e46f2d. The cover and position chart use the same fully measured WR rooms. The league-race graphic plots projected wins against verified firsts. The March verdict connects the actual return to projected September starters, and the relevant franchise files revisit the receiver gap and the price of a first. Coverage occupies a sidebar. The saved September 8 issue yielded 47 designed sheets on 47 Letter pages. Chromium checked 320, 390 and 430 pixel widths, franchise and player navigation, and 236 roster entries. Four focused suites passed 58 tests. Draft review, hosted acceptance and physical Safari remain pending.
+
+## Preseason Almanac opening book
+
+Draft #631 gives the league its own opening story before the franchise files. The September 8 replay includes a collector cover, editor’s letter, monthly trade receipts, March resale terms and position-room comparisons against the league’s starting requirements. The source preserves 214 full-season forecasts among 236 rostered players. The edition identifies the 22 uncovered players by roster role and excludes incomplete rooms from the comparisons. Later experimental forecasts have a separate vintage.
+
+Private opening-book replay produced a 17-page excerpt and the full 48-page Letter edition. Chromium fit checks at 320, 390 and 430 pixels and four focused suites (58 tests) passed. Physical Safari and hosted acceptance remain pending.
+
+## Preseason Almanac — the opening six
+
+Draft #631 opens the Sept 8 edition with the July Jefferson exchange. A single projected starter must match the other owner's entire receipt for multiple projected starters and picks. Among qualifying stories the cover favors the most verified starting jobs, then picks. Incomplete matches fall back to the earlier cover. The diagram gives each player an opening assignment and each pick its origin, round and year. The analyst's call includes the buyer's projected FLEX option.
+
+The capital comparison follows the cover. The March resale graphic groups Barkley and Collins with the companion second, shows the entire return and keeps the Andrews transaction short. A single win and playoff board preserves franchise navigation and distinct units. Private cover-exchange proof: 41 Letter pages on 41 sheets, six-page excerpt. Chromium verified three phone widths, the three lineup markers, five pick rights and all twelve board rows. Four focused regression files passed 57 tests. Hosted and physical iPhone checks remain pending.
+
+## Preseason Almanac — the league book and the March returns
+
+Draft #631 groups onward trades by receipt and seller. The front section preserves the full package on both sides, including companion picks, original franchise, round, year and FAAB. A broken ownership chain withholds the story. In the September replay the Barkley/Collins package is one exchange, the Jefferson sale includes all five picks and Andrews traveled with a third. Projected opening jobs remain distinct from later results.
+
+The opening now has a department index, one win board with the playoff line and team outlooks, a monthly trade graphic, a bubble comparison and a Superflex starting-slot diagram. The three resales share one printed page. Private league-desk replay produced 17 front pages and 42 total Letter pages on 42 sheets. Chromium verified the contents link, all three seller packages, phone fit at 320/390/430 pixels and roster order for 236 players. Four focused regression files passed 56 tests. Draft only, with hosted and physical Safari checks pending.
+
+## Almanac — twelve opening-day GM decisions
+
+On draft #631, the September 8 replay yields twelve separate franchise questions. Each ties a roster decision to its own exhibit, price, path and observable reason to revisit the call. Chef’s spread compares the two tight ends and shows the next unused receiver if the first is offered. Ball Knower’s watch condition opens the named player in Player Intelligence. Archived inputs retain their original meaning and the edition reader can fall back to v6 on source failure.
+
+Private GM-decisions proof: twelve scouting pages checked individually in the 43-page Letter edition. Chromium at 320, 390 and 430 CSS pixels verified report layout, roster order and the player-dialog handoff with the canonical Bernard ID. The private browser replay used local player endpoint responses. Four focused suites passed 55 tests. Hosted release and physical Safari are pending.
+
+## Preseason Almanac — roster economics and what survived the offseason
+
+Draft #631 follows main 6e46f2d. The deep editorial proof uses the September 8 opening publication. The receiver comparison matches the league’s actual dedicated slot count and the projected lineup. Active players already starting in FLEX are in use. A missing projection withholds the affected comparison. The Superflex spread compares individual season forecasts without estimating a trade’s win impact. The March trade follow-up traces named assets through later receipts into the opening lineup. Nine inventory pages connect a verified incoming acquisition to its opening job. A back page ties three preseason arguments to actual scheduled meetings.
+
+Private proof: 43 designed sheets on 43 Letter pages, seven-page reader sample, twelve franchise pairs, 236 roster entries. The report route was exercised locally with saved inputs at 320, 390 and 430 CSS pixels, testing chart selection, roster order, print and incomplete-input omission. Four focused test files passed 54 tests. The prototype uses a September 9 modern replay; the September 8 original does not establish the same title probabilities, historical Intrinsic values or all of its player forecasts. Hosted and physical Safari checks remain pending.
+
+## Preseason Almanac editorial proof on draft #631
+
+The September 8 replay opens with the price of a first across three franchises. The lead requires complete pick and outlook coverage and three distinct examples. The capital chart labels its three subjects directly. The highest documented concentration of starting WR points from receivers aged 30 or older now anchors a franchise file. Paths to contention reflect named starters, Superflex usage and the draft hand.
+
+The private 2026 proof printed 39 designed sheets on 39 Letter pages. At 320, 390 and 430 CSS pixels the saved edition fit the viewport. Browser checks exercised chart selection, franchise navigation and the order of all 236 roster entries. The four focused regression files passed 53 tests. This is draft evidence from Chromium with saved inputs. Hosted release and physical Safari remain open.
+
+## Almanac — the age of the points and the price of a first
+
+Draft #631 replaces the separate pick list and outlook grid with one capital-versus-odds plot. Complete championship probabilities take precedence; September 8 supplies playoff odds only. Each interactive point is joined to verified inventory by franchise ID. The new age spread compares whole-roster age with full-season projected starter points weighted by player age. The separate WR comparison counts all projected starting receivers, including FLEX. Missing projections remain missing. The receipt for Ball Knower shows ages 26.5 and 28.3; Adams and Evans accounted for 71.8% of projected starting WR points.
+
+The private print proof includes three chart pages from a 39-page Letter edition. Chromium tested 320, 390 and 430 CSS pixels plus franchise selection. The private historical edition still lacks verified championship odds; no use of prototype replay odds. Stable release and physical Safari checks remain pending.
+
+## Preseason Almanac — league book and all twelve franchise arguments
+
+Draft #631 expands the September 8 opening edition beyond four illustrative spreads. The league section now includes the four competitive outlooks, monthly offseason trade activity, multi-team receipt economics, playoff odds, starting-slot demand, Superflex usage, player projections and auditions, bye-week exposure, early opponents and draft capital. Twelve opening rosters each receive the team in one take, breaking point, GM decision and path to the title. The earlier September 4 matchup schedule is dated separately; its league, year, team set, cutoff and absence of completed games are checked. No current values or results supply missing historical evidence.
+
+Private replay recovered 22 source trade receipts by the publication cutoff, including the March four-team deal and a cash-only transfer. It joined 84 scheduled games to the opening outlooks. Rendered at 320, 390 and 430 CSS pixels, checked roster order for 236 players, and confirmed that all 38 print sheets occupy 38 Letter pages. Print text contained all four editorial headings on twelve distinct franchise pages. Fifty-one focused tests passed. The prototype’s long-horizon value comparisons, trusted championship projections, historical owner behavior and broader player scouting remain gaps in this edition. Physical Safari and hosted acceptance remain pending; no release authorized.
+
+## Almanac — four editorial spreads for review
+
+Draft #631 includes four evidence-selected scouting arguments in the original September 8 report. A contender compares its projected starting and reserve tight ends; a competitive club prices its fourth receiver against the next FLEX option; a developing club auditions a receiver; and a rebuilding club weighs its Superflex room against future firsts. Each feature leads with a verdict, includes a chart, gives a GM call and identifies what would change it. The paired inventory keeps the same franchise identity, lineup order and two-page folio. The older format serves other franchises pending editorial review.
+
+Private proof contains eight Letter pages extracted from the 27-page app print edition. Chromium checked 320, 390 and 430 CSS pixels and 236 player assignments. All eight folios were recovered from the print text. Forty-nine focused tests passed. Physical Safari and hosted acceptance remain open. Release is on hold for editorial review.
+
+## Preseason Almanac — original September 8 FSFFL team views
+
+Draft #631 now reuses the earliest original, league-matched pre-opener simulation when the formal preseason baseline is absent. The retained September 8 13:59 UTC team views and 14:01 UTC publication supplied four competitive states, playoff chances, position ranks, projected starters, recorded lineup slots and pick ownership. The legacy regular-season simulation lacks verified championship odds. The account archive reopens the generated edition offline. No new simulation, migration or paid service was needed.
+
+Private replay produced 12 paired scouting and holdings files covering 236 players and 108 picks on September 8. These counts are specific to the original publication. Chromium checked the actual report loader, franchise links, roster ordering and print action at phone widths; 27 sheets fit 27 Letter pages. Forty-eight focused tests passed. Live hosted report and physical Safari checks await release. Private league data and the PDF remain outside Git.
+
+## Almanac — questions for the owner
+
+Draft #631 selects one opening question from ten per governed competitive state. Matching preseason team views can supply projected FLEX/Superflex starters, positional contrasts and multiple owned firsts. Specific combinations take priority; equally applicable questions favor unused wording within an edition and use franchise, league and season for repeatable tie breaking. Forecast-only teams get outlook questions. The historical September 4 inventory still lacks a published competitive state. Twenty-seven focused tests passed. Hosted and physical Safari acceptance remain outstanding.
+
+## Preseason Almanac — each published competitive state
+
+Draft #631 retains the governed competitive state in each new League Atlas preseason team row and uses it to frame the Almanac scouting page. Contender, competitive, developing and rebuilding get distinct football questions. Unknown, older snapshots missing the field, and unverified playoff evidence retain the ordinary team files. The private September 4 roster replay lacks a frozen competitiveness publication. Twenty-six focused tests passed, including team identity through capture and all four editorial paths. This change awaits release review.
+
+## Preseason Almanac — the lineup decision in each GM file
+
+Draft #631 now sorts each position by Starter (including Flex and Superflex), Bench, IR, then Taxi. The report reads recorded assignments before selecting a decision about depth, a positional imbalance or future picks. The September 4 replay verified the rendered order for 243 players across 12 franchises and 108 draft rights. Shared phone and print markup passed three portrait widths and printed 21 sheets on 21 Letter pages. Thirty-three focused tests passed. The prototype’s September 9 team projections and coverage are a separate evidence gap; physical Safari and release checks remain open.
+
+## Preseason Almanac — GM files and prototype comparison
+
+Draft #631, feature/foundational-annuals, adds roster and draft-hand pages from a matching archived preseason State. The prototype's 46-page September 9 edition contains 238 players, 108 picks and a two-page argument and ledger for each franchise. A separate private September 4 replay of the pinned Sleeper archive at 72c926c produced 243 players and 108 picks across 12 franchises. The two dates have different Superflex occupants for Hungry Dawgs. Neither the prototype's player values nor its title board were imported into the generated report. The current team guide is a separate latest-publication view, previously labeled Preseason Guide.
+
+The 2026 private Preview rendered 21 Letter pages after correcting two overflowing franchise files. Chromium checked 320, 390 and 430 CSS pixels, the franchise index, and the print action. The report restored offline in endpoint replay; 24 focused tests passed. Remaining editorial work includes the dated contender forecast, position-specific strength and risk, and fuller offseason trade coverage. Hosted snapshot availability, physical Safari and stable release acceptance are open. No merge or deployment.
+
+## Foundational annuals — Preseason Preview and Year in Review
+
+Draft branch feature/foundational-annuals builds on Championship Magazine #630 at fc2d099. Main verified at 6e46f2d. Reports now distinguishes the live Current Scouting Guide from a dated annual. The Preview reads the saved preseason baseline; league, State and franchise must match before player or pick details can enter a GM file. With only prior-season evidence it publishes prior-season franchise files and selected verified offseason trade receipts. Year in Review uses completed regular-season scores, league-relative results, weekly scoring charts and a bracket-checked final. Both can reopen retained editions from the account and connected league archive.
+
+Private replay generated the 2026 FSFFL Preview from 2025 scorecards and two pre-opener receipts. No exact 2026 preseason team outlook was available in the replay. The 2025 Year in Review covered all 12 franchises, 14 regular-season games per franchise and the verified final. Both restored offline. Forty-five focused tests passed. Chromium exercised the report entry point, franchise links and print action at 320, 390 and 430 CSS pixels; both PDFs fit eight Letter pages. The original Almanac PDF was unavailable for direct visual comparison in this checkout. Physical Safari, a hosted preseason publication with exact roster evidence, and stable release acceptance remain open. Start/Sit remains a later product discussion.
+
 ## Phase 4 — The change in the lineup and the scores behind the streak
 
 Draft #630 builds from 00b60d4 with main verified at 6e46f2d. Both publications use the existing narrative bank and shared starter-membership and winning-run evidence. The Weekly uses its existing cover slots. Explicit generation can check the two completed lineup boxes against saved league scores. Missing or contradictory evidence falls back to the scoreboard. The magazine can link an earlier trade, first observed start, outgoing starters and verified finals contribution. Existing immutable editions retain their published stories.
