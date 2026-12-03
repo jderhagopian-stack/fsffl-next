@@ -101,3 +101,32 @@ league, measured CPU extrapolates to about 0.25, 2.53, 253 and 2,528 hours
 for 100/1,000/100,000/1,000,000 comparable leagues. Compact league result
 plus matrix and two summaries extrapolate to 42 MB/421 MB/42 GB/421 GB;
 source retention and model training excluded. No provisioned services.
+
+Pre-app terminal component executed offline from the exact governed Foundation
+4 source ZIP (10899387479, digest verified). For each 2022–25 opening the
+research runner uses prior year-end features, truncates labels and recalculates
+right censoring before fitting the existing two candidate families. Four boards
+cover 648/619/587/597 prior-season players respectively. These are Y8+ terminal
+components in the historical training coordinate. They do not include rookies
+without prior-season evidence or supply full Career, Y4–Y7, or native pick
+Intrinsic. The fixed modern research design and retrospective source revisions
+prevent claiming that these are original publications or historically independent
+validation of modeling choices. Altering every later scoring value and annual
+Shapley label in the 2022 check left the entire 2022 component unchanged.
+Verified byte-identical cold/warm boards. 75.51 s cold, 1.39 s warm, peak
+RSS 227.8/209.9 MiB; the four boards plus reusable annual intermediates occupy
+under 0.7 MB. No hosted work. The original tail research default is preserved.
+
+Five date-pinned pre-app DynastyProcess releases normalized through the
+existing research-only vendor adapter and same-commit crosswalk. Among 96
+player-containing trades with a preceding release, 91 covered every player,
+but only seven such snapshot ages were at most seven elapsed days. These are
+dated reference marks, not cash-inclusive current trade prices. Separately,
+three historical seasons yielded 1,169 verified roster-week NFL ID joins, 867
+box-score appearances, and 42 listed-Out weeks with zero submitted starts.
+A matched-window analysis found only nine isolated owner participations from
+eight trades with both four-week windows and a comparison franchise. Mean change
+versus a prior-PPG matched peer was +7.17 PPG, but omitting 2023 reversed
+the sign. Do not promote a trading policy. Verified the real second case using
+the existing immutable report identity and read-only historical analytics
+service, including duplicate put, schema round-trip and other-league miss.
