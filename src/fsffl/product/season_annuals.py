@@ -345,7 +345,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 issue["deals"] = [d for d in deals if d["date"] < issue["asOf"]]
                 issue = with_holdings(issue,league_id)
                 key = ArtifactKey("season_annual_preseason_opening","account_league_season",
-                                  canonical_fingerprint(user_id,league_id,year),"completed","v6")
+                                  canonical_fingerprint(user_id,league_id,year),"completed","v7")
                 return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,state.as_of)).payload)
             return None
 
@@ -368,13 +368,13 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 baseline = read_preseason_baseline(persistence,canonical,year)
                 if baseline:
                     frozen_key = ArtifactKey("season_annual_preseason","account_league_season",
-                        canonical_fingerprint(user_id,known,year),canonical_fingerprint(baseline.model_dump(mode="json")),"v6")
+                        canonical_fingerprint(user_id,known,year),canonical_fingerprint(baseline.model_dump(mode="json")),"v7")
                     frozen = persistence.get_reusable_artifact(frozen_key)
                     if frozen:
                         return with_holdings(dict(frozen.payload),canonical)
                 else:
                     opening = persistence.get_reusable_artifact(ArtifactKey("season_annual_preseason_opening",
-                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v6"))
+                        "account_league_season",canonical_fingerprint(user_id,canonical,year),"completed","v7"))
                     if opening:
                         return dict(opening.payload)
                     historical = persistence.get_reusable_artifact(historical_key)
@@ -447,7 +447,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                     persistence.put_immutable_artifact(ReusableArtifactRecord(archive_key,issue,state.as_of))
                 return issue
             key = ArtifactKey("season_annual_preseason","account_league_season",scope,
-                              canonical_fingerprint(baseline.model_dump(mode="json")),"v6")
+                              canonical_fingerprint(baseline.model_dump(mode="json")),"v7")
             saved = persistence.get_reusable_artifact(key)
             if saved:
                 return with_holdings(dict(saved.payload),canonical)
@@ -483,7 +483,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 else:
                     previous = ArtifactKey("season_annual_preseason_opening","account_league_season",
                         canonical_fingerprint(user_id,state.league.league_id if known==active else f"sleeper:{known}",year),"completed","v3")
-                for version in ("v5", "v4", previous.model_version):
+                for version in ("v6", "v5", "v4", previous.model_version):
                     retained = persistence.get_reusable_artifact(replace(previous, model_version=version))
                     if retained:
                         return dict(retained.payload)

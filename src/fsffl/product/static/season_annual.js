@@ -43,7 +43,7 @@
       }
       return `<li><span>${h(r.label)}</span><div aria-hidden="true">${mark}</div><b>${chart.kind==='rank'?'#':''}${h(r.value)}</b></li>`;
     }).join('');
-    return `<figure class="sa-evidence"><figcaption>${h(chart.title)}</figcaption><small>${h(chart.unit)}</small><ul>${rows}</ul>${chart.kind==='rank'?`<div class="sa-axis">1st <span>Last</span></div>`:chart.kind==='picks'?'<small class="sa-key"><b>■</b> Own first <b>▧</b> Acquired first</small>':''}</figure>`;
+    return `<figure class="sa-evidence"><figcaption>${h(chart.title)}</figcaption><small>${h(chart.unit)}</small><ul>${rows}</ul>${chart.ifTraded?`<div class="sa-terms"><span><small>Offer at WR</small><b>${h(chart.ifTraded.outgoing)}</b></span><span><small>Next WR in reserve</small><b>${h(chart.ifTraded.remaining)}</b></span></div>`:''}${chart.kind==='rank'?`<div class="sa-axis">1st <span>Last</span></div>`:chart.kind==='picks'?'<small class="sa-key"><b>■</b> Own first <b>▧</b> Acquired first</small>':''}</figure>`;
   }
   function folio(name,page){
     return `<footer class="sa-folio"><span>${h(name)}</span><b>Franchise file · ${page} / 2</b></footer>`;
@@ -70,11 +70,29 @@
     const price=paid.slice(0,2).join(' and ');
     return `<aside class="sa-origin"><h4>How this lineup was built</h4><p>On ${h(deal.date.slice(5))}, ${h(t.name)} acquired ${h(player.name)}${party.incoming.length>1?' in a package':''}. ${h(price)} ${paid.length>1?'were':'was'} ${paid.length===party.outgoing.length&&paid.length<=2?'the return':'part of the price'}. By opening day, ${h(player.name)} had the projected ${h(player.slot)} start.</p></aside>`;
   }
-  function scoutingPage(t,index){
+  function scoutingPage(t,index,roster){
+    const names=new Map();
+    for(const player of roster||[])if(player.name)names.set(player.name,names.has(player.name)?null:player.id);
+    const labels=[...names.keys()].filter(n=>names.get(n)).sort((a,b)=>b.length-a.length);
+    const linked=text=>{
+      let rest=text, html='';
+      while(rest){
+        let first=rest.length, found;
+        for(const name of labels){
+          const i=rest.indexOf(name);
+          if(i>=0&&i<first){first=i;found=name}
+        }
+        html+=h(rest.slice(0,first));
+        if(!found)break;
+        html+=`<button class="sa-inline-player" data-sa-player="${h(names.get(found))}">${h(found)}</button>`;
+        rest=rest.slice(first+found.length);
+      }
+      return html;
+    };
     const f=t.feature;
     return `<article id="sa-team-${index}" class="sa-feature"><header><p class="sa-kicker">${h(t.name)} <span>${h(t.competitiveState)}</span></p><h3>${h(f.headline)}</h3><h4>The team in one take</h4><p class="sa-deck">${h(f.lead)}</p></header>
       <div class="sa-tale"><span><b>${num(t.wins,1)}</b> projected wins</span><span><b>${t.playoff>0 && t.playoff<0.001?'&lt;0.1%':pct(t.playoff)}</b> playoff chance</span></div>
-      ${featureChart(f.chart)}${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${h(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${h(f.path)}</p></section></div>`:''}<aside class="sa-call"><h4>The GM decision</h4><p>${h(f.call)}</p></aside>${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${h(f.turn)}</p>`:''}</article>${folio(t.name,1)}`;
+      ${featureChart(f.chart)}${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${h(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${h(f.path)}</p></section></div>`:''}<aside class="sa-call"><h4>The GM decision</h4><p>${linked(f.call)}</p></aside>${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${linked(f.turn)}</p>`:''}</article>${folio(t.name,1)}`;
   }
   function gmFile(team,date,index,paired=false,receipt=''){
     const groups = new Map();
@@ -426,7 +444,7 @@
       const files=issue.inventory.teams;
       const indexes=new Map(files.map((file,index)=>[file.id,index]));
       teams.forEach((team,index)=>{
-        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index):dossier(team,index,true,false,0)));
+        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)]?.players):dossier(team,index,true,false,0)));
         const fileIndex=indexes.get(team.id);
         pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature),openingReceipt(team,issue)));
       });

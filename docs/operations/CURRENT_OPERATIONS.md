@@ -1,3 +1,9 @@
+## Almanac — twelve opening-day GM decisions
+
+On draft #631, the September 8 replay yields twelve separate franchise questions. Each ties a roster decision to its own exhibit, price, path and observable reason to revisit the call. Chef’s spread compares the two tight ends and shows the next unused receiver if the first is offered. Ball Knower’s watch condition opens the named player in Player Intelligence. Archived inputs retain their original meaning and the edition reader can fall back to v6 on source failure.
+
+Private GM-decisions proof: twelve scouting pages checked individually in the 43-page Letter edition. Chromium at 320, 390 and 430 CSS pixels verified report layout, roster order and the player-dialog handoff with the canonical Bernard ID. The private browser replay used local player endpoint responses. Four focused suites passed 55 tests. Hosted release and physical Safari are pending.
+
 ## Preseason Almanac — roster economics and what survived the offseason
 
 Draft #631 follows main 6e46f2d. The deep editorial proof uses the September 8 opening publication. The receiver comparison matches the league’s actual dedicated slot count and the projected lineup. Active players already starting in FLEX are in use. A missing projection withholds the affected comparison. The Superflex spread compares individual season forecasts without estimating a trade’s win impact. The March trade follow-up traces named assets through later receipts into the opening lineup. Nine inventory pages connect a verified incoming acquisition to its opening job. A back page ties three preseason arguments to actual scheduled meetings.

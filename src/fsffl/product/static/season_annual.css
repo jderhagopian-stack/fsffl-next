@@ -63,3 +63,7 @@
 @media print{.sa-sheet:has(.sa-feature)>.sa-label{margin-bottom:.08in;padding-bottom:.05in}.sa-sheet:has(.sa-feature){padding:.12in .2in}.sa-sheet:has(.sa-feature) .sa-feature h3{max-width:32ch;font-size:26pt}.sa-feature .sa-evidence ul{margin:.06in 0}.sa-feature .sa-origin{break-inside:avoid}}
 .sa-calendar section{border-top:2px solid #68877a;margin:1.2rem 0;padding-top:.5rem}.sa-calendar section small{color:#216957;font-weight:700}.sa-calendar section h4{font:700 1.5rem Georgia,serif}.sa-calendar section p{max-width:55ch}.sa-calendar section{break-inside:avoid}
 @media print{.sa-sheet:has(.sa-depth-chart){padding:.13in .2in}.sa-depth-chart ul{margin:.05in 0}.sa-depth-chart li{padding:.025in 0}.sa-depth-chart>small{display:block;line-height:1.2}}
+.sa-edition button.sa-inline-player{display:inline;background:none;border:none;border-radius:0;padding:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.16em;cursor:pointer}
+@media print{.sa-edition button.sa-inline-player{text-decoration:none}}
+.sa-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;border-top:1px solid #b4c7b8;margin-top:.65rem;padding-top:.5rem}.sa-terms small,.sa-terms b{display:block}
+@media print{.sa-sheet:has(.sa-feature){display:flex;flex-direction:column;min-height:9.72in}.sa-sheet:has(.sa-feature)>.sa-folio{margin-top:auto}.sa-terms{margin-top:.05in;padding-top:.04in}}

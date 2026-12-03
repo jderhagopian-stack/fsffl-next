@@ -294,3 +294,25 @@ def test_almanac_depth_uses_the_last_dedicated_starter_and_an_unused_active_play
     players[-3].season_fantasy_points_projection = None
     assert depth_board(NS(players=players)) == {}
     assert depth_board(NS(players=players[:2]))["WR"]["reserve"] is None
+
+
+def test_almanac_receiver_succession_needs_complete_share_and_a_known_alternative():
+    from fsffl.product.almanac_depth import depth_board, edit_franchise
+
+    def player(name, slot, pos, age, points):
+        return NS(full_name=name, player_id=name, projected_lineup_slot=NS(value=slot),
+                  projected_starter=slot!="BENCH", roster_slot=NS(value=slot),
+                  position=NS(value=pos), age_years=age, season_fantasy_points_projection=points)
+
+    players = [player("Quarterback", "QB", "QB", 29, 280), player("Flex QB", "SUPERFLEX", "QB", 28, 205),
+               player("Veteran", "WR", "WR", 31, 130), player("Young receiver","BENCH","WR",22,75)]
+    view = NS(players=players, position_strengths=[], draft_picks=[])
+    feature = dict(chart=dict(kind="rank"), lead="The veterans carry the receiver room.")
+    team = dict(competitiveState="developing")
+    def read():
+        return edit_franchise(feature,team,view,depth_board(view),[],dict(wr30Share=1))
+    story = read()
+    assert story["chart"]["rows"][0]["value"] == 100
+    assert "Young receiver" in story["turn"] and "Veteran" in story["turn"]
+    players[-1].season_fantasy_points_projection = None
+    assert read() == feature
