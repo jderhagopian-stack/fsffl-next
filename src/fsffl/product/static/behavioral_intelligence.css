@@ -65,3 +65,18 @@
 .trade-result-side header b {color:#8be1d3; white-space:nowrap}
 .trade-result-side p {margin:.4rem 0}
 .trade-result-card details {padding:.6rem 0}
+.trade-result-detail {padding:.35rem 0}
+.trade-result-detail h3 {font-size:clamp(1.45rem,5.6vw,2rem);line-height:1.12;letter-spacing:-.025em;margin:.8rem 0}
+.trade-result-setup {color:#bcc9d5;line-height:1.45}
+.trade-result-switch {display:flex;background:#102332;border:1px solid #355064;border-radius:.65rem;overflow:hidden;margin:1rem 0}
+.trade-result-switch button {flex:1;background:transparent;border:0;color:#dbe9f3;padding:.75rem .4rem;font:inherit;font-weight:650}
+.trade-result-switch button[aria-pressed=true] {color:#062426;background:#76dfd3}
+.trade-result-window {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;color:#abbecd;font-size:.85rem}
+.trade-result-window strong {color:#e5f0f7}
+.trade-result-side {border-radius:.55rem;line-height:1.4}
+.trade-result-side header strong {font-size:1.03rem}
+.trade-result-side header b {font-size:1.5rem}
+.trade-result-side header small {font-size:.85rem}
+.trade-result-incoming b {color:#91ded5}
+.trade-result-card > summary:after {content:'View trade ↓';font-size:.8rem;color:#7ae3dc}
+.trade-result-card[open] > summary:after {content:'Close trade ↑'}

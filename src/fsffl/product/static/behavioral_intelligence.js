@@ -111,25 +111,41 @@ function fsfflTradeResultCard(trade, primaryOwner) {
   const sides = [...trade.sides].sort((a,b) => Number(b.owner === primaryOwner)-Number(a.owner === primaryOwner));
   const terms = values => values.map(escapeHtml).join(' + ') || 'No verified return';
   const first = sides[0];
-  const date = escapeHtml(trade.completed.slice(0,10));
+  const completed = new Date(trade.completed);
+  const date = completed.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const time = completed.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
+  const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
   const cards = sides.map(s => {
-    const pts = s.players.reduce((n,p) => n + p.points, 0);
     const checked = s.players.some(p => p.checked);
-    const partial = s.players.some(p => p.missing);
-    const stat = checked ? `${fmt(pts)} pts` : '';
-    return `<article class="trade-result-side"><header><strong>${escapeHtml(s.franchise)}</strong><b>${stat}</b></header>
-      <p>Received ${terms(s.incoming)}</p>
-      ${s.players.map(p => p.checked ? `<p>${escapeHtml(p.name)} · ${p.starts} ${p.starts===1?'start':'starts'} · ${fmt(p.points)} starting points${p.bench ? ` · ${fmt(p.bench)} bench points` : ''}</p>` : `<p>${escapeHtml(p.name)} · no verified full weeks.</p>`).join('')}
-      ${partial?'<small>Some weekly scores or roster assignments are missing. Totals cover verified weeks.</small>':''}
+    const pts = s.players.reduce((n,p) => n + p.points, 0);
+    return `<article class="trade-result-side"><header><strong>${escapeHtml(s.franchise)}</strong>
+      ${checked ? `<b>${fmt(pts)} <small>pts</small></b>` : ''}</header>
+      <p class="trade-result-incoming"><b>Received</b> ${terms(s.incoming)}</p>
+      ${s.players.map(p => {
+        const name = escapeHtml(p.name);
+        if (!p.checked) return `<p>${name} has no verified full weeks.</p>`;
+        if (!p.starts) return `<p>${name} ${p.bench ? `scored ${fmt(p.bench)} points on the bench` : 'recorded no starts in the weeks checked'}.</p>`;
+        return `<p>${name} scored ${fmt(p.points)} points in ${count(p.starts,'start')}.</p>`;
+      }).join('')}
+      ${s.players.some(p=>p.missing)?'<small>Partial return. Some weekly scores or roster assignments are missing.</small>':''}
       ${s.pickTrail.map(t => `<p>${escapeHtml(t)}</p>`).join('')}</article>`;
   }).join('');
   const range = trade.weeks.length ? `Weeks ${trade.weeks[0]}–${trade.weeks[trade.weeks.length-1]}` : 'No full regular-season weeks after this trade';
-  const firstPlayer = [...first.players].sort((a,b)=>b.starts-a.starts)[0];
-  const takeaway = firstPlayer?.starts ? `${escapeHtml(firstPlayer.name)} started ${firstPlayer.starts} ${firstPlayer.starts===1?'time':'times'} for ${escapeHtml(first.franchise)}.` : `${escapeHtml(first.franchise)} received ${terms(first.incoming)}.`;
+  const lead = [...first.players].sort((a,b)=>b.starts-a.starts)[0];
+  const otherLead = sides.slice(1).flatMap(s=>s.players).sort((a,b)=>b.starts-a.starts)[0];
+  const headline = lead?.starts ? `${escapeHtml(lead.name)} gave ${escapeHtml(first.franchise)} ${count(lead.starts,'start')}.` : `${escapeHtml(first.franchise)} received ${terms(first.incoming)}.`;
+  const setup = lead?.starts && otherLead?.starts && sides.length === 2 && otherLead.priorStarts !== null ?
+    `${escapeHtml(otherLead.name)} had ${count(otherLead.priorStarts,'verified start')} for ${escapeHtml(first.franchise)} before the deal. ${escapeHtml(sides[1].franchise)} started him ${otherLead.starts === 1 ? 'once' : otherLead.starts+' times'} afterward.` : '';
+  const context = sides.map(s=>`<article class="trade-result-side"><strong>${escapeHtml(s.franchise)}</strong>
+    ${s.priorRecord?`<p>Entered the trade ${escapeHtml(s.priorRecord)} head-to-head.</p>`:''}
+    ${s.players.map(p=>`<p>${escapeHtml(p.name)} · ${p.priorStarts == null ? 'earlier lineup use unavailable' : count(p.priorStarts,'verified start')+' for the sending team before the trade'}.</p>`).join('')}
+    ${!s.players.length && !s.priorRecord?'<p>Earlier lineup context unavailable.</p>':''}</article>`).join('');
   return `<details class="trade-result-card"><summary><small>${date}</small><strong>${terms(first.incoming)}</strong><span>Sent ${terms(first.outgoing)}</span></summary>
-    <h3>${takeaway}</h3><p class="eyebrow">${range} · submitted lineup points</p>${cards}
-    <details><summary>At the time</summary>${sides.filter(s=>s.priorRecord).map(s=>`<p>${escapeHtml(s.franchise)} was ${escapeHtml(s.priorRecord)} head-to-head.</p>`).join('')}${sides.flatMap(s=>s.players).map(p => `<p>${escapeHtml(p.name)} · ${p.priorStarts == null ? 'earlier lineup use unavailable' : `${p.priorStarts} verified ${p.priorStarts===1?'start':'starts'} for the sending team before the trade`}.</p>`).join('') || '<p>This receipt involved no incoming players.</p>'}</details>
-    <details><summary>View trade receipt</summary><p>Completed ${escapeHtml(trade.completed)}.</p>${sides.map(s=>`<p><strong>${escapeHtml(s.franchise)}</strong><br>Sent ${terms(s.outgoing)}<br>Received ${terms(s.incoming)}</p>`).join('')}</details></details>`;
+    <div class="trade-result-detail"><h3>${headline}</h3>${setup?`<p class="trade-result-setup">${setup}</p>`:''}
+    <div class="trade-result-switch" role="group" aria-label="Trade perspective"><button type="button" data-result-view="results" aria-pressed="true">Results</button><button type="button" data-result-view="context" aria-pressed="false">At the time</button></div>
+    <div data-result-pane="results"><p class="trade-result-window"><strong>${range}</strong>Starting lineup points</p>${cards}</div>
+    <div data-result-pane="context" hidden>${context}</div>
+    <details><summary>View trade receipt</summary><p>Completed ${date} at ${time} UTC.</p>${sides.map(s=>`<p><strong>${escapeHtml(s.franchise)}</strong><br>Sent ${terms(s.outgoing)}<br>Received ${terms(s.incoming)}</p>`).join('')}</details></div></details>`;
 }
 
 function fsfflWireTradeResults() {
@@ -137,6 +153,13 @@ function fsfflWireTradeResults() {
   if (!panel) return;
   const button = panel.querySelector('[data-trade-results]'), select = panel.querySelector('select');
   const output = panel.querySelector('.trade-result-list');
+  output.onclick = event => {
+    const tab = event.target.closest('[data-result-view]');
+    if (!tab) return;
+    const card = tab.closest('.trade-result-card');
+    card.querySelectorAll('[data-result-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+    card.querySelectorAll('[data-result-pane]').forEach(p=>{p.hidden=p.dataset.resultPane!==tab.dataset.resultView;});
+  };
   select.onchange = () => {output.textContent='';};
   button.onclick = async () => {
     const year = select.value, league = state.context.league_id;
