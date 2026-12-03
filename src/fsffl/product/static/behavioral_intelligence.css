@@ -54,3 +54,14 @@
 .behavior-live-move span,.behavior-live-move small{color:var(--muted,#94a8b6)}
 .behavior-live-activity{margin-top:1rem}
 .behavior-current-season details{margin-top:.75rem}
+
+.owner-trade-results select {padding:.45rem; max-width:8rem; margin:0 .5rem}
+.trade-result-card {margin-top:1rem; border-top:1px solid #355064; padding:.8rem 0; overflow-wrap:anywhere}
+.trade-result-card > summary {cursor:pointer; display:grid; gap:.25rem}
+.trade-result-card > summary small,.trade-result-card > summary span {color:#a9bfd1}
+.trade-result-card > summary strong {color:#7ae3dc}
+.trade-result-side {background:#112634; border-left:3px solid #63c7ca; padding:.8rem; margin:.65rem 0}
+.trade-result-side header {display:flex; gap:.7rem; justify-content:space-between; align-items:baseline}
+.trade-result-side header b {color:#8be1d3; white-space:nowrap}
+.trade-result-side p {margin:.4rem 0}
+.trade-result-card details {padding:.6rem 0}

@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261127-owner-pick-window';
+const fsfflBehaviorUiVersion='20261203-trade-results';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -94,8 +94,69 @@ function fsfflBehaviorCurrentSeason(profile){
   </section>`;
 }
 
+function fsfflTradeHistoryPanel(profile) {
+  const year = profile.current_season?.season || Math.max(...(profile.historical_trade_cases || []).map(c => c.season));
+  if (!Number.isInteger(year)) return '';
+  const years = Array.from({length: 12}, (_, n) => year - n);
+  return `<section class="panel owner-trade-results" data-trade-owner="${escapeHtml(profile.owner_id)}">
+    <p class="eyebrow">Owner Intelligence</p><h2>Trade history</h2>
+    <p>See who made the starting lineup and where the picks went.</p>
+    <label>Season <select>${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select></label>
+    <button type="button" class="secondary-button" data-trade-results>View trades</button>
+    <div class="trade-result-list" aria-live="polite"></div></section>`;
+}
+
+function fsfflTradeResultCard(trade, primaryOwner) {
+  const fmt = n => Number(n).toLocaleString(undefined, {maximumFractionDigits: 2});
+  const sides = [...trade.sides].sort((a,b) => Number(b.owner === primaryOwner)-Number(a.owner === primaryOwner));
+  const terms = values => values.map(escapeHtml).join(' + ') || 'No verified return';
+  const first = sides[0];
+  const date = escapeHtml(trade.completed.slice(0,10));
+  const cards = sides.map(s => {
+    const pts = s.players.reduce((n,p) => n + p.points, 0);
+    const checked = s.players.some(p => p.checked);
+    const partial = s.players.some(p => p.missing);
+    const stat = checked ? `${fmt(pts)} pts` : '';
+    return `<article class="trade-result-side"><header><strong>${escapeHtml(s.franchise)}</strong><b>${stat}</b></header>
+      <p>Received ${terms(s.incoming)}</p>
+      ${s.players.map(p => p.checked ? `<p>${escapeHtml(p.name)} · ${p.starts} ${p.starts===1?'start':'starts'} · ${fmt(p.points)} starting points${p.bench ? ` · ${fmt(p.bench)} bench points` : ''}</p>` : `<p>${escapeHtml(p.name)} · no verified full weeks.</p>`).join('')}
+      ${partial?'<small>Some weekly scores or roster assignments are missing. Totals cover verified weeks.</small>':''}
+      ${s.pickTrail.map(t => `<p>${escapeHtml(t)}</p>`).join('')}</article>`;
+  }).join('');
+  const range = trade.weeks.length ? `Weeks ${trade.weeks[0]}–${trade.weeks[trade.weeks.length-1]}` : 'No full regular-season weeks after this trade';
+  const firstPlayer = [...first.players].sort((a,b)=>b.starts-a.starts)[0];
+  const takeaway = firstPlayer?.starts ? `${escapeHtml(firstPlayer.name)} started ${firstPlayer.starts} ${firstPlayer.starts===1?'time':'times'} for ${escapeHtml(first.franchise)}.` : `${escapeHtml(first.franchise)} received ${terms(first.incoming)}.`;
+  return `<details class="trade-result-card"><summary><small>${date}</small><strong>${terms(first.incoming)}</strong><span>Sent ${terms(first.outgoing)}</span></summary>
+    <h3>${takeaway}</h3><p class="eyebrow">${range} · submitted lineup points</p>${cards}
+    <details><summary>At the time</summary>${sides.filter(s=>s.priorRecord).map(s=>`<p>${escapeHtml(s.franchise)} was ${escapeHtml(s.priorRecord)} head-to-head.</p>`).join('')}${sides.flatMap(s=>s.players).map(p => `<p>${escapeHtml(p.name)} · ${p.priorStarts == null ? 'earlier lineup use unavailable' : `${p.priorStarts} verified ${p.priorStarts===1?'start':'starts'} for the sending team before the trade`}.</p>`).join('') || '<p>This receipt involved no incoming players.</p>'}</details>
+    <details><summary>View trade receipt</summary><p>Completed ${escapeHtml(trade.completed)}.</p>${sides.map(s=>`<p><strong>${escapeHtml(s.franchise)}</strong><br>Sent ${terms(s.outgoing)}<br>Received ${terms(s.incoming)}</p>`).join('')}</details></details>`;
+}
+
+function fsfflWireTradeResults() {
+  const panel = document.querySelector('.owner-trade-results');
+  if (!panel) return;
+  const button = panel.querySelector('[data-trade-results]'), select = panel.querySelector('select');
+  const output = panel.querySelector('.trade-result-list');
+  select.onchange = () => {output.textContent='';};
+  button.onclick = async () => {
+    const year = select.value, league = state.context.league_id;
+    button.disabled = select.disabled = true;
+    output.textContent = 'Reading the season archive…';
+    try {
+      const data = await api('/api/behavioral/trade-results/'+year, {method:'POST'});
+      if (!panel.isConnected || state.context?.league_id !== league) return;
+      const trades = data.trades.filter(t => t.sides.some(s => s.owner === panel.dataset.tradeOwner));
+      output.innerHTML = data.assumptions.map(a=>`<p>${escapeHtml(a)}</p>`).join('') +
+        (trades.length ? trades.map(t => fsfflTradeResultCard(t,panel.dataset.tradeOwner)).join('') :
+          '<p>No completed trades matched this owner in that season.</p>');
+    } catch(error) { output.textContent = String(error.message || error); }
+    finally {button.disabled = select.disabled = false;}
+  };
+}
+
 function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;return`<div class="behavior-dossier">
 ${(profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
+${fsfflTradeHistoryPanel(profile)}
 ${fsfflBehaviorCurrentSeason(profile)}
 ${fsfflBehaviorResume(profile)}
 ${fsfflBehaviorHistoryCases(profile)}
@@ -123,7 +184,7 @@ async function fsfflBehaviorRefreshSeason(button){
   }catch(error){button.textContent=String(error.message||error);button.disabled=false}
   finally{fsfflBehaviorSeasonRefreshPending=false}
 }
-function fsfflBehaviorWireTradeLink(){document.querySelectorAll('[data-behavior-refresh-season]').forEach(button=>button.addEventListener('click',()=>fsfflBehaviorRefreshSeason(button)));document.querySelectorAll('[data-behavior-open-trade]').forEach(button=>button.addEventListener('click',()=>{if(typeof setRoute==='function')setRoute('trade_center')}))}
+function fsfflBehaviorWireTradeLink(){fsfflWireTradeResults();document.querySelectorAll('[data-behavior-refresh-season]').forEach(button=>button.addEventListener('click',()=>fsfflBehaviorRefreshSeason(button)));document.querySelectorAll('[data-behavior-open-trade]').forEach(button=>button.addEventListener('click',()=>{if(typeof setRoute==='function')setRoute('trade_center')}))}
 function fsfflBehaviorWire(profiles){document.querySelectorAll('[data-behavior-owner]').forEach(button=>button.addEventListener('click',()=>{fsfflBehaviorSelectedOwnerId=button.dataset.behaviorOwner;document.querySelectorAll('[data-behavior-owner]').forEach(item=>item.classList.toggle('active',item.dataset.behaviorOwner===fsfflBehaviorSelectedOwnerId));const profile=profiles.find(item=>item.owner_id===fsfflBehaviorSelectedOwnerId);const host=document.querySelector('#behavior-owner-dossier');if(host)host.innerHTML=fsfflBehaviorDossier(profile);fsfflBehaviorWireTradeLink()}));fsfflBehaviorWireTradeLink()}
 
 async function renderFsfflBehavioralIntelligence(){fsfflBehaviorInstallStyles();fsfflBehaviorInstallRouteGuard();const shell=document.querySelector('#generic-screen');if(!shell)return;if(!state?.context?.league_id){shell.innerHTML='<article class="panel"><p class="eyebrow">Behavioral Intelligence</p><h2>Connect a league to build owner history.</h2><p class="lead">Historical owner evidence will load in the background after the league is connected.</p></article>';return}shell.innerHTML='<article class="panel"><p class="eyebrow">Behavioral Intelligence</p><h2>Loading owner history…</h2><p class="lead">The rest of FSFFL NEXT remains usable while Behavioral evidence loads.</p></article>';try{const payload=await api('/api/behavioral/profiles');const profiles=payload?.profiles||[];fsfflBehaviorProfiles=profiles;if(!profiles.length){shell.innerHTML=`<article class="panel"><p class="eyebrow">Behavioral Intelligence</p><h2>${payload?.status==='failed'?'Owner history unavailable':'Owner history is still updating.'}</h2><p class="lead">FSFFL has your league available. Behavioral history is rebuilding from durable evidence in the background rather than blocking the rest of the product.</p></article>`;return}const pending=window.fsfflConsumeDeepLinkIntent?.('behavioral_intelligence');const linked=pending?.ownerTeamId?profiles.find(item=>String(item.current_team_id||'')===String(pending.ownerTeamId)):null;const managed=profiles.find(fsfflBehaviorManaged);if(linked)fsfflBehaviorSelectedOwnerId=linked.owner_id;else if(!fsfflBehaviorSelectedOwnerId||!profiles.some(item=>item.owner_id===fsfflBehaviorSelectedOwnerId))fsfflBehaviorSelectedOwnerId=(managed||profiles[0]).owner_id;shell.innerHTML=fsfflBehaviorShell(profiles,payload?.status);fsfflBehaviorWire(profiles);const selected=profiles.find(p=>p.owner_id===fsfflBehaviorSelectedOwnerId)||profiles[0];if(selected?.current_season&&!selected.current_season.counts&&!fsfflBehaviorSeasonRefreshPending){const button=shell.querySelector('[data-behavior-refresh-season]');if(button)void fsfflBehaviorRefreshSeason(button)}}catch(error){shell.innerHTML=`<article class="panel"><p class="eyebrow">Behavioral Intelligence</p><h2>Unable to load owner history.</h2><p class="lead">${escapeHtml(String(error.message||error))}</p><p>Other FSFFL sections remain available.</p></article>`}}

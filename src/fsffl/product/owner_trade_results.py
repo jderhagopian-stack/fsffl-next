@@ -1,0 +1,238 @@
+"""Observed regular-season returns for one connected Sleeper season."""
+from bisect import bisect_right
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from math import isfinite
+from threading import BoundedSemaphore
+
+from fastapi import Depends, HTTPException
+
+from fsffl.forecast.late_start_snapshot import _schedule_coordinate
+from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
+from fsffl.providers.sleeper_live import SleeperLiveSource
+
+from .championship_edition import _asset_price, _owners, _record, _regular_season, _transaction_time
+from .championship_routes import _linked_league
+from .trade_report_draft import exercised_picks
+from .trade_report_names import franchise_labels
+
+_admission = BoundedSemaphore(1)
+
+
+def _score(box, pid):
+    """A missing player score is unknown. An explicit bench zero is evidence."""
+    if not box or not isinstance(box.get("players"), list) or pid not in box["players"]:
+        return None
+    starters = box.get("starters")
+    if not isinstance(starters, list) or not starters:
+        return None
+    if pid in starters:
+        points = box.get("starters_points")
+        if starters.count(pid) != 1 or not isinstance(points, list) or len(points) != len(starters):
+            return None
+        value = points[starters.index(pid)]
+        if (box.get("players_points") or {}).get(pid, value) != value:
+            return None
+        role = "started"
+    else:
+        value = (box.get("players_points") or {}).get(pid)
+        role = "bench"
+    return (role, value) if type(value) in (int, float) and isfinite(value) else None
+
+
+def _transactions(rows, cutoff):
+    found = {}
+    for row in rows:
+        if row.get("status") != "complete":
+            continue
+        tid, when = row.get("transaction_id"), _transaction_time(row)
+        if not tid or when is None or (tid in found and found[tid][1] != row):
+            raise ValueError("A completed transaction has a missing or conflicting receipt.")
+        if when <= cutoff:
+            found[tid] = (when, row)
+    return sorted(found.values(), key=lambda item: (item[0], item[1]["transaction_id"]))
+
+
+def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cutoff):
+    owners = _owners({"rosters": rosters})
+    labels = franchise_labels(users, owners, [r["roster_id"] for r in rosters])
+    year = int(league["season"])
+    ordered = _transactions(moves, cutoff)
+    departures = defaultdict(list)
+    pick_events = defaultdict(list)
+    for when, row in ordered:
+        for pid, roster in (row.get("drops") or {}).items():
+            departures[roster, pid].append(when)
+        for pick in row.get("draft_picks") or []:
+            key = (int(pick["season"]), pick["round"], pick["roster_id"])
+            pick_events[key].append((when, pick["previous_owner_id"], pick["owner_id"]))
+    season_boxes = {"rosters": rosters, "weeks": {str(w): list(rows.values()) for w, rows in boxes.items()}}
+    records = {}
+    for rid in labels:
+        try:
+            results, _ = _regular_season(season_boxes, rid, max(dates, default=0))
+            records[rid] = results
+        except ValueError:
+            pass
+    trades = []
+    for when, row in ordered:
+        if row.get("type") != "trade":
+            continue
+        rosters_in_receipt = row.get("roster_ids")
+        if (not isinstance(rosters_in_receipt, list) or len(set(rosters_in_receipt)) < 2
+                or len(set(rosters_in_receipt)) != len(rosters_in_receipt)
+                or not set(rosters_in_receipt).issubset(labels)):
+            raise ValueError("A trade’s participating franchises could not be verified.")
+        sides = []
+        for rid in row["roster_ids"]:
+            # Original pick rights belong to a franchise slot, including vacant teams.
+            move = (when, league["league_id"], row["transaction_id"], rid, labels, row)
+            terms = _asset_price(move, names, labels)
+            players = []
+            for pid, recipient in (row.get("adds") or {}).items():
+                if recipient != rid:
+                    continue
+                exits = departures[rid, pid]
+                i = bisect_right(exits, when)
+                exit_day = exits[i].date() if i < len(exits) else None
+                prior_starts = prior_checked = 0
+                starts = bench_points = points = missing = checked = 0
+                for week, (first, last) in dates.items():
+                    prior = last < when.date()
+                    if not prior and (first <= when.date() or (exit_day and last >= exit_day)):
+                        continue
+                    if prior:
+                        # What the other side actually did with this player.
+                        sender = (row.get("drops") or {}).get(pid)
+                        old = _score(boxes.get(week, {}).get(sender), pid)
+                        if old:
+                            prior_checked += 1
+                            prior_starts += old[0] == "started"
+                        continue
+                    evidence = _score(boxes.get(week, {}).get(rid), pid)
+                    if evidence is None:
+                        missing += 1
+                    else:
+                        checked += 1
+                        if evidence[0] == "started":
+                            starts += 1
+                            points += evidence[1]
+                        else:
+                            bench_points += evidence[1]
+                players.append(dict(name=names.get(pid, f"Archived player {pid}"), starts=starts,
+                                    points=round(points, 2), bench=round(bench_points, 2),
+                                    checked=checked, missing=missing, priorStarts=prior_starts if prior_checked else None))
+            prior_games = [r for r in records.get(rid, ()) if dates[r["week"]][1] < when.date()]
+            picks = []
+            for pick in row.get("draft_picks") or []:
+                if pick["owner_id"] != rid:
+                    continue
+                key = (int(pick["season"]), pick["round"], pick["roster_id"])
+                origin = labels.get(key[2], f"Roster {key[2]}")
+                trail = [f"{origin}’s {key[0]} round {key[1]} pick."]
+                holder = rid
+                for timestamp, old, new in pick_events[key]:
+                    if timestamp == when and (old, new) != (pick["previous_owner_id"], rid):
+                        trail.append("Same-time transfers leave later ownership unresolved.")
+                        break
+                    if timestamp > when:
+                        if old != holder:
+                            trail.append("Later ownership is unresolved.")
+                            break
+                        holder = new
+                        trail.append(f"Moved to {labels.get(new, 'another franchise')} on {timestamp:%b %d}.")
+                right = f"sleeper:pick:{key[0]}:{key[1]}:{key[2]}"
+                selection = draft[2].get(right) if draft[0] and when < draft[0] and draft[1] <= cutoff else None
+                if selection:
+                    pid, slot = selection
+                    trail.append(f"Selected {names.get(pid.split(':')[-1], pid)} at {slot}.")
+                elif key[0] > year:
+                    trail.append(f"Still a future pick at the end of this {year} review.")
+                else:
+                    trail.append("Selection unresolved through this season’s archive.")
+                picks.extend(trail)
+            sides.append(dict(owner=owners.get(rid), franchise=labels[rid], **terms,
+                              players=players, pickTrail=picks, priorRecord=_record(prior_games) if prior_games else None))
+        weeks = sorted(w for w, (first, _) in dates.items() if first > when.date())
+        trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
+    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]))
+
+
+def load_results(source, active, state, year):
+    league = _linked_league(source, active, year)
+    lid = str(league["league_id"])
+    start = (league.get("settings") or {}).get("playoff_week_start")
+    assumptions = []
+    if start is None:
+        end = state.league.rules.fantasy_regular_season_end_week
+        assumptions.append("Regular-season length uses the connected league’s current rules.")
+    else:
+        end = start - 1 if type(start) is int and start > 1 else None
+    if type(end) is not int or not 1 <= end <= 18:
+        raise ValueError("The regular-season boundary is unresolved.")
+    if year == state.league.season:
+        end = min(end, state.completed_through_week or 0)
+    elif league.get("status") != "complete":
+        raise ValueError("The historical season has no confirmed closeout.")
+    calendar = defaultdict(list)
+    for g in source.fetch_nfl_regular_season_schedule(season=year):
+        week = int(g["week"])
+        if 1 <= week <= end:
+            calendar[week].append(_schedule_coordinate(g)[1])
+    if len(calendar) != end:
+        raise ValueError("The weekly dates could not be verified.")
+    dates = {w: (min(ds), max(ds)) for w, ds in calendar.items() if max(ds) < state.as_of.date()}
+    paths = ["rosters", "users", *(f"transactions/{w}" for w in range(1, 19)),
+             *(f"matchups/{w}" for w in dates)]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        result = dict(zip(paths, pool.map(lambda p: source.fetch_championship_evidence(lid, p), paths)))
+    if any(not isinstance(v,list) for v in result.values()) or not result["rosters"]:
+        raise ValueError("Incomplete historical roster or transaction evidence.")
+    moves = [r for w in range(1,19) for r in result[f"transactions/{w}"]]
+    boxes = {}
+    for w in dates:
+        rows = result[f"matchups/{w}"]
+        boxes[w] = {r["roster_id"]:r for r in rows}
+        if len(boxes[w]) != len(rows):
+            raise ValueError("A franchise has conflicting weekly scores.")
+    names = {r.external_id:p.full_name for p in state.players for r in p.provider_refs if r.provider=="sleeper"}
+    draft = (None, None, {})
+    try:
+        raw = source.fetch_rookie_draft_report(lid, year)
+        if raw:
+            draft = exercised_picks(raw, _owners(result))
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    data = compile_season(league,result["rosters"],result["users"],moves,boxes,dates,names,draft,state.as_of)
+    data["assumptions"] = assumptions
+    return data
+
+
+def install_owner_trade_results(app, store, persistence, require_user, *, source_factory=SleeperLiveSource):
+    @app.post("/api/behavioral/trade-results/{year}")
+    def trade_results(year: int, user: str = Depends(require_user)):
+        state = store.get(user).league_state
+        if state is None:
+            raise HTTPException(409, "Connect a league to view its trades.")
+        ids = [r.external_id for r in state.league.provider_refs if r.provider == "sleeper"]
+        if len(ids) != 1 or not state.league.season-11 <= year <= state.league.season:
+            raise HTTPException(404, "Choose a season in this league’s history.")
+        key = ArtifactKey("observed_trade_results","account_league_season",
+                          canonical_fingerprint(user, ids[0], year),state.state_id,"v1")
+        saved = persistence.get_reusable_artifact(key) if persistence is not None else None
+        if saved:
+            return saved.payload
+        if not _admission.acquire(blocking=False):
+            raise HTTPException(429, "Another season is loading. Try again in a moment.")
+        try:
+            data = load_results(source_factory(timeout_seconds=5), ids[0], state, year)
+            if persistence is not None:
+                saved = persistence.put_immutable_artifact(ReusableArtifactRecord(key, data, datetime.now(UTC)))
+                return saved.payload
+            return data
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            message = str(exc) if type(exc) is ValueError else "The season archive could not be read."
+            raise HTTPException(409, message) from exc
+        finally:
+            _admission.release()
