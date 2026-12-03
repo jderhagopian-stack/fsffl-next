@@ -123,7 +123,8 @@ def test_reusable_request_builder_rejects_missing_scoring_and_future_scores():
 
 def _canonical_scoring_case():
     from datetime import timedelta
-    from test_historical_trade_transition import T0, T1, T2, SEASON, states, trade, roster_receipt
+    helpers = runpy.run_path(str(ROOT / 'tests/test_historical_trade_transition.py'))
+    T0, T1, T2, SEASON, states, trade, roster_receipt = (helpers[k] for k in ('T0','T1','T2','SEASON','states','trade','roster_receipt'))
     from fsffl.state.models import LeagueState, LeagueRules, LineupRequirement, RosterSlot, NflTeamBye, Provenance, LeagueMatchup
     from fsffl.state.historical_coverage import HistoricalEvidenceKind as Kind, HistoricalEvidenceReceipt as Receipt
     from fsffl.forecast.models import ForecastObservation, ForecastDistribution, ForecastHorizon, ForecastMetric
