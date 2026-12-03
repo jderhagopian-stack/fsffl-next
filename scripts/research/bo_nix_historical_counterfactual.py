@@ -25,7 +25,6 @@ from fsffl.team_utility.simulation import (
     ScheduledMatchup,
     WeeklyTeamScoringDistribution,
     _settings_derived_playoff_rules,
-    compare_counterfactual_simulation_results,
     simulate_regular_season,
 )
 
@@ -185,56 +184,17 @@ def execute_paired_experiment(
     before = simulate_regular_season(build_request(fixture, executed_trade=False, trials=trials))
     after = simulate_regular_season(build_request(fixture, executed_trade=True, trials=trials))
 
-    all_delta = {}
-    for tid, name in FOCAL_TEAMS.items():
-        comp = compare_counterfactual_simulation_results(before, after, team_id=tid)
-        baseline = next(o for o in before.outcomes if o.team_id == tid)
-        scenario = next(o for o in after.outcomes if o.team_id == tid)
-        if require_common_regular_season and not comp.regular_season_common_worlds:
-            raise ValueError("regular-season PCG64 world pairing unverified: " + str(comp.regular_season_unavailability_reason))
-        if require_common_postseason and not comp.postseason_common_worlds:
-            raise ValueError("postseason PCG64 world pairing unverified: " + str(comp.postseason_unavailability_reason))
-        # Cauchy–Schwarz upper bounds valid for either positive or negative
-        # coupling correlation; do NOT call these measured paired standard errors.
-        max_se_wins = (baseline.wins_stddev + scenario.wins_stddev) / math.sqrt(trials)
-        b_title = baseline.championship_probability
-        s_title = scenario.championship_probability
-        title_max_se = None
-        if b_title is not None and s_title is not None:
-            title_max_se = (
-                math.sqrt(b_title * (1 - b_title))
-                + math.sqrt(s_title * (1 - s_title))
-            ) / math.sqrt(trials)
-        all_delta[tid] = {
-            "franchise": name,
-            "baseline": {
-                "expected_wins": baseline.expected_wins,
-                "playoff_probability": baseline.playoff_probability,
-                "championship_probability": b_title,
-            },
-            "executed_trade": {
-                "expected_wins": scenario.expected_wins,
-                "playoff_probability": scenario.playoff_probability,
-                "championship_probability": s_title,
-            },
-            "competitive_delta": {
-                "expected_wins": comp.expected_wins,
-                "playoff_probability": comp.playoff_probability,
-                "championship_probability": comp.championship_probability,
-                "regular_season_comparison": comp.comparison_method,
-                "championship_comparison": comp.championship_comparison_method,
-                "regular_season_common_worlds": comp.regular_season_common_worlds,
-                "postseason_common_worlds": comp.postseason_common_worlds,
-                "regular_season_unavailability_reason": comp.regular_season_unavailability_reason,
-                "postseason_unavailability_reason": comp.postseason_unavailability_reason,
-            },
-            "conservative_approximate_95pct_monte_carlo_halfwidth_bound": {
-                "expected_wins": 1.96 * max_se_wins,
-                "championship_probability": (
-                    None if title_max_se is None else 1.96 * title_max_se
-                ),
-            },
-        }
+    # Load the adjacent research helper even when invoked via runpy or direct CLI.
+    from runpy import run_path
+    summarize_worlds = run_path(str(Path(__file__).with_name("historical_trade_world_summary.py")))["summarize_worlds"]
+    league_delta = summarize_worlds(
+        before, after, fixture,
+        {o.team_id: FOCAL_TEAMS.get(o.team_id, o.team_id) for o in before.outcomes},
+        trials,
+        require_common_regular_season=require_common_regular_season,
+        require_common_postseason=require_common_postseason,
+    )
+    all_delta = {tid: league_delta[tid] for tid in FOCAL_TEAMS}
 
     archived = fixture["source"]
     baseline_hist = {x["team"]: x for x in archived["archived_baseline_run"]["outcomes"]}
@@ -287,6 +247,7 @@ def execute_paired_experiment(
             "actual_trade": fixture["validation"]["max_postteam_weekly_mean_error"],
         },
         "teams": all_delta,
+        "all_league_teams": league_delta,
         "historical_market_value": market,
         "legacy_pre_factual_baseline_model_comparison": {
             "comparable_to_current_factual_week_model": False,
