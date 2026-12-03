@@ -22,7 +22,7 @@ def test_power_rankings_use_authoritative_expected_wins_without_master_score() -
 
 def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
     source = REPORTS.read_text(encoding="utf-8")
-    assert "FSFFL Preseason Guide" in source
+    assert "Current scouting guide" in source
     assert "The league, team by team" in source
     assert "Projected lineup leaders" in source
     assert "Most valuable current assets" in source
@@ -35,7 +35,7 @@ def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
 def test_report_switcher_exposes_publication_suite() -> None:
     source = REPORTS.read_text(encoding="utf-8")
     assert "['power','Power Rankings']" in source
-    assert "['preseason','Preseason Guide']" in source
+    assert "['almanac','Preseason Preview']" in source
     assert "loadPowerRankings" in source
     assert "loadPreseasonGuide" in source
     assert "kind==='power'" in source
@@ -271,4 +271,48 @@ assert(r.templateCount>=60);
 """
     bank = REPORTS.with_name("report_narratives.json")
     result = subprocess.run([node, "-e", script, str(REPORTS), str(bank)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_shared_charts_use_common_scales_and_preserve_missing_values():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for report chart tests")
+    script = r"""
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const window = {};
+vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),{window});
+const charts = window.fsfflReportCharts;
+const record = charts.stackedBars({title:'Record',maximum:14,unit:'games',
+  rows:[
+    {label:'2022',values:{wins:7,losses:7}},
+    {label:'2023',values:{wins:7,losses:6,ties:1}},
+    {label:'2024',values:{wins:4,losses:6}},
+  ],
+  series:[{key:'wins',label:'Wins',tone:'dark'},{key:'losses',label:'Losses',tone:'light'},
+          {key:'ties',label:'Ties',tone:'tie'}],
+});
+assert.equal((record.match(/data-size="7" style="--size:50%"/g)||[]).length,3);
+assert.match(record,/Ties: 1/);
+assert.match(record,/data-size="4" style="--size:28\.571/);
+const mirrored = charts.mirroredBars({title:'Picks',leftLabel:'Received',rightLabel:'Sent',
+  rows:[{label:'First',left:3,right:3},{label:'Second',left:0,right:4},{label:'Third',left:2,right:4}]});
+assert.equal((mirrored.match(/--size:75%/g)||[]).length,2);
+assert.match(mirrored,/--size:0%/);
+assert.match(mirrored,/Second\. Received: 0\. Sent: 4\./);
+const line = charts.lineChart({title:'Points',series:[{key:'points',label:'Points',tone:'dark'}],
+  rows:[{label:'W1',values:{points:-4}},{label:'W2',values:{points:null}},
+        {label:'W3',values:{points:6}},{label:'W4',values:{points:0}}]});
+assert.equal((line.match(/class="rc-dot /g)||[]).length,3);
+assert.equal((line.match(/class="rc-segment /g)||[]).length,1);
+assert.match(line,/W2: Points —/);
+const heat = charts.heatmap({title:'Finals',rowHeading:'Player',columns:[2023,2025],
+  rows:[{label:'& <Player>',values:[null,0]},{label:'Starter',values:[3,-3]}]});
+assert.match(heat, /&amp; &lt;Player&gt;/);
+assert.equal((heat.match(/data-missing/g)||[]).length,1);
+assert.match(heat,/data-value="0">0/);
+assert.match(heat,/rc-heat-negative" data-value="-3"/);
+"""
+    charts = REPORTS.with_name("report_charts.js")
+    result = subprocess.run([node, "-e", script, str(charts)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

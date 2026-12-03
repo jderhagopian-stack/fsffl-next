@@ -89,6 +89,16 @@ class SleeperLiveSource:
             return None
         return league, drafts, self._get(f"/draft/{draft_id}/picks")
 
+    @observe_acquisition("sleeper", "league_history", cause="championship_magazine")
+    def fetch_championship_evidence(self, league_id: str, section: str = ""):
+        if not league_id.isdecimal():
+            raise ValueError("Invalid league coordinate")
+        if section not in ("", "users", "rosters", "winners_bracket"):
+            kind, _, week = section.partition("/")
+            if kind not in ("matchups", "transactions") or not week.isdecimal() or not 1 <= int(week) <= 18:
+                raise ValueError("Invalid championship evidence coordinate")
+        return self._get(f"/league/{league_id}" + (f"/{section}" if section else ""))
+
     def fetch_league_users(self, league_id: str):
         if not league_id.isdecimal():
             raise ValueError("Invalid league coordinate")

@@ -560,7 +560,9 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const stories = [];
   const form = issue.teams.filter(team => team.recent_credit != null)
     .sort((a,b) => b.recent_credit-a.recent_credit);
-  if (form.length && (form.length === 1 || form[0].recent_credit > form[1].recent_credit)) {
+  if (issue.features?.run) {
+    stories.push(['The run',issue.features.run.headline,issue.features.run.body]);
+  } else if (form.length && (form.length === 1 || form[0].recent_credit > form[1].recent_credit)) {
     const team = form[0];
     stories.push(['The heat', `${team.name} had the hottest three weeks`,
       `${team.recent_credit} of ${team.recent_opportunities} all-play wins from a ${record(team)} team. The standings tell only half the story.`]);
@@ -585,7 +587,9 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const lastGame = scoringLeader?.history.at(-1);
   const faceplant = !issue.missing_weeks.length && issue.recap_week != null && lastGame?.week === issue.recap_week &&
     scoringLeader.history.length > 1 && scoringLeader.history.slice(0,-1).every(game => game.points > lastGame.points);
-  if (faceplant) {
+  if (issue.features?.change) {
+    stories.push(['What changed',issue.features.change.headline,issue.features.change.body]);
+  } else if (faceplant) {
     stories.push(['The faceplant', `${scoringLeader.name} dropped to ${number(lastGame.points,2)}`,
       `The box score needs a minute. They’re still the league’s scoring leader at ${number(scoringLeader.points_per_game)} points a game.`]);
   } else if (issue.recap.length) {

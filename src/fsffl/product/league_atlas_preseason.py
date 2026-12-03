@@ -17,6 +17,7 @@ from fsffl.persistence.contracts import (
 )
 from fsffl.persistence.runtime_cache import LEAGUE_SEASON_SCOPE_KIND
 from fsffl.state.models import FrozenModel, LeagueState
+from fsffl.team_utility.utility import CalculatedCompetitiveState
 
 from .runtime import LiveForecastEvidence
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -27,6 +28,7 @@ LEAGUE_ATLAS_PRESEASON_MODEL_VERSION = "phase3-league-atlas-preseason-v2:governe
 
 
 class LeagueAtlasPreseasonTeam(FrozenModel):
+    calculated_competitive_state: CalculatedCompetitiveState | None = None
     team_id: str
     projected_starter_points: float
     rank: int
@@ -82,6 +84,7 @@ def _team_rows(
     )
     rank_by_team = {team_id: rank for rank, team_id in enumerate(ranked, start=1)}
 
+    outlooks = {row.team_id: row.calculated_competitive_state for row in simulation.league_view.teams}
     rows: list[LeagueAtlasPreseasonTeam] = []
     for team_id in ranked:
         outcome = outcomes.get(team_id)
@@ -92,6 +95,7 @@ def _team_rows(
             LeagueAtlasPreseasonTeam(
                 team_id=team_id,
                 projected_starter_points=starter_points[team_id],
+                calculated_competitive_state=outlooks.get(team_id),
                 rank=rank_by_team[team_id],
                 playoff_probability=outcome.playoff_probability,
                 playoff_unavailability_reason=outcome.playoff_unavailability_reason,
@@ -193,20 +197,24 @@ def load_preseason_baseline(
     *,
     state: LeagueState,
 ) -> LeagueAtlasPreseasonBaseline | None:
+    return read_preseason_baseline(store, state.league.league_id, state.league.season)
+
+
+def read_preseason_baseline(store, league_id, season):
     if store is None:
         return None
     record = store.get_latest_reusable_artifact(
         artifact_kind=LEAGUE_ATLAS_PRESEASON_ARTIFACT_KIND,
         scope_kind=LEAGUE_SEASON_SCOPE_KIND,
-        scope_id=league_season_scope_id(state),
+        scope_id=f"{league_id}:{season}",
         model_version=LEAGUE_ATLAS_PRESEASON_MODEL_VERSION,
     )
     if record is None:
         return None
     baseline = LeagueAtlasPreseasonBaseline.model_validate(record.payload)
     if (
-        baseline.league_id != state.league.league_id
-        or baseline.season != state.league.season
+        baseline.league_id != league_id
+        or baseline.season != season
         or baseline.simulation_count != 50_000
     ):
         return None

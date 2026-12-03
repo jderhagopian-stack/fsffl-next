@@ -63,7 +63,10 @@
     "The roster math had already made one decision. The trade at least put a price on it.",
     "Some guys get a send-off. This one came with a little money for the waiver jar.",
     "The bench got smaller and the waiver wallet got fatter. Call it a productive afternoon.",
-    "The cleanest win here might be getting paid to make a move the roster already needed."
+    "The cleanest win here might be getting paid to make a move the roster already needed.",
+    "Count the lockers again.",
+    "The last name off the roster belongs on the receipt too.",
+    "The hard part might be the move after the move."
   ],
   "premium_pick_haul": [
     "The draft room is going to hear about this receipt for a while.",
@@ -422,48 +425,254 @@
     "If you were expecting another one-point game, blame the first receipt.",
     "The first meeting was a better sales pitch for suspense.",
     "The first box score needed a magnifying glass. The second needed a bigger scoreboard.",
-    "Close games have a way of making the rematch look more polite than it turns out to be."
+    "Close games have a way of making the rematch look more polite than it turns out to be.",
+    "The rematch saved everyone a little scoreboard refreshing.",
+    "The first meeting needed a calculator. This one could be read across the room.",
+    "So much for using the first score to settle the rematch argument."
   ],
   "firstChampionship": [
     "The trophy finally has a new address.",
     "Their first ring is going to be an aggressively visible part of the league chat.",
     "Everybody who asked when can enjoy a break from asking.",
     "The next media guide needs one extra line.",
-    "The champions list has a new name and the owner has a new profile picture to consider."
+    "The champions list has a new name and the owner has a new profile picture to consider.",
+    "Somebody has to find a shelf.",
+    "The trophy engraver finally gets to learn a new name.",
+    "That first championship screenshot is going to be in circulation for a while."
   ],
   "starterFromWaivers": [
     "Somebody remembered to check the waiver wire.",
     "Once the starts pile up, the waiver receipt is worth saving.",
     "A waiver receipt looks better with a stack of lineup cards behind it.",
     "The scouting department will be retaining this screenshot.",
-    "The most useful player in the transaction log can look pretty ordinary on claim day."
+    "The most useful player in the transaction log can look pretty ordinary on claim day.",
+    "Check the receipt. That one came off the wire.",
+    "Somewhere in the transaction log is a very satisfying little claim.",
+    "A waiver claim has earned a considerably better seat in the team photo."
   ],
   "separateTradeTimelines": [
     "Draft night still gets a vote.",
     "The box score has reported in. The pick has an appointment for later.",
     "One owner can hang up a highlight. The other is still making a list.",
     "There is a good reason this receipt is still on the desk.",
-    "Some trade arguments come with a calendar reminder."
+    "Some trade arguments come with a calendar reminder.",
+    "One owner can check the box score. The other still has a draft to attend.",
+    "Some of the return has yet to put on a jersey.",
+    "Leave a little space at the bottom of that receipt."
   ],
   "regularSeasonVersusBracket": [
     "A good seed gets you a better question to answer.",
     "The standings got them in the door. Now everybody has to set a lineup again.",
     "An excellent regular season is a fine thing to bring to an elimination game.",
     "The bracket does its best to make old arguments feel irrelevant.",
-    "There is a lot of football left for a team with a short path."
+    "There is a lot of football left for a team with a short path.",
+    "Seeding gets you to the door. Sunday still has the keys.",
+    "A fine regular-season résumé gets exactly one look from the bracket.",
+    "The standings make introductions. The matchups take it from there."
   ],
   "rivalrySplit": [
     "There are two receipts and absolutely no reason to expect a quiet offseason.",
     "Both owners have a box score saved. Neither is likely to start with the other one.",
     "One win each makes for an unusually durable argument.",
     "The season series had something for everybody except the person trying to settle it.",
-    "At least the league gets to talk about this again next year."
+    "At least the league gets to talk about this again next year.",
+    "Both owners have a screenshot ready.",
+    "Pick a winner and somebody has a box score for the rebuttal.",
+    "The rubber match is already doing excellent business in the group chat."
   ],
   "highScoreLoss": [
     "Everyone who lost with less is invited to keep their sympathy brief.",
     "The score would make a better story with almost any other opponent.",
     "There was plenty of scoring for a Sunday that ended with nothing in the standings.",
     "The matchup draw found a way to ruin a very respectable box score.",
-    "Few things are more expensive than playing a team having an even better week."
+    "Few things are more expensive than playing a team having an even better week.",
+    "The points showed up. So did the wrong opponent.",
+    "A perfectly good Sunday until somebody opened the other box score.",
+    "The schedule owes somebody a fruit basket."
+  ],
+  "identity_picksAndPasser": [
+    "{firsts} firsts. {qb}. One Superflex job still worth shopping for.",
+    "{qb} on Sundays. {firsts} firsts to find him a running mate.",
+    "Pencil in {qb}. Keep the {firsts} firsts handy for the other quarterback spot."
+  ],
+  "identity_backsAndCapital": [
+    "{a} and {b} carry Sundays. The firsts can wait.",
+    "{a} and {b} for this season. First-round picks for whatever comes next.",
+    "The backfield has its names. The next first can stay in the drawer."
+  ],
+  "identity_rentalWeek": [
+    "One first left. Week {week} is a tempting way to spend it.",
+    "The hole is marked Week {week}. The first doesn't expire that Sunday.",
+    "A one-week problem with a first-round solution to resist."
+  ],
+  "identity_nearFlexWR": [
+    "{a} starts. {b} is close enough to make the phone ring.",
+    "A receiver on the bench with a starter's projection.",
+    "The bargaining chip is the receiver they can almost replace."
+  ],
+  "identity_tePair": [
+    "{a} has the job. {b} makes it hard to justify buying another.",
+    "Two answers at tight end before the last first enters the conversation.",
+    "Tight end has a waiting list. The last first can stay in the drawer."
+  ],
+  "identity_backsThinTE": [
+    "The backfield spills into FLEX. Tight end has no understudy.",
+    "Room for {flex} at FLEX. No spare behind {te}.",
+    "A spare running back would be easier to find here than a spare tight end."
+  ],
+  "identity_thirdPasser": [
+    "{a} and {b} start. {reserve} is the insurance another owner might want.",
+    "{a} and {b} on Sundays. Ask what it would take to pry loose {reserve}.",
+    "The interesting name in this quarterback room is the one waiting behind {a} and {b}."
+  ],
+  "identity_coinFlipBack": [
+    "{a} has the job by a whisker. {b} is already on the payroll.",
+    "No first to spend. The next running-back bid can come from inside the building.",
+    "{a} or {b}: a backfield decision that doesn't need a trade partner."
+  ],
+  "identity_auditionWR": [
+    "{player} goes from the saved bench to a Sunday audition.",
+    "The opening at receiver belongs to a player the owner had on the bench.",
+    "The draft picks can wait while {player} gets a turn."
+  ],
+  "identity_veteranWR": [
+    "The thirtysomethings own {share}% of the starting receiver forecast.",
+    "{share}% of the projected receiver points come from starters aged thirty or older.",
+    "Look behind the veterans: they supply {share}% of the projected starting WR points."
+  ],
+  "identity_twoTEJobs": [
+    "Two tight ends, two Sunday jobs.",
+    "{te} fills tight end. {flex} has already claimed FLEX.",
+    "Anyone calling about the spare tight end should check the starting lineup."
+  ],
+  "identity_sfWithoutQB": [
+    "{qb} has the ball. {sf} has the other quarterback's chair.",
+    "A Superflex lineup drawn up with {sf} beside {qb}.",
+    "The second quarterback would have to beat {sf} into the lineup."
+  ],
+  "identity_singleQBDepth": [
+    "One quarterback job and {reserve} waiting for it.",
+    "Only one dedicated passer gets the ball. {reserve} can wait.",
+    "{qb} starts. In this format, a second passer needs an opening."
+  ],
+  "identity_mandatoryTwoTE": [
+    "The second tight end is in the job description.",
+    "This lineup owes the league {count} tight ends before FLEX comes up.",
+    "Tight end runs {count} deep on the starting card by rule."
+  ],
+  "identity_twoQBNoSpare": [
+    "Two passers required. Two active passers available.",
+    "The quarterbacks fill both jobs before either takes a bye.",
+    "No room to lose a passer in this two-quarterback lineup."
+  ],
+  "identity_severalFlex": [
+    "The lineup saves {count} seats for the best fit.",
+    "{count} FLEX jobs give the owner several ways to spend a Sunday.",
+    "The FLEX column runs {count} deep here."
+  ],
+  "identity_noNextFirst": [
+    "The {year} draft starts in the later rounds here.",
+    "The first round of {year} belongs to other desks.",
+    "There are picks in {year}. None says Round 1."
+  ],
+  "identity_doubleNextFirst": [
+    "Two invitations to the first round in {year}.",
+    "One {year} first to shop, another to keep.",
+    "Draft night comes twice in the first round."
+  ],
+  "identity_threeNextFirst": [
+    "The first round keeps coming back to this table.",
+    "{count} firsts in {year}. Plenty to discuss before anyone is on the clock.",
+    "{year} runs through this desk {count} times in round one."
+  ],
+  "identity_noOwnFirst": [
+    "First-round capital, somebody else's finish.",
+    "Other teams write the ending for these {year} firsts.",
+    "There’s a reason to watch another owner’s scoreboard in {year}."
+  ],
+  "identity_ownPlusOther": [
+    "A homegrown first and a rooting interest elsewhere.",
+    "Two scoreboards matter to the {year} draft hand.",
+    "The {year} firsts include the house pick and outside money."
+  ],
+  "identity_secondsPile": [
+    "Round two keeps pulling up a chair.",
+    "{count} seconds in {year}. Pick a pick.",
+    "A seller asking for a {year} second should be more specific."
+  ],
+  "identity_thirdsPile": [
+    "The {year} third round has a regular customer.",
+    "{count} thirds make a late-round sweetener easier to find.",
+    "Multiple turns after the early names are gone."
+  ],
+  "identity_onlyLate": [
+    "The {year} draft gets interesting after round two.",
+    "Patience is baked into the {year} draft card.",
+    "Nothing to spend in the first two rounds of {year}."
+  ],
+  "identity_onlyEarly": [
+    "A {year} draft hand made entirely of firsts.",
+    "All the {year} tickets are for the front of the room.",
+    "Round one is the whole {year} draft plan on paper."
+  ],
+  "identity_singleClass": [
+    "One class carries the whole draft hand.",
+    "Every pick on the books comes due in {year}.",
+    "All {total} draft decisions point to {year}."
+  ],
+  "identity_manyClasses": [
+    "A first on the calendar in {count} different classes.",
+    "The first-round rights come due in installments.",
+    "A buyer asking for a first needs to name the year."
+  ],
+  "identity_emptyHand": [
+    "The next offer starts with a player.",
+    "No picks in the drawer. Bring a name to the negotiation.",
+    "Even the throw-in pick needs to be acquired first."
+  ],
+  "identity_lonePick": [
+    "One draft choice left to negotiate with.",
+    "The whole draft hand fits on one line: {year}, round {round}.",
+    "Spend the {year} round {round} and the pick drawer is empty."
+  ],
+  "identity_thinQB": [
+    "Enough active quarterbacks to start. None to spare.",
+    "The bye-week quarterback isn't on the active roster.",
+    "Every active quarterback already has a dedicated job to fill."
+  ],
+  "identity_thinRB": [
+    "The active backs fill the jobs exactly.",
+    "A running-back trade would open a running-back vacancy.",
+    "The backfield has starters and no active spare."
+  ],
+  "identity_thinWR": [
+    "The last active receiver has a starting job to fill.",
+    "Count the required wideouts. Then count the active ones. Same number.",
+    "A receiver can leave this roster only by leaving a chair open."
+  ],
+  "identity_thinTE": [
+    "Tight end is one absence away from a shopping trip.",
+    "The next tight end would have to come from outside the active room.",
+    "Every active tight end is needed on the starting card."
+  ],
+  "identity_taxiQB": [
+    "The quarterback pipeline has a taxi address.",
+    "Quarterback help is developing off the active roster.",
+    "A taxi passer is a future choice before he's Sunday cover."
+  ],
+  "identity_irCluster": [
+    "The {pos} depth chart has a waiting room.",
+    "{count} at {pos} on IR. Availability gets a vote here.",
+    "Two versions of the {pos} room: the names on paper and the active roster."
+  ],
+  "identity_taxiCluster": [
+    "The taxi squad leans toward {pos}.",
+    "{count} prospects at {pos} are waiting on taxi.",
+    "Future competition at {pos} is already on the books."
+  ],
+  "identity_benchCrowd": [
+    "The {pos} bench has a queue.",
+    "{count} at {pos} on the bench. One opening won't feed them all.",
+    "The next audition at {pos} has plenty of applicants."
   ]
 }

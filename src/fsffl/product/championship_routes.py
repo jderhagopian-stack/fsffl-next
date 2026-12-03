@@ -1,0 +1,184 @@
+"""Explicit generation and immutable archive for connected-league magazines."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, time
+from threading import BoundedSemaphore
+
+from fastapi import Depends, HTTPException
+
+from fsffl.forecast.late_start_snapshot import _schedule_coordinate
+from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
+from fsffl.providers.sleeper_live import SleeperLiveSource
+from fsffl.providers.trade_report_results import weekly_player_bios
+
+from .report_storylines import narrative_bank as _narratives
+from .championship_edition import build_championship, playoff_rules
+
+_admission = BoundedSemaphore(1)
+
+
+def _linked_league(source, active_id, year):
+    external_id = active_id
+    immediately_newer = None
+    seen = set()
+    for _ in range(12):
+        if not external_id.isdecimal() or external_id in seen:
+            break
+        seen.add(external_id)
+        league = source.fetch_championship_evidence(external_id)
+        if not isinstance(league, dict) or str(league.get("league_id")) != external_id:
+            raise ValueError("The linked league archive could not be verified.")
+        season = int(league["season"])
+        if immediately_newer is not None and season >= immediately_newer:
+            break
+        if season == year:
+            return league
+        if season < year or not league.get("previous_league_id"):
+            break
+        immediately_newer = season
+        external_id = str(league["previous_league_id"])
+    raise ValueError("That season could not be verified in the connected league’s history.")
+
+
+def _read_season(source, league, *, scoreboard, transactions=True):
+    league_id = str(league["league_id"])
+    rules = playoff_rules(league)
+    final_week = rules.round_weeks[-1]
+    season = dict(league=league, weeks={}, transactions=None)
+    edition = scoreboard == "full"
+    paths = ["users", "rosters"]
+    if edition:
+        paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
+    elif (league.get("metadata") or {}).get("latest_league_winner_roster_id"):
+        paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        def read(part):
+            try:
+                return source.fetch_championship_evidence(league_id, part)
+            except (OSError, KeyError, ValueError):
+                if edition or part in ("users", "rosters"):
+                    raise
+                return []
+        for path, data in zip(paths, pool.map(read, paths)):
+            if not isinstance(data, list):
+                if edition or path in ("users", "rosters"):
+                    raise ValueError("Incomplete league archive.")
+                continue
+            if path.startswith("matchups/"):
+                season["weeks"][path.split("/")[-1]] = data
+            else:
+                season["bracket" if path == "winners_bracket" else path] = data
+        if transactions:
+            try:
+                receipts = []
+                for rows in pool.map(lambda week: source.fetch_championship_evidence(league_id, f"transactions/{week}"),
+                                     range(1, 19)):
+                    if not isinstance(rows, list):
+                        raise ValueError("Incomplete league transaction archive.")
+                    receipts.extend(rows)
+                season["transactions"] = receipts
+            except (OSError, ValueError):
+                pass
+    if not season["rosters"] or not season["users"]:
+        raise ValueError("Missing archived franchises.")
+    return season
+
+
+def _final_cutoff(source, year, week):
+    try:
+        coords = [_schedule_coordinate(row) for row in source.fetch_nfl_regular_season_schedule(season=year)
+                  if int(row["week"]) == week]
+        # When the archive gives only a date, use midnight on that date as a
+        # conservative cutoff. Same-day transactions aren't attributed.
+        return min(kickoff or datetime.combine(date, time.min, UTC) for kickoff, date in coords)
+    except (OSError, KeyError, ValueError, TypeError):
+        return None
+
+
+def _generate(source, league, names):
+    years = [league]
+    for _ in range(3):
+        previous = years[-1].get("previous_league_id")
+        if not previous:
+            break
+        prior = _linked_league(source, str(previous), int(years[-1]["season"])-1)
+        years.append(prior)
+    seasons = [_read_season(source, years[0], scoreboard="full")]
+    for index, row in enumerate(years[1:]):
+        seasons.append(_read_season(source, row, scoreboard=None, transactions=index<2))
+    cutoff = _final_cutoff(source, int(league["season"]), playoff_rules(league).round_weeks[-1])
+    return build_championship(seasons, names, _narratives(), final_cutoff=cutoff,
+                              bio_loader=weekly_player_bios)
+
+
+class ChampionshipArchive:
+    def __init__(self, store):
+        self.store = store
+
+    @staticmethod
+    def _key(user, league_id, year, kind):
+        return ArtifactKey(f"championship_{kind}", "account_league_season",
+                           canonical_fingerprint(user, league_id, year), "first_publication", "v1")
+
+    def read(self, user, league_id, year):
+        key = self._key(user, league_id, year, "edition")
+        row = self.store.get_reusable_artifact(key) if self.store else None
+        if row and row.payload.get("season") == year and row.payload.get("leagueId") == league_id:
+            return dict(row.payload)
+        return None
+
+    def read_link(self, user, active, year):
+        key = self._key(user, active, year, "link")
+        row = self.store.get_reusable_artifact(key) if self.store else None
+        league = row.payload.get("leagueId") if row else None
+        return self.read(user, league, year) if isinstance(league, str) and league.isdecimal() else None
+
+    def link(self, user, active, year, league_id):
+        if self.store and active != league_id:
+            self.store.put_immutable_artifact(ReusableArtifactRecord(
+                self._key(user, active, year, "link"), {"leagueId": league_id}, datetime.now(UTC),
+            ))
+
+    def freeze(self, user, edition):
+        if not self.store or not edition["hasAcquisitionHistory"] or not edition["starters"]:
+            return edition, False
+        key = self._key(user, edition["leagueId"], edition["season"], "edition")
+        row = self.store.put_immutable_artifact(ReusableArtifactRecord(key, edition, datetime.now(UTC)))
+        return dict(row.payload), True
+
+
+def install_championship_routes(application, store, persistence, require_user, *, source_factory=SleeperLiveSource):
+    archive = ChampionshipArchive(persistence)
+
+    @application.post("/api/reports/championship/{year}")
+    def championship(year: int, user_id: str = Depends(require_user)) -> dict:
+        state = store.get(user_id).league_state
+        if state is None:
+            raise HTTPException(status_code=409, detail="Load a league to open its championship edition.")
+        league_ids = [ref.external_id for ref in state.league.provider_refs if ref.provider == "sleeper"]
+        if len(league_ids) != 1 or year > state.league.season or year < state.league.season-11:
+            raise HTTPException(status_code=404, detail="Choose a season in the connected Sleeper league.")
+        active = league_ids[0]
+        saved = archive.read(user_id, active, year) or archive.read_link(user_id, active, year)
+        if saved:
+            return {"edition": saved, "archived": True}
+        if not _admission.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="An edition is being checked. Try again shortly.")
+        try:
+            source = source_factory(timeout_seconds=5)
+            league = _linked_league(source, active, year)
+            league_id = str(league["league_id"])
+            saved = archive.read(user_id, league_id, year)
+            if saved:
+                archive.link(user_id, active, year, league_id)
+                return {"edition": saved, "archived": True}
+            names = {ref.external_id: player.full_name for player in state.players
+                     for ref in player.provider_refs if ref.provider == "sleeper"}
+            edition, archived = archive.freeze(user_id, _generate(source, league, names))
+            if archived:
+                archive.link(user_id, active, year, league_id)
+            return {"edition": edition, "archived": archived}
+        except (OSError, KeyError, ValueError, TypeError) as exc:
+            message = str(exc) if type(exc) is ValueError else "The championship archive could not be read. Try again shortly."
+            raise HTTPException(status_code=409, detail=message) from exc
+        finally:
+            _admission.release()
