@@ -2065,5 +2065,69 @@
       "scenario_mean": 95.379959540944,
       "scenario_stddev": 23.572600267285
     }
-  ]
+  ],
+  "market_snapshot": {
+    "artifact_id": 6644,
+    "as_of": "2026-10-01T13:01:17.404000Z",
+    "market_scale": "FSFFL Cardinal Value points",
+    "evidence_source_id": "statsguy_market_values",
+    "authority_status": "authoritative_market_cardinal",
+    "asset_quotes": [
+      {
+        "asset": "2028 second-round pick (roster 11 origin)",
+        "kind": "pick",
+        "market_points": 307,
+        "slot_certainty": "generic_unknown_slot",
+        "source_asset_ref": "pick:2028:2:11"
+      },
+      {
+        "asset": "2029 third-round pick (roster 6 origin)",
+        "kind": "pick",
+        "market_points": 154,
+        "slot_certainty": "generic_unknown_slot",
+        "source_asset_ref": "pick:2029:3:6"
+      },
+      {
+        "asset": "Bo Nix",
+        "kind": "player",
+        "market_points": 2978,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "11563"
+      },
+      {
+        "asset": "Cam Ward",
+        "kind": "player",
+        "market_points": 1237,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "12522"
+      },
+      {
+        "asset": "Jadarian Price",
+        "kind": "player",
+        "market_points": 1546,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "13286"
+      },
+      {
+        "asset": "Hunter Henry",
+        "kind": "player",
+        "market_points": 186,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "3214"
+      }
+    ],
+    "ball_knower": {
+      "received": 3244,
+      "sent": 2978,
+      "mandatory_release": 186,
+      "net_before_cut": 266,
+      "net_after_cut": 80
+    },
+    "bing_bong": {
+      "received": 2978,
+      "sent": 3244,
+      "net": -266
+    },
+    "limitations": "Single time-stamped market scale; 2028/2029 picks priced as generic unknown slots. This is NOT 3-Year/Career Intrinsic and cannot certify realized Dynasty value or a trade winner."
+  }
 }
