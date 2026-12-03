@@ -1,3 +1,9 @@
+## Preseason Almanac — the opening six
+
+Draft #631 opens the Sept 8 edition with the July Jefferson exchange. A single projected starter must match the other owner's entire receipt for multiple projected starters and picks. Among qualifying stories the cover favors the most verified starting jobs, then picks. Incomplete matches fall back to the earlier cover. The diagram gives each player an opening assignment and each pick its origin, round and year. The analyst's call includes the buyer's projected FLEX option.
+
+The capital comparison follows the cover. The March resale graphic groups Barkley and Collins with the companion second, shows the entire return and keeps the Andrews transaction short. A single win and playoff board preserves franchise navigation and distinct units. Private cover-exchange proof: 41 Letter pages on 41 sheets, six-page excerpt. Chromium verified three phone widths, the three lineup markers, five pick rights and all twelve board rows. Four focused regression files passed 57 tests. Hosted and physical iPhone checks remain pending.
+
 ## Preseason Almanac — the league book and the March returns
 
 Draft #631 groups onward trades by receipt and seller. The front section preserves the full package on both sides, including companion picks, original franchise, round, year and FAAB. A broken ownership chain withholds the story. In the September replay the Barkley/Collins package is one exchange, the Jefferson sale includes all five picks and Andrews traveled with a third. Projected opening jobs remain distinct from later results.

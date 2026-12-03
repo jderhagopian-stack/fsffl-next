@@ -343,11 +343,37 @@ def test_blockbuster_followup_keeps_entire_seller_receipt_together():
     program = """
         global.window={};global.reportEsc=String;global.reportNum=String;global.reportPct=String;
         require(process.argv[1]); const issue=JSON.parse(process.argv[2]);
-        const story=()=>window.fsfflSeasonAnnual.edition(issue).match(/<section class="sa-receipt">.*?<\\/section>/gs)||[];
+        const story=()=>window.fsfflSeasonAnnual.edition(issue).match(/<section class="sa-receipt[^"]*">.*?<\\/section>/gs)||[];
         const good=story();issue.tradeTape[1].parties[0].name='C';
         console.log(JSON.stringify([good,story()]));
     """
     good, broken = json.loads(subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True))
     assert len(good)==1 and not broken
-    assert "Runner and Receiver" in good[0] and "A · 2029 round 2" in good[0]
-    assert "Replacement · B · 2027 round 1 · $5 FAAB" in good[0]
+    assert "Runner and Receiver" in good[0] and "2029 pick" in good[0] and "Originally A" in good[0]
+    assert all(term in good[0] for term in ("Replacement","Originally B","2027 pick","$5 FAAB","R1","R2"))
+
+
+def test_cover_requires_a_mirrored_receipt_and_confirmed_opening_jobs():
+    import json
+    import subprocess
+    from pathlib import Path
+
+    picks=["A · 2028 Round 1","A · 2029 Round 2"]
+    assets=["One","Two",*picks]
+    teams=[dict(id=n,name=n,wins=7,playoff=.5,title=None,picks=[],players=[
+        dict(id=p,name=p,slot="WR",points=100) for p in names]) for n,names in [("A",["Solo"]),("B",["One","Two"])]]
+    issue=dict(kind="preseason",season=2026,teams=teams,chapters=dict(superflex={},leaders={},byes={}),
+               tradeTape=[dict(id="x",closed="2026-05-01T12:00:00Z",date="2026-05-01",parties=[
+                   dict(name="B",incoming=assets,outgoing=["Solo"]),dict(name="A",incoming=["Solo"],outgoing=assets)])])
+    script=Path(__file__).parents[1]/"src/fsffl/product/static/season_annual.js"
+    program="""
+        global.window={};global.reportEsc=String;global.reportNum=String;global.reportPct=String;
+        require(process.argv[1]);const issue=JSON.parse(process.argv[2]);
+        const cover=()=>window.fsfflSeasonAnnual.edition(issue).includes('sa-swap-cover');
+        const results=[cover()];
+        const buyer=issue.tradeTape[0].parties[1], pick=buyer.outgoing.pop();
+        results.push(cover());buyer.outgoing.push(pick);
+        issue.teams[1].players.pop();results.push(cover());
+        console.log(JSON.stringify(results));
+    """
+    assert json.loads(subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True))==[True,False,False]

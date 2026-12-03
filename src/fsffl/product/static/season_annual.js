@@ -248,7 +248,57 @@
     return others.join(' · ')||'No assets recorded';
   }
 
-  function tradeAfterlife(chapter,tape,issue,big){
+  // A single starter exchanged for multiple starters and future picks makes a
+  // cover only when the opening lineups and both halves of the receipt agree.
+  function coverExchange(issue){
+    const names=new Map(), starters=new Map();
+    for(const team of issue.teams){
+      names.set(team.name,names.has(team.name)?null:team);
+      for(const player of team.players)starters.set(player.name,starters.has(player.name)?null:{team,player});
+    }
+    const candidates=[];
+    for(const deal of issue.tradeTape||[]){
+      if(deal.parties.length!==2)continue;
+      for(const seller of deal.parties){
+        const buyer=deal.parties.find(p=>p!==seller);
+        if(seller.outgoing.length!==1||!names.get(seller.name)||!names.get(buyer.name)||seller.name===buyer.name)continue;
+        const [asset]=seller.outgoing, star=starters.get(asset);
+        if(star?.team.name!==buyer.name||buyer.incoming.length!==1||buyer.incoming[0]!==asset)continue;
+        if(JSON.stringify([...seller.incoming].sort())!==JSON.stringify([...buyer.outgoing].sort()))continue;
+        const players=[], picks=[];
+        for(const term of seller.incoming){
+          const pick=term.match(/^(.+) · (\d{4}) Round (\d+)$/);
+          if(pick)picks.push({origin:pick[1],year:Number(pick[2]),round:Number(pick[3])});
+          else if(starters.get(term)?.team.name===seller.name)players.push(starters.get(term).player);
+        }
+        if(players.length<2||!picks.length||players.length+picks.length!==seller.incoming.length||
+           new Set(seller.incoming).size!==seller.incoming.length)continue;
+        candidates.push({deal,seller,buyer,star:star.player,players,picks});
+      }
+    }
+    return candidates.sort((a,b)=>b.players.length-a.players.length||b.picks.length-a.picks.length||
+      a.deal.closed.localeCompare(b.deal.closed)||a.deal.id.localeCompare(b.deal.id))[0];
+  }
+
+  function tradeCover(issue,lead){
+    const {seller,buyer,star,players,picks,deal}=lead;
+    const otherFlex=issue.teams.find(t=>t.name===buyer.name)?.players.find(p=>p.slot==='FLEX'&&p.id!==star.id);
+    const number=n=>['zero','one','two','three','four','five','six','seven','eight','nine'][n]||String(n);
+    const playerMark=p=>`<div class="sa-kit"><i aria-hidden="true">${h(p.slot)}</i><span>${h(p.name)}<small>Projected ${h(p.slot)}</small></span></div>`;
+    const years=[...new Set(picks.map(p=>p.year))].sort((a,b)=>a-b);
+    const runway=years.map(year=>`<section><h4>${year}</h4>${picks.filter(p=>p.year===year).sort((a,b)=>a.round-b.round)
+      .map(p=>`<div><b>R${p.round}</b><span>${h(p.origin)}</span></div>`).join('')}</section>`).join('');
+    return `<header class="sa-cover sa-swap-cover"><p>The Preseason Almanac · ${issue.season}</p>
+      <h2>${h(star.name)} bought ${number(players.length)} starters and ${number(picks.length)} ${picks.length===1?'pick':'picks'}.</h2>
+      <p class="sa-swap-deck">${h(new Date(deal.closed).toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'}))} · The deal seen through the opening lineups.</p>
+      <figure class="sa-field-swap"><figcaption>Who starts where</figcaption><div class="sa-halves">
+      <section><h4>${h(buyer.name)}</h4>${playerMark(star)}</section><section><h4>${h(seller.name)}</h4>${players.map(playerMark).join('')}</section></div></figure>
+      <figure class="sa-pick-runway"><figcaption>${h(seller.name)} also received these picks</figcaption><div>${runway}</div></figure>
+      <p class="sa-opinion"><b>My opening-day call</b> I’d take the ${h(seller.name)} side. ${h(players.map(p=>p.name).join(' and '))} already have jobs, and the picks can wait. ${otherFlex?`${h(buyer.name)} has a case too: ${h(otherFlex.name)} already projects at FLEX. I’d pay for ${h(star.name)} if I trusted that depth to hold up.`:`I’d take ${h(star.name)} if I could cover the other starting jobs the package would fill.`}</p>
+      <small>Lineups projected on ${h(issue.asOf)} · <a class="sa-cover-index" href="#sa-contents">Issue contents</a></small></header>`;
+  }
+
+  function tradeAfterlife(chapter,tape,issue,big,coverDeal){
     const starts=new Map(), clubs=new Map();
     for(const team of issue.teams){
       clubs.set(team.name,clubs.has(team.name)?null:team);
@@ -273,6 +323,7 @@
       }
       if(holder!==dest.team.name)continue;
       for(const move of moves){
+        if(move.deal.id===coverDeal?.id)continue;
         const key=JSON.stringify([move.deal.id,move.seller.name]);
         if(!exchanges.has(key))exchanges.set(key,{...move,assets:[]});
         exchanges.get(key).assets.push(asset);
@@ -297,15 +348,27 @@
         const payoff=boughtJobs.length&&picks.length?
           `${seller.name} turned the package into ${boughtJobs.join(' and ')} in the projected lineup and ${picks.length===1?'a draft pick':picks.length+' draft picks'}. ${finish}`:
           `${finish} ${seller.name} took back ${receiptTerms(seller.incoming)}${seller.outgoing.length>assets.length?' and included another asset to get the deal done':''}.`;
-        return `<section class="sa-receipt"><small>${h(deal.date)} · ${h(seller.name)}’s return</small><h4>${h(assets.join(' and '))}</h4><p class="sa-payoff">${h(payoff)}</p>
-          <div class="sa-receipt-cols"><div><strong>${h(seller.name)} sent</strong><p>${h(receiptTerms(seller.outgoing))}</p></div><div><strong>${h(seller.name)} received</strong><p>${h(receiptTerms(seller.incoming))}</p></div></div>
+        if(stories.length>1&&assets.length===1&&seller.incoming.length===1){
+          return `<section class="sa-receipt sa-short-trade"><small>${h(deal.date)} · ${h(seller.name)}</small><h4>${h(assets[0])}</h4><p>${h(seller.name)} sent ${h(receiptTerms(seller.outgoing))} for <b>${h(receiptTerms(seller.incoming))}</b>. ${h(finish)}</p></section>`;
+        }
+        const columns=[['Sent',seller.outgoing],['Received',seller.incoming]].map(([label,terms])=>{
+          const tiles=terms.map(term=>{
+            const pick=term.match(/^(.+) · (\d{4}) Round (\d+)$/);
+            const assignment=starts.get(term);
+            if(pick)return `<li class="sa-receipt-pick"><b>R${h(pick[3])}</b><span>${h(pick[2])} pick<small>Originally ${h(pick[1])}</small></span></li>`;
+            return `<li><b>${assignment?h(assignment.p.slot):'·'}</b><span>${h(term)}${assignment?`<small>Projected starter · ${h(assignment.team.name)}</small>`:''}</span></li>`;
+          }).join('');
+          return `<div><strong>${h(seller.name)} · ${label}</strong><ul>${tiles}</ul></div>`;
+        }).join('');
+        return `<section class="sa-receipt sa-featured-return"><small>${h(deal.date)} · ${h(seller.name)}’s return</small><h4>${h(assets.join(' and '))}</h4><p class="sa-payoff">${h(payoff)}</p>
+          <div class="sa-receipt-cols">${columns}</div>
           </section>`;
       }).join('');
       chapter('The trade tape / After the blockbuster',i===0?`Where the ${month} haul went`:'What the next deal bought',
-        `<p>${i===0?'Follow the seller’s side of the receipt. A star bought in March could pay for two starters by July.':'The smaller returns tell a different story. Follow the pick as well as the player.'}</p><div class="sa-tape-stories">${body}</div>`);
+        `<p>${i===0?'Follow the picks as well as the players. Here’s what the sellers had to put in to get those returns.':'The smaller returns tell a different story. Follow the pick as well as the player.'}</p><div class="sa-tape-stories">${body}</div>`);
     }
   }
-  function leagueChapters(issue,field){
+  function leagueChapters(issue,field,coverDeal){
     const c=issue.chapters, teams=issue.teams, name=id=>teams.find(t=>t.id===id)?.name||id;
     const pages=[];
     function chapter(section,title,body){
@@ -320,9 +383,6 @@
     capitalPlot(chapter,issue);
     const leader=teams[0], tail=teams.at(-1);
     const line=format?.playoffs, inside=teams[line-1], outside=teams[line];
-    chapter('01 / The state of the league','A season on either side of the line',
-      paragraph(inside&&outside?`${inside.name} projects for ${num(inside.wins,1)} wins. ${outside.name} comes in at ${num(outside.wins,1)}. In a league with ${line} playoff places, those are two rather different Septembers separated by ${num(Math.abs(inside.wins-outside.wins),1)} projected wins.`:
-        `${leader.name} opens on ${num(leader.wins,1)} projected wins and ${tail.name} on ${num(tail.wins,1)}.`)+field);
     if(tape.length){
       const activity=new Map();
       for(const r of tape)for(const p of r.parties)activity.set(p.name,(activity.get(p.name)||0)+1);
@@ -333,25 +393,22 @@
       const monthName=m=>new Date(m+'-01T12:00:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'});
       const ordered=[...months].sort((a,b)=>a[0].localeCompare(b[0]));
       const bars=ordered.map(([m,count])=>`<li><b>${count}</b><i style="height:${count/busy[1]*100}%"></i><span>${h(monthName(m))}</span></li>`).join('');
-      chapter('02 / The offseason','Who kept the phones ringing?',
+      const big=[...tape].sort((a,b)=>b.parties.length-a.parties.length||b.parties.flatMap(p=>p.incoming).length-a.parties.flatMap(p=>p.incoming).length)[0];
+      const firsts=big.parties.map(p=>[p.name,p.incoming.filter(a=>/Round 1$/.test(a)).length]).sort((a,b)=>b[1]-a[1]);
+      const marketHeadline=firsts[0][1]>1?`${firsts[0][1]} firsts changed one team’s calendar`:big.parties.length+' front offices, one deal';
+      chapter('The trade tape / The blockbuster',marketHeadline,
+        paragraph(`${big.date}. ${firsts[0][1]?firsts[0][0]+' came away with '+firsts[0][1]+' first-round picks. ':''}Look at the price in the outgoing column. Then turn the page to see which pieces moved again before kickoff.`)+
+        `<div class="sa-trade-grid">${big.parties.map(p=>`<section><h4>${h(p.name)}</h4><p><b>Got</b> ${h(receiptTerms(p.incoming))}</p><p><b>Gave</b> ${h(receiptTerms(p.outgoing))}</p></section>`).join('')}</div>`);
+      tradeAfterlife(chapter,tape,issue,big,coverDeal);
+      chapter('Trade tape / The offseason','Who kept the phones ringing?',
         paragraph(`If your phone rang this offseason, there was a fair chance it was ${active[0][0]}. They were on one side of ${active[0][1]} of the ${tape.length} completed trades in the opening archive.`)+
          `<figure class="sa-months"><figcaption>When the market woke up</figcaption><p>${h(monthName(busy[0]))} accounted for ${busy[1]} of the ${tape.length} completed trades.</p><ul>${bars}</ul><small>Months with completed trades</small></figure>`+
         `<div class="sa-callers">${active.slice(0,4).map(([name,n])=>`<div><b>${n}</b><span>${h(name)}</span></div>`).join('')}</div><small>Completed trades involving each franchise</small>`);
-      const big=[...tape].sort((a,b)=>b.parties.length-a.parties.length||b.parties.flatMap(p=>p.incoming).length-a.parties.flatMap(p=>p.incoming).length)[0];
-      const firsts=big.parties.map(p=>[p.name,p.incoming.filter(a=>/Round 1$/.test(a)).length]).sort((a,b)=>b[1]-a[1]);
-      chapter('02 / The blockbuster',big.parties.length+' front offices, one deal',
-        paragraph(`${big.date}. ${firsts[0][1]?firsts[0][0]+' came away with '+firsts[0][1]+' first-round picks. ':''}The later receipts show how long the new owners actually kept their haul.`)+
-        `<div class="sa-trade-grid">${big.parties.map(p=>`<section><h4>${h(p.name)}</h4><p><b>Got</b> ${h(receiptTerms(p.incoming))}</p><p><b>Gave</b> ${h(receiptTerms(p.outgoing))}</p></section>`).join('')}</div>`);
-      tradeAfterlife(chapter,tape,issue,big);
+
     }
-    const odds=teams.filter(t=>t.playoff!=null).sort((a,b)=>b.playoff-a.playoff);
-    if(odds.length){
-      const bubble=odds.length===teams.length&&format&&format.playoffs>0?odds.slice(format.playoffs-1,format.playoffs+1):[];
-      chapter('03 / The projections','The race for the last ticket',
-        (bubble.length===2?`<div class="sa-bubble">${bubble.map((t,i)=>`<div><small>${i?'First outside':'Last inside'} · opening odds</small><b>${pct(t.playoff)}</b><span>${h(t.name)}</span></div>`).join('')}</div>
-        <p>${h(bubble[1].name)} opened ${num((bubble[0].playoff-bubble[1].playoff)*100,1)} percentage points behind ${h(bubble[0].name)} in the race for the last place. That’s the rival to measure a deadline purchase against.</p>`:'')+
-        featureChart({kind:'probability',title:'How often each team made the playoffs',unit:'Percentage of the original preseason simulations · scale 0–100',rows:odds.map(t=>({label:t.name,value:Number((t.playoff*100).toFixed(2))}))}));
-    }
+    chapter('The field / The state of the league','A season on either side of the line',
+      paragraph(inside&&outside?`${inside.name} projects for ${num(inside.wins,1)} wins. ${outside.name} comes in at ${num(outside.wins,1)}. In a league with ${line} playoff places, those are two rather different Septembers separated by ${num(Math.abs(inside.wins-outside.wins),1)} projected wins.`:
+        `${leader.name} opens on ${num(leader.wins,1)} projected wins and ${tail.name} on ${num(tail.wins,1)}.`)+field);
     const qb=c.superflex.QB||0,total=Object.values(c.superflex).reduce((a,b)=>a+b,0);
     if(total){
       const exceptions=teams.flatMap(t=>t.players.filter(p=>p.slot==='SUPERFLEX').flatMap(p=>{
@@ -449,7 +506,8 @@
     const intro=pre?`The highest preseason win projection was ${num(first.wins,1)}. These expectations were recorded on ${issue.asOf}.`:
       `${num(first.points,2)} points across ${issue.weeks} regular-season games.`;
     const peak=Math.max(...teams.map(t=>pre?t.wins:t.points),1);
-    const board=teams.map((t,i)=>`<a class="sa-row${pre&&issue.chapters?.format?.playoffs===i?' sa-cutline':''}" href="#sa-team-${i}"><span>${h(t.name)}${pre&&issue.chapters&&t.competitiveState?`<small class="sa-race-state">${h(t.competitiveState)}</small>`:''}</span><i><em style="width:${Math.max(0,(pre?t.wins:t.points)/peak*100)}%"></em></i><b>${num(pre?t.wins:t.points,pre?1:2)}</b></a>`).join('');
+    const race=pre&&issue.chapters&&teams.some(t=>Number.isFinite(t.playoff));
+    const board=teams.map((t,i)=>`<a class="sa-row${pre&&issue.chapters?.format?.playoffs===i?' sa-cutline':''}" href="#sa-team-${i}"><span>${h(t.name)}${pre&&issue.chapters&&t.competitiveState?`<small class="sa-race-state">${h(t.competitiveState)}</small>`:''}</span>${race?`<b>${num(t.wins,1)}</b><div class="sa-odds-cell">${Number.isFinite(t.playoff)?`<i><em style="width:${t.playoff*100}%"></em></i><b>${t.playoff>0&&t.playoff<.001?'&lt;0.1%':pct(t.playoff)}</b>`:'<small>Unavailable</small>'}</div>`:`<i><em style="width:${Math.max(0,(pre?t.wins:t.points)/peak*100)}%"></em></i><b>${num(pre?t.wins:t.points,pre?1:2)}</b>`}</a>`).join('');
     let cover=`<header class="sa-cover"><p>${issue.season} · League annual</p><h2>${pre||history?'The Preseason Almanac':'The Season in Review'}</h2><h3>${history?`The field after ${issue.previousSeason}`:h(headline)}</h3><p>${history?`${h(first.name)} ${tied.length>1?'shared the scoring lead':'led the league'} with ${num(first.points,2)} points last season.`:h(intro)}</p></header>`;
     if(!pre && issue.final)cover+=`<p class="sa-final"><strong>${h(issue.final.winner)} took the title.</strong> Week ${issue.final.week} finished ${num(issue.final.points,2)}–${num(issue.final.against,2)} against ${h(issue.final.loser)}.</p>`;
     if(!pre && !issue.final)cover+='<p>The championship result is unverified.</p>';
@@ -457,17 +515,19 @@
     if(history)cover+='<p>This edition opens with last season’s results. Team win and title projections are unavailable in this edition.</p>';
     if(pre && teams.some(t=>t.picks===null))cover+='<p>The archived outlook has team projections. Player and pick details appear only for matching preseason rosters.</p>';
     const boardTitle=pre?'Projected regular-season wins':history?`${issue.previousSeason} regular-season points`:'Regular-season points';
-    const field=`<h4>${boardTitle}</h4>${pre&&issue.chapters?.format?.playoffs?`<small>Dashed line · ${issue.chapters.format.playoffs} playoff places</small>`:''}<div class="sa-board">${board}</div>`;
+    const field=`<h4>${boardTitle}</h4>${pre&&issue.chapters?.format?.playoffs?`<small>Dashed line · ${issue.chapters.format.playoffs} playoff places</small>`:''}${race?'<div class="sa-race-labels"><span>Franchise</span><span>Wins</span><span>Playoff chance</span></div>':''}<div class="sa-board ${race?'sa-race-board':''}">${board}</div>`;
     const cap=pre&&issue.chapters&&capitalComparison(issue);
     const fullStory=cap&&cap.rows.length===teams.length&&cap.leads.length===3&&cap.lean.firsts===1&&cap.lean.odds>0.5&&cap.richest.odds<cap.lean.odds;
-    if(fullStory){
+    const lead=pre&&issue.chapters&&coverExchange(issue);
+    if(lead)cover=tradeCover(issue,lead);
+    else if(fullStory){
       const {lean,top,richest,metric,rate}=cap;
       const clubs=[lean,top,richest].map(r=>`<li><span>${h(r.name)}</span><b>${r.firsts} ${r.firsts===1?'first':'firsts'}</b><small>${h(rate(r))} ${metric} chance</small></li>`).join('');
       cover=`<header class="sa-cover sa-cover-story"><p>The Preseason Almanac · ${h(issue.season)}</p><h2>The price of one first</h2><p>Offer ${h(lean.name)} and ${h(top.name)} the same starter for a first. Both have a reason to buy. For ${h(lean.name)}, that empties the cupboard. ${h(top.name)} would still own ${top.firsts-1} firsts.</p><ul>${clubs}</ul><p>${h(richest.name)} can afford the deal. With ${h(rate(richest))} ${metric} odds, what would buying one more starter actually accomplish?</p><small>Opening outlook · ${h(issue.asOf)}</small></header>`;
     }
     const pages=[sheet(pre||history?'Preseason edition':'Season book',cover+(issue.chapters?'':field))];
     if(issue.chapters){
-      const chapters=leagueChapters(issue,field);
+      const chapters=leagueChapters(issue,field,lead?.deal);
       const contents=['Capital','The field','Trade tape','Scouting','Schedule'].map(dept=>{
         const articles=chapters.filter(c=>c.dept===dept);
         if(!articles.length)return '';
@@ -477,9 +537,12 @@
       for(const deal of issue.tradeTape||[])for(const party of deal.parties)mostActive.set(party.name,(mostActive.get(party.name)||0)+1);
       const caller=[...mostActive].sort((a,b)=>b[1]-a[1])[0];
       const opener=caller?`${caller[0]} had a hand in ${caller[1]} of the league’s ${issue.tradeTape.length} preseason trades. The best way to read this season is to follow what changed hands, then see who actually earned a start.`:'The opening lineup tells you what a team can do on Sunday. Its bench and draft picks tell you what the owner can do about it.';
-      pages.push(sheet('Inside the issue',`<article class="sa-chapter sa-contents"><h3>Before the first Sunday</h3>
+      const index=sheet('Inside the issue',`<article id="sa-contents" class="sa-chapter sa-contents"><h3>Before the first Sunday</h3>
         <p>${h(opener)}</p>
-        <nav>${contents}<section><h4>GM files</h4><a href="#sa-team-0">Open the franchise scouting reports</a></section></nav></article>`),...chapters.map(c=>c.html));
+        <nav>${contents}<section><h4>GM files</h4><a href="#sa-team-0">Open the franchise scouting reports</a></section></nav></article>`);
+      const stories=chapters.map(c=>c.html);
+      stories.splice(lead?5:0,0,index);
+      pages.push(...stories);
     }
     if(issue.inventory){
       const dated=issue.inventory, files=dated.teams;
