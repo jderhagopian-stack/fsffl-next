@@ -79,3 +79,17 @@ def test_actual_existing_next4_simulation_engine_handles_paired_frozen_trade():
     for row in result["teams"].values():
         assert row["competitive_delta"]["regular_season_common_worlds"]
         assert row["competitive_delta"]["regular_season_comparison"] == "common_random_numbers"
+
+
+def test_shared_summary_keeps_all_teams_and_points_effects():
+    result = execute(trials=150)
+    rows = result["all_league_teams"]
+    assert len(rows) == 12
+    assert rows["T5"]["remaining_regular_season_points"]["delta"] == pytest.approx(-45.428769188659, abs=1e-8)
+    assert rows["T11"]["remaining_regular_season_points"]["delta"] == pytest.approx(35.263459604075, abs=1e-8)
+    for tid, row in rows.items():
+        if tid not in ("T5", "T11"):
+            assert row["remaining_regular_season_points"]["delta"] == 0
+        assert row["conservative_approximate_95pct_monte_carlo_halfwidth_bound"]["playoff_probability"] >= 0
+    assert sum(row["competitive_delta"]["playoff_probability"] for row in rows.values()) == pytest.approx(0, abs=1e-9)
+    assert sum(row["competitive_delta"]["championship_probability"] for row in rows.values()) == pytest.approx(0, abs=1e-9)
