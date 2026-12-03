@@ -120,3 +120,9 @@
   .sa-edition .sa-chapter>p,.sa-edition .sa-chapter h3,.sa-edition .sa-front .sa-payoff,
   .sa-edition .sa-feature h3,.sa-edition .sa-feature .sa-deck,.sa-edition .sa-mast .sa-mast-deck{max-width:none}
 }
+@media print{
+  .sa-sheet:has(.sa-dossier + .sa-dossier) .sa-dossier{margin-top:.1in;padding:.045in 0 .08in}
+  .sa-sheet:has(.sa-dossier + .sa-dossier) .sa-dossier h3{margin:.05in 0}
+  .sa-sheet:has(.sa-dossier + .sa-dossier) .sa-dossier h4{margin:.055in 0 .015in}
+  .sa-sheet:has(.sa-dossier + .sa-dossier) .sa-dossier p{margin:.025in 0;font-size:11pt;line-height:1.25}
+}
