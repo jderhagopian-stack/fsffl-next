@@ -42,8 +42,8 @@ def test_fixture_rejects_future_score_and_changed_uninvolved_team(tmp_path):
     case["remaining_matchups"][0]["home_points"] = 180
     path = tmp_path / "bad.json"
     path.write_text(json.dumps(case), encoding="utf-8")
-    # A future-score presence is independently checked below in request parsing
-    # until the fixture admission gate is updated to reject it directly.
+    with pytest.raises(ValueError, match="future score"):
+        load(path)
     case = json.loads(json.dumps(original))
     case["weekly_scoring"][0]["scenario_mean"] += 10
     path.write_text(json.dumps(case), encoding="utf-8")
