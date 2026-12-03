@@ -15,7 +15,169 @@
     "post_sim_input_fingerprint": "8c60c76f98bfaed01d3f82f4535e1bdf942e8214babf9276f7885e9c784a2fdc",
     "trade_completed_at": "2026-10-01T14:21:35.815Z",
     "league_completed_through_week": 3,
-    "simulation_seed": 20260905
+    "simulation_seed": 20260905,
+    "archived_baseline_run": {
+      "rng": "numpy-pcg64-batched-gauss-v1",
+      "seed": 20260905,
+      "batch": 500,
+      "count": 50000,
+      "runtime": "numpy-2.5.3;python-3.12.10",
+      "outcomes": [
+        {
+          "team": "T01",
+          "wins": 2.65234,
+          "champ": 0,
+          "playoffs": 0.00178
+        },
+        {
+          "team": "T10",
+          "wins": 6.6972,
+          "champ": 0.02452,
+          "playoffs": 0.36004
+        },
+        {
+          "team": "T11",
+          "wins": 8.98644,
+          "champ": 0.1925,
+          "playoffs": 0.8629
+        },
+        {
+          "team": "T12",
+          "wins": 6.76308,
+          "champ": 0.01594,
+          "playoffs": 0.3327
+        },
+        {
+          "team": "T02",
+          "wins": 9.35152,
+          "champ": 0.21542,
+          "playoffs": 0.90876
+        },
+        {
+          "team": "T03",
+          "wins": 7.71906,
+          "champ": 0.05688,
+          "playoffs": 0.60182
+        },
+        {
+          "team": "T04",
+          "wins": 2.56776,
+          "champ": 0,
+          "playoffs": 0.00106
+        },
+        {
+          "team": "T05",
+          "wins": 6.85362,
+          "champ": 0.01986,
+          "playoffs": 0.3689
+        },
+        {
+          "team": "T06",
+          "wins": 5.5725,
+          "champ": 0.0028,
+          "playoffs": 0.11158
+        },
+        {
+          "team": "T07",
+          "wins": 7.93984,
+          "champ": 0.0606,
+          "playoffs": 0.64436
+        },
+        {
+          "team": "T08",
+          "wins": 9.82472,
+          "champ": 0.2677,
+          "playoffs": 0.93922
+        },
+        {
+          "team": "T09",
+          "wins": 9.07192,
+          "champ": 0.14378,
+          "playoffs": 0.86688
+        }
+      ]
+    },
+    "archived_scenario_run": {
+      "rng": "numpy-pcg64-batched-gauss-v1",
+      "seed": 20260905,
+      "batch": 500,
+      "count": 50000,
+      "runtime": "numpy-2.5.3;python-3.12.10",
+      "outcomes": [
+        {
+          "team": "T01",
+          "wins": 2.66846,
+          "champ": 0,
+          "playoffs": 0.00166
+        },
+        {
+          "team": "T10",
+          "wins": 6.73366,
+          "champ": 0.02356,
+          "playoffs": 0.37588
+        },
+        {
+          "team": "T11",
+          "wins": 9.41772,
+          "champ": 0.246,
+          "playoffs": 0.9189
+        },
+        {
+          "team": "T12",
+          "wins": 6.8373,
+          "champ": 0.01516,
+          "playoffs": 0.35814
+        },
+        {
+          "team": "T02",
+          "wins": 9.33088,
+          "champ": 0.20314,
+          "playoffs": 0.91202
+        },
+        {
+          "team": "T03",
+          "wins": 7.76766,
+          "champ": 0.0555,
+          "playoffs": 0.62226
+        },
+        {
+          "team": "T04",
+          "wins": 2.6318,
+          "champ": 0,
+          "playoffs": 0.00134
+        },
+        {
+          "team": "T05",
+          "wins": 6.2004,
+          "champ": 0.0078,
+          "playoffs": 0.22588
+        },
+        {
+          "team": "T06",
+          "wins": 5.56094,
+          "champ": 0.00248,
+          "playoffs": 0.11416
+        },
+        {
+          "team": "T07",
+          "wins": 7.86522,
+          "champ": 0.05632,
+          "playoffs": 0.64218
+        },
+        {
+          "team": "T08",
+          "wins": 9.82824,
+          "champ": 0.25202,
+          "playoffs": 0.943
+        },
+        {
+          "team": "T09",
+          "wins": 9.15772,
+          "champ": 0.13802,
+          "playoffs": 0.88458
+        }
+      ]
+    }
   },
   "governance": {
     "scoring": "FSFFL 2026 half-PPR",
