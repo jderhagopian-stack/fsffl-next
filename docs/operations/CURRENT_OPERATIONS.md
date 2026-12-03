@@ -1,3 +1,9 @@
+## Preseason Almanac — the league book and the March returns
+
+Draft #631 groups onward trades by receipt and seller. The front section preserves the full package on both sides, including companion picks, original franchise, round, year and FAAB. A broken ownership chain withholds the story. In the September replay the Barkley/Collins package is one exchange, the Jefferson sale includes all five picks and Andrews traveled with a third. Projected opening jobs remain distinct from later results.
+
+The opening now has a department index, one win board with the playoff line and team outlooks, a monthly trade graphic, a bubble comparison and a Superflex starting-slot diagram. The three resales share one printed page. Private league-desk replay produced 17 front pages and 42 total Letter pages on 42 sheets. Chromium verified the contents link, all three seller packages, phone fit at 320/390/430 pixels and roster order for 236 players. Four focused regression files passed 56 tests. Draft only, with hosted and physical Safari checks pending.
+
 ## Almanac — twelve opening-day GM decisions
 
 On draft #631, the September 8 replay yields twelve separate franchise questions. Each ties a roster decision to its own exhibit, price, path and observable reason to revisit the call. Chef’s spread compares the two tight ends and shows the next unused receiver if the first is offered. Ball Knower’s watch condition opens the named player in Player Intelligence. Archived inputs retain their original meaning and the edition reader can fall back to v6 on source failure.

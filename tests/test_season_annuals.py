@@ -316,3 +316,38 @@ def test_almanac_receiver_succession_needs_complete_share_and_a_known_alternativ
     assert "Young receiver" in story["turn"] and "Veteran" in story["turn"]
     players[-1].season_fantasy_points_projection = None
     assert read() == feature
+
+
+def test_blockbuster_followup_keeps_entire_seller_receipt_together():
+    import json
+    import subprocess
+    from pathlib import Path
+
+    def side(name, incoming, outgoing):
+        return dict(name=name, incoming=incoming, outgoing=outgoing)
+
+    def deal(id_, month, parties):
+        date = f"2026-{month}-01"
+        return dict(id=id_, date=date, closed=date+"T12:00:00Z", parties=parties)
+
+    teams = [dict(id=t, name=t, wins=5, playoff=.4, title=None, picks=[], players=[]) for t in ("A","B","C")]
+    teams[1]["players"] = [dict(name=n, slot="RB", points=90) for n in ("Runner","Receiver")]
+    issue = dict(kind="preseason",season=2026,teams=teams,inventory=dict(teams=[
+        dict(id=t["id"],name=t["name"],picksKnown=True,picks=[],players=[]) for t in teams]),
+        chapters=dict(superflex={},leaders={},byes={}),tradeTape=[
+            deal("march","03",[side("A",["Runner","Receiver"],["Original"]),side("B",[],["Runner"]),
+                               side("C",["Original"],["Receiver"])]),
+            deal("july","07",[side("A",["Replacement","B · 2027 Round 1","$5 FAAB"],["Runner","Receiver","A · 2029 Round 2"]),
+                              side("B",["Runner","Receiver","A · 2029 Round 2"],["Replacement","B · 2027 Round 1","$5 FAAB"])])])
+    script = Path(__file__).parents[1] / "src/fsffl/product/static/season_annual.js"
+    program = """
+        global.window={};global.reportEsc=String;global.reportNum=String;global.reportPct=String;
+        require(process.argv[1]); const issue=JSON.parse(process.argv[2]);
+        const story=()=>window.fsfflSeasonAnnual.edition(issue).match(/<section class="sa-receipt">.*?<\\/section>/gs)||[];
+        const good=story();issue.tradeTape[1].parties[0].name='C';
+        console.log(JSON.stringify([good,story()]));
+    """
+    good, broken = json.loads(subprocess.check_output(["node","-e",program,str(script),json.dumps(issue)],text=True))
+    assert len(good)==1 and not broken
+    assert "Runner and Receiver" in good[0] and "A · 2029 round 2" in good[0]
+    assert "Replacement · B · 2027 round 1 · $5 FAAB" in good[0]
