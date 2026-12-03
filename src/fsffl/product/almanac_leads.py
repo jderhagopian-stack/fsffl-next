@@ -5,6 +5,7 @@ from math import isfinite
 
 from fsffl.persistence.contracts import canonical_fingerprint
 
+from .periodical_stories import inventory_pitches, receipt_asset, receipt_story
 from .report_storylines import narrative_bank, render_story
 
 
@@ -74,6 +75,19 @@ def opening_stories(issue):
     _position_stories(teams, chapters, fmt.get("slots", {}), pitch)
     holdings = {t["id"]: sum(p["round"] == 1 for p in t["picks"])
                 for t in (issue.get("inventory") or {}).get("teams", ()) if t.get("picksKnown")}
+    files = (issue.get("inventory") or {}).get("teams", ())
+    years = [p["year"] for t in files if t.get("picksKnown") for p in t["picks"]]
+    first_year = min(years) if years and len(holdings)==len(teams) else None
+    def inventory_pitch(priority, family, key, **facts):
+        angle = "desk_"+key
+        story = render_story(narrative_bank(),angle,(*seed,facts),**facts)
+        if story:
+            choices.append((priority, canonical_fingerprint(seed,angle,facts), family, angle, story))
+    names = {t["id"]:t["name"] for t in teams}
+    for file in files:
+        if file.get("id") not in names:
+            continue
+        inventory_pitches(dict(file,name=names[file["id"]]),fmt.get("slots",{}),inventory_pitch,first_year)
     places = fmt.get("playoffs")
     if all(_number(t.get("wins")) for t in teams) and isinstance(places, int) and 0 < places < len(teams):
         ranked = sorted(teams, key=lambda t: -t["wins"])
@@ -141,6 +155,11 @@ def opening_stories(issue):
             pitch(2, "trade", "manyClubs", count=len(parties),
                   date=trade_day, clubs=", ".join(parties))
         for side in deal["parties"]:
+            receipt = receipt_story((seed,deal["date"],side["name"]),side["name"],
+                                    [receipt_asset(a) for a in side["incoming"]],
+                                    [receipt_asset(a) for a in side["outgoing"]])
+            if receipt:
+                choices.append((1,canonical_fingerprint(seed,receipt),"trade",receipt["angle"],receipt))
             firsts = sum(asset.endswith(" Round 1") for asset in side["incoming"])
             team = next((t for t in teams if t["name"] == side["name"]), None)
             if not team:
@@ -157,7 +176,7 @@ def opening_stories(issue):
     # three different subjects before offering a second take on one subject.
     leads = {}
     for _, _, family, angle, story in sorted(choices, key=lambda choice: (-choice[0], choice[1])):
-        leads.setdefault(family, dict(angle=angle, **story))
+        leads.setdefault(family, dict(story, angle=angle))
         if len(leads) == 3:
             break
     return list(leads.values())

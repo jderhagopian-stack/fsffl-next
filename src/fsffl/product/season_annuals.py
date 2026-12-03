@@ -19,6 +19,7 @@ from .almanac_features import franchise_file, opening_chapters, opening_scouting
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
 from .league_atlas_preseason import read_preseason_baseline
+from .periodical_stories import scorecard_story
 from .report_storylines import almanac_question, narrative_bank, render_story, roster_decision, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
 
@@ -188,6 +189,7 @@ def review_issue(season):
     labels = franchise_labels(season["users"], _owners(season), [r["roster_id"] for r in season["rosters"]])
     rows = []
     closest = None
+    used_headlines = set()
     for rid, name in labels.items():
         games, totals = _regular_season(season, rid, end)
         for game in games:
@@ -201,6 +203,8 @@ def review_issue(season):
         losses = [g for g in games if not g["won"] and not g["tied"]]
         toughest = max(losses,key=lambda g:g["points"],default=None)
         story = winning_run(narrative_bank(), (season["league"]["league_id"], rid), name, trailing_wins(games))
+        if not story:
+            story = scorecard_story(narrative_bank(),(season["league"]["league_id"],rid),name,games,used_headlines=used_headlines)
         rows.append(dict(id=str(rid),name=name,weekly=[g["points"] for g in games],record=_record(games),wins=wins,ties=ties,points=round(totals[rid],2),
                          allPlay=round(sum(g["allPlay"] for g in games),2),best=best,loss=toughest,story=story))
     rows.sort(key=lambda row:(-row["points"],row["id"]))

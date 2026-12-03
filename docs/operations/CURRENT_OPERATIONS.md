@@ -1,3 +1,7 @@
+## Shared periodical story library
+
+Draft #631 now has 100 periodical situations and 200 headline/explanation pairs in the existing narrative bank. The 69 additions cover 24 completed-game situations, 24 trade receipts and 21 roster or draft-inventory situations. Weekly, Year in Review and Championship reuse the same finalized-game reader. Preseason and Trade Annual share the receipt reader; trade grades stay independent. Year in Review avoids repeating new headlines across franchises. The saved September 2026 opener and completed 2025 review reopened consistently and printed on 47 and eight Letter pages; phone layout passed at 320/390/430 pixels. Eight focused suites passed 123 tests. Draft only; beta and physical Safari remain pending.
+
 ## Preseason Almanac story selection
 
 Draft #631 adds 31 eligible opening situations (62 headline and explanation pairs) to the shared narrative bank. The response reader selects up to three distinct subjects from the same saved publication, including cached editions. Evidence requirements precede editorial priority, and stable ties use the edition and facts. Production State currently represents offensive positions, K and DST; individual defensive positions have controlled examples only. The saved 2026 replay and offline reopen matched. A second independent full preseason was unavailable. Controlled league formats, 74 focused tests and a three-width browser replay cover the draft change. Physical Safari and hosted checks remain pending.

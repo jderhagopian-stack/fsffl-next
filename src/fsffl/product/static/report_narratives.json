@@ -721,5 +721,281 @@
   "opening_pickHaul": [
     "{firsts} firsts on one receipt.\n{team} came away with {firsts} first-round picks on {date}. The return makes more sense once you see what the owner gave up to get it.",
     "One deal bought several draft nights.\nOn {date}, {team} received {firsts} firsts in one trade. Follow the picks from that receipt before judging where the haul went."
+  ],
+  "desk_tie": [
+    "Nobody gets the last word.\n{team} and {opp} both finished Week {week} on {pts}. One more fraction of a point would have settled it.",
+    "Put the calculator away.\nWeek {week} closed at {pts} apiece for {team} and {opp}. Even the decimals agreed."
+  ],
+  "desk_squeakWin": [
+    "Keep the change.\n{team} beat {opp} by {gap} in Week {week}. The smallest line on the scoring sheet mattered.",
+    "Just enough Sunday.\n{against} would have tied it. {team} found {pts}."
+  ],
+  "desk_squeakLoss": [
+    "A loss measured in decimal places.\n{team} scored {pts}. Against {opp}, that left a Week {week} deficit of {gap}.",
+    "The one you keep checking.\nThe final margin against {team} was {gap}. The last few plays deserve another look."
+  ],
+  "desk_wideWin": [
+    "No tiebreaker required.\n{team} cleared {opp} by {gap} in Week {week}. There was room for a quiet starter in that lineup.",
+    "A Sunday with breathing room.\nThe scoreboard read {pts} to {against} for {team}. A single touchdown hardly explains that margin."
+  ],
+  "desk_wideLoss": [
+    "One waiver claim probably wasn't fixing this.\n{opp} finished {gap} ahead of {team} in Week {week}. Start with the whole lineup when looking back.",
+    "A long afternoon on both benches.\n{team} managed {pts} against {against}. That gap is bigger than one start-or-sit regret."
+  ],
+  "desk_revenge": [
+    "The rematch flipped.\n{team} lost the Week {first} meeting with {opp}. In Week {week} the same opponent went down by {gap}.",
+    "One each, and a reason for a third.\n{opp} won the first meeting under review. {team} answered in Week {week}, {pts} to {against}."
+  ],
+  "desk_caught": [
+    "The second meeting belonged to {opp}.\n{team} won in Week {first}, then lost the rematch by {gap}. That earlier result bought no cushion.",
+    "Same opponent, different Sunday.\n{team} couldn't repeat its Week {first} win. {opp} put up {against} this time."
+  ],
+  "desk_doubleWin": [
+    "They would play this opponent again.\n{team} beat {opp} in Weeks {first} and {week}. The later meeting finished {pts} to {against}.",
+    "Two dates, two wins.\nCircle both meetings with {opp} on the schedule. {team} took the latest by {gap}."
+  ],
+  "desk_doubleLoss": [
+    "A particularly expensive fixture.\n{opp} handed {team} losses in Weeks {first} and {week}. The second cost just as much in the standings.",
+    "One opponent, two dents.\nThe Week {first} loss to {opp} got company in Week {week}. {team} fell {gap} short this time."
+  ],
+  "desk_backToBackTight": [
+    "Another Sunday down to the wire.\n{team} played consecutive games decided by three points or fewer. Week {week} ended {pts} to {against}.",
+    "No early exits here.\nLast week's margin was {oldgap}. This week's was {gap}. Owners following {team} had reason to keep watching."
+  ],
+  "desk_winAfterLoss": [
+    "The bounce showed up on the board.\nAfter a loss on {old} points, {team} scored {pts} to beat {opp}. The lineup supplied the rebound.",
+    "A better answer on Sunday.\n{team} raised its score from {old} to {pts} and turned a loss into a win in Week {week}."
+  ],
+  "desk_winWithLess": [
+    "Fewer points, better result.\n{team} lost with {old} last week and won with {pts} this week. The opponent matters.",
+    "Take the schedule break.\n{team} didn't need to repeat last week's losing score. {pts} beat {opp} in Week {week}."
+  ],
+  "desk_lossWithMore": [
+    "More points bought less.\n{team} won last week with {old}. Even {pts} couldn't catch {opp} this time.",
+    "The lineup improved. The record didn't.\nWeek {week} brought {team} more points than the preceding win, and a {gap}-point loss."
+  ],
+  "desk_lossAfterWin": [
+    "A scoring dip with a price.\nAfter winning on {old}, {team} slipped to {pts} and lost to {opp}.",
+    "The cushion disappeared.\nLast week's {old} was enough to win. {team} came back with {pts} in a loss."
+  ],
+  "desk_peakLoss": [
+    "Their best score still lost.\n{pts} was a new high for {team} through Week {week}. {opp} required more.",
+    "A brutal week to set a high.\n{team} finally topped its earlier scores, only to run into {against} from {opp}."
+  ],
+  "desk_floorWin": [
+    "Their lowest score still counted.\n{team} posted a new scoring low through Week {week}. {pts} nevertheless beat {opp}.",
+    "File this one under scheduling.\nEvery earlier outing produced more points for {team}. Its {pts} still cleared the bar this week."
+  ],
+  "desk_threeUp": [
+    "Three Sundays pointing up.\n{team} raised its score in three straight outings, from {two} to {old} to {pts}. The next question is whether that last number sticks.",
+    "Read the scores in order.\n{two}, {old}, {pts}. That's three increasingly productive weeks for {team}."
+  ],
+  "desk_threeDown": [
+    "A slide worth a lineup meeting.\n{team} went from {two} to {old} to {pts} across three Sundays. Which starting spot offers a way back?",
+    "The points keep slipping.\nThree consecutive games took {team} down from {two} to {pts}. Start the film there."
+  ],
+  "desk_endSlide": [
+    "A skid ended here.\nAfter at least three straight losses, {team} beat {opp} by {gap}. Week {week} gives the owner a different conversation.",
+    "Put a win in the book.\n{team} finally broke a losing run of at least three games, scoring {pts} against {opp}."
+  ],
+  "desk_endRun": [
+    "A run found its stop.\n{team} brought at least three straight wins into Week {week}. {opp} ended that stretch by {gap}.",
+    "Somebody finally got them.\n{opp} cleared {team} after a winning run of at least three games. The deciding score was {against}."
+  ],
+  "desk_tieAfterWin": [
+    "Half a step after a win.\nA win one week, a tie with {opp} the next. {team} finished on {pts} in Week {week}.",
+    "The wins stopped, the losses didn't start.\n{team} followed a victory with a dead heat against {opp}."
+  ],
+  "desk_tieAfterLoss": [
+    "A loss followed by a dead heat.\n{team} took a tie from Week {week}. After last week's loss, {pts} kept another one off the record.",
+    "The scoreboard split the difference.\n{team} followed a loss by matching {opp} point for point."
+  ],
+  "desk_winAfterTie": [
+    "This time the points settled it.\nAfter a tie, {team} finished {gap} ahead of {opp}. Week {week} went in the win column.",
+    "A winner this Sunday.\n{team} followed last week's dead heat with {pts} in a win over {opp}."
+  ],
+  "desk_lossAfterTie": [
+    "From level to chasing.\nAfter a tie, {team} came up {gap} short against {opp}.",
+    "No split this week.\n{opp} scored {against} to hand {team} a loss on the heels of a tie."
+  ],
+  "desk_playerSwap": [
+    "Two names on the ticket.\n{team} traded {sent} for {got}. Follow the starting job on each side to see who really upgraded.",
+    "Straight up.\n{got} in, {sent} out. {team} made the comparison unusually easy to track."
+  ],
+  "desk_pairForOne": [
+    "Two roster spots bought one player.\n{team} sent {sent} to get {got}. The next name off the bench belongs in the reckoning.",
+    "One name had to justify two.\nThe bill for {got} was {sent}. What {team} does with the extra roster room is part of the return."
+  ],
+  "desk_oneForPair": [
+    "One player became a pair.\n{team} sent {sent} and brought back {got}. How many of the two can actually start?",
+    "Quantity gets a lineup test.\n{team} split {sent} into {got}. Two names only help if there's somewhere to play them."
+  ],
+  "desk_allPlayerBundle": [
+    "Both benches felt this one.\n{team} swapped {sent} for {got}. Several lineup decisions can hide inside a single receipt.",
+    "More than a swap of headliners.\nRead the second name on each side. {team} gave up {sent} and received {got}."
+  ],
+  "desk_firstForPlayer": [
+    "Put a name on that first.\n{team} gave up {sent} for {got}. The player can score while the pick still waits for a slot.",
+    "The price was a first.\n{got} cost {team} {sent}. Compare the help the player delivers with what that pick eventually becomes."
+  ],
+  "desk_playerForFirst": [
+    "A starting bid on the future.\n{team} turned {sent} into {got}. The draft slot will say more about the price than the round alone.",
+    "Circle the pick on the receipt.\n{got} was the entire return for {sent}. {team} now owns the choice of using it or dealing it again."
+  ],
+  "desk_secondForPlayer": [
+    "What a second actually bought.\n{team} paid {sent} for {got}. A real price for managers shopping in the same aisle.",
+    "A player priced in round two.\nThe receipt puts {got} on one side and {sent} on the other. That's one comparable deal for {team}'s league."
+  ],
+  "desk_playerForSecond": [
+    "An exit price in round two.\n{team} moved {sent} for {got}. Watch what the second buys before closing the book.",
+    "A second lives to trade again.\n{got} replaced {sent} on the books for {team}. Its eventual slot is still part of the story."
+  ],
+  "desk_lateForPlayer": [
+    "A later pick found a buyer.\n{team} converted {sent} into {got}. Even a late selection has an alternative use.",
+    "The affordable end of the market.\nThe price for {got} was {sent}. {team} could make that move without including a player."
+  ],
+  "desk_playerForLate": [
+    "A late ticket for a player.\n{team} took {got} for {sent}. A small return still gives the owner a draft decision.",
+    "What the back of the draft could buy.\n{team} put {sent} on the market and came away with {got}."
+  ],
+  "desk_onePlusSecond": [
+    "The second is on the receipt.\n{team} sent {sent} for {got}. Leave the second off and you're discussing a different offer.",
+    "Underline round two.\n{got} cost a player and a second. Both pieces belong in any account of the price {team} paid."
+  ],
+  "desk_onePlusFirst": [
+    "A first rode with the player.\n{team} gave up {sent} for {got}. The pick makes this dearer than the player matchup suggests.",
+    "The headline price has two lines.\nA first went out alongside a player. {team} received {got} for the package."
+  ],
+  "desk_onePlusLate": [
+    "The small pick belongs in the price.\n{team} bundled {sent} for {got}. The extra draft right is easy to miss when reading the names.",
+    "A player came with a sweetener.\n{got} cost {team} {sent}. Follow the extra selection when the draft comes around."
+  ],
+  "desk_laterBundle": [
+    "Several later shots bought one player.\n{team} paid {sent} for {got}. The cost is spread over multiple draft decisions.",
+    "The price was a handful of later picks.\n{got} brought back a package of later selections from {team}. Each has a separate path from here."
+  ],
+  "desk_playerLaterBundle": [
+    "The sweeteners added up.\n{team} sent a player alongside multiple later picks. The full price of {got} was {sent}.",
+    "Read past the first pick.\n{sent} all went out for {got}. Counting just the player understates what {team} paid."
+  ],
+  "desk_picksOnly": [
+    "Nobody had to clear a locker.\n{team} exchanged {sent} for {got}. Every asset on this receipt was a draft right.",
+    "The draft board moved first.\n{got} changed hands for {sent}. Grade the choices by year, round and original franchise."
+  ],
+  "desk_moveUp": [
+    "Fewer tickets, an earlier round.\n{team} bundled {sent} for {got}. It bought an earlier round in the same draft.",
+    "One turn closer to the podium.\nThe return was {got}. {team} paid with multiple later-round choices in that draft."
+  ],
+  "desk_moveDown": [
+    "One draft turn became several.\n{team} gave up {sent} for {got}. It surrendered the earlier round for more swings in the same class.",
+    "A bet on having another choice.\n{team} stepped back from {sent} and took multiple later-round picks in return."
+  ],
+  "desk_yearRoll": [
+    "Same round, a longer wait.\n{team} sent {sent} and took {got}. Moving the pick back a class changes when the owner can use it.",
+    "The round stayed put. The year moved.\n{got} is the later-dated right in this exchange. {team} gave up {sent} to hold it."
+  ],
+  "desk_yearAdvance": [
+    "The pick came forward.\n{team} swapped {sent} for {got}, bringing the same round into an earlier draft.",
+    "A shorter wait for the podium.\n{got} gives {team} the earlier draft date. The round stayed the same."
+  ],
+  "desk_cashBuys": [
+    "A player with a cash price.\n{team} used {sent} to acquire {got}. The league's waiver market is the comparison worth making.",
+    "A waiver bid made by trade.\n{got} cost {sent}. What else that money could buy matters to {team}."
+  ],
+  "desk_cashSale": [
+    "A player became waiver money.\n{team} received {got} for {sent}. Check the available free agents before judging the return.",
+    "The next claim gets a little more interesting.\n{team} moved {sent} and added {got} to its waiver resources."
+  ],
+  "desk_cashRider": [
+    "Waiver dollars traveled too.\n{team} included money in the package for {got}. The full outgoing receipt reads {sent}.",
+    "Don't round the cash down to zero.\n{sent} went out for {got}. The waiver dollars give the other desk one more choice."
+  ],
+  "desk_firstBundle": [
+    "More than one first for one name.\n{got} cost {team} {sent}. There's a separate draft decision behind each first.",
+    "The expensive end of the market.\n{team} paid multiple firsts for {got}. Those picks can land in very different places."
+  ],
+  "desk_noNextFirst": [
+    "Next draft, somebody else's first.\n{team} holds {total} picks in the {year} class and none in round one. Its first decision comes later.",
+    "Skipping the opening round.\nThere are {total} picks in the {year} file for {team}. A first isn't among them."
+  ],
+  "desk_doubleNextFirst": [
+    "Two seats in the first round.\n{team} holds two {year} firsts. One can be shopped without giving up the entire round.",
+    "A spare first has negotiating value.\nThe {year} ledger gives {team} exactly two first-round choices. Buyers can ask about either."
+  ],
+  "desk_threeNextFirst": [
+    "A draft night worth keeping free.\n{team} owns {count} firsts in {year}. Even after spending one, there are several first-round decisions left.",
+    "A cluster of early choices.\n{count} firsts in one class put {team} at the center of the {year} draft conversation."
+  ],
+  "desk_noOwnFirst": [
+    "No homegrown first on this draft card.\n{team} has first-round capital in {year}, all from other franchises. Its own finish won't set those slots.",
+    "Watch the other scoreboards.\nThe {year} firsts held by {team} come from elsewhere. Trace the original franchises before projecting the selections."
+  ],
+  "desk_ownPlusOther": [
+    "Two scoreboards to follow.\n{team} kept its own {year} first and added outside first-round capital. The picks can tell very different stories.",
+    "A first with someone else's fortunes attached.\nAlongside its own first, {team} holds another franchise's {year} first. One team's record can't explain both."
+  ],
+  "desk_secondsPile": [
+    "A second round full of options.\n{team} holds {count} seconds in {year}. A seller asking for a second should specify which one.",
+    "Call this desk in round two.\n{count} choices in the same second round give {team} several ways to assemble a smaller offer."
+  ],
+  "desk_thirdsPile": [
+    "Late picks in bulk.\n{team} has {count} thirds in {year}. Packaging two is a different decision from moving the last one.",
+    "More than one late swing.\nCount the thirds on the {year} sheet for {team}. There are {count} of them."
+  ],
+  "desk_onlyLate": [
+    "Waiting until the back of the draft.\n{team} holds {total} picks in {year}. All are in round three or later.",
+    "No early turn penciled in.\nThe first two rounds of {year} can pass before any pick currently held by {team} comes up."
+  ],
+  "desk_onlyEarly": [
+    "Everything is riding on round one.\nAll {total} picks held by {team} in {year} are firsts. A trade down would buy another kind of choice.",
+    "An unusual draft card.\nRead the {year} holdings for {team} and every line says round one."
+  ],
+  "desk_singleClass": [
+    "One year carries the whole draft hand.\nAll {total} verified picks held by {team} sit in {year}. Spending them changes one class in a hurry.",
+    "One date circled repeatedly.\nThe {total} picks on the books for {team} all belong to {year}."
+  ],
+  "desk_manyClasses": [
+    "A foothold in several drafts.\n{team} has first-round capital in {count} different classes. A buyer needs to name a year as well as a round.",
+    "Firsts spread across the calendar.\n{team} can discuss a first in {count} draft years. Those offers have different waiting times."
+  ],
+  "desk_emptyHand": [
+    "A roster has to fund the next bid.\nThe verified ledger gives {team} no draft picks in the covered window. A seller asking for a pick needs a different opening offer.",
+    "No pick to toss in.\nFor {team}, even adding a late pick requires acquiring one first."
+  ],
+  "desk_lonePick": [
+    "One pick left on the sheet.\n{team} holds a single verified pick, a {year} round {round}. It matters whether the next negotiation consumes it.",
+    "The whole draft hand fits on one line.\nA {year} round {round} is the only pick on the books for {team}."
+  ],
+  "desk_thinQB": [
+    "The next quarterback would have to come from elsewhere.\n{team} has exactly {count} active quarterbacks for {count} dedicated QB jobs. A bye would exhaust that room.",
+    "No spare under center.\nEvery active quarterback on the roster is needed to fill the required QB spots for {team}."
+  ],
+  "desk_thinRB": [
+    "Count the backs before picking up the phone.\n{team} has {count} active backs for {count} required RB spots. Moving one creates an immediate vacancy there.",
+    "No back waiting behind the last required back.\nThe active RB count for {team} exactly matches its mandatory starting jobs."
+  ],
+  "desk_thinWR": [
+    "The last receiver already has a job.\n{team} has {count} active receivers and must start {count}. Before shopping a wideout, work out who comes back.",
+    "Depth on paper, a vacancy on Sunday.\nThere is one active receiver per required WR spot for {team}. That leaves no spare at the position."
+  ],
+  "desk_thinTE": [
+    "Who covers the tight end's bye?\n{team} has {count} active tight ends for {count} dedicated slots. One absence would send the owner shopping.",
+    "Every tight end is spoken for.\nThe required TE jobs absorb the entire active room for {team}."
+  ],
+  "desk_taxiQB": [
+    "A taxi quarterback changes the question.\n{team} has {count} taxi quarterbacks. A name on taxi and an active backup are different kinds of cover.",
+    "A passer waiting off the active roster.\n{count} quarterbacks sit on taxi for {team}. Check promotion rules before counting any as a Sunday answer."
+  ],
+  "desk_irCluster": [
+    "A position room waiting on health.\n{team} has {count} players at {pos} on IR. Depth at that position looks different from the active list.",
+    "Start with the active roster.\nThe {pos} room for {team} includes {count} IR assignments. Return dates would change the conversation."
+  ],
+  "desk_taxiCluster": [
+    "Development is concentrated in one room.\n{team} has {count} players at {pos} on taxi. That is a bet on future options at one position.",
+    "Check the taxi list before the next draft.\nFor {team}, {count} taxi assignments belong to {pos}. Another prospect there would join a queue."
+  ],
+  "desk_benchCrowd": [
+    "One room fills much of the bench.\n{team} has {count} bench players at {pos}. Check their paths into the lineup before adding another.",
+    "Competition for the next opening.\nThere are {count} names at {pos} on the bench for {team}. A vacancy only creates one first audition."
   ]
 }

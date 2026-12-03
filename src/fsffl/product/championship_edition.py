@@ -9,6 +9,7 @@ from fsffl.providers.sleeper_bracket import championship_path
 from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
+from .periodical_stories import scorecard_story
 from .report_storylines import render_story as _story, lineup_changes, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
 
@@ -739,7 +740,7 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
                 trades=spend["trades"], pickYears=f"{spend['firstYear']}–{str(spend['lastYear'])[-2:]}",
                 firstsSent=first["sent"], firstsReceived=first["received"], laterNetOut=later_net)
     run = trailing_wins(results)
-    stories["seasonRun"] = winning_run(bank, story_seed, name, run)
+    stories["seasonRun"] = winning_run(bank, story_seed, name, run) or scorecard_story(bank, story_seed, name, results)
     # Look for a regular-season change whose entrant actually started the final.
     # Compare membership across complete adjacent boxes, never inferred depth order.
     changes = []

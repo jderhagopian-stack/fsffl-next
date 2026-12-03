@@ -5,6 +5,8 @@ from math import isfinite
 from .owner_current_season import asset_labels
 from .trade_report_faab import cash_sale_context, comparable_waivers, faab_rule_note
 from .trade_annual_editorial import reviewed_trade
+from .periodical_stories import receipt_story
+from .report_storylines import narrative_bank, render_story
 from .report_voice import choose_report_line
 from .trade_report_story import (
     opening_terms, production_index, side_story, story_headline, story_watch, trade_one_liner,
@@ -232,6 +234,9 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
     activity = Counter()
     cash = 0
     next_exit = {}
+    def receipt_terms(side):
+        return [(a.kind.value, a.pick_season, a.pick_round, label(a)) for a in side]
+
     for moves in reversed(trades):
         completed = moves[0].completed_at
         sides = []
@@ -243,8 +248,18 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
         report_prices = {**prices, **{ref: prices[player] for ref, (player, _) in used.items()
                                       if player in prices}} if used else prices
 
+        receipt_lead = None
+        trade_day = completed.strftime("%B %d").replace(" 0"," ")
+        if len(moves)>=3 and not reviewed:
+            clubs = sorted(names[m.event.roster_id] for m in moves)
+            receipt_lead = render_story(narrative_bank(),"opening_manyClubs",moves[0].source_sha256,
+                                        date=trade_day,clubs=", ".join(clubs),count=len(clubs))
+
         for m in sorted(moves, key=lambda m: m.event.roster_id):
             e = m.event
+            if not reviewed and not receipt_lead:
+                receipt_lead = receipt_story(m.source_sha256,names[e.roster_id],
+                                             receipt_terms(e.acquired),receipt_terms(e.disposed))
             counts.update(a.kind.value for a in e.acquired)
             activity[e.roster_id] += 1
             cash += sum(a.faab_amount for a in e.acquired if a.kind == "faab")
@@ -287,6 +302,8 @@ def build_edition(runtime, names, cutoff, trades, weeks, editorial=None, *, resu
             moves, names, label, cutoff, state.completed_through_week or 0, production, next_exit,
             roster_headline=context.headline if context else None,
         )
+        if receipt_lead and not context and not reviewed:
+            story[0] = receipt_lead["body"]
         ledger.append(dict(date=completed.date().isoformat(), sides=sides, headline=headline, theme=theme,
                            story_priority=story_priority, one_liner=one_liner,
                            watch=story_watch(theme, sides),

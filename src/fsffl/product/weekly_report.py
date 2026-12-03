@@ -13,6 +13,7 @@ from fsffl.team_utility.simulation import (
 )
 
 from fsffl.providers.sleeper_live import SleeperLiveSource
+from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins, winning_run
 from .trade_edition_boxes import verified_lineups
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -126,7 +127,7 @@ def weekly_lineup_pair(state, league, rosters, slates, week):
 
 def weekly_features(histories, names, week, pairs, player_names, seed):
     bank = narrative_bank()
-    runs, changes, turns = [], [], []
+    runs, changes, turns, recaps = [], [], [], []
     for team in sorted(histories):
         games = histories[team]
         if not games or games[-1]["week"] != week:
@@ -136,6 +137,9 @@ def weekly_features(histories, names, week, pairs, player_names, seed):
         story = winning_run(bank, (seed,team), names[team], run)
         if story:
             runs.append((len(run), team, story))
+        recap = scorecard_story(bank,(seed,team),names[team],games)
+        if recap:
+            recaps.append((abs(latest["points"]-latest["opposingPoints"]),team,recap))
         if len(games)<2 or games[-2]["week"] != week-1:
             continue
         previous = games[-2]
@@ -155,6 +159,9 @@ def weekly_features(histories, names, week, pairs, player_names, seed):
     best_run = max(runs, default=None)
     choices = [row for row in changes if not best_run or row[1]!=best_run[1]]
     choices = choices or [row for row in turns if not best_run or row[1]!=best_run[1]]
+    if not choices:
+        eligible = [r for r in recaps if not best_run or r[1]!=best_run[1]]
+        choices = sorted(eligible,key=lambda r:(r[0],r[1]))[:1]
     change = max(choices, key=lambda row: row[:2], default=None)
     return {"run": best_run[2] if best_run else None, "change": change[2] if change else None}
 
