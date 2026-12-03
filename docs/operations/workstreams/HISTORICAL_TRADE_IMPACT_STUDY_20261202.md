@@ -63,3 +63,18 @@ results are private offline research, with no production model promotion.
 * Executed a separate September 4 research vintage from #576's pinned source and unchanged P0/Shapley scoring functions, without the later journal or September 9 overrides. 231/243 subjects received Y1–Y3 and raw 3-Year research estimates; cohort-dependent, private-personal source, no published Career board. A September 9 local rerun could recover only 13/21 required journal IDs with completion evidence from current owner profiles. That is distinct from the previously successful CI backcast. Earlier seasons still require leakage-safe model release construction.
 * Local measured second-case replay: 4.32–4.49 s, about 4.55 CPU seconds and 75.6 MiB peak RSS, 16,213-byte all-franchise summary. Fixed seed, PYTHONHASHSEED=0 and pinned environment yielded identical bytes in two independent processes. Under randomized hash seeds scoring sums varied at floating-point roundoff. The second-case summary SHA-256 is 9633431750e3a6688d8887add6da744d0a2fa51262f04f57947e764a6298288f. The separate versioned outcome panel reproduced SHA-256 f3a6e7c4e2d8252f4517e11b77f7971f47398a6326fa70b99cb0cc369e385e79. Both artifacts remain private.
 * The owner research exhibit contrasts an acquisition's actual submitted production with the traded right's eventual selected player and makes both sides of the second paired case reviewable. This is a private publication demonstration. No production UI acceptance or database persistence is claimed. Open gates include causal alternatives after subsequent transactions, pre-app Career, injury exposure, strategy cohorts and chronological promotion tests. Keep raw receipts and replay bundles private.
+
+Additional verification: 48 franchise-season outcome rows reconciled to
+source-digested owner-resume wins, points and four championship flags. The
+champions participated in 3, 12, 0 and 15 trades. A 2025 player-for-first
+case joined actual submitted starts, the right's prior transfer and its rookie
+selection. A separately labeled hindsight scenario held that selection and
+the submitted slots fixed, swapping only the two RBs in those slots. Three
+regular-season outcomes changed. This is conditional on eligibility and the
+same subsequent choices; it is neither an optimized-lineup reconstruction
+nor an original decision grade. The offline owner exhibit reads the compact
+outcome artifact, and a 390px Chromium check opened all five season rows for
+a franchise without page overflow. No historical computations run on read.
+A separate check compared September 8 expected-wins ordering with Week 11
+wins: 48 concordant, 15 discordant and three tied pairs, within one league.
+Incomplete-season rank agreement cannot establish probability calibration.

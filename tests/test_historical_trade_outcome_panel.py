@@ -38,3 +38,12 @@ def test_second_sale_keeps_bundle_and_flags_chain_break():
     path = trace_pick_returns([trade(2,3,4,[pick,"q"]),trade(1,2,3,[pick]),trade(3,5,6,[pick])])[pick]
     assert path[1]["continues_prior_holder"] and path[1]["seller_disposed"] == [pick,"q"]
     assert path[1]["attribution"] == "package" and not path[2]["continues_prior_holder"]
+
+
+def test_owner_exhibit_keeps_partial_seasons_and_escapes_names():
+    from scripts.research.historical_trade_owner_view import owner_exhibit
+    row = dict(panel()[0],franchise="<owner>",complete_season=False)
+    html = owner_exhibit(dict(version="historical-realized-panel-v1",franchises=[row]))
+    assert "&lt;owner&gt;" in html and "2022 · W1" in html
+    with pytest.raises(ValueError):
+        owner_exhibit({"version":"old"})
