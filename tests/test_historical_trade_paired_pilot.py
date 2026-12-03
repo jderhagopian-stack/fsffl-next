@@ -93,3 +93,29 @@ def test_shared_summary_keeps_all_teams_and_points_effects():
         assert row["conservative_approximate_95pct_monte_carlo_halfwidth_bound"]["playoff_probability"] >= 0
     assert sum(row["competitive_delta"]["playoff_probability"] for row in rows.values()) == pytest.approx(0, abs=1e-9)
     assert sum(row["competitive_delta"]["championship_probability"] for row in rows.values()) == pytest.approx(0, abs=1e-9)
+
+
+def test_reusable_request_builder_accepts_alternate_standard_bracket():
+    # Synthetic settings variation only; not a second real historical case.
+    case = load()
+    case["governance"]["playoff_teams"] = 4
+    case["weekly_scoring"] = [r for r in case["weekly_scoring"] if r["week"] != 17]
+    request = build_request(case, executed_trade=False, trials=150)
+    assert request.playoff_team_count == 4
+    assert request.playoff_rules.round_weeks == (15, 16)
+    assert len(request.playoff_weekly_scoring) == 24
+
+
+def test_reusable_request_builder_rejects_missing_scoring_and_future_scores():
+    case = load()
+    case["weekly_scoring"].pop()
+    with pytest.raises(ValueError, match="scoring panel coverage"):
+        build_request(case, executed_trade=True, trials=150)
+    case = load()
+    case["remaining_matchups"][0]["away_points"] = 0
+    with pytest.raises(ValueError, match="future scores"):
+        build_request(case, executed_trade=False, trials=150)
+    case = load()
+    case["governance"]["playoff_teams"] = 12
+    with pytest.raises(ValueError, match="unsupported historical"):
+        build_request(case, executed_trade=False, trials=150)
