@@ -1,3 +1,7 @@
+## First Preseason Almanac release candidate
+
+PR #631 promotes twelve franchise spreads after private replay of September 8. Franchise identity, opening outlook, firsts, the GM decision and the conditions for reconsideration share a scouting page. The facing roster lists the saved roles and matched full-season forecasts, including unavailable cells, and identifies bench players who project to start. The index opens each scouting argument with a separate roster entry. Verified links in both directions, 236 player rows, 24 franchise pages across the 47-page issue and portrait widths 320/390/430. Corrected the Python 3.11 import error in almanac_features from the preceding draft CI. Focused tests and exact-head release checks govern promotion; physical Safari remains pending.
+
 ## Shared periodical story library
 
 Draft #631 now has 100 periodical situations and 200 headline/explanation pairs in the existing narrative bank. The 69 additions cover 24 completed-game situations, 24 trade receipts and 21 roster or draft-inventory situations. Weekly, Year in Review and Championship reuse the same finalized-game reader. Preseason and Trade Annual share the receipt reader; trade grades stay independent. Year in Review avoids repeating new headlines across franchises. The saved September 2026 opener and completed 2025 review reopened consistently and printed on 47 and eight Letter pages; phone layout passed at 320/390/430 pixels. Eight focused suites passed 123 tests. Draft only; beta and physical Safari remain pending.

@@ -70,7 +70,8 @@
     const price=paid.slice(0,2).join(' and ');
     return `<aside class="sa-origin"><h4>How this lineup was built</h4><p>On ${h(deal.date.slice(5))}, ${h(t.name)} acquired ${h(player.name)}${party.incoming.length>1?' in a package':''}. ${h(price)} ${paid.length>1?'were':'was'} ${paid.length===party.outgoing.length&&paid.length<=2?'the return':'part of the price'}. By opening day, ${h(player.name)} had the projected ${h(player.slot)} start.</p></aside>`;
   }
-  function scoutingPage(t,index,roster,leagueNote=''){
+  function scoutingPage(t,index,file,fileIndex,leagueNote=''){
+    const roster=file?.players;
     const names=new Map();
     for(const player of roster||[])if(player.name)names.set(player.name,names.has(player.name)?null:player.id);
     const labels=[...names.keys()].filter(n=>names.get(n)).sort((a,b)=>b.length-a.length);
@@ -90,11 +91,30 @@
       return html;
     };
     const f=t.feature;
-    return `<article id="sa-team-${index}" class="sa-feature"><header><p class="sa-kicker">${h(t.name)} <span>${h(t.competitiveState)}</span></p><h3>${h(f.headline)}</h3><h4>The team in one take</h4><p class="sa-deck">${h(f.lead)}</p></header>
-      <div class="sa-tale"><span><b>${num(t.wins,1)}</b> projected wins</span><span><b>${t.playoff>0 && t.playoff<0.001?'&lt;0.1%':pct(t.playoff)}</b> playoff chance</span></div>
-      ${featureChart(f.chart)}${leagueNote?`<p class="sa-file-angle"><b>From the league desk</b> ${linked(leagueNote)}</p>`:''}${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${h(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${h(f.path)}</p></section></div>`:''}<aside class="sa-call"><h4>The GM decision</h4><p>${linked(f.call)}</p></aside>${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${linked(f.turn)}</p>`:''}</article>${folio(t.name,1)}`;
+    const metric=(value,label)=>`<span><b>${h(value)}</b><small>${h(label)}</small></span>`;
+    const odds=v=>v>0&&v<.001?'<0.1%':pct(v);
+    const metrics=[
+      Number.isFinite(t.wins)&&metric(num(t.wins,1),'Projected wins'),
+      Number.isFinite(t.playoff)&&metric(odds(t.playoff),'Playoff chance'),
+      Number.isFinite(t.title)&&metric(odds(t.title),'Title chance'),
+      file?.picksKnown&&metric(file.picks.filter(p=>p.round===1).length,'First-round picks')
+    ].filter(Boolean).join('');
+    return `<article id="sa-team-${index}" class="sa-feature sa-franchise"><header><p class="sa-kicker">Franchise file <span>${h(t.competitiveState)}</span></p><h3>${h(t.name)}</h3><p class="sa-file-question">${h(f.headline)}</p></header>
+      <div class="sa-tale sa-team-metrics">${metrics}</div>
+      <h4>The team in one take</h4><p class="sa-deck">${linked(f.lead)}</p>
+      ${featureChart(f.chart)}
+      ${f.breaking?`<div class="sa-room"><section><h4>The breaking point</h4><p>${linked(f.breaking)}</p></section><section><h4>The path to the title</h4><p>${linked(f.path)}</p></section></div>`:''}
+      <aside class="sa-call"><h4>The GM decision</h4><p>${linked(f.call)}</p></aside>
+      ${f.turn?`<p class="sa-reconsider"><b>What would change my mind</b> · ${linked(f.turn)}</p>`:''}
+      ${leagueNote?`<p class="sa-file-angle"><b>From the league desk</b> ${linked(leagueNote)}</p>`:''}
+      <a class="sa-file-nav" href="#sa-inventory-${fileIndex}">See the roster and picks →</a></article>${folio(t.name,1)}`;
+
   }
-  function gmFile(team,date,index,paired=false,receipt=''){
+  function gmFile(team,date,index,paired=false,receipt='',scouts=[],scoutIndex=null,projected=[]){
+    const forecast=new Map(scouts.filter(p=>p.team===team.id).map(p=>[p.id,p.points]));
+    const savedBench=new Set(team.players.filter(p=>p.slot==='BENCH').map(p=>p.id));
+    const promoted=projected.filter(p=>savedBench.has(p.id));
+    const audition=promoted.length?`<p class="sa-roster-audition"><b>Off the bench in the projection</b> ${promoted.map(p=>`${h(p.name)} at ${h(p.slot)}`).join(' · ')}</p>`:'';
     const groups = new Map();
     for(const player of team.players){
       if(!groups.has(player.position))groups.set(player.position,[]);
@@ -115,11 +135,13 @@
     for(const players of groups.values()){
       players.sort((a,b)=>role(a)-role(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     }
-    const roster=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([pos,players])=>
-      `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(label(p))}</small></li>`).join('')}</ul></section>`).join('');
+    const positions=['QB','RB','WR','TE','K','DST'];
+    const posRank=pos=>positions.includes(pos)?positions.indexOf(pos):positions.length;
+    const roster=[...groups].sort(([a],[b])=>posRank(a)-posRank(b)||a.localeCompare(b)).map(([pos,players])=>
+      `<section><h4>${h(pos)} · ${players.length}</h4><ul>${players.map(p=>`<li><button data-sa-player="${h(p.id)}">${h(p.name)}</button><small>${h(label(p))}</small>${forecast.size?`<b class="sa-roster-points">${Number.isFinite(forecast.get(p.id))?num(forecast.get(p.id),1):'—'}</b>`:''}</li>`).join('')}</ul></section>`).join('');
     const years=[...new Set(team.picks.map(p=>p.year))];
     const draft=years.map(y=>`<section><h4>${y}</h4><ul>${team.picks.filter(p=>p.year===y).map(p=>`<li>Round ${p.round} · ${p.origin===team.name?'own pick':'via '+h(p.origin)}</li>`).join('')}</ul></section>`).join('');
-    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${!paired&&team.decision?story(team.decision):''}${!paired&&take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}${receipt}<h4>The roster</h4><div class="sa-depth">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div></article>${paired?folio(team.name,2):''}`);
+    return sheet('Front office file · '+date,`<article class="sa-file" id="sa-inventory-${index}"><h3>${h(team.name)}</h3><p>${team.players.length} players · ${team.picksKnown?`${team.picks.length} draft picks · ${firsts.length} first-rounders`:"Draft holdings unverified"}</p>${!paired&&team.decision?story(team.decision):''}${!paired&&take&&!(superflex&&team.decision)?`<blockquote>${h(take)}</blockquote>`:''}${receipt}${audition}<h4>The roster</h4>${forecast.size?'<p class="sa-inventory-key">Saved lineup slots · Full-season projected points · — means no forecast</p>':''}<div class="sa-depth${forecast.size?' sa-scored-depth':''}">${roster}</div><h4>The draft hand</h4><div class="sa-picks">${team.picksKnown?(draft||'No picks held.'):'The saved roster does not establish the complete draft hand.'}</div>${paired?`<a class="sa-file-nav" href="#sa-team-${scoutIndex}">← Back to the scouting report</a>`:''}</article>${paired?folio(team.name,2):''}`);
   }
   function capitalComparison(issue,useWins=false){
     if(!issue.inventory || !issue.teams.length)return;
@@ -681,7 +703,10 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
         const flex=lead.t.players.find(p=>p.slot==='SUPERFLEX' && p.position!=='QB');
         angles.push(`<h3>Who controls the next draft?</h3><p>${h(lead.t.name)} held more firsts than anyone else in the league: ${lead.firsts}. ${starter&&flex?`${h(starter.name)} filled the quarterback spot and ${h(flex.name)} lined up at Superflex. Check the projected Superflex starter in the GM file before spending a first on that spot.`:'Any owner looking to buy a first had a reason to call them.'}</p>`);
       }
-      pages.push(sheet('Inside the front offices',angles.join('')+`<h3>Open a franchise file</h3><p>Rosters and pick ownership as of ${h(dated.asOf)}.</p><nav class="sa-index">${files.map((t,i)=>`<a href="#sa-inventory-${i}">${h(t.name)}</a>`).join('')}</nav>`));
+      pages.push(sheet('Inside the front offices',angles.join('')+`<h3>Open a franchise file</h3><p>Rosters and pick ownership as of ${h(dated.asOf)}.</p><nav class="sa-index">${files.map((t,i)=>{
+        const scout=teams.findIndex(row=>row.id===t.id&&row.feature);
+        return `<div><a href="#${scout>=0?'sa-team-'+scout:'sa-inventory-'+i}">${h(t.name)}</a>${scout>=0?`<a class="sa-index-roster" aria-label="Roster and picks for ${h(t.name)}" href="#sa-inventory-${i}">Roster &amp; picks →</a>`:''}</div>`;
+      }).join('')}</nav>`));
     }
     if(issue.deals?.length&&!issue.tradeTape?.length){
       pages.push(sheet('The offseason',`<h3>What the offseason cost</h3>${issue.deals.map(d=>`<article class="sa-dossier"><small>${h(d.date)}</small><h4>${h(d.left)} and ${h(d.right)}</h4>${story(d.story)}<div class="sa-exchange">${[[d.left,d.incoming],[d.right,d.outgoing]].map(([name,assets])=>`<div><b>${h(name)} received</b><ul>${assets.map(asset=>`<li>${h(asset)}</li>`).join('')}</ul></div>`).join('')}</div></article>`).join('')}`));
@@ -698,9 +723,9 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
       const files=issue.inventory.teams;
       const indexes=new Map(files.map((file,index)=>[file.id,index]));
       teams.forEach((team,index)=>{
-        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)]?.players,fileAngles.get(team.id)):dossier(team,index,true,false,0)));
+        pages.push(sheet('Preseason scouting · '+issue.asOf,team.feature?scoutingPage(team,index,files[indexes.get(team.id)],indexes.get(team.id),fileAngles.get(team.id)):dossier(team,index,true,false,0)));
         const fileIndex=indexes.get(team.id);
-        pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature),openingReceipt(team,issue)));
+        pages.push(gmFile(files[fileIndex],issue.inventory.asOf,fileIndex,Boolean(team.feature),openingReceipt(team,issue),issue.chapters.scouts,index,team.players));
       });
       pages.push(calendarBackPage(issue));
       return pages.join('');

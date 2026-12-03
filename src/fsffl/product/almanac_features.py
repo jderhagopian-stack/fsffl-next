@@ -60,8 +60,9 @@ def scouting_feature(team, view):
     if state=="rebuilding" and len(firsts)>=2 and qb and sf and sf.position.value!="QB" and ranks.get("RB")==size:
         years=Counter(p.season for p in firsts)
         own=Counter(p.season for p in firsts if p.original_team_id == team["id"])
+        position = dict(RB="running back", WR="receiver", TE="tight end").get(sf.position.value,sf.position.value)
         return dict(headline=f"{len(firsts)} firsts. No reason to rush.",
-                    lead=f"{qb.full_name} gives the rebuild a quarterback to keep. {sf.full_name}, a {dict(RB="running back", WR="receiver", TE="tight end").get(sf.position.value,sf.position.value)}, occupied the saved Superflex spot. At {team['wins']:.1f} projected wins, I’d let someone else pay September prices for a running back.",
+                    lead=f"{qb.full_name} gives the rebuild a quarterback to keep. {sf.full_name}, a {position}, occupied the saved Superflex spot. At {team['wins']:.1f} projected wins, I’d let someone else pay September prices for a running back.",
                     call=f"My first call would be about a second quarterback who could still start alongside {qb.full_name} when these picks turn into players. The last-ranked RB room can wait.",
                     turn="If a quarterback already on the roster earns a steady NFL starting job, keep the picks. The biggest reason to spend one just got smaller.",
                     chart=dict(kind="picks",title="When the firsts come due",unit="One square per first-round pick",
