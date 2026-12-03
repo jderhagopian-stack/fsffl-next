@@ -1,3 +1,7 @@
+## Preseason Almanac story selection
+
+Draft #631 adds 31 eligible opening situations (62 headline and explanation pairs) to the shared narrative bank. The response reader selects up to three distinct subjects from the same saved publication, including cached editions. Evidence requirements precede editorial priority, and stable ties use the edition and facts. Production State currently represents offensive positions, K and DST; individual defensive positions have controlled examples only. The saved 2026 replay and offline reopen matched. A second independent full preseason was unavailable. Controlled league formats, 74 focused tests and a three-width browser replay cover the draft change. Physical Safari and hosted checks remain pending.
+
 ## Almanac print layout
 
 Draft #631 removes the print-only effect of narrow reading measures in the opening chapters. It uses labeled horizontal bars for monthly trade activity and explicitly colors the verdict and folios on the dark trade page. The saved edition prints 47 populated Letter pages. On page 4 the lead reaches x=548 points against a right content edge near 556. Page 6 verdict text prints in #233c40. Phone-width checks passed at 320, 390 and 430 pixels. Four focused suites passed 58 tests. Physical Safari and hosted checks remain pending.

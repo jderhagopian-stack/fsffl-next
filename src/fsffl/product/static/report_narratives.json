@@ -597,5 +597,129 @@
   "seasonHighLosingScore": [
     "Plenty of points. Wrong Sunday.\n{team} scored {points} in Week {week}. {opponent} answered with {against}. No team scored more in a regular-season loss.",
     "The box score to bring to the group chat\nWeek {week} gave {team} the highest losing score of the regular season. Their {points} points landed opposite {against} from {opponent}."
+  ],
+  "opening_oneQB": [
+    "One chair in the quarterback room.\n{team} can put {player} in its only dedicated QB spot. {other} gets {rival}. Over a full season the projections put {gap} points between them.",
+    "The points under center.\n{player} and {rival} fill the same job for different owners. The opening forecast favors {team} by {gap} points at quarterback."
+  ],
+  "opening_twoQB": [
+    "Two quarterbacks, no escape hatch.\nThe rules call for {n} quarterbacks. {player} fills the last of those jobs for {team}; {other} reaches {rival}. That seat carries a {gap}-point spread.",
+    "Look past the first quarterback.\n{team} still has {player} at QB{n}. {other} turns to {rival}. Nobody gets to use a receiver in that dedicated spot."
+  ],
+  "opening_superflex": [
+    "The second passer changes the bid.\nAt QB{n}, {team} has {player} and {other} has {rival}. Their projections differ by {gap} points. A Superflex owner can also price a non-quarterback for that job.",
+    "What does one more passer buy?\nWith Superflex open, compare the last quarterback each club could field. {player} gives {team} a {gap}-point forecast edge over {rival} across the season."
+  ],
+  "opening_oneRB": [
+    "One mandatory back is plenty for {team}.\n{player} projects ahead of {rival} by {gap} points. In a league requiring one RB, {other} has to find that difference elsewhere.",
+    "The back who buys breathing room.\n{team} starts the comparison with {player}. At the same required spot, {other} has {rival}. Their full-season forecasts sit {gap} points apart."
+  ],
+  "opening_multiRB": [
+    "The bill comes at RB{n}.\nStrip away the names ahead of them. {team} still has {player}, while {other} pencils in {rival}. The difference is {gap} projected points.",
+    "Who gets the last handoff?\nAt RB{n}, it’s {player} for {team} and {rival} for {other}. That last required back separates the two rooms by {gap} projected points over the season."
+  ],
+  "opening_oneWR": [
+    "One receiver can carry this slot.\nThe league asks for one dedicated WR. {player} gives {team} a {gap}-point head start there over {other} and {rival}.",
+    "The first name on the receiver card.\n{other} can answer {player} with {rival}. The opening forecasts still give {team} the edge by {gap} points at WR1."
+  ],
+  "opening_twoWR": [
+    "The argument at WR2.\n{team} can play {player} after filling WR1. {other} reaches {rival}. Those second receivers project {gap} points apart.",
+    "A second receiver worth shopping for.\n{player} sets the mark for the measured WR2 rooms. Put {rival} in that job for {other} and the projected spread is {gap} points."
+  ],
+  "opening_deepWR": [
+    "The {gap}-point gap hiding at WR{n}.\nBoth owners have to find {n} receivers. {team} can write in {player} at WR{n}. {other} turns to {rival}.",
+    "Who is still standing at WR{n}?\nTake away the names ahead of them. {team} gets {player}; {other} gets {rival}. That is {gap} projected points over the NFL season."
+  ],
+  "opening_oneTE": [
+    "The weekly tight-end bill.\nAt the dedicated TE spot {team} has {player}. {other} counters with {rival}. Their full-season projections differ by {gap} points.",
+    "Where the tight end earns his keep.\n{player} gives {team} a place to look for an edge before FLEX even enters the discussion. The gap to {rival} is {gap} projected points."
+  ],
+  "opening_twoTE": [
+    "A second tight end has to play.\n{team} can still field {player} at TE{n}. {other} reaches {rival}. Requiring {n} changes which names matter on Sunday.",
+    "Who signed up to start TE{n}?\n{player} and {rival} sit {gap} projected points apart. In this format those points belong in the starting-lineup conversation."
+  ],
+  "opening_specialist": [
+    "Points from the last place you looked.\nAt {pos}{n}, {team} has {player} to answer {rival} on {other}. The saved full-season forecasts put {gap} points between them.",
+    "The {pos} spot gets a vote.\n{player} versus {rival} is worth a look before the starting cards go in. At that required spot the forecast spread is {gap} points."
+  ],
+  "opening_front": [
+    "The front can tilt a matchup.\nThe league reserves a job for {pos}. At {pos}{n}, {team} has {player} against {other}’s {rival}, a full-season spread of {gap} points.",
+    "Start the scouting meeting up front.\n{player} gives {team} the stronger projection here. With {n} dedicated {pos} slots, the comparison to {rival} belongs on the starting card."
+  ],
+  "opening_linebacker": [
+    "Who fills the last linebacker spot?\n{team} gets to {player} at LB{n}; {other} gets to {rival}. The difference is {gap} points on the opening forecast.",
+    "The linebackers have a say.\n{player} and {rival} fill the same required job. The projections give {team} an edge worth {gap} full-season points there."
+  ],
+  "opening_secondary": [
+    "In the secondary, count the jobs.\n{player} gives {team} an answer at {pos}{n}. For {other} that spot falls to {rival}. The projected gap is {gap} points.",
+    "The matchup in the defensive backfield.\n{player} has {gap} more projected points than {rival} at the same required {pos} depth. Both owners have to dress somebody there."
+  ],
+  "opening_favoriteBare": [
+    "The favorite has no first to offer.\n{team} leads the field at {wins} projected wins and holds no firsts in the saved draft window. If a starter goes down, which player goes on the table?",
+    "A favorite without a first to offer.\n{wins} projected wins buy {team} a good opening position. Its next negotiation has to start with something other than an owned first."
+  ],
+  "opening_favoriteRich": [
+    "First place with chips to spare.\nThe opening line for {team} is {wins} projected wins, best in the league. With {firsts} firsts in hand, the club could spend one on a starter and still hold {left}.",
+    "The team you hate to hear is shopping.\n{team} already leads the win board. With {firsts} firsts, it can price a starter without emptying its draft hand."
+  ],
+  "opening_chaserLast": [
+    "One first. One shot at getting it right.\n{team} sits inside the projected field at {wins} wins. A starter priced at a first would take its last one.",
+    "The contender who has to ask twice.\n{team} can afford a one-first asking price exactly once. At {wins} projected wins, the question is which starting job merits it."
+  ],
+  "opening_stockpile": [
+    "Outside the field with a very full drawer.\n{team} has {wins} projected wins and {firsts} firsts. Waiting gets interesting when several contenders need the same piece.",
+    "The next draft starts on this desk.\n{team} holds a league-high {firsts} firsts and opens outside the projected field. A buyer has to give this owner a reason to hurry."
+  ],
+  "opening_bubble": [
+    "A playoff line you could step over.\n{team} and {other} straddle the last projected berth. Only {gap} projected wins separate them with {places} teams getting in.",
+    "Who really owns the last ticket?\nThe forecast puts {team} inside and {other} outside. A {gap}-win cushion gives the last projected qualifier very little room."
+  ],
+  "opening_bye": [
+    "Circle Week {week} in pencil, then in ink.\nThe saved lineup check leaves {team} a starter short that week. Before bidding on a season-long upgrade, check who can cover that Sunday.",
+    "A vacancy with a date on it.\n{team} projects an unfilled job in Week {week}. The waiver question gets easier when the owner can name the Sunday that matters."
+  ],
+  "opening_repeatBye": [
+    "A one-week rental may be the wrong fix.\n{team} has projected openings in Weeks {weeks}. A reserve who covers several of them deserves a longer look.",
+    "The same bench has several Sundays to cover.\nThe saved lineup leaves {team} short in Weeks {weeks}. Check those dates before moving the last reserve."
+  ],
+  "opening_tradeDesk": [
+    "Everybody seemed to have this number.\n{team} appeared in {count} of {total} completed trades before kickoff. Trace what it kept before calling the busiest desk the strongest one.",
+    "Call the club that kept answering.\n{count} of the {total} opening receipts involved {team}. That makes its September roster the place to look for the cost of all that dealing."
+  ],
+  "opening_manyClubs": [
+    "It took {count} front offices to close this one.\nThe {date} deal linked {clubs}. Follow each return separately before trying to name a winner.",
+    "The deal too big for two owners.\nOn {date}, {count} franchises signed off. {clubs} all found something worth moving for."
+  ],
+  "opening_flexPass": [
+    "Superflex without a second passer.\n{team} projects {player} at Superflex. Before paying quarterback prices, ask how much the passer would gain over the player already there.",
+    "There is another way to fill Superflex.\n{player} holds the projected job for {team}. A quarterback purchase has to improve on that actual option."
+  ],
+  "opening_openRace": [
+    "The title board has company at the top.\n{team} and {other} are within {gap} percentage points on the saved championship board. Either one has a season to play.",
+    "Two credible answers to the title question.\n{team} has {odds}% and {other} has {next}% in the opening simulation. The gap gives neither much room to coast."
+  ],
+  "opening_oldReceivers": [
+    "Who replaces the veteran targets?\nReceivers aged 30 or older account for {share}% of {team}’s projected starting receiver points. That gives the GM a succession question worth answering now.",
+    "Experience comes with a follow-up question.\n{team} gets {share}% of its projected starting receiver points from players aged 30 or older. Who gets the first audition behind them?"
+  ],
+  "opening_flexTE": [
+    "A tight end took the extra chair.\n{team} has {players} penciled in at FLEX. A receiver with a bigger name would still have to outscore him to take the job.",
+    "The tight end with a second address.\n{players} projects at FLEX for {team}. Price a new back or receiver against him before assuming the slot needs fixing."
+  ],
+  "opening_flexMix": [
+    "Two ways to fill a Sunday.\n{team} uses different positions across its {slots} FLEX jobs. Look at {players} before deciding which position the next acquisition has to play.",
+    "The shopping list can stay open.\n{players} fill the {slots} FLEX places for {team}. Several positions can change that lineup, which gives the owner more than one call to make."
+  ],
+  "opening_flexStack": [
+    "One position took every FLEX seat.\n{team} uses {pos} at all {slots} FLEX spots. {players} give the owner a reason to listen when somebody shops that position.",
+    "Read past the required starters.\nThe FLEX names for {team} are {players}, all at {pos}. Trade one and the lineup decision reaches beyond the dedicated slots."
+  ],
+  "opening_jobsAndRights": [
+    "What did that deal actually buy?\n{team} received {players} on {date}. Those players project to start, and first-round capital was part of the return.",
+    "{price} bought more than one starting job.\n{team} gave up {price} on {date}. The return included {players}, who project to start together, plus first-round capital."
+  ],
+  "opening_pickHaul": [
+    "{firsts} firsts on one receipt.\n{team} came away with {firsts} first-round picks on {date}. The return makes more sense once you see what the owner gave up to get it.",
+    "One deal bought several draft nights.\nOn {date}, {team} received {firsts} firsts in one trade. Follow the picks from that receipt before judging where the haul went."
   ]
 }

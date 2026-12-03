@@ -624,6 +624,11 @@
           }
         }
       }
+      const selected=issue.openingStories?.[0];
+      if(selected){
+        claim=selected.headline;
+        deck=selected.body;
+      }
       const inventory=issue.inventory?.teams||[];
       const picks=inventory.length===teams.length&&inventory.every(t=>t.picksKnown)?inventory.reduce((n,t)=>n+t.picks.length,0):null;
       cover=`<header class="sa-cover sa-mast"><p>League annual · Opening edition</p><div class="sa-cover-year">${h(issue.season)}</div><h2>Preseason <em>Almanac</em></h2>
@@ -656,8 +661,8 @@
         const letter=sheet('From the editor',`<article class="sa-chapter sa-letter"><h3>Count the jobs.</h3>
           <p>${h(opener)}</p>
           ${lead?`<blockquote>${h(lead.seller.name)} could put ${h(lead.players.map(p=>p.name).join(' and '))} straight into the lineup. ${h(lead.buyer.name)} wanted the single spot occupied by ${h(lead.star.name)}. That disagreement is the season in miniature.</blockquote>`:''}
-          <h4>Who can stand to lose a starter?</h4><p>Read down the quarterback and receiver rooms. The owner with the strongest first name on the board can still have the hardest time filling the last job on Sunday.</p>
-          <h4>What’s worth saving for next year?</h4><p>Put the pick ledger beside the projected standings. Spending a first looks different when it is your last one, especially with another owner holding several ways back into the draft.</p></article>`);
+${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>${h(story.headline)}</h4><p>${h(story.body)}</p>`).join(''):`<h4>Who can stand to lose a starter?</h4><p>Read down the quarterback and receiver rooms. The owner with the strongest first name on the board can still have the hardest time filling the last job on Sunday.</p>
+          <h4>What’s worth saving for next year?</h4><p>Put the pick ledger beside the projected standings. Spending a first looks different when it is your last one, especially with another owner holding several ways back into the draft.</p>`}</article>`);
         if(lead){
           const offset=chapters.findIndex(c=>c.section==='The trade tape / After the blockbuster');
           stories.splice(offset>=0?offset:0,0,sheet('Inside the trade',tradeCover(issue,lead)));

@@ -14,6 +14,7 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.state.matchups import completed_matchups
 
 from .almanac_depth import depth_board, edit_franchise
+from .almanac_leads import opening_stories
 from .almanac_features import franchise_file, opening_chapters, opening_scouting_board
 from .championship_edition import _asset_price, _owners, _path, _pick_key, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _admission, _final_cutoff, _linked_league, _read_season
@@ -306,6 +307,12 @@ def opening_inventory(state, league_id, season, cutoff, labels):
 def install_season_annuals(app,store,persistence,require_user,source_factory=SleeperLiveSource, *, snapshot_store=None):
     @app.post("/api/reports/annual/{kind}/{year}")
     def generate(kind: str,year: int,user_id: str=Depends(require_user)):
+        issue = load_issue(kind, year, user_id)
+        if kind == "preseason" and issue.get("chapters"):
+            return dict(issue, openingStories=opening_stories(issue))
+        return issue
+
+    def load_issue(kind, year, user_id):
         runtime = store.get(user_id)
         state = runtime.league_state
         if not state or kind not in ("preseason","review"):
