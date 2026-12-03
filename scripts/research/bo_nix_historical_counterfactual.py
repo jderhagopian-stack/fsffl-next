@@ -73,6 +73,12 @@ def load_and_validate(path: Path = FIXTURE) -> dict[str, Any]:
     if set(all_keys) != {(week, team) for week in range(4, 18) for team in expected}:
         raise ValueError("incomplete weekly team-scoring coverage")
     match_keys = set()
+    for row in completed_matches:
+        if "home_points" not in row or "away_points" not in row:
+            raise ValueError("completed matchup missing scored evidence")
+    for row in future_matches:
+        if "home_points" in row or "away_points" in row:
+            raise ValueError("future score leaked into scheduled matchups")
     for row in [*completed_matches, *future_matches]:
         if row["home"] not in expected or row["away"] not in expected:
             raise ValueError("unknown fixture team")
