@@ -1,3 +1,7 @@
+## Almanac print layout
+
+Draft #631 removes the print-only effect of narrow reading measures in the opening chapters. It uses labeled horizontal bars for monthly trade activity and explicitly colors the verdict and folios on the dark trade page. The saved edition prints 47 populated Letter pages. On page 4 the lead reaches x=548 points against a right content edge near 556. Page 6 verdict text prints in #233c40. Phone-width checks passed at 320, 390 and 430 pixels. Four focused suites passed 58 tests. Physical Safari and hosted checks remain pending.
+
 ## Preseason Almanac opening argument
 
 Draft #631, based on main 6e46f2d. The cover and position chart use the same fully measured WR rooms. The league-race graphic plots projected wins against verified firsts. The March verdict connects the actual return to projected September starters, and the relevant franchise files revisit the receiver gap and the price of a first. Coverage occupies a sidebar. The saved September 8 issue yielded 47 designed sheets on 47 Letter pages. Chromium checked 320, 390 and 430 pixel widths, franchise and player navigation, and 236 roster entries. Four focused suites passed 58 tests. Draft review, hosted acceptance and physical Safari remain pending.

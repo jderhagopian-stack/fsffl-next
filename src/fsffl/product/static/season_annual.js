@@ -442,10 +442,19 @@
       const busy=[...months].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
       const monthName=m=>new Date(m+'-01T12:00:00Z').toLocaleString('en-US',{month:'short',timeZone:'UTC'});
       const ordered=[...months].sort((a,b)=>a[0].localeCompare(b[0]));
-      const bars=ordered.map(([m,count])=>`<li><b>${count}</b><i style="height:${count/busy[1]*100}%"></i><span>${h(monthName(m))}</span></li>`).join('');
+      const trend=new Map(ordered);
+      const firstMonth=ordered[0][0], lastMonth=ordered.at(-1)[0];
+      if(firstMonth.slice(0,4)===lastMonth.slice(0,4)){
+        for(let m=Number(firstMonth.slice(5));m<=Number(lastMonth.slice(5));m++){
+          const key=firstMonth.slice(0,5)+String(m).padStart(2,'0');
+          if(!trend.has(key))trend.set(key,0);
+        }
+      }
+      const bars=[...trend].sort(([a],[b])=>a.localeCompare(b)).map(([m,count])=>
+        `<li><span>${h(monthName(m))}</span><i aria-hidden="true"><em style="width:${100*count/busy[1]}%"></em></i><b>${count}</b></li>`).join('');
       chapter('Trade tape / The offseason','An offseason with no chill.',
         paragraph(`If your phone rang this offseason, there was a fair chance it was ${active[0][0]}. They were on one side of ${active[0][1]} of the ${tape.length} completed trades in the opening archive.`)+
-         `<figure class="sa-months"><figcaption>When the market woke up</figcaption><p>${h(monthName(busy[0]))} accounted for ${busy[1]} of the ${tape.length} completed trades.</p><ul>${bars}</ul><small>Months with completed trades</small></figure>`+
+         `<figure class="sa-months"><figcaption>When the market woke up</figcaption><p>${h(monthName(busy[0]))} accounted for ${busy[1]} of the ${tape.length} completed trades.</p><ul>${bars}</ul><small>Completed trades in the opening archive, by month</small></figure>`+
         `<div class="sa-callers">${active.slice(0,4).map(([name,n])=>`<div><b>${n}</b><span>${h(name)}</span></div>`).join('')}</div><small>Completed trades involving each franchise</small>`);
 
       const big=[...tape].sort((a,b)=>b.parties.length-a.parties.length||b.parties.flatMap(p=>p.incoming).length-a.parties.flatMap(p=>p.incoming).length)[0];
