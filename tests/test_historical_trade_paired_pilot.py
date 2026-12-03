@@ -22,6 +22,15 @@ def test_frozen_real_source_parity_and_complete_league_schedule():
     assert len(case["completed_matchups"]) == 18
     assert len(case["remaining_matchups"]) == 66
     assert len(case["weekly_scoring"]) == 168
+    assert case["market_snapshot"]["artifact_id"] == 6644
+    assert len(case["market_snapshot"]["asset_quotes"]) == 6
+    assert case["market_snapshot"]["ball_knower"]["net_after_cut"] == 80
+    assert case["market_snapshot"]["bing_bong"]["net"] == -266
+    assert all(
+        item["slot_certainty"] == "generic_unknown_slot"
+        for item in case["market_snapshot"]["asset_quotes"]
+        if item["kind"] == "pick"
+    )
 
 
 def test_actual_executed_trade_deltas_are_source_based_not_current_forecasts():
@@ -65,6 +74,8 @@ def test_actual_existing_next4_simulation_engine_handles_paired_frozen_trade():
     result = execute(trials=150)
     assert result["simulation_count_per_world"] == 150
     assert result["source_scoring_parity_max_error"]["no_trade"] < 1e-8
+    assert result["historical_market_value"]["ball_knower"]["net_after_cut"] == 80
+    assert not result["legacy_pre_factual_baseline_model_comparison"]["comparable_to_current_factual_week_model"]
     for row in result["teams"].values():
         assert row["competitive_delta"]["regular_season_common_worlds"]
         assert row["competitive_delta"]["regular_season_comparison"] == "common_random_numbers"
