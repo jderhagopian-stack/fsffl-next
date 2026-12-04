@@ -587,7 +587,7 @@ function renderFranchiseNorthStar(){
       ? window.fsfflStudioFranchise(view) : '')+
     (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
   '</div>';
-  const studioButton=panel.querySelector('[data-open-studio]');
+  const studioButton=window.fsfflStudioEnabled ? panel.querySelector('[data-open-studio]') : null;
   if(studioButton)studioButton.onclick=()=>{window.fsfflStudioRequested=true;setRoute('reports');};
   panel.querySelectorAll('[data-franchise-tab]').forEach(button=>button.addEventListener('click',()=>{fsfflMyTeamState.franchiseTab=button.dataset.franchiseTab;renderFranchiseNorthStar()}));
   panel.querySelectorAll('[data-franchise-position-lens]').forEach(button=>button.addEventListener('click',()=>{fsfflMyTeamState.franchisePositionLens=button.dataset.franchisePositionLens==='index'?'index':'rank';renderFranchiseNorthStar()}));

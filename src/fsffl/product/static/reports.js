@@ -15,7 +15,18 @@ function reportOutcome(view){return view?.utility?.competitive_outcome||null}
 function reportLeagueViews(){return fsfflReportState.teamViews?.team_views||[]}
 function reportRank(teamId,selector){const ranked=reportLeagueViews().map(view=>({team_id:view.team_id,value:selector(view)})).filter(row=>typeof row.value==='number'&&Number.isFinite(row.value)).sort((a,b)=>b.value-a.value);const index=ranked.findIndex(row=>row.team_id===teamId);return index>=0?index+1:null}
 function reportRankText(rank){return rank?`#${rank} of ${reportLeagueViews().length}`:'Rank unavailable'}
-function reportSwitcher(){const options=[['team','My Team'],...(window.fsfflStudioEnabled?[['studio','Analytics Studio']]:[]),['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];return `<div class="report-switcher">${options.map(([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`).join('')}</div>`}
+function reportSwitcher(){
+  const options=[['team','My Team'],['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];
+  const button=([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`;
+  const editions='<div class="report-switcher">'+options.map(button).join('')+'</div>';
+  if(!window.fsfflStudioEnabled)return editions;
+  const kind=fsfflReportState.kind;
+  const area=['studio','history'].includes(kind)?kind:'team';
+  return '<nav class="studio-destinations" aria-label="Reports and Analytics">'+
+    [['team','Publications'],['studio','Analytics'],['history','History']].map(([key,label])=>
+      '<button type="button" data-report-kind="'+key+'" aria-pressed="'+(area===key)+'">'+label+'</button>').join('')+
+    '</nav>'+(area==='team'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
+}
 function wireReportSwitcher(){document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -328,12 +339,12 @@ async function loadChampionshipMagazine(){
 
 function renderReportMessage(title,message){const panel=reportPanel();if(panel){panel.innerHTML=`${reportSwitcher()}<p class="eyebrow">Reports</p><h2>${reportEsc(title)}</h2><p class="lead">${reportEsc(message)}</p>`;wireReportSwitcher()}}
 async function loadReportKind(){const requested=fsfflReportState.kind;
-  if (window.fsfflStudioEnabled && requested==='studio') {
+  if (window.fsfflStudioEnabled && ['studio','history'].includes(requested)) {
     const panel=reportPanel();
     if(!panel)return;
     panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="Analytics Studio">Reading league evidence…</article>';
     wireReportSwitcher();
-    await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context);
+    await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,requested==='history');
     return;
   }
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}

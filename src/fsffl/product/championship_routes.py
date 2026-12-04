@@ -150,8 +150,10 @@ def install_championship_routes(application, store, persistence, require_user, *
     archive = ChampionshipArchive(persistence)
 
     @application.post("/api/reports/championship/{year}")
-    def championship(year: int, user_id: str = Depends(require_user)) -> dict:
+    def championship(year: int, state_id: str | None = None, user_id: str = Depends(require_user)) -> dict:
         state = store.get(user_id).league_state
+        if state_id is not None and (state is None or state.state_id != state_id):
+            raise HTTPException(409, "League context changed. Reopen this season.")
         if state is None:
             raise HTTPException(status_code=409, detail="Load a league to open its championship edition.")
         league_ids = [ref.external_id for ref in state.league.provider_refs if ref.provider == "sleeper"]

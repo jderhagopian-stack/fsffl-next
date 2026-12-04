@@ -9,3 +9,68 @@
 .studio-table{overflow:auto}.studio-table table{border-collapse:collapse;width:100%}.studio-table td,.studio-table th{text-align:start;padding:8px;border-bottom:1px solid var(--line)}.studio-players{padding:0;list-style:none}.studio-players li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px}
 .studio-mosaic{display:flex;height:72px}.studio-mosaic span{box-sizing:border-box;overflow:hidden;background:#214aa5;border-right:2px solid white;color:white;text-align:center;align-content:center}.studio-mosaic span:nth-child(even){background:#087c59}.studio summary{cursor:pointer;min-height:44px}.studio :focus-visible,.studio-hq :focus-visible{outline:3px solid #b55800;outline-offset:2px}.studio-hq button{color:#0b1f44}
 .studio-scatter{max-width:36rem;margin:1rem 0}.studio-scatter svg{display:block;width:100%;height:auto}.studio-scatter text{font:10px sans-serif;fill:#334968}.studio input{min-height:44px;border:1px solid #9aaac0;border-radius:8px;background:white;color:#16273c;padding-inline:8px}.studio section button+button{margin-block:4px}
+.studio-network{width:min(100%,28rem);display:block;margin:auto}.studio-network text{fill:white;font:600 11px sans-serif}.studio-trail{border-inline-start:2px solid #9cb4d1;list-style:none;margin-inline-start:1rem;padding-inline-start:1rem}.studio-trail li{padding-block:6px}.studio details details{margin-inline-start:1rem}
+
+/* Opt-in reading surfaces. Keep print editions and tool dialogs in their own themes. */
+@media screen {
+  .fsffl-experience .panel:has(.franchise-home-overview),
+  .fsffl-experience .panel:has(>.studio) {
+    background:#f6f8fb;border-color:#d8e1ea;
+  }
+  .fsffl-experience .franchise-ns-shell:has(.franchise-home-overview) {
+    --text:#16273c;--muted:#526477;--line:#d3deea;color:var(--text);
+  }
+  .fsffl-experience .franchise-home-identity {
+    background:#0b1f44;color:white;border:0;border-left:5px solid #10b981;padding:18px;
+  }
+  .fsffl-experience .franchise-home-identity h2{color:white}
+  .fsffl-experience .franchise-home-identity p{color:#dbe8f8}
+  .fsffl-experience .franchise-home-identity .franchise-ns-mark{border-radius:11px;color:#fff;background:#16476b;border-color:#10b981}
+  .fsffl-experience .franchise-ns-tabs{background:white;border-color:#c9d5e2}
+  .fsffl-experience .franchise-ns-tabs button{color:#394e64;font-size:.85rem}
+  .fsffl-experience .franchise-ns-tabs button[aria-selected=true]{background:#087c59;color:white}
+  .fsffl-experience .franchise-home-overview :is(.franchise-home-outlook-card,.franchise-home-matters,.franchise-home-secondary,.franchise-ns-section){
+    background:white;color:var(--text);box-shadow:0 3px 10px #0b1f440b;padding:16px;border-color:#d4dfeb
+  }
+  .fsffl-experience .franchise-home-overview .franchise-home-kicker,
+  .fsffl-experience .franchise-home-overview .franchise-home-cta{color:#096847;font-size:.72rem}
+  .fsffl-experience .franchise-home-overview .franchise-home-outlook-metric>span:after{background:white}
+  .fsffl-experience .franchise-home-overview .franchise-home-outlook-metric small,
+  .fsffl-experience .franchise-home-overview .franchise-home-card-head small{color:#41576c;font-size:.75rem}
+  .fsffl-experience .franchise-ns-shell:has(.franchise-home-overview) .franchise-ns-forecast-strip{background:#fff7e4;color:#694d18}
+  .fsffl-experience .franchise-ns-shell:has(.franchise-home-overview) .franchise-ns-forecast-strip span{color:#6b5124}
+  .studio-destinations{display:flex;gap:4px;background:white;border:1px solid #cbd7e3;border-radius:12px;padding:4px;margin-bottom:12px}
+  .studio-destinations button{flex:1;min-width:0;min-height:44px;background:transparent;border:0;color:#31465d;font-weight:700;border-radius:8px}
+  .studio-destinations button[aria-pressed=true]{background:#087c59;color:white}
+  .studio-editions{margin-bottom:16px}.studio-editions summary{min-height:44px;cursor:pointer;padding:8px}
+}
+@media print{.studio-destinations,.studio-editions,.studio nav,.studio [data-save],.studio [data-export]{display:none}}
+@media screen{
+  .fsffl-experience .studio-tools{min-height:44px;color:white;background:#0b1f44;border:1px solid #657991;border-radius:9px;padding:6px 12px;font:inherit;cursor:pointer}
+  .fsffl-experience .product-mobile-nav{background:#fff!important;color:#18324e;border-top:1px solid #cbd8e6!important}
+  .fsffl-experience .product-mobile-nav button{color:#344b61}
+  .fsffl-experience .product-mobile-nav button[aria-current=page]{color:#076149;background:#e6f5ef}
+}
+@media(min-width:981px){.fsffl-experience .studio-tools{display:none}}
+.studio-treemap{display:flex;height:clamp(180px,27vw,290px);border-radius:8px;overflow:hidden}
+.studio-treemap>div{min-width:0;display:flex;flex-direction:column}
+.studio .studio-treemap button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;min-height:0;width:100%;border-radius:0;border:1px solid white;background:#204b94;color:white;padding:0 .4em;text-align:left;overflow:hidden}
+.studio-treemap>div:nth-child(2n) button{background:#087759}.studio-treemap>div:nth-child(3n) button{background:#145a71}.studio-treemap button span,.studio-treemap button small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.studio .studio-treemap button:focus-visible{outline-offset:-4px;outline-color:white}
+.studio-saved{padding-block:12px;border-bottom:1px solid #c8d4e3}.studio-saved label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+@media screen {
+  .fsffl-experience :is(.market-ns-head,.league-atlas-header,.trade-hero,.pi-player-head) {
+    background:#0b1f44;border-inline-start:5px solid #10b981;border-radius:12px;
+    padding:clamp(14px,2.5vw,28px);color:#fff;
+  }
+  .fsffl-experience :is(.market-ns-head,.league-atlas-header,.trade-hero,.pi-player-head) :is(h1,h2){color:white}
+  .fsffl-experience :is(.market-ns-head,.league-atlas-header,.trade-hero,.pi-player-head) :is(.eyebrow,.lead){color:#bfddf5}
+  .fsffl-experience .market-ns-head{align-items:center;flex-wrap:wrap}
+  .fsffl-experience .market-ns-head p{color:#d7e7f4}
+  .fsffl-experience .studio-build-trade{color:white;background:#087459;border:0;border-radius:8px;min-height:44px;padding:8px 14px;font:inherit}
+  .fsffl-experience .market-ns-tabs{background:#f4f7fa;border-color:#cbd7e3}
+  .fsffl-experience .market-ns-tabs button strong{color:#203750;font-size:.85rem}
+  .fsffl-experience .market-ns-tabs button small{color:#415976;font-size:.75rem;white-space:normal}
+  .fsffl-experience .market-ns-tabs button.active{background:#087459}
+  .fsffl-experience .market-ns-tabs button.active :is(strong,small){color:white}
+}

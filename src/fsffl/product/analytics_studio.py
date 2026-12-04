@@ -1,7 +1,73 @@
 """Small read-only projections of the connected account's retained evidence."""
 
+from pydantic import BaseModel, FiniteFloat, ValidationError
+
+from fsffl.state.models import Position
 from .almanac_features import age_of_production
+from .current_position_depth import CurrentPositionSlotStrength
 from .weekly_report import _complete_slates, completed_score_histories
+
+
+# The public IDs and their compatible comparisons are part of Studio contract v1.
+# Ratios and ages describe a franchise; aggregating them across franchises is invalid.
+METRICS = {
+    "rosterAge": dict(label="Roster age", unit="years", basis="Roster at State cutoff", pair="pointsAge",
+                      definition="Mean age across all rostered players, including reserves. Requires every age."),
+    "starterAge": dict(label="Starter age", unit="years", basis="Projected starting lineup", pair="rosterAge",
+                       definition="Mean age across the projected starters. Requires every starter age."),
+    "pointsAge": dict(label="Age of projected points", unit="years", basis="Projected starting lineup", pair="rosterAge",
+                      definition="Starter age weighted by full-season projected points. Requires complete eligible ages, nonnegative projections and positive total."),
+    "wins": dict(label="Head-to-head wins", unit="wins", basis="Completed regular-season slates", pair="allPlay",
+                 definition="One win for a head-to-head victory and half for a tie. Only complete weeks count."),
+    "allPlay": dict(label="All-play wins", unit="wins", basis="Completed regular-season slates", pair="wins",
+                    definition="Weekly wins against every other score, with half credit for ties, divided by possible opponents and summed over covered weeks."),
+    "share": dict(label="Largest starter share", unit="%", basis="Projected starting lineup", pair=None,
+                  definition="Largest starter projection divided by all projected starter points. Requires complete nonnegative points and positive total."),
+}
+
+
+class _PlayerEvidence(BaseModel):
+    player_id: str
+    full_name: str
+    position: Position
+    age_years: FiniteFloat | None = None
+    projected_starter: bool
+    season_fantasy_points_projection: FiniteFloat | None = None
+
+
+class _TeamEvidence(BaseModel):
+    players: list[_PlayerEvidence]
+    roster_average_age: FiniteFloat | None = None
+    starter_average_age: FiniteFloat | None = None
+    known_age_count: int
+    known_starter_age_count: int
+
+
+def published_lineups(surface, state_id, generation, league_id):
+    """Project only the fields the exhibit uses from the already admitted surface."""
+    if (not generation or not isinstance(surface, dict) or surface.get("league_state_id") != state_id
+            or surface.get("publication_generation_id") != generation):
+        return {}, []
+    views = {}
+    for row in surface.get("team_views") or []:
+        context = row.get("context") if isinstance(row, dict) else None
+        if not isinstance(context, dict) or context.get("league_state_id") != state_id or context.get("league_id") != league_id:
+            continue
+        try:
+            views[row["team_id"]] = _TeamEvidence.model_validate(row)
+        except (ValidationError, KeyError):
+            continue
+    depth = surface.get("current_position_depth") or {}
+    slots = []
+    if isinstance(depth, dict) and depth.get("league_state_id") == state_id and depth.get("league_id") == league_id:
+        for strength in depth.get("strengths") or []:
+            try:
+                slot = CurrentPositionSlotStrength.model_validate(strength)
+            except ValidationError:
+                continue
+            slots.append(slot.model_dump(mode="json", include={"team_id", "slot", "league_rank", "strength_index",
+                                                              "status", "reason", "team_count"}))
+    return views, slots
 
 
 def _lineup(view):
@@ -13,19 +79,18 @@ def _lineup(view):
         "pointsAge": profile.get("pointsAge"),
         "starters": [dict(id=p.player_id, name=p.full_name, position=p.position.value,
                           points=p.season_fantasy_points_projection) for p in starters],
-
     }
 
 
-def studio_dataset(runtime, state_id):
+def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
     state = runtime.league_state
     names = {team.team_id: team.display_name for team in state.teams}
     boundary = state.league.rules.fantasy_regular_season_end_week
     cutoff = min(state.completed_through_week or 0, boundary or 0)
     slates = _complete_slates(state, set(names), cutoff)
     histories = completed_score_histories(slates, names)
-    views = {}
-    if runtime.simulation_analytics and runtime.publication_generation_id:
+    views, slots = published_lineups(surface, state_id, runtime.publication_generation_id, state.league.league_id)
+    if not published_reader and runtime.simulation_analytics and runtime.publication_generation_id:
         views = {v.team_id: v for v in runtime.simulation_analytics.team_views
                  if v.context.league_state_id == state_id and v.team_id in names}
     owners = {o.pick_id: o.owner_team_id for o in state.pick_ownership}
@@ -36,9 +101,9 @@ def studio_dataset(runtime, state_id):
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
     uncertain = state.unconfirmed_pick_ids()
-    return dict(version=1, league=state.league.name, leagueId=state.league.league_id,
+    return dict(version=1, metrics=METRICS, league=state.league.name, leagueId=state.league.league_id,
                 season=state.league.season, asOf=state.as_of.isoformat(), stateId=state_id,
-                generation=runtime.publication_generation_id, cutoff=cutoff, weeks=sorted(slates),
+                generation=runtime.publication_generation_id, cutoff=cutoff, slots=slots, weeks=sorted(slates),
                 missingWeeks=sorted(set(range(1, cutoff + 1)) - slates.keys()), teams=teams,
                 picks=[dict(id=p.pick_id, year=p.season, round=p.round, origin=p.original_team_id,
                             owner=owners.get(p.pick_id), confirmed=p.pick_id not in uncertain) for p in state.draft_picks])

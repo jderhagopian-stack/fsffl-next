@@ -2,7 +2,7 @@ from types import SimpleNamespace as NS
 
 from fastapi.testclient import TestClient
 
-from fsffl.product.analytics_studio import _lineup, studio_dataset
+from fsffl.product.analytics_studio import _lineup, published_lineups, studio_dataset
 from fsffl.product.runtime import PrivateBetaRuntimeStore
 from fsffl.product.webapp import create_app, require_beta_user
 from fsffl.product.weekly_report import build_weekly_report
@@ -39,7 +39,6 @@ def test_studio_fences_account_state_and_matches_weekly_ties():
     assert client.get(url, params={"state_id": "other"}).status_code == 409
     account[0] = "second"
     assert client.get(url, params=params).status_code == 409
-    assert client.get(url + "/positions", params=params).status_code == 409
 
 
 def test_missing_weeks_and_mismatched_publications_withhold_only_affected_data():
@@ -70,3 +69,20 @@ def test_age_family_preserves_complete_denominators_and_partial_projection():
     view.known_age_count = 2
     assert _lineup(view)["rosterAge"] is None
     assert _lineup(view)["starterAge"] == 25
+
+
+def test_published_reader_admits_only_the_requested_vintage_and_in_scope_rows():
+    metadata = {"league_state_id": "state", "league_id": "league"}
+    team = dict(team_id="team", context=metadata, players=[], known_age_count=0, known_starter_age_count=0)
+    slot = dict(team_id="team", slot="QB", league_rank=1, strength_index=100, configured_count=1,
+                starter_count=1, status="ready", team_count=2)
+    surface = dict(league_state_id="state", publication_generation_id="pub",
+                   team_views=[team, None, {**team, "team_id": "other", "context": {**metadata, "league_id": "other"}}],
+                   current_position_depth={**metadata, "strengths": [slot, {}]})
+    views, slots = published_lineups(surface, "state", "pub", "league")
+    assert list(views) == ["team"] and len(slots) == 1
+    assert slots[0]["strength_index"] == 100
+    assert published_lineups(surface, "state", "obsolete", "league") == ({}, [])
+    assert published_lineups(surface, "stale", "pub", "league") == ({}, [])
+    assert published_lineups(surface, "state", "pub", "different") == ({}, [])
+    assert published_lineups({}, "state", "pub", "league") == ({}, [])

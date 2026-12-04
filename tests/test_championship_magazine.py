@@ -36,7 +36,8 @@ def _build(finished, *, final_cutoff=datetime(2025, 12, 26, tzinfo=UTC)):
 def test_magazine_uses_verified_winner_and_exact_receipt(finished):
     result = _build(finished)
     assert (result["champion"], result["runnerUp"], result["record"]) == ("Foxes", "Hawks", "1–1")
-    assert result["winningPoints"] == 135
+    assert result["leagueChampions"][-1]["finalScore"] == result["winningPoints"] == 135
+    assert result["leagueChampions"][-1]["regularGames"] == 2
     assert result["streak"] == 2
     assert result["timeline"][-1]["games"] == 2
     assert result["allPlay"] == 1
@@ -339,3 +340,16 @@ def test_narrative_uses_only_supplied_facts_and_preserves_real_zero():
         "headline": "The final", "body": "Stars scored 0."}
     for missing in ("", "  ", None, float("nan")):
         assert _story(bank, "final", "edition", team="Stars", points=missing) is None
+
+
+def test_scoring_rank_panel_uses_shared_ranks_and_omits_incomplete_seasons(finished):
+    from fsffl.product.championship_edition import _scoring_ranks
+
+    old = deepcopy(finished)
+    old["league"].update(league_id="9", season="2024")
+    old["weeks"]["2"].pop()
+    panels = _scoring_ranks([finished, old], {"10": {1: "One", 2: "Two"}, "9": {1: "A", 2: "B"}},
+                            {1: 200., 2: 200.})
+    assert len(panels) == 1
+    assert panels[0]["basis"] is None
+    assert [t["rank"] for t in panels[0]["teams"]] == [1, 1]
