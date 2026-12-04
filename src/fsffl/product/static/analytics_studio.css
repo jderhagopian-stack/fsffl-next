@@ -90,3 +90,17 @@
 .studio-win-comparison figcaption { font-weight: 700; }
 .studio-win-comparison .studio-bars { margin-bottom: 0; }
 .studio-win-comparison .studio-bars div:last-child i { background: var(--experience-action,#087459); }
+.studio-gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin-bottom:1.4rem}
+.studio-exhibit,.builder-result {margin:0;min-width:0;padding:clamp(12px,2vw,22px);background:white;border:1px solid var(--line);border-top:4px solid var(--experience-action,#078060);border-radius:8px}
+.studio-exhibit h3,.builder-result figcaption {font:800 clamp(1.3rem,3vw,2rem)/1.05 var(--sport-display,system-ui);margin:.3em 0;color:var(--ink)}
+.studio-exhibit>small {letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.studio-exhibit>button {background:var(--ink);color:white}
+.studio-advanced {margin:1rem 0}.studio-scatter [data-scatter-point] {cursor:pointer}
+.studio-exhibit figure {margin:.6rem 0}.studio-exhibit select {width:100%}
+.archive-exhibit {margin-top:.7rem;padding:.7rem 1rem}.archive-exhibit>summary {font:700 1.2rem var(--sport-display);cursor:pointer}.archive-exhibit>div {margin-top:1rem}
+.lineup-brief details .studio {background:white;color:#142645}
+.studio-gallery .studio-exhibit:first-child {border-top-color:#42d6a0;background:#0e2342;color:#edf6ff}
+.studio-gallery .studio-exhibit:first-child h3,.studio-gallery .studio-exhibit:first-child figcaption,.studio-gallery .studio-exhibit:first-child p,.studio-gallery .studio-exhibit:first-child small {color:inherit}
+.studio-gallery .studio-exhibit:first-child .studio-scatter {background:#fff;color:#172a44;padding:10px;border-radius:6px}
+.studio-gallery .studio-exhibit:first-child>button {background:#c6fbe4;color:#103d32;border-color:#c6fbe4}
+.studio-exhibit .studio-treemap {height:clamp(140px,18vw,210px);margin:.8rem 0}

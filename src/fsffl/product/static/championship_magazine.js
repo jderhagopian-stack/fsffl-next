@@ -492,6 +492,7 @@
       panel.prepend(style);
       wireReportSwitcher();
       const article = panel.querySelector('.cm-edition');
+      window.fsfflAttachArchiveExhibits?.(panel,result,['fingerprint','rise']);
       panel.querySelector('[data-cm-back]').onclick = home;
       panel.querySelector('[data-cm-print]').onclick = () => printMagazine(article, year);
       article.addEventListener('click', event => {
