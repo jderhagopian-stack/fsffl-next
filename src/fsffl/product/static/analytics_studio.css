@@ -104,3 +104,51 @@
 .studio-gallery .studio-exhibit:first-child .studio-scatter {background:#fff;color:#172a44;padding:10px;border-radius:6px}
 .studio-gallery .studio-exhibit:first-child>button {background:#c6fbe4;color:#103d32;border-color:#c6fbe4}
 .studio-exhibit .studio-treemap {height:clamp(140px,18vw,210px);margin:.8rem 0}
+
+/* Exhibit covers and working charts share the league's publication typography. */
+.studio .gallery-intro small,.studio .builder-result>small,.atlas-heading small,.champion-profile>small,.lineage-exhibit>small,.rank-race figcaption small {font-weight:750;letter-spacing:.1em;text-transform:uppercase;font-size:.7rem}
+.studio .gallery-intro h3 {font:800 clamp(2rem,4vw,3.6rem)/.95 var(--sport-display);margin:.25em 0 .55em}
+.archive-gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;margin:1rem 0}
+.studio .archive-cover {display:grid;align-content:space-between;gap:.7rem;text-align:left;color:white;padding:1rem;background:#173657;border:none;border-radius:6px;min-height:145px}
+.studio .cover-genealogy {background:#105643}.studio .cover-fingerprint {background:#493341}.studio .cover-rise {background:#284e73}
+.archive-cover svg {width:90px;height:48px;fill:none;stroke:#8be0bc;stroke-width:3}.archive-cover span {display:grid;gap:.35em}
+.archive-cover strong {font:750 1.35rem/1 var(--sport-display)}.studio .archive-cover small {color:#e5f0f3}
+.chart-workbench {display:grid;grid-template-columns:minmax(0,2.3fr) minmax(180px,1fr);gap:1rem;align-items:start}
+.chart-settings {padding:1rem;border:1px solid var(--line);border-radius:6px;background:#eef3f7}.chart-settings h4 {margin:0 0 .7rem}
+.chart-workbench .studio-filter-grid {display:grid;grid-template-columns:1fr}.builder-actions {display:grid;gap:5px;margin-top:1rem}.studio .builder-actions button:first-child {background:#123658;color:white}
+.chart-workbench .builder-result {min-width:0;border-top:5px solid #0c8061}.chart-workbench .builder-result figure {max-width:none}
+.builder-result .studio-bars>div {display:grid;grid-template-columns:minmax(5rem,1fr) minmax(0,2fr);gap:.5rem;align-items:center}
+.studio .trade-atlas,.studio .champion-profile,.studio .rank-race,.studio .lineage-exhibit {margin:1rem 0;color:#15314c}
+.atlas-heading h3,.champion-profile h3,.lineage-exhibit h3,.rank-race h3 {margin:.2rem 0 .65rem;font:800 clamp(1.5rem,4vw,2.8rem)/1 var(--sport-display)}
+.atlas-controls {display:flex;gap:.5rem;flex-wrap:wrap}.atlas-controls label {min-width:0;max-width:100%}
+.atlas-spread {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.8rem;align-items:center;background:#ecf3f7;padding:.8rem;border-radius:8px}
+.partner-routes button {display:flex;text-align:left;align-items:center;justify-content:space-between;width:100%;gap:5px;margin:.3rem 0}.partner-routes b {white-space:nowrap;color:#08634c}
+.lineage-scroll {overflow:auto;background:#eef5f4;border:1px solid #b6d1c7;border-radius:8px;scrollbar-color:#86a29b #e0eeea}.lineage-scroll svg {display:block;width:100%;min-width:525px;max-width:780px;height:auto;margin:auto}.lineage-scroll + .lineage-scroll {margin-top:.5rem}
+.flow-edges path {fill:none;stroke:#67988b;stroke-width:2}.flow-node rect {fill:white;stroke:#a3bdba}.flow-node text {fill:#506b73;font-size:10px}.flow-node .asset-name {font-weight:700;fill:#142f43;font-size:12px}.flow-node.deal rect {fill:#173754}.flow-node.tracked rect {fill:#086a51}.flow-node:is(.deal,.tracked) text {fill:white}.flow-node:hover rect,.flow-node:focus rect {stroke:#cc6908;stroke-width:3}
+.cohort-strips {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.cohort-strips article {display:grid;gap:.45rem;padding:.8rem;background:#102c48;color:white;border-radius:6px}.cohort-strips strong {font:750 1.7rem var(--sport-display)}.cohort-strips article>span {font-size:.72rem}
+.cohort-axis {position:relative;height:2px;background:#688095;margin:8px 5px}.cohort-axis i {position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#bbcede;border-radius:50%}.cohort-axis i.champion {z-index:1;background:#55e8ac;outline:2px solid #163c45;width:10px;height:10px}
+.rank-race svg {display:block;width:100%;max-width:620px;background:#f4f7fa}.rank-race text {font:10px system-ui;fill:#264157}
+@media(max-width:700px){.chart-workbench,.atlas-spread {grid-template-columns:1fr}.chart-workbench .studio-filter-grid {grid-template-columns:1fr 1fr}.archive-gallery {grid-template-columns:1fr 1fr}.studio .archive-cover {min-height:130px}.partner-routes {display:grid;grid-template-columns:1fr 1fr;gap:.25rem}.partner-routes h4 {grid-column:1/-1;margin:.2rem}.partner-routes button {display:grid;font-size:.8rem}}
+.lineage-mobile {display:none}
+@media(max-width:620px){
+ .lineage-scroll {display:none}.lineage-mobile {display:grid;gap:0;padding:.8rem .45rem;background:#edf5f2;border-radius:8px;text-align:center}
+ .studio .lineage-hub {display:grid;gap:3px;justify-self:center;padding:.55rem 1rem;background:#123952;color:white}
+ .lineage-hub small {color:#c4e7dd}.lineage-lanes {display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;padding-top:15px}
+ .lineage-lanes:before {content:"";position:absolute;top:0;height:8px;left:50%;border-left:2px solid #67988b}
+ .lineage-lanes:after {content:"";position:absolute;top:7px;height:8px;left:25%;right:25%;border:2px solid #67988b;border-bottom:0}
+ .lineage-mobile ul {list-style:none;margin:0;padding:0 0 0 8px;border-left:2px solid #72a394;text-align:left}
+ .lineage-mobile li {position:relative;margin:.3em 0}.lineage-mobile li:before {content:"";position:absolute;top:50%;left:-8px;width:8px;border-top:2px solid #72a394}
+ .lineage-mobile li button {width:100%;padding:4px;min-height:34px;font-size:.79rem;overflow-wrap:anywhere}.lineage-next {position:relative;display:grid;gap:5px;padding:16px 5px 0}
+ .lineage-next:before {content:"";position:absolute;top:0;left:75%;height:12px;width:25%;border-left:2px solid #67988b}.studio .lineage-next .lineage-hub {background:#08694e}
+}
+.cohort-axis .peer {background:#f7ba63;width:9px;height:9px}.fingerprint-peer {color:#ffd393}
+.builder-bars {display:grid;gap:2px;margin:.75rem 0}
+.studio .builder-bars button {display:grid;grid-template-columns:minmax(4.5rem,1fr) minmax(2.5rem,1.6fr) auto;gap:.6rem;align-items:center;min-height:32px;padding:4px 0;color:#173451;background:transparent;border:0;border-bottom:1px solid #dbe3e9;border-radius:0;text-align:left}
+.builder-bars i {height:9px;background:#e5edf2;border-radius:2px}.builder-bars em {display:block;height:100%;background:linear-gradient(90deg,#204680,#16936b);border-radius:2px}.builder-bars b {font-variant-numeric:tabular-nums}.builder-bars button:hover span {text-decoration:underline}
+.studio .builder-reset {min-height:30px;font-size:.8rem}
+.anatomy-canvas {display:grid;gap:.4rem}.anatomy-canvas label {justify-self:start;font-size:.75rem}.anatomy-canvas .studio-treemap>div[hidden] {display:none}.anatomy-canvas .studio-treemap>div.solo {width:100%!important}
+.fsffl-experience .studio .archive-cover strong,.fsffl-experience .studio .cohort-strips article strong,.fsffl-experience .studio .lineage-hub strong {color:white}
+.studio-network .franchise-map-name {font:700 10px system-ui;fill:#103854;paint-order:stroke;stroke:#ecf3f7;stroke-width:2px}
+.studio .trade-atlas .studio-network {width:100%;max-width:640px}
+.builder-palette {display:flex;align-items:end;gap:.65rem;padding:.55rem 0;margin:.5rem 0;border-block:1px solid var(--line)}
+.builder-palette label {flex:1;min-width:0;font-size:.75rem;margin:0}.builder-palette select {width:100%;min-height:36px}

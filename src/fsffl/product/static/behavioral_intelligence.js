@@ -16,13 +16,13 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261204-owner-scouting';
+const fsfflBehaviorUiVersion='20261204-owner-scouting-exhibits';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
 let fsfflBehaviorSeasonRefreshPending=false;
 
-function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}&c=git-dfd22bb7cd3f`;document.head.appendChild(link)}
+function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}&c=git-0770358e7648`;document.head.appendChild(link)}
 function fsfflBehaviorNum(value){const parsed=Number(value);return Number.isFinite(parsed)?parsed:0}
 function fsfflBehaviorPct(value,total){return total>0?`${Math.round((value/total)*100)}%`:'—'}
 function fsfflBehaviorDate(value){if(!value)return'—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString()}
@@ -293,6 +293,7 @@ function fsfflOwnerMoveChart(profile) {
   if (!largest) return '';
   return `<article class="scout-card"><p class="eyebrow">Scouting dossier · ${escapeHtml(fsfflBehaviorSpan(profile))}</p>
     <h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><h3>How this owner builds</h3>
+    ${Number.isInteger(profile.completed_trade_activity?.trades_acquiring_picks)&&Number.isInteger(profile.completed_trade_activity?.trades_sending_picks)?`<div class="pick-scout"><span>Deals acquiring picks<b>${profile.completed_trade_activity.trades_acquiring_picks}</b></span><span>Deals sending picks<b>${profile.completed_trade_activity.trades_sending_picks}</b></span></div>`:''}
     ${counts.map(([label,count])=>`<div class="scout-row"><span>${label}</span><i><b style="width:${100*count/largest}%"></b></i><strong>${count}</strong></div>`).join('')}
     <small>Recorded moves through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}</small></article>`;
 }

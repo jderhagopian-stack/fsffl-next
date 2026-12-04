@@ -96,3 +96,4 @@
 .scout-card h2,.scout-card h3,.scout-card .eyebrow {color:inherit}.scout-card h2 {font:800 2rem/1 var(--sport-display);margin:.3em 0}
 .scout-row {display:grid;grid-template-columns:8em minmax(0,1fr) 3ch;align-items:center;gap:8px;margin:8px 0;font-variant-numeric:tabular-nums}
 .scout-row i {background:#314667;height:8px}.scout-row b {display:block;height:100%;background:#4dd5a2}
+.pick-scout {display:flex;gap:1rem;border-block:1px solid #547387;margin:.7em 0;padding:.6em 0}.pick-scout span {flex:1;display:grid}.pick-scout b {font:750 1.8rem var(--sport-display);color:#72e2bc}

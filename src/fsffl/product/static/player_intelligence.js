@@ -189,7 +189,11 @@
     return '<figure class="pi-valuation-board"><figcaption>Intrinsic &amp; market value</figcaption>'+
       lenses.map(([label,index,overflow])=>'<div><span>'+label+'</span><b>'+ (finite(index)?idx(index)+(overflow?'+':''):'Unavailable')+
         '</b><i><em style="width:'+(finite(index)?Math.max(0,Math.min(100,index/100)):0)+'%"></em></i></div>').join('')+
-      '<small>0–10,000 index · Each lens uses its own reference.</small></figure>';
+      '<small>0–10,000 index · Each lens uses its own reference.</small>'+
+      (finite(v.intrinsic_percentile)&&finite(v.broad_market_percentile)?`<section class="lens-ranks"><h4>Where the ranks diverge</h4>
+        <p>Broad Market <b>${num(100*v.broad_market_percentile,0)}%</b> · 3-Year Intrinsic <b>${num(100*v.intrinsic_percentile,0)}%</b></p>
+        <div class="rank-ruler"><i style="left:${100*v.broad_market_percentile}%"></i><i style="left:${100*v.intrinsic_percentile}%"></i></div>
+        <small>Percentile within each lens</small></section>`:'')+'</figure>';
   }
   function valueComparison(){
     const v=overview?.value||{},market=v.broad_market_percentile,intrinsic=v.intrinsic_percentile;
