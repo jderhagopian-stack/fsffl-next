@@ -1,3 +1,7 @@
+## December 4 · Owner trade history
+
+Earlier-season trade context and lineup-return explanations are under correction from main `67049fd7`. See the [owner trade results workstream](workstreams/OWNER_TRADE_RESULTS_20261203.md).
+
 ## December 4 · Injury with no remaining-season projection
 
 An injured player omitted from a working ROS feed has zero expected remaining points. Earned points stay in the season total. This supersedes the unresolved-return disposition immediately below for new evaluations. [Coverage workstream](workstreams/INTRINSIC_COVERAGE_CORRECTION_20261019.md)

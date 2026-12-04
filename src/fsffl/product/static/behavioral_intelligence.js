@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261203-trade-results';
+const fsfflBehaviorUiVersion='20261204-trade-context';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -97,16 +97,21 @@ function fsfflBehaviorCurrentSeason(profile){
 function fsfflTradeHistoryPanel(profile) {
   const year = profile.current_season?.season || Math.max(...(profile.historical_trade_cases || []).map(c => c.season));
   if (!Number.isInteger(year)) return '';
-  const years = Array.from({length: 12}, (_, n) => year - n);
+  const reported = [profile, ...fsfflBehaviorProfiles].flatMap(p => [
+    ...(p.seasons_observed || []), ...(p.franchise_resume?.seasons || []).map(s => s.season),
+    ...(p.historical_trade_cases || []).map(t => t.season)
+  ]);
+  const years = [...new Set([year, ...reported])].filter(y => Number.isInteger(y) && y <= year && y > year-12).sort((a,b)=>b-a);
   return `<section class="panel owner-trade-results" data-trade-owner="${escapeHtml(profile.owner_id)}">
     <p class="eyebrow">Owner Intelligence</p><h2>Trade history</h2>
     <p>See who made the starting lineup and where the picks went.</p>
-    <label>Season <select>${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select></label>
+    <label>Season <select>${years.map(y => `<option value="${y}">${y}</option>`).join('')}<option value="other">Look up another season…</option></select></label>
+    <label data-year-lookup hidden>Season year <input type="number" min="${year-11}" max="${year}" step="1"></label>
     <button type="button" class="secondary-button" data-trade-results>View trades</button>
     <div class="trade-result-list" aria-live="polite"></div></section>`;
 }
 
-function fsfflTradeResultCard(trade, primaryOwner) {
+function fsfflTradeResultCard(trade, primaryOwner, priorReason) {
   const fmt = n => Number(n).toLocaleString(undefined, {maximumFractionDigits: 2});
   const sides = [...trade.sides].sort((a,b) => Number(b.owner === primaryOwner)-Number(a.owner === primaryOwner));
   const terms = values => values.map(escapeHtml).join(' + ') || 'No verified return';
@@ -123,6 +128,7 @@ function fsfflTradeResultCard(trade, primaryOwner) {
       <p class="trade-result-incoming"><b>Received</b> ${terms(s.incoming)}</p>
       ${s.players.map(p => {
         const name = escapeHtml(p.name);
+        if (!p.checked && !p.missing && p.exitDate) return `<p>${name} left this roster on ${escapeHtml(p.exitDate)} before a full scoring week could be credited.</p>`;
         if (!p.checked) return `<p>${name} has no verified full weeks.</p>`;
         if (!p.starts) return `<p>${name} ${p.bench ? `scored ${fmt(p.bench)} points on the bench` : 'recorded no starts in the weeks checked'}.</p>`;
         return `<p>${name} scored ${fmt(p.points)} points in ${count(p.starts,'start')}.</p>`;
@@ -131,17 +137,61 @@ function fsfflTradeResultCard(trade, primaryOwner) {
       ${s.pickTrail.map(t => `<p>${escapeHtml(t)}</p>`).join('')}</article>`;
   }).join('');
   const range = trade.weeks.length ? `Weeks ${trade.weeks[0]}–${trade.weeks[trade.weeks.length-1]}` : 'No full regular-season weeks after this trade';
-  const lead = [...first.players].sort((a,b)=>b.starts-a.starts)[0];
-  const otherLead = sides.slice(1).flatMap(s=>s.players).sort((a,b)=>b.starts-a.starts)[0];
-  const headline = lead?.starts ? `${escapeHtml(lead.name)} gave ${escapeHtml(first.franchise)} ${count(lead.starts,'start')}.` : `${escapeHtml(first.franchise)} received ${terms(first.incoming)}.`;
-  const setup = lead?.starts && otherLead?.starts && sides.length === 2 && otherLead.priorStarts !== null ?
-    `${escapeHtml(otherLead.name)} had ${count(otherLead.priorStarts,'verified start')} for ${escapeHtml(first.franchise)} before the deal. ${escapeHtml(sides[1].franchise)} started him ${otherLead.starts === 1 ? 'once' : otherLead.starts+' times'} afterward.` : '';
-  const context = sides.map(s=>`<article class="trade-result-side"><strong>${escapeHtml(s.franchise)}</strong>
-    ${s.priorRecord?`<p>Entered the trade ${escapeHtml(s.priorRecord)} head-to-head.</p>`:''}
-    ${s.players.map(p=>`<p>${escapeHtml(p.name)} · ${p.priorStarts == null ? 'earlier lineup use unavailable' : count(p.priorStarts,'verified start')+' for the sending team before the trade'}.</p>`).join('')}
-    ${!s.players.length && !s.priorRecord?'<p>Earlier lineup context unavailable.</p>':''}</article>`).join('');
-  return `<details class="trade-result-card"><summary><small>${date}</small><strong>${terms(first.incoming)}</strong><span>Sent ${terms(first.outgoing)}</span></summary>
-    <div class="trade-result-detail"><h3>${headline}</h3>${setup?`<p class="trade-result-setup">${setup}</p>`:''}
+  const returns = sides.map(s => ({
+    team: escapeHtml(s.franchise),
+    points: s.players.reduce((n,p) => n+p.points, 0),
+    starts: s.players.reduce((n,p) => n+p.starts, 0),
+    bench: s.players.reduce((n,p) => n+p.bench, 0),
+    checked: s.players.some(p => p.checked),
+    incomplete: s.players.some(p => p.missing || (!p.checked && !p.exitDate)),
+  }));
+  const [own, partner] = returns;
+  let headline = '';
+  let setup = '';
+  if (returns.length === 2 && returns.every(r => r.checked)) {
+    const difference = Math.abs(own.points-partner.points);
+    const leader = own.points >= partner.points ? own : partner;
+    headline = difference
+      ? `${leader.team} got ${fmt(difference)} more starting-lineup points from the players in this deal${returns.some(r=>r.incomplete) ? ' in the verified weeks' : ''}.`
+      : 'The acquired players delivered the same total in verified starts.';
+    setup = returns.map(r => `${r.team} got ${fmt(r.points)} points from ${count(r.starts,'start')}${r.bench ? `, with another ${fmt(r.bench)} on the bench` : ''}.`).join(' ');
+  } else {
+    const contributor = returns.findIndex(r => r.starts > 0);
+    if (contributor >= 0) {
+      const r = returns[contributor];
+      headline = `${r.team} put the return in the starting lineup.`;
+      setup = `The incoming players supplied ${count(r.starts,'verified start')} and ${fmt(r.points)} lineup points.`;
+      const opposite = sides.length === 2 && sides[1-contributor];
+      if (opposite && !opposite.players.length && opposite.pickTrail.length)
+        setup += ` ${escapeHtml(opposite.franchise)} took draft capital. Its return depends on where those picks went.`;
+    } else if (returns.some(r => r.checked && r.bench)) {
+      const r = returns.find(r => r.checked && r.bench);
+      headline = `${r.team} got depth without a verified start.`;
+      setup = `${fmt(r.bench)} points stayed on the bench during the weeks checked.`;
+    } else if (sides.every(s => !s.players.length) && sides.some(s => s.pickTrail.length)) {
+      headline = 'This deal moved draft capital.';
+      setup = sides.map(s => `${escapeHtml(s.franchise)} received ${terms(s.incoming)}.`).join(' ');
+    }
+  }
+  const roleChange = sides.flatMap(s => s.players.map(p => ({p, team:s.franchise})))
+    .find(({p}) => p.priorChecked > 0 && p.priorStarts === 0 && p.starts > 0);
+  if (roleChange) {
+    const {p, team} = roleChange;
+    setup += ` ${escapeHtml(p.name)} went from the bench in all ${count(p.priorChecked,'verified week')} with the sending team to ${count(p.starts,'start')} for ${escapeHtml(team)}.`;
+  }
+  const context = sides.map(s=>{
+    const current = s.priorWeeks === 0 ? 'No regular-season week had finished when they made this trade.'
+      : s.priorRecord && s.recordWeeks === s.priorWeeks ? `Entered the trade ${escapeHtml(s.priorRecord)} head-to-head.`
+      : s.priorRecord ? `Through Week ${s.recordWeeks}: ${escapeHtml(s.priorRecord)}. A later scorecard is incomplete.`
+      : 'The earlier weekly scores do not establish a head-to-head record.';
+    const previous = s.priorSeasonStillPlaying ? 'The previous season’s final record was still unsettled at the trade cutoff.' : s.priorStanding ? `Finished ${s.priorStanding.season} at ${escapeHtml(s.priorStanding.record)}.`
+      : !s.priorWeeks ? escapeHtml(priorReason || 'The previous finish could not be verified.') : '';
+    return `<article class="trade-result-side"><strong>${escapeHtml(s.franchise)}</strong>
+      <p>${current} ${previous}</p>
+      ${s.priorWeeks ? s.players.map(p=>`<p>${escapeHtml(p.name)} · ${p.priorStarts == null ? 'no verified earlier lineup appearances for the sending team' : count(p.priorStarts,'start')+' in '+count(p.priorChecked,'verified week')+' with the sending team'}.</p>`).join('') : ''}</article>`;
+  }).join('');
+  return `<details class="trade-result-card"><summary><small>${date}</small><strong>${headline || terms(first.incoming)}</strong>${headline ? `<span>Received ${terms(first.incoming)}</span>` : ''}<span>Sent ${terms(first.outgoing)}</span></summary>
+    <div class="trade-result-detail">${setup?`<p class="trade-result-setup">${setup}</p>`:''}
     <div class="trade-result-switch" role="group" aria-label="Trade perspective"><button type="button" data-result-view="results" aria-pressed="true">Results</button><button type="button" data-result-view="context" aria-pressed="false">At the time</button></div>
     <div data-result-pane="results"><p class="trade-result-window"><strong>${range}</strong>Starting lineup points</p>${cards}</div>
     <div data-result-pane="context" hidden>${context}</div>
@@ -160,20 +210,26 @@ function fsfflWireTradeResults() {
     card.querySelectorAll('[data-result-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
     card.querySelectorAll('[data-result-pane]').forEach(p=>{p.hidden=p.dataset.resultPane!==tab.dataset.resultView;});
   };
-  select.onchange = () => {output.textContent='';};
+  const lookup = panel.querySelector('[data-year-lookup]'), input = lookup.querySelector('input');
+  select.onchange = () => {output.textContent='';lookup.hidden=select.value!=='other';};
+  input.oninput = () => {output.textContent='';};
+
   button.onclick = async () => {
-    const year = select.value, league = state.context.league_id;
-    button.disabled = select.disabled = true;
+    const year = select.value === 'other' ? input.value : select.value, league = state.context.league_id;
+    if (!/^\d{4}$/.test(year) || (select.value === 'other' && !input.reportValidity())) {
+      output.textContent = 'Enter a season within the available history window.'; return;
+    }
+    button.disabled = select.disabled = input.disabled = true;
     output.textContent = 'Reading the season archive…';
     try {
       const data = await api('/api/behavioral/trade-results/'+year, {method:'POST'});
       if (!panel.isConnected || state.context?.league_id !== league) return;
       const trades = data.trades.filter(t => t.sides.some(s => s.owner === panel.dataset.tradeOwner));
       output.innerHTML = data.assumptions.map(a=>`<p>${escapeHtml(a)}</p>`).join('') +
-        (trades.length ? trades.map(t => fsfflTradeResultCard(t,panel.dataset.tradeOwner)).join('') :
+        (trades.length ? trades.map(t => fsfflTradeResultCard(t,panel.dataset.tradeOwner,data.priorStandingReason)).join('') :
           '<p>No completed trades matched this owner in that season.</p>');
     } catch(error) { output.textContent = String(error.message || error); }
-    finally {button.disabled = select.disabled = false;}
+    finally {button.disabled = select.disabled = input.disabled = false;}
   };
 }
 

@@ -99,16 +99,16 @@ def test_owner_dossier_browser_script_parses() -> None:
     assert result.returncode == 0, result.stderr
 
 
-def _render_dossier(profile):
+def _render_dossier(profile, expression="fsfflBehaviorDossier(supplied)"):
     code = r"""
 const fs=require('fs'),vm=require('vm');
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const context=vm.createContext({window:{},state:{context:{}},escapeHtml});
 vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
 context.supplied=JSON.parse(process.argv[2]);
-process.stdout.write(vm.runInContext('fsfflBehaviorDossier(supplied)',context));
+process.stdout.write(vm.runInContext(process.argv[3],context));
 """
-    result = subprocess.run([_node(),"-e",code,str(STATIC/"behavioral_intelligence.js"),json.dumps(profile)],
+    result = subprocess.run([_node(),"-e",code,str(STATIC/"behavioral_intelligence.js"),json.dumps(profile),expression],
         capture_output=True,text=True,check=True)
     return result.stdout
 
@@ -119,3 +119,17 @@ def test_owner_case_names_and_narrative_are_escaped_in_actual_renderer():
             "received":["2027 Round 1"],"context_sentences":["<script>bad()</script>"]}]})
     assert "<script>" not in html and "<img " not in html
     assert "&lt;img " in html and "&lt;script&gt;" in html
+
+def test_trade_takeaway_on_closed_card_compares_lineup_only_and_labels_partial_evidence():
+    def side(name, points, bench, missing):
+        return {"franchise":name,"owner":name,"incoming":["Receiver"],"outgoing":["Back"],
+                "players":[{"name":"Receiver","starts":2,"checked":3,"points":points,"bench":bench,
+                            "missing":missing,"priorChecked":0,"priorStarts":None}],"pickTrail":[],
+                "priorWeeks":0,"priorStanding":{"season":2024,"record":"8–6"}}
+
+    trade = {"completed":"2025-03-11T00:00:00Z","weeks":[1,2,3,4],
+             "sides":[side("A",11,100,0), side("B",15,0,1)]}
+    html = _render_dossier(trade, "fsfflTradeResultCard(supplied,'A')")
+    assert "B got 4 more starting-lineup points from the players in this deal in the verified weeks." in html.split("</summary>")[0]
+    assert "100 on the bench" in html and "Finished 2024 at 8–6" in html
+    assert "earlier lineup use unavailable" not in html

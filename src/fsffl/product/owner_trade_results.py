@@ -1,6 +1,6 @@
 """Observed regular-season returns for one connected Sleeper season."""
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from math import isfinite
@@ -54,7 +54,51 @@ def _transactions(rows, cutoff):
     return sorted(found.values(), key=lambda item: (item[0], item[1]["transaction_id"]))
 
 
-def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cutoff):
+def _prior_standings(source, league, rosters):
+    """One completed predecessor. Never attach another manager's record."""
+    previous = league.get("previous_league_id")
+    if not previous:
+        return {}, "This league has no linked previous season.", True
+    reason = "The previous season’s final standings could not be verified."
+    try:
+        lid = str(previous)
+        old = source.fetch_championship_evidence(lid)
+        year = int(league["season"]) - 1
+        if (not isinstance(old, dict) or str(old["league_id"]) != lid or int(old["season"]) != year
+                or old.get("status") != "complete"):
+            return {}, reason, False
+        # The final NFL regular-season game is a conservative date fence even
+        # when the fantasy league's historical schedule rules are incomplete.
+        games = source.fetch_nfl_regular_season_schedule(season=year)
+        final_week = 18 if year >= 2021 else 17
+        final_day = max(_schedule_coordinate(g)[1] for g in games if int(g["week"]) == final_week)
+        previous_rosters = source.fetch_championship_evidence(lid, "rosters")
+        if not isinstance(previous_rosters, list) or not previous_rosters or not all(
+                isinstance(row, dict) for row in previous_rosters):
+            return {}, reason, False
+        current = _owners({"rosters": rosters})
+        previous_owners = Counter(str(row.get("owner_id")) for row in previous_rosters)
+        current_owners = Counter(current.values())
+        previous_slots = Counter(row.get("roster_id") for row in previous_rosters)
+        prior = {}
+        for row in previous_rosters:
+            rid = row["roster_id"]
+            owner = current.get(rid)
+            if (not owner or str(row.get("owner_id")) != owner or previous_slots[rid] != 1
+                    or previous_owners[owner] != 1 or current_owners[owner] != 1):
+                continue
+            counts = [(row.get("settings") or {}).get(key) for key in ("wins", "losses", "ties")]
+            if all(type(n) is int and n >= 0 for n in counts) and sum(counts):
+                wins, losses, ties = counts
+                record = f"{wins}–{losses}" + (f"–{ties}" if ties else "")
+                prior[rid] = (final_day, {"season": year, "record": record})
+        return prior, "No previous-season record was verified for this franchise under this owner.", True
+    except (OSError, ValueError, TypeError, KeyError):
+        return {}, reason, False
+
+
+def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cutoff,
+                   *, prior_standings=None, prior_reason=None):
     owners = _owners({"rosters": rosters})
     labels = franchise_labels(users, owners, [r["roster_id"] for r in rosters])
     year = int(league["season"])
@@ -68,13 +112,17 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
             key = (int(pick["season"]), pick["round"], pick["roster_id"])
             pick_events[key].append((when, pick["previous_owner_id"], pick["owner_id"]))
     season_boxes = {"rosters": rosters, "weeks": {str(w): list(rows.values()) for w, rows in boxes.items()}}
-    records = {}
-    for rid in labels:
+    # Verify a prefix of the season. A missing later scorecard cannot erase
+    # the standings that were already known when an earlier trade happened.
+    records = {rid: [] for rid in labels}
+    for week in range(1, max(dates, default=0) + 1):
+        one_week = {"rosters": rosters, "weeks": {"1": season_boxes["weeks"].get(str(week), ())}}
         try:
-            results, _ = _regular_season(season_boxes, rid, max(dates, default=0))
-            records[rid] = results
+            games = {rid: _regular_season(one_week, rid, 1)[0][0] for rid in labels}
         except ValueError:
-            pass
+            break
+        for rid, game in games.items():
+            records[rid].append(dict(game, week=week))
     trades = []
     for when, row in ordered:
         if row.get("type") != "trade":
@@ -122,7 +170,8 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                             bench_points += evidence[1]
                 players.append(dict(name=names.get(pid, f"Archived player {pid}"), starts=starts,
                                     points=round(points, 2), bench=round(bench_points, 2),
-                                    checked=checked, missing=missing, priorStarts=prior_starts if prior_checked else None))
+                                    checked=checked, missing=missing, exitDate=exit_day.isoformat() if exit_day else None,
+                                    priorChecked=prior_checked, priorStarts=prior_starts if prior_checked else None))
             prior_games = [r for r in records.get(rid, ()) if dates[r["week"]][1] < when.date()]
             picks = []
             for pick in row.get("draft_picks") or []:
@@ -152,11 +201,17 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                 else:
                     trail.append("Selection unresolved through this season’s archive.")
                 picks.extend(trail)
+            earlier_weeks = sum(last < when.date() for _, last in dates.values())
+            standing = (prior_standings or {}).get(rid)
+            previous = standing[1] if standing and standing[0] < when.date() else None
             sides.append(dict(owner=owners.get(rid), franchise=labels[rid], **terms,
-                              players=players, pickTrail=picks, priorRecord=_record(prior_games) if prior_games else None))
+                              players=players, pickTrail=picks, priorStanding=previous,
+                              priorSeasonStillPlaying=bool(standing and not previous),
+                              priorWeeks=earlier_weeks, recordWeeks=len(prior_games),
+                              priorRecord=_record(prior_games) if prior_games else None))
         weeks = sorted(w for w, (first, _) in dates.items() if first > when.date())
         trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
-    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]))
+    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]), priorStandingReason=prior_reason)
 
 
 def load_results(source, active, state, year):
@@ -204,7 +259,10 @@ def load_results(source, active, state, year):
             draft = exercised_picks(raw, _owners(result))
     except (OSError, ValueError, TypeError, KeyError):
         pass
-    data = compile_season(league,result["rosters"],result["users"],moves,boxes,dates,names,draft,state.as_of)
+    prior, reason, stable = _prior_standings(source, league, result["rosters"])
+    data = compile_season(league,result["rosters"],result["users"],moves,boxes,dates,names,draft,state.as_of,
+                          prior_standings=prior, prior_reason=reason)
+    data["priorArchiveReady"] = stable
     data["assumptions"] = assumptions
     return data
 
@@ -219,7 +277,7 @@ def install_owner_trade_results(app, store, persistence, require_user, *, source
         if len(ids) != 1 or not state.league.season-11 <= year <= state.league.season:
             raise HTTPException(404, "Choose a season in this league’s history.")
         key = ArtifactKey("observed_trade_results","account_league_season",
-                          canonical_fingerprint(user, ids[0], year),state.state_id,"v1")
+                          canonical_fingerprint(user, ids[0], year),state.state_id,"v2")
         saved = persistence.get_reusable_artifact(key) if persistence is not None else None
         if saved:
             return saved.payload
@@ -227,7 +285,7 @@ def install_owner_trade_results(app, store, persistence, require_user, *, source
             raise HTTPException(429, "Another season is loading. Try again in a moment.")
         try:
             data = load_results(source_factory(timeout_seconds=5), ids[0], state, year)
-            if persistence is not None:
+            if persistence is not None and data["priorArchiveReady"]:
                 saved = persistence.put_immutable_artifact(ReusableArtifactRecord(key, data, datetime.now(UTC)))
                 return saved.payload
             return data
