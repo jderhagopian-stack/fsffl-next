@@ -174,3 +174,38 @@
   .fsffl-experience .market-ns-player-table th .market-ns-sort-head { font-size: .75rem; min-height: 44px; }
   .fsffl-experience .market-ns-player-table .market-ns-player-link { min-height: 44px; }
 }
+
+@media screen {
+  .fsffl-experience :is(.strategic-explore,#trade-center-screen) {
+    --text: var(--experience-ink); --muted: var(--experience-muted);
+    --line: var(--experience-line); --accent: var(--experience-comparison);
+    color: var(--text); color-scheme: light;
+  }
+  .fsffl-experience .strategic-explore :is(.se-direction,.se-refine,.se-card,.se-metric,.se-progress,.se-competitive),
+  .fsffl-experience .fsffl-market-progress.ready,
+  .fsffl-experience #trade-center-screen.ns-trade-center :is(.trade-side,.trade-counterparty-row,.trade-draft,.tc-builder,.ns2-trade-room,.ns2-methods,.ns2-counter-result,.ns2-loading,.tc-comparison,.ns3-drill-card,.trade-behavior-context,.trade-behavior-fit,.asset-row) {
+    color: var(--experience-ink); background: white; border: 1px solid var(--experience-line); border-radius: 12px; box-shadow: none;
+  }
+  .fsffl-experience .fsffl-market-progress.ready span,
+  .fsffl-experience .strategic-explore :is(.se-field,.se-direction p,.se-row small,.se-refine p,.se-refine small,.se-competitive>span,.se-impact th,.se-impact thead small,.se-protect legend,.se-context,.se-market,.se-status,.se-footnote,.se-metric span,.se-metric small,.se-asset small,.se-fit-note,.se-empty,.se-evidence,.se-more,.se-alternatives) { color: var(--experience-muted); }
+  .fsffl-experience .strategic-explore :is(.eyebrow,.se-direction-label,.se-refine summary>span:last-child,details summary) { color: var(--experience-action); }
+  .fsffl-experience .strategic-explore .se-modes { background: #edf3f9; border-color: var(--line); }
+  .fsffl-experience .strategic-explore .se-modes button { color: var(--text); min-height: 44px; }
+  .fsffl-experience .strategic-explore .se-modes button[aria-pressed=true] { background: var(--experience-navy); color: white; }
+  .fsffl-experience .strategic-explore .se-card header,
+  .fsffl-experience #trade-center-screen .ns2-trade-room.tc-compact > header { background: var(--experience-navy); color: white; }
+  .fsffl-experience .strategic-explore .se-card header :is(h2,p,.eyebrow),
+  .fsffl-experience #trade-center-screen .ns2-trade-room.tc-compact > header :is(h2,p,.eyebrow) { color: white; }
+  .fsffl-experience .strategic-explore .se-competitive :is(strong,b) { color: var(--experience-navy); }
+  .fsffl-experience #trade-center-screen .ns2-status { color: white; }
+  .fsffl-experience .strategic-explore .se-gain { color: var(--experience-action); }
+  .fsffl-experience .strategic-explore :is(.se-loss,.se-caution) { color: #80501d; }
+  .fsffl-experience .strategic-explore .se-avatar { background: #e4eef8; color: var(--experience-navy); border-color: var(--line); }
+  .fsffl-experience #trade-center-screen.ns-trade-center .ns2-trade-package { background: #eef4fa; color: var(--text); border-color: var(--line); }
+  .fsffl-experience #trade-center-screen.ns-trade-center :is(.ns2-trade-package small,.trade-count,.trade-empty,.lead,.metric-label) { color: var(--muted); }
+  .fsffl-experience #trade-center-screen.ns-trade-center :is(.trade-counterparty-row select,.asset-search input),
+  .fsffl-experience .strategic-explore .se-field select { color: var(--text); background: white; border-color: #879cb0; min-height: 44px; }
+  .fsffl-experience #trade-center-screen.ns-trade-center :is(.primary-button,.secondary-button),
+  .fsffl-experience .strategic-explore .primary-button { background: var(--experience-comparison); color: white; min-height: 44px; }
+  .fsffl-experience #trade-center-screen.ns-trade-center .secondary-button { background: white; color: var(--experience-comparison); border: 1px solid #879cb0; }
+}
