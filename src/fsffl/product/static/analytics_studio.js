@@ -243,11 +243,14 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   window.fsfflWeeklyCover = async function(root,context) {
     if(!root || !context?.team_id || !context.state_id)return;
     const {state_id,league_id,team_id,user_id}=context;
+    const generationOf=scope=>scope?.capability_readiness?.publication?.generation_id || scope?.publication_generation_id;
+    const generation=generationOf(context);
     let data;
     try{data=await api('/api/analytics/studio?state_id='+encodeURIComponent(state_id));}catch{return;}
     if(!root.isConnected || state.route!=='reports' || state.context?.user_id!==user_id ||
         state.context?.state_id!==state_id || state.context?.league_id!==league_id || state.context?.team_id!==team_id ||
-        data.stateId!==state_id || data.leagueId!==league_id || data.missingWeeks.length)return;
+        data?.stateId!==state_id || data.leagueId!==league_id || generationOf(state.context)!==generation ||
+        (generation && data.generation!==generation) || !Array.isArray(data.missingWeeks) || data.missingWeeks.length)return;
     const team=data.teams.find(t=>t.id===team_id);
     const weeks=team?.weeks;
     if(!weeks?.length || weeks.length!==data.weeks.length || weeks.some(w=>!['W','L','T'].includes(w.result)))return;
