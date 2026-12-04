@@ -1093,16 +1093,17 @@ def build_live_p0_rostered_candidate_forecasts(
     ros_fumbles_lost: tuple[ForecastObservation, ...] = ()
     fumbles_supplement_failure: str | None = None
     available_ros_rows = _all_ros_source_observations(ros_runtime, fallback_ros_observations)
+    ros_sources_ready = bool(getattr(ros_runtime, "successful_source_ids", ()))
     sparse_receipts = sparse_production.receipts(
         as_of=cutoff, available_projection_rows=available_ros_rows,
-        source_ready=bool(ros_runtime.successful_source_ids),
+        source_ready=ros_sources_ready,
     )
     official_roles = (
         acquire_official_reserve_role_receipts(
             league_state, evaluation_cutoff=cutoff, allow_current_capture=True,
             missing_projection_ids=rostered_p0_ids.difference(
                 (r.player_id for r in available_ros_rows), sparse_receipts,
-            ) if ros_runtime.successful_source_ids and available_ros_rows else (),
+            ) if ros_sources_ready and available_ros_rows else (),
         ) if stats_source is None and sleeper_source is None
         and evaluation_as_of is None else {}
     )
