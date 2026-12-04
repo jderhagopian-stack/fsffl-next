@@ -1770,6 +1770,16 @@ def create_app(
     install_championship_routes(application, store, persistence_store, require_beta_user)
     install_season_annuals(application, store, persistence_store, require_beta_user, snapshot_store=state_snapshot_store)
 
+    @application.get("/api/analytics/studio")
+    def analytics_studio(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
+        from .analytics_studio import studio_dataset
+
+        runtime = store.get(user_id)
+        if runtime.league_state is None or runtime.league_state.state_id != state_id:
+            raise HTTPException(status_code=409, detail="League context changed. Reopen Analytics Studio.")
+        surface = presentation_payload_loader(user_id, runtime, "league_team_views") if presentation_payload_loader else None
+        return studio_dataset(runtime, state_id, surface=surface, published_reader=presentation_payload_loader is not None)
+
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")
     def weekly_edition(request: Request, user_id: str = Depends(require_beta_user)) -> dict:

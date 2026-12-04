@@ -33,6 +33,24 @@ def _complete_slates(state, team_ids, completed):
     }
 
 
+def completed_score_histories(slates, names):
+    histories = {team_id: [] for team_id in names}
+    for week, games in slates.items():
+        scores = {}
+        for game in games:
+            scores[game.team_a_id] = game.team_a_points
+            scores[game.team_b_id] = game.team_b_points
+        for game in games:
+            for team, opponent in ((game.team_a_id, game.team_b_id), (game.team_b_id, game.team_a_id)):
+                points = scores[team]
+                result = "W" if points > scores[opponent] else "L" if points < scores[opponent] else "T"
+                credit = sum(1 if points > other else .5 if points == other else 0
+                             for other_id, other in scores.items() if other_id != team)
+                histories[team].append({"week": week, "points": points, "result": result, "credit": credit,
+                                        "opponent": names[opponent], "opposingPoints": scores[opponent]})
+    return histories
+
+
 def _rank_by_weekly_power(teams, weekly_scoring):
     """Apply the Weekly prototype's editorial index to a complete league panel."""
     if len(teams) < 2 or any(team["recent_credit"] is None for team in teams):
@@ -200,20 +218,7 @@ def build_weekly_report(
     week_points = {row.team_id: row for row in weekly_scoring}
     listed = _listed_players(state, preparation.lineups, preview_week) if preparation is not None else {}
 
-    histories = {team_id: [] for team_id in team_ids}
-    for week, games in slates.items():
-        scores = {}
-        for game in games:
-            scores[game.team_a_id] = game.team_a_points
-            scores[game.team_b_id] = game.team_b_points
-        for game in games:
-            for team, opponent in ((game.team_a_id, game.team_b_id), (game.team_b_id, game.team_a_id)):
-                points = scores[team]
-                result = "W" if points > scores[opponent] else "L" if points < scores[opponent] else "T"
-                credit = sum(1 if points > other else .5 if points == other else 0
-                             for other_id, other in scores.items() if other_id != team)
-                histories[team].append({"week": week, "points": points, "result": result, "credit": credit,
-                                        "opponent": names[opponent], "opposingPoints": scores[opponent]})
+    histories = completed_score_histories(slates, names)
 
     teams = []
     for team_id in sorted(team_ids):

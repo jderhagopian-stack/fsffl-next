@@ -484,7 +484,7 @@ def _previous_champions(seasons, labels, current_owner):
         leaders = sorted(totals, key=lambda team: (-totals[team], team))
         rival = next(team for team in leaders if team != rid)
         row = dict(year=int(league["season"]), name=league_names[rid], record=_record(games),
-                   points=round(points,2), allPlay=sum(g["allPlay"] for g in games)/len(games),
+                   points=round(points,2), regularGames=len(games), allPlay=sum(g["allPlay"] for g in games)/len(games),
                    edge=round(points-totals[rival], 2), nextTeam=league_names[rival])
         prior_path = _path(season,rules)
         if prior_path:
@@ -492,10 +492,12 @@ def _previous_champions(seasons, labels, current_owner):
             if last.winner != winner:
                 continue
             row["margin"] = round(abs(last.left_points-last.right_points), 2)
+            row["finalScore"] = last.left_points if last.winner == last.left else last.right_points
         else:
             played = _played_pair(season, rid, rules.round_weeks[-1], league_names)
             if played and played["points"]>played["opponentPoints"]:
                 row["margin"] = round(played["points"]-played["opponentPoints"],2)
+                row["finalScore"] = played["points"]
         champions.append(row)
         if current_owner and _owners(season).get(rid) == current_owner:
             postseason = [_played_pair(season, rid, week, league_names) for week in rules.round_weeks]
@@ -583,6 +585,37 @@ def _runway(starters, box, names, bios, at, final_score):
                 veteranShare=older_points/final_score if scoring_matches and final_score > 0 else None)
 
 
+def _scoring_ranks(seasons, labels_by_league, current_totals):
+    """One within-season scoring rank per franchise on complete regular-season slates."""
+    panels = []
+    for index, season in enumerate(seasons):
+        league = season["league"]
+        league_id = str(league["league_id"])
+        labels = labels_by_league[league_id]
+        if len(labels) < 2 or len(labels) != len(season["rosters"]):
+            continue
+        try:
+            end = playoff_rules(league).round_weeks[0] - 1
+            totals = current_totals if index == 0 else _regular_season(season, next(iter(labels)), end)[1]
+        except (KeyError, ValueError, TypeError):
+            continue
+        if set(totals) != set(labels):
+            continue
+        # The provider scorecards represent fantasy points to two decimal places.
+        # Compare totals at the same resolution printed in the archived edition.
+        points = {slot: round(total, 2) for slot, total in totals.items()}
+        sorted_scores = sorted(points.values(), reverse=True)
+        rank = {score: order for order, score in reversed(list(enumerate(sorted_scores, 1)))}
+        owners = _owners(season)
+        scoring = league.get("scoring_settings")
+        lineup = league.get("roster_positions")
+        basis = canonical_fingerprint(scoring, lineup, end, len(labels)) if scoring and lineup else None
+        panels.append(dict(year=int(league["season"]), league=league_id, previous=league.get("previous_league_id"),
+                           basis=basis, weeks=end, teams=[dict(slot=slot, owner=owners.get(slot),
+                           name=labels[slot], points=points[slot], rank=rank[points[slot]]) for slot in sorted(labels)]))
+    return sorted(panels, key=lambda panel: panel["year"])
+
+
 def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
     season = seasons[0]
     league = season["league"]
@@ -636,7 +669,8 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
     contributions = _starting_contributions(season, champion, current_regular_end, [r["week"] for r in winning_path], names)
     prior_champions, earlier_title = _previous_champions(seasons[1:], labels_by_league, owner)
     prior_champions.append(dict(year=year, name=name, record=_record(results), points=round(totals[champion],2),
-        allPlay=sum(r["allPlay"] for r in results)/len(results), margin=round(winning_points-losing_points,2)))
+        regularGames=len(results), finalScore=winning_points, allPlay=sum(r["allPlay"] for r in results)/len(results),
+        margin=round(winning_points-losing_points,2)))
     starters, receipts = _starter_routes(moves, final, names, labels_by_league)
     runway = None
     if bio_loader and final_cutoff and final:
@@ -793,6 +827,7 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
                 allPlay=round(sum(r["allPlay"] for r in results), 2), timeline=timeline,
                 weekly=results, playoffs=playoff, byes=byes, starters=starters, featured=featured, receipts=receipts,
                 continuity=retained, capital=spend, chronology=chronology, finalists=comparison, runway=runway,
+                scoringRanks=_scoring_ranks(seasons, labels_by_league, totals),
                 leagueChampions=prior_champions, earlierTitle=earlier_title, investments=investments,
                 contributions=contributions, finalComparison=final_comparison,
                 stories={key:value for key,value in stories.items() if value}, hasAcquisitionHistory=moves is not None,

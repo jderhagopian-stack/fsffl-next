@@ -1,6 +1,6 @@
 const fsfflLeagueStructureState={views:[],valueLenses:null,atlas:null,currentPositionDepth:null,managedTeamId:null,valueLensMode:'difference',selectedValueTeamId:null,activeTab:'overview',selectedRoom:null,selectedPickTeamId:null,pickYear:null,positionLens:'current',positionLensMode:'rank',dynastyRooms:null,dynastyRoomStatus:'idle',threeYearRooms:null,threeYearStatus:'idle',longTermEvidence:null,longTermStatus:'idle',raceSortKey:'rank',raceSortDirection:'asc',focusMetric:null,focusTeamId:null,focusPlayerId:null,loadMs:null,warmMs:null,valueStatus:'idle',valueError:null};
 
-function leagueComparisonPanel(){return document.querySelector('#generic-screen .panel')}
+function leagueComparisonPanel(){return state?.route==='league_comparison'?document.querySelector('#generic-screen .panel'):null}
 function laEsc(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;')}
 function laNum(value,digits=1){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'—'}
 function laPct(value){return typeof value==='number'&&Number.isFinite(value)?Math.round(value*100):null}
@@ -548,6 +548,7 @@ async function fetchFsfflLeagueComparison({force=false,expectedGeneration=null}=
       if(laAtlasPayloadsAligned(results[0],results[1],stateId,expectedGeneration)){atlasPayload=results[0];teamViewsPayload=results[1];break}
       if(attempt<2){window.fsfflJourneyEvent?.('atlas_alignment_retry_wait',{attempt:attempt+1,retry_wait_ms:150,target_state_id:stateId||'',publication_generation_id:expectedGeneration||''});await new Promise(resolve=>setTimeout(resolve,150))}
     }
+    if(!leagueComparisonPanel())return;
     const latestContext=state?.context||{},latestTarget=laAtlasContextTarget(latestContext,force,null);
     if(!atlasPayload||!teamViewsPayload||atlasPayload.league_state_id!==stateId||latestContext.state_id!==contextStateId||latestTarget.stateId!==stateId||latestTarget.generationId!==expectedGeneration)throw new Error('League State changed while the Atlas and roster views were loading. Reload to align the evidence.');
     if(expectedGeneration&&atlasPayload.publication_generation_id!==expectedGeneration){
@@ -578,7 +579,7 @@ async function fetchFsfflLeagueComparison({force=false,expectedGeneration=null}=
     renderLeagueComparison();void loadLeagueValueLenses();
     if(fsfflLeagueStructureState.positionLens==='three-year')void laLoadThreeYearRooms();if(fsfflLeagueStructureState.positionLens==='dynasty')void laLoadDynastyRooms();
     if(fsfflLeagueStructureState.positionLens==='dynasty'&&fsfflLeagueStructureState.selectedRoom)void laLoadLongTermEvidence();
-  }catch(error){panel.innerHTML='<p class="eyebrow">League Atlas</p><h2>Unable to load league intelligence.</h2><p class="lead">'+laEsc(error.message||error)+'</p><p class="lead">Missing evidence is never replaced with a decorative score.</p>'}
+  }catch(error){if(!leagueComparisonPanel())return;panel.innerHTML='<p class="eyebrow">League Atlas</p><h2>Unable to load league intelligence.</h2><p class="lead">'+laEsc(error.message||error)+'</p><p class="lead">Missing evidence is never replaced with a decorative score.</p>'}
 }
 function installLeagueComparisonStyles(){
   if(!document.querySelector('link[data-fsffl-league-atlas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflLeagueAtlasCss='true';link.href='/static/league_atlas.css?v=20261007-atlas-css-a954f664dee9';document.head.appendChild(link)}

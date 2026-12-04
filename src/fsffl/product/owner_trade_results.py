@@ -181,12 +181,16 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                     if evidence:
                         playoff_checked += 1
                         playoff_starts += evidence[0] == "started"
-                players.append(dict(playoffStarts=playoff_starts, playoffChecked=playoff_checked, name=names.get(pid, f"Archived player {pid}"), starts=starts,
+                sender = (row.get("drops") or {}).get(pid)
+                players.append(dict(asset=f"sleeper:player:{pid}",
+                                    sender=labels.get(sender) if sender in rosters_in_receipt and sender != rid else None,
+                                    playoffStarts=playoff_starts, playoffChecked=playoff_checked, name=names.get(pid, f"Archived player {pid}"), starts=starts,
                                     points=round(points, 2), bench=round(bench_points, 2),
                                     checked=checked, missing=missing, exitDate=exit_day.isoformat() if exit_day else None,
                                     priorChecked=prior_checked, priorStarts=prior_starts if prior_checked else None))
             prior_games = [r for r in records.get(rid, ()) if dates[r["week"]][1] < when.date()]
             picks = []
+            rights = []
             firsts = []
             for pick in row.get("draft_picks") or []:
                 if pick["owner_id"] != rid:
@@ -249,13 +253,14 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                         trail.append(f"Still a future pick through the {successor['year'] if successor else year} archive reviewed.")
                 else:
                     trail.append("Selection unresolved through this season’s archive.")
+                rights.append(dict(right=right, label=trail[0].removesuffix("."), start=len(picks), length=len(trail)))
                 picks.extend(trail)
             earlier_weeks = sum(last < when.date() for w, (_, last) in dates.items()
                                 if regular_end is None or w <= regular_end)
             standing = (prior_standings or {}).get(rid)
             previous = standing[1] if standing and standing[0] < when.date() else None
-            sides.append(dict(owner=owners.get(rid), franchise=labels[rid], **terms,
-                              players=players, pickTrail=picks, priorStanding=previous,
+            sides.append(dict(roster=rid, owner=owners.get(rid), franchise=labels[rid], **terms,
+                              players=players, pickTrail=picks, rights=rights, priorStanding=previous,
                               playoffGames=len(games) if playoffs is not None else None, firsts=firsts,
                               priorSeasonStillPlaying=bool(standing and not previous),
                               priorWeeks=earlier_weeks, recordWeeks=len(prior_games),
@@ -263,6 +268,7 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
         weeks = sorted(w for w, (first, _) in dates.items() if first > when.date() and (regular_end is None or w <= regular_end))
         trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
     return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
+                participants=[dict(roster=rid, owner=owners.get(rid), franchise=labels[rid]) for rid in sorted(labels)],
                 priorStandingReason=prior_reason, findings=owner_trade_findings(
                     trades, dates, regular_end, cutoff, successor and successor["year"],
                 ))
@@ -385,8 +391,10 @@ def load_results(source, active, state, year):
 
 def install_owner_trade_results(app, store, persistence, require_user, *, source_factory=SleeperLiveSource):
     @app.post("/api/behavioral/trade-results/{year}")
-    def trade_results(year: int, user: str = Depends(require_user)):
+    def trade_results(year: int, state_id: str | None = None, user: str = Depends(require_user)):
         state = store.get(user).league_state
+        if state_id is not None and (state is None or state.state_id != state_id):
+            raise HTTPException(409, "League context changed. Reopen this season.")
         if state is None:
             raise HTTPException(409, "Connect a league to view its trades.")
         ids = [r.external_id for r in state.league.provider_refs if r.provider == "sleeper"]

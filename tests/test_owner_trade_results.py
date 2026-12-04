@@ -202,3 +202,20 @@ def test_empty_bracket_leaves_trade_receipts_retryable(monkeypatch):
         assert result.is_success and result.json()["trades"]
         assert not result.json()["priorArchiveReady"]
     assert attempts == ["10", "10"]
+
+
+def test_indexed_pick_path_reuses_trade_evidence_and_rejects_old_context():
+    client, current, state, source = harness()
+    current["state"] = state
+    url = "/api/behavioral/trade-results/2025"
+    assert client.post(url, params={"state_id": "other"}).status_code == 409
+    assert source.calls == 0
+    payload = client.post(url, params={"state_id": state.state_id}).json()
+    side = next(s for s in payload["trades"][1]["sides"] if s["rights"])
+    right = side["rights"][0]
+    assert right["right"] == "sleeper:pick:2027:2:2"
+    assert side["pickTrail"][right["start"]:right["start"] + right["length"]] == side["pickTrail"]
+    acquired = [(side["roster"], player["asset"], player["sender"])
+                for trade in payload["trades"] for side in trade["sides"] for player in side["players"]]
+    labels = {row["roster"]: row["franchise"] for row in payload["participants"]}
+    assert sorted(acquired) == [(1, "sleeper:player:p", labels[2]), (2, "sleeper:player:p", labels[1])]

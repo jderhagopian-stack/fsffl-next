@@ -26,14 +26,29 @@
   ];
   const SECONDARY=[...LEAGUE_INTELLIGENCE,...SCENARIOS,...ANALYSIS];
   const ALL=[...PRIMARY,...SECONDARY,...COMPATIBILITY];
+  const experiencePrimary=[
+    PRIMARY[0],
+    {route:'players_assets',label:'Players',short:'Players',question:'Search the Player Board.',icon:'owner'},
+    {...PRIMARY[2],label:'Trades',short:'Trades',question:'Find opportunities and evaluate an exchange.'},
+    PRIMARY[1],
+    {...ANALYSIS[0],short:'Reports'}
+  ];
+  function primary(){return window.fsfflStudioEnabled?experiencePrimary:PRIMARY}
+  function activeRoute(){
+    if(!window.fsfflStudioEnabled)return state.route;
+    if(state.route==='trade_center')return 'opportunities';
+    if(state.route!=='opportunities')return state.route;
+    const tab=window.fsfflMarketNorthStar?.activeTab?.();
+    return ['player_board','free_agents'].includes(tab)?'players_assets':'opportunities';
+  }
   let installed=false;
   let moreReturnFocus=null;
 
   function esc(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;')}
-  function routeMeta(route){return ALL.find(item=>item.route===route)||{route,label:String(route||'FSFFL NEXT'),question:'Decision intelligence for your league.'}}
+  function routeMeta(route){return primary().find(item=>item.route===route)||ALL.find(item=>item.route===route)||{route,label:String(route||'FSFFL NEXT'),question:'Decision intelligence for your league.'}}
   function hasTeam(){return Boolean(state?.context?.team_id)}
   function locked(item){return Boolean(item.teamScoped&&!hasTeam())}
-  function secondaryActive(){return SECONDARY.some(item=>item.route===state?.route)}
+  function secondaryActive(){return !primary().some(item=>item.route===state?.route) && SECONDARY.some(item=>item.route===state?.route)}
   function icon(name){
     const paths={
       franchise:'<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/>',
@@ -49,13 +64,15 @@
     };
     return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name]||paths.more}</svg>`;
   }
-  function go(route){closeMore(false);if(typeof window.setRoute==='function')window.setRoute(route)}
-  function desktopButton(item){const isActive=state?.route===item.route,isLocked=locked(item);return `<button type="button" class="nav-item product-nav-item${isActive?' active':''}${isLocked?' locked':''}" data-product-route="${esc(item.route)}" ${isLocked?'disabled':''} ${isActive?'aria-current="page"':''}>${icon(item.icon)}<span><strong>${esc(item.label)}</strong>${item.question?`<small>${esc(item.question)}</small>`:''}</span></button>`}
+  function go(route){closeMore(false);
+    if(window.fsfflStudioEnabled && route==='opportunities')window.fsfflSetDeepLinkIntent?.({route,marketTab:'for_you'});
+if(typeof window.setRoute==='function')window.setRoute(route)}
+  function desktopButton(item){const isActive=activeRoute()===item.route,isLocked=locked(item);return `<button type="button" class="nav-item product-nav-item${isActive?' active':''}${isLocked?' locked':''}" data-product-route="${esc(item.route)}" ${isLocked?'disabled':''} ${isActive?'aria-current="page"':''}>${icon(item.icon)}<span><strong>${esc(item.label)}</strong>${item.question?`<small>${esc(item.question)}</small>`:''}</span></button>`}
   function desktopMoreButton(){const isActive=secondaryActive();return `<button type="button" class="nav-item product-nav-item product-nav-more${isActive?' active':''}" data-product-more ${isActive?'aria-current="page"':''}>${icon('more')}<span><strong>More</strong><small>More league tools and analysis</small></span></button>`}
   function renderDesktop(){
     const nav=document.querySelector('#primary-nav');if(!nav)return;
     nav.className='nav-list product-desktop-nav';
-    nav.innerHTML=PRIMARY.map(desktopButton).join('')+desktopMoreButton();
+    nav.innerHTML=primary().map(desktopButton).join('')+desktopMoreButton();
     nav.querySelectorAll('[data-product-route]').forEach(button=>button.addEventListener('click',()=>{if(!button.disabled)go(button.dataset.productRoute)}));
     const moreButton=nav.querySelector('[data-product-more]');moreButton?.addEventListener('click',()=>openMore(moreButton));
   }
@@ -66,6 +83,12 @@
     let sheet=document.querySelector('#product-more-sheet');
     if(!sheet){sheet=document.createElement('section');sheet.id='product-more-sheet';sheet.className='product-more-sheet';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','More FSFFL destinations');document.body.appendChild(sheet)}
     sheet.innerHTML=`<div class="product-more-handle" aria-hidden="true"></div><div class="product-more-head"><div><p class="eyebrow">More</p><h2>More league tools.</h2></div><button type="button" class="icon-button" data-product-more-close aria-label="Close More menu">×</button></div><div class="product-more-group"><span>League intelligence</span>${LEAGUE_INTELLIGENCE.map(moreRow).join('')}</div><div class="product-more-group"><span>Scenarios</span>${SCENARIOS.map(moreRow).join('')}</div><div class="product-more-group"><span>Reports & analysis</span>${ANALYSIS.map(moreRow).join('')}</div>`;
+    if(window.fsfflStudioEnabled){
+      const group=document.createElement('div');group.className='product-more-group';
+      group.innerHTML='<span>Trades</span>'+moreRow({...PRIMARY[2],description:'Explore trade opportunities and counterparties.'})+
+        moreRow({...PRIMARY[3],description:'Build and evaluate a deal.'});
+      sheet.append(group);
+    }
     sheet.querySelector('[data-product-more-close]')?.addEventListener('click',()=>closeMore());
     sheet.querySelectorAll('[data-product-more-route]').forEach(button=>button.addEventListener('click',()=>{if(!button.disabled)go(button.dataset.productMoreRoute)}));
     return sheet;
@@ -76,8 +99,8 @@
   function renderMobile(){
     document.querySelector('#mobile-direct-nav')?.remove();
     let nav=document.querySelector('#product-mobile-nav');if(!nav){nav=document.createElement('nav');nav.id='product-mobile-nav';nav.className='product-mobile-nav';nav.setAttribute('aria-label','Primary product navigation');document.body.appendChild(nav)}
-    const current=state?.route;
-    nav.innerHTML=PRIMARY.map(item=>{const isActive=current===item.route,isLocked=locked(item);return `<button type="button" data-product-mobile-route="${esc(item.route)}" ${isLocked?'disabled':''} ${isActive?'aria-current="page"':''}>${icon(item.icon)}<span>${esc(item.short)}</span></button>`}).join('')+`<button type="button" data-product-more ${secondaryActive()?'aria-current="page"':''}>${icon('more')}<span>More</span></button>`;
+    const current=activeRoute();
+    nav.innerHTML=primary().map(item=>{const isActive=current===item.route,isLocked=locked(item);return `<button type="button" data-product-mobile-route="${esc(item.route)}" ${isLocked?'disabled':''} ${isActive?'aria-current="page"':''}>${icon(item.icon)}<span>${esc(item.short)}</span></button>`}).join('')+(window.fsfflStudioEnabled?'':`<button type="button" data-product-more ${secondaryActive()?'aria-current="page"':''}>${icon('more')}<span>More</span></button>`);
     nav.querySelectorAll('[data-product-mobile-route]').forEach(button=>button.addEventListener('click',()=>{if(!button.disabled)go(button.dataset.productMobileRoute)}));
     const moreButton=nav.querySelector('[data-product-more]');moreButton?.addEventListener('click',()=>openMore(moreButton));
     ensureMore();
@@ -85,7 +108,12 @@
   function renderRouteContext(){
     const topbar=document.querySelector('.topbar');if(!topbar)return;
     let node=document.querySelector('#product-route-context');if(!node){node=document.createElement('div');node.id='product-route-context';node.className='product-route-context';topbar.insertBefore(node,topbar.querySelector('.context-controls')||topbar.firstChild)}
-    const meta=routeMeta(state?.route||'league');
+    if(window.fsfflStudioEnabled && !topbar.querySelector('.studio-tools')){
+      const tools=document.createElement('button');tools.className='studio-tools';tools.type='button';
+      tools.textContent='Tools';tools.setAttribute('aria-haspopup','dialog');
+      tools.onclick=()=>openMore(tools);topbar.append(tools);
+    }
+    const meta=routeMeta(activeRoute()||'league');
     node.innerHTML=`<strong>${esc(meta.label)}</strong><span>${esc(meta.question||meta.description||'')}</span>`;
   }
   function renderAll(){document.body.classList.add('fsffl-product-architecture');renderDesktop();renderMobile();renderRouteContext()}
@@ -97,6 +125,14 @@
       try{setRoute=window.setRoute}catch(_){ }
     }
     window.addEventListener('fsffl:product-context-updated',()=>setTimeout(renderAll,0));
+    if(window.fsfflStudioEnabled){
+      let lastTabRoute;
+      window.addEventListener('fsffl:market-tab-rendered',()=>{
+        const route=activeRoute();
+        if(route===lastTabRoute)return;
+        lastTabRoute=route;renderMobile();renderDesktop();renderRouteContext();
+      });
+    }
     window.addEventListener('load',renderAll,{once:true});
     window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.querySelector('#product-more-sheet')?.hidden){event.preventDefault();closeMore();return}trapMoreFocus(event)});
     window.addEventListener('resize',()=>{if(window.innerWidth>980&&document.body.classList.contains('product-more-open'))closeMore(false)});

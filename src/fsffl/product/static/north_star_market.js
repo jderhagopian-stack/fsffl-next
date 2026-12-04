@@ -104,6 +104,16 @@
     const host=panel();if(!host)return;
     host.classList.add("market-ns-v2");
     host.innerHTML="<header class='market-ns-head'><div><p class='eyebrow'>Explore</p><h1>"+(market.tab==="for_you"?"Make your next move count.":"Find something worth doing.")+"</h1><p>"+(market.tab==="for_you"?"Trade opportunities shaped around your franchise—and theirs.":"FSFFL can surface relevant opportunities, or you can explore the league on your own terms.")+"</p></div></header>"+tabNav()+"<div id='market-ns-body'></div><details class='market-ns-authority'><summary>Authority & evidence</summary><p>Search discovers candidate structures. Trade Center owns bilateral Decision, package consequences and exact Simulation. Broad Market and 3-Year Intrinsic remain separate. Missing evidence stays unavailable; acceptance probability is not estimated.</p></details>";
+    if(window.fsfflStudioEnabled){
+      const head=host.querySelector('.market-ns-head');
+      head.querySelector('.eyebrow').textContent=market.tab==='for_you'?'Trades':'Players';
+      head.querySelector('h1').textContent=market.tab==='for_you'?'Find a trade opportunity':market.tab==='player_board'?'Player Board':'Available players';
+      head.querySelector('p:last-child').textContent=market.tab==='for_you'?'Explore packages and inspect the terms for both franchises.':'Compare players in your league and open a profile for the underlying evidence.';
+      if(market.tab==='for_you'){
+        const build=document.createElement('button');build.type='button';build.className='studio-build-trade';
+        build.textContent='Open Trade Center';build.onclick=()=>window.setRoute('trade_center');head.append(build);
+      }
+    }
     wireTabs();
     renderBody(payload||opp()?.payload||null);
   }
@@ -135,6 +145,8 @@
   function loading(title,copy){return"<section class='market-ns-empty'><i></i><strong>"+esc(title)+"</strong><span>"+esc(copy)+"</span></section>"}
   function unavailable(title,copy){return"<section class='market-ns-empty'><strong>"+esc(title)+"</strong><span>"+esc(copy)+"</span></section>"}
   function renderBody(payload){
+    if(window.fsfflStudioEnabled && onMarket())window.dispatchEvent(new Event('fsffl:market-tab-rendered'));
+
     const body=document.querySelector("#market-ns-body");if(!body)return;
     if(market.tab==="for_you")return renderForYou(body,payload);
     if(market.tab==="trade_finder")return renderTradeFinder(body,payload);

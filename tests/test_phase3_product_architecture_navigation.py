@@ -51,7 +51,8 @@ def test_more_sheet_preserves_secondary_routes_without_duplication_of_primary_tr
 def test_desktop_navigation_uses_same_five_part_primary_hierarchy():
     source = (STATIC / "product_navigation.js").read_text()
     render = source.split("function renderDesktop()", 1)[1].split("function moreRow", 1)[0]
-    assert "PRIMARY.map(desktopButton).join('')+desktopMoreButton()" in render
+    assert "window.fsfflStudioEnabled?experiencePrimary:PRIMARY" in source
+    assert "primary().map(desktopButton).join('')+desktopMoreButton()" in render
     assert "product-nav-group" not in render
     assert "data-product-more" in render
 

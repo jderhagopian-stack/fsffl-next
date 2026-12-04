@@ -1,3 +1,7 @@
+## December 4 · Product Experience 2.0 and Visual Intelligence
+
+Management adopted the integrated product roadmap. Implementation and acceptance are tracked in the [Product Experience and Visual Intelligence workstream](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md).
+
 ## December 4 · Owner trade decision findings
 
 The owner page leads a season review with verified playoff lineup use and follow-through on acquired firsts, with links to the trades behind each finding. The FSFFL replay covers Chef and The Associate. See the [owner trade results workstream](workstreams/OWNER_TRADE_RESULTS_20261203.md).
