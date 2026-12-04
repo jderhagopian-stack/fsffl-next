@@ -383,6 +383,7 @@
           owner_team_id:row.owner_team_id||null,owner_team_name:row.owner_team_name||null,roster_status:row.roster_status|| (row.owner_team_id?"rostered":"available"),
           projected_starter:a?.projected_starter===true,role:a?(a.projected_starter?"starter":"reserve"):(row.roster_status==="available"?"available":"unavailable"),
           projection,ppg:serverPpg??(finite(projection)?projection/17:null),forecast_status:row.season_forecast_status||"unavailable",forecast_reason:row.season_forecast_reason||null,
+          market_percentile:row.broad_market_percentile,intrinsic_percentile:row.intrinsic_percentile,
           market_status:row.broad_market_status||"unavailable",market_reason:row.broad_market_reason||null,
           intrinsic_status:row.intrinsic_status||"unavailable",intrinsic_reason:row.intrinsic_reason||null,
           market_index:row.broad_market_value_index,intrinsic_index:row.intrinsic_value_index,
@@ -444,6 +445,7 @@
       search.setAttribute('aria-label','Search players, teams or owners');
       search.placeholder='Search players, teams or owners';
       filters.before(search);
+      search.insertAdjacentHTML('afterend',window.fsfflVisuals.playerComparison(rows));
       const heading=body.querySelector('.market-ns-section-head');
       const coverage=document.createElement('details');
       coverage.className='board-coverage';

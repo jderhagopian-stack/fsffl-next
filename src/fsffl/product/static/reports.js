@@ -17,11 +17,12 @@ function reportRank(teamId,selector){const ranked=reportLeagueViews().map(view=>
 function reportRankText(rank){return rank?`#${rank} of ${reportLeagueViews().length}`:'Rank unavailable'}
 const reportEditions=[['team','My Team'],['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];
 function reportLibrary(){
-  const entries=reportEditions.filter(([kind])=>kind!=='weekly').map(([kind,label])=>
-    '<button type="button" data-report-kind="'+kind+'"><span>'+label+'</span><span aria-hidden="true">›</span></button>').join('');
+  const sections=[['Team and league',['team','league','power','preseason']],['Season archive',['trades','championship','almanac','review']],['Sources',['evidence']]];
+  const names=new Map(reportEditions);
   return '<section class="edition-library"><h2>Publication Library</h2>'+
-    '<button type="button" class="edition-cover" data-report-kind="weekly"><strong>The Weekly</strong><span>Open weekly report →</span></button>'+
-    '<div class="edition-list">'+entries+'</div></section>';
+    '<button type="button" class="edition-cover" data-report-kind="weekly"><small>FSFFL NEXT · League journal</small><strong>The Weekly</strong><span class="cover-form"></span><span>Read the weekly edition →</span></button>'+
+    sections.map(([label,kinds])=>'<section class="edition-shelf"><h3>'+label+'</h3><div class="edition-list">'+kinds.map(kind=>
+      '<button type="button" data-report-kind="'+kind+'"><span>'+names.get(kind)+'</span><span aria-hidden="true">›</span></button>').join('')+'</div></section>').join('')+'</section>';
 }
 function reportSwitcher(){
   const button=([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`;
@@ -348,7 +349,7 @@ function renderReportMessage(title,message){const panel=reportPanel();if(panel){
 async function loadReportKind(){const requested=fsfflReportState.kind;
   if(window.fsfflStudioEnabled && requested==='library'){
     const panel=reportPanel();
-    if(panel){panel.innerHTML=reportSwitcher()+reportLibrary();wireReportSwitcher();}
+    if(panel){panel.innerHTML=reportSwitcher()+reportLibrary();wireReportSwitcher();void window.fsfflWeeklyCover(panel.querySelector('.cover-form'),state.context);}
     return;
   }
   if (window.fsfflStudioEnabled && ['studio','history'].includes(requested)) {

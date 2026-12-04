@@ -27,9 +27,9 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-6d68733f5fed';
+const leagueAtlasStaticVersion='20261005-atlas-ba7777180688';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
-const franchiseNorthStarStaticVersion='20261007-franchise-a8c0b80f77c5';
+const franchiseNorthStarStaticVersion='20261007-franchise-fcde9ae8c880';
 const ownerHistoryStaticVersion='20261204-owner-findings';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;
@@ -112,7 +112,7 @@ function ensureLeagueComparisonScript(){
 }
 function ensureMyTeamScript(){return lazyProductScript('renderFsfflMyTeam','/static/my_team_dashboard.js','Unable to load Franchise presentation module',()=>myTeamScriptPromise,value=>myTeamScriptPromise=value,franchiseNorthStarStaticVersion)}
 function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value)}
-function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value)}
+function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value,'reports-d4efee243812')}
 function ensureOpportunitiesScript(){if(typeof window.renderFsfflOpportunities==='function')return Promise.resolve();if(opportunitiesScriptPromise)return opportunitiesScriptPromise;opportunitiesScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=`/static/opportunities.js?v=${opportunityHomeIntentStaticVersion}`;script.defer=true;script.onload=resolve;script.onerror=()=>reject(new Error('Unable to load Opportunity Engine presentation module'));document.head.appendChild(script)});return opportunitiesScriptPromise}
 function ensureBehavioralIntelligenceScript(){return lazyProductScript('renderFsfflBehavioralIntelligence','/static/behavioral_intelligence.js','Unable to load Behavioral Intelligence presentation module',()=>behavioralIntelligenceScriptPromise,value=>behavioralIntelligenceScriptPromise=value,ownerHistoryStaticVersion)}
 function ensureAnalyticsTerminalScript(){return lazyProductScript('renderFsfflAnalyticsTerminal','/static/analytics_terminal.js','Unable to load Analytics Terminal presentation module',()=>analyticsTerminalScriptPromise,value=>analyticsTerminalScriptPromise=value)}
@@ -318,7 +318,12 @@ function fsfflRenderSharedReadiness(){
   const node=fsfflSharedReadinessHost();if(!node)return;
   const status=fsfflSharedReadinessSnapshot();
   if(!status.connected){node.hidden=true;node.innerHTML='';return}
-  node.innerHTML=fsfflSharedReadinessMarkup(status);
+  const expanded=node.querySelector('.intel-disclosure')?.open;
+  const body=fsfflSharedReadinessMarkup(status);
+  if(window.fsfflStudioEnabled){
+    const label=status.updating?'Updating projections':status.failed?'Update needs attention':status.complete?'Intelligence current':status.partial?'Some projections unavailable':status.rebuilding?'Updating projections':'View update status';
+    node.innerHTML='<details class="intel-disclosure"'+(expanded?' open':'')+'><summary>'+fsfflSharedReadinessEscape(label)+'</summary>'+body+'</details>';
+  }else node.innerHTML=body;
   node.hidden=false;
   const refresh=node.querySelector('.fsffl-shared-readiness-refresh');
   if(refresh&&!refresh.disabled)refresh.addEventListener('click',()=>{

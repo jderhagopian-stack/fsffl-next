@@ -510,15 +510,16 @@ function franchiseNSOverview(){
   const simulation=franchiseNSSimulationPresentation(),simulationReady=simulation.ready;
   const weakestReady=weakest&&weakest.status==='ready'&&typeof weakest.league_rank==='number';
   const strongestReady=strongest&&strongest.status==='ready'&&typeof strongest.league_rank==='number';
-  const mattersTitle=weakestReady?weakest.position+' is the clearest Current pressure point':'Current position pressure is unavailable';
+  const mattersTitle=weakestReady?weakest.position+(window.fsfflStudioEnabled?' has your lowest strength index':' is the clearest Current pressure point'):'Current position pressure is unavailable';
   const mattersMeta=weakestReady?'#'+weakest.league_rank+' of '+weakest.team_count+' · Strength Index '+myTeamNum(weakest.strength_index,0):'Current Position & Depth has not attached complete slot evidence.';
-  const mattersContext=strongestReady?'Strongest Current slot: '+strongest.position+' #'+strongest.league_rank+' of '+strongest.team_count+'.':'No substitute position ranking is invented.';
+  const mattersContext=strongestReady?'Strongest Current slot: '+strongest.position+' #'+strongest.league_rank+' of '+strongest.team_count+'.':(window.fsfflStudioEnabled?'':'No substitute position ranking is invented.');
   const outlookMetric=(label,value,kind)=>{
     const shown=kind==='percent'?myTeamPct(value,0):myTeamNum(value,1);
     const ring=kind==='percent'&&typeof value==='number'&&Number.isFinite(value)?Math.max(0,Math.min(100,value*100)).toFixed(1)+'%':'100%';
     return '<div class="franchise-home-outlook-metric '+kind+'" style="--franchise-home-ring:'+ring+'"><span><b>'+shown+'</b></span><small>'+myTeamEsc(label)+'</small></div>';
   };
   return '<section class="franchise-ns-view franchise-home-overview" data-franchise-view="overview">'+
+    (window.fsfflStudioEnabled?window.fsfflLineupBrief(view):'')+
     '<section class="franchise-home-outlook-card">'+
       '<div class="franchise-home-card-head"><span class="franchise-home-kicker">Season Outlook · '+myTeamEsc(simulation.label)+'</span><small>'+(simulationReady?(expectedWinsRank?'Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:'Governed Simulation'):'Unavailable')+'</small></div>'+
       '<div class="franchise-home-outlook-grid">'+
@@ -533,7 +534,7 @@ function franchiseNSOverview(){
       '<span class="franchise-home-cta">'+(weakestReady?'Open Current Position & Depth →':'Current evidence unavailable')+'</span>'+
     '</button>'+
     '<section class="franchise-ns-section franchise-ns-position-section">'+
-      '<div class="franchise-ns-section-head"><div><p class="eyebrow">Current Position & Depth</p><h3>Where the optimized lineup is strongest</h3><p>Canonical Current slot ranks only. FLEX/SF stay separate from fixed positions.</p></div><div class="franchise-ns-segment" role="group" aria-label="Current position strength lens"><button type="button" data-franchise-position-lens="rank" aria-pressed="'+(fsfflMyTeamState.franchisePositionLens==='rank')+'">Rank</button><button type="button" data-franchise-position-lens="index" aria-pressed="'+(fsfflMyTeamState.franchisePositionLens==='index')+'">Index</button></div></div>'+
+      '<div class="franchise-ns-section-head"><div><p class="eyebrow">Current Position & Depth</p><h3>'+(window.fsfflStudioEnabled?'Where your lineup ranks':'Where the optimized lineup is strongest')+'</h3><p>'+(window.fsfflStudioEnabled?'Starting slots across the league. Flex and superflex are ranked separately.':'Canonical Current slot ranks only. FLEX/SF stay separate from fixed positions.')+'</p></div><div class="franchise-ns-segment" role="group" aria-label="Current position strength lens"><button type="button" data-franchise-position-lens="rank" aria-pressed="'+(fsfflMyTeamState.franchisePositionLens==='rank')+'">Rank</button><button type="button" data-franchise-position-lens="index" aria-pressed="'+(fsfflMyTeamState.franchisePositionLens==='index')+'">Index</button></div></div>'+
       '<div class="franchise-ns-position-grid franchise-current-slot-grid">'+(positionRows.length?positionRows.map(franchiseNSPositionRing).join(''):'<p class="franchise-ns-empty">Current Position & Depth evidence is unavailable.</p>')+'</div>'+
     '</section>'+
     '<section class="franchise-home-secondary">'+
@@ -583,13 +584,13 @@ function renderFranchiseNorthStar(){
   const stateOnly=!view.forecast_authority?.evidence_basis;
   const fallback=view.forecast_authority?.fallback_active;
   panel.innerHTML='<div class="franchise-ns-shell">'+
-    '<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:' · Simulation rank unavailable')+'</p></div></header>'+
+    '<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
     '<nav class="franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
       myTeamTabButton('overview','Overview',fsfflMyTeamState.franchiseTab==='overview')+
       myTeamTabButton('roster','Roster',fsfflMyTeamState.franchiseTab==='roster')+
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
     '</nav>'+
-    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
+    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly && window.fsfflStudioEnabled?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster current</strong><span>Team forecast classification unavailable.'+(franchiseNSSimulationPresentation().ready?' Season odds use the latest available simulation.':'')+'</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
     (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
     (window.fsfflStudioEnabled && fsfflMyTeamState.franchiseTab==='overview'
       ? window.fsfflStudioFranchise(view) : '')+
