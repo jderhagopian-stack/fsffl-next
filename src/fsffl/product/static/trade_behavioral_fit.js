@@ -23,7 +23,7 @@ if(fsfflBaseTradeSimulationRenderer){
 (function installTradeBehaviorFitStyles(){
   if(document.querySelector('#trade-behavior-fit-style'))return;
   const style=document.createElement('style');style.id='trade-behavior-fit-style';style.textContent=`
-    .trade-behavior-fit{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:#0a1120}
+    .trade-behavior-fit{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--experience-paper, #0a1120)}
     .trade-behavior-fit.elevated{border-color:var(--accent)}
     .trade-behavior-fit-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
     .trade-behavior-fit h3{margin:2px 0;text-transform:capitalize}

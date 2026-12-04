@@ -338,7 +338,7 @@ window.fsfflMobileSafariRecoveryDisabled=true;
     const promptText=activeBefore
       ? 'Enter a different Sleeper league ID. Current league: '+activeBefore
       : 'Enter your Sleeper league ID';
-    const leagueId=window.prompt(promptText);
+    const leagueId=window.fsfflStudioEnabled?await window.fsfflRequestLeagueId(activeBefore):window.prompt(promptText);
     if(!leagueId?.trim())return;
     const normalized=leagueId.trim();
     const started=now();

@@ -6,6 +6,7 @@
   const VERSION='20260922-player-intelligence-final-ia1';
   const POLL_MS=1500,MAX_POLLS=80;
   let activeId=null,activeTab='overview',overview=null,history=null,generation=0,sheetScrollTop=0,historyView=null,careerScrollLeft=null,marketContext=null;
+  let opener=null;
   const expandedSeasons=new Set();
 
   const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#039;");
@@ -20,14 +21,24 @@
     let root=document.querySelector('#player-intelligence-root');
     if(root)return root;
     root=document.createElement('div');root.id='player-intelligence-root';root.hidden=true;
-    root.innerHTML='<div class="pi-backdrop" data-pi-close></div><section class="pi-sheet" role="dialog" aria-modal="true" aria-label="Player Intelligence"><div class="pi-loading">Loading Player Intelligence…</div></section>';
+    root.innerHTML='<div class="pi-backdrop" data-pi-close></div><section class="pi-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="Player Intelligence"><div class="pi-loading">Loading Player Intelligence…</div></section>';
+    root.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const controls = [...root.querySelectorAll('button:not(:disabled),a[href],summary,input:not(:disabled),select:not(:disabled)')]
+        .filter(node => node.getClientRects().length);
+      const first = controls[0], last = controls.at(-1), active = document.activeElement;
+      if (!first || (event.shiftKey ? active === first || active === sheet() : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    });
     document.body.appendChild(root);
     root.addEventListener('click',event=>{if(event.target.closest('[data-pi-close]'))close()});
     return root;
   }
   function sheet(){return ensure().querySelector('.pi-sheet')}
-  function close(){const root=ensure();root.hidden=true;document.body.classList.remove('pi-open');activeId=null;activeTab='overview';overview=null;history=null;historyView=null;careerScrollLeft=null;marketContext=null;sheetScrollTop=0;expandedSeasons.clear();generation+=1}
-  function open(playerId,context=null){const id=normalizedPlayerId(playerId);if(!id)return;activeId=id;activeTab='overview';overview=null;history=null;historyView=null;careerScrollLeft=null;marketContext=context&&typeof context==='object'?{...context}:null;sheetScrollTop=0;expandedSeasons.clear();generation+=1;const g=generation;const root=ensure();root.hidden=false;document.body.classList.add('pi-open');sheet().innerHTML='<div class="pi-loading"><i></i><strong>Loading Player Intelligence…</strong><span>Forecast, value lenses, and stats load independently.</span></div>';void loadOverview(g,id);void loadHistory(g,id)}
+  function close(){const root=ensure();root.hidden=true;document.body.classList.remove('pi-open');if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;activeId=null;activeTab='overview';overview=null;history=null;historyView=null;careerScrollLeft=null;marketContext=null;sheetScrollTop=0;expandedSeasons.clear();generation+=1}
+  function open(playerId,context=null){const id=normalizedPlayerId(playerId);if(!id)return;activeId=id;activeTab='overview';overview=null;history=null;historyView=null;careerScrollLeft=null;marketContext=context&&typeof context==='object'?{...context}:null;sheetScrollTop=0;expandedSeasons.clear();generation+=1;const g=generation;const root=ensure();if(root.hidden)opener=document.activeElement;root.hidden=false;sheet().focus({preventScroll:true});document.body.classList.add('pi-open');sheet().innerHTML='<div class="pi-loading"><i></i><strong>Loading Player Intelligence…</strong><span>Forecast, value lenses, and stats load independently.</span></div>';void loadOverview(g,id);void loadHistory(g,id)}
 
   async function loadOverview(g,id){
     try{
@@ -267,6 +278,6 @@
     const drill=host.querySelector('[data-pi-jump="career"]');if(drill)drill.addEventListener('click',()=>{captureViewState();activeTab='career';sheetScrollTop=0;render();positionCareerTrajectory(careerScrollLeft===null)});host.querySelectorAll('[data-pi-market-action]').forEach(button=>button.addEventListener('click',()=>runMarketAction(button.dataset.piMarketAction)));
   }
   document.addEventListener('click',event=>{const trigger=event.target.closest('[data-player-intelligence-id]');if(!trigger)return;const id=normalizedPlayerId(trigger.dataset.playerIntelligenceId);if(!id)return;const ctx={ownerTeamId:trigger.dataset.piOwnerTeamId||null,ownerTeamName:trigger.dataset.piOwnerTeamName||null,rosterStatus:trigger.dataset.piRosterStatus||null,managed:trigger.dataset.piManaged==='true'||state?.route==='my_team'};event.preventDefault();event.stopPropagation();open(id,ctx)},true);
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!ensure().hidden)close()});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activeId!==null)close()});
   window.fsfflPlayerIntelligence={open,close,version:VERSION};
 })();

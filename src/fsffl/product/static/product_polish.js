@@ -194,7 +194,7 @@ function installProductPolish(){
     .human-trade-report-header h3{margin:0 0 6px;font-size:1.45rem}
     .human-trade-report-header p{color:var(--muted);margin:0;line-height:1.45}
     .human-trade-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    .human-trade-side{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120;min-width:0}
+    .human-trade-side{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--experience-paper, #0a1120);min-width:0}
     .human-trade-side h3{margin:0 0 14px}
     .human-trade-package{display:grid;grid-template-columns:72px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.4}
     .human-trade-package span{overflow-wrap:anywhere}

@@ -94,3 +94,46 @@ def test_simulator_endpoint_fails_closed_without_runtime_context() -> None:
     )
     assert response.status_code == 409
     assert "loaded league state" in response.json()["detail"]
+
+
+def test_comparison_preserves_units_and_resets_on_publication_change() -> None:
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    script = """
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({
+  window: {fsfflStudioEnabled: true}, document: {addEventListener() {}},
+  state: {context: {league_id: 'league', team_id: 'home', publication_generation_id: 'one'}},
+  escapeHtml: String, assert
+});
+for (const path of process.argv.slice(1)) vm.runInContext(fs.readFileSync(path, 'utf8'), context);
+vm.runInContext(`
+  prepareSimulatorScope();
+  function scenario(id, wins, odds) {
+    return {state_id_after: id, player_names: [id], team_delta: {competitive: {
+      expected_wins: wins, playoff_probability: odds
+    }}};
+  }
+  retainSimulatorScenario(scenario('first', 0, null));
+  retainSimulatorScenario(scenario('second', -1.5, .03));
+  const html = simulatorComparisonTable();
+  assert.ok(html.includes('Unavailable') && html.includes('+3.0 pp'));
+  assert.ok(html.includes('-1.50') && html.includes('0.00'));
+  window.fsfflStudioEnabled = false;
+  assert.ok(!simulatorComparisonTable().includes('visual-comparison'));
+  fsfflSimulatorState.selected.add('player');
+  state.context.publication_generation_id = 'two';
+  prepareSimulatorScope();
+  assert.equal(simulatorComparisonTable(), '');
+  assert.equal(fsfflSimulatorState.selected.size, 0);
+`, context);
+"""
+    subprocess.run(
+        [node, "-e", script, str(UI.with_name("visual_comparisons.js")), str(UI)], check=True
+    )

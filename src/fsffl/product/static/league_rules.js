@@ -60,7 +60,7 @@
     finally{busy=false;const active=document.querySelector('#league-rules-form');active?.querySelectorAll('button').forEach(node=>node.disabled=node.id==='rules-reset'&&!data?.has_overrides)}
   }
   window.renderFsfflLeagueRules=async function(){const serial=++requestNumber;busy=false;const screen=document.querySelector('#generic-screen');if(!screen)return;screen.innerHTML='<article id="league-rules-panel" class="panel league-rules-panel"><p role="status">Loading league settings…</p></article>';
-    if(!document.querySelector('link[data-league-rules]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/static/league_rules.css?v=20261004-safari-restore380&c=account-rules1';link.dataset.leagueRules='true';document.head.appendChild(link)}
+    if(!document.querySelector('link[data-league-rules]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/static/league_rules.css?v=20261004-safari-restore380&c=account-rules1&c=git-7c0ae38d4945';link.dataset.leagueRules='true';document.head.appendChild(link)}
     try{const result=await call('/api/league/rules');if(serial!==requestNumber||!document.querySelector('#league-rules-panel'))return;data=result;render()}catch(error){const panel=document.querySelector('#league-rules-panel');if(panel&&serial===requestNumber)panel.innerHTML=`<h2>League Rules & Settings</h2><p role="status">${esc(error.message)}</p>`}
   };
 })();
