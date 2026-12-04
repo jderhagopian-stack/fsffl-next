@@ -166,3 +166,39 @@ def test_findings_count_only_checked_playoff_trades_and_link_receipts():
     assert findings[0]["tradeIds"] == ["Starter", "Bench"]
     assert "traded away 1 of the 2 firsts" in findings[1]["text"]
     assert findings[1]["tradeIds"] == ["Starter", "Bench"]
+
+
+def test_reacquired_first_counts_once_in_later_package():
+    from fsffl.product.owner_trade_findings import owner_trade_findings
+
+    package = dict(id="later", players=["Receiver"])
+    right = dict(right="sleeper:pick:2027:1:2", reused=True, selected=False, package=package)
+    trades = [dict(id=tid, sides=[dict(owner="owner", firsts=[right])]) for tid in ("a", "b")]
+    findings = owner_trade_findings(trades, {}, None, datetime(2026,9,1,tzinfo=UTC), 2026)["owner"]
+    assert "went into the same later deal" not in findings[0]["text"]
+    assert findings[0]["tradeIds"] == ["a", "b"]
+
+
+def test_empty_bracket_leaves_trade_receipts_retryable(monkeypatch):
+    from fsffl.product import owner_trade_results
+
+    client, current, state, source = harness()
+    current["state"] = state
+    source.year["settings"]["playoff_week_start"] = 4
+    monkeypatch.setattr(owner_trade_results, "playoff_rules", lambda league: SimpleNamespace(round_weeks=(4,)))
+    original = source.fetch_championship_evidence
+    attempts = []
+    def fetch(lid, part=""):
+        if part == "winners_bracket":
+            attempts.append(lid)
+            return []
+        return original(lid, part)
+
+    monkeypatch.setattr(source, "fetch_championship_evidence", fetch)
+    monkeypatch.setattr(owner_trade_results, "_path", lambda season, rules: ())
+    url = "/api/behavioral/trade-results/2025"
+    for _ in range(2):
+        result = client.post(url)
+        assert result.is_success and result.json()["trades"]
+        assert not result.json()["priorArchiveReady"]
+    assert attempts == ["10", "10"]

@@ -238,7 +238,7 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                             if candidate and successor["draftHolders"].get(candidate[0]) == holder:
                                 selection = candidate
                 if key[1] == 1:
-                    firsts.append(dict(reused=reused, selected=bool(selection) and not ambiguous, package=package))
+                    firsts.append(dict(right=right, reused=reused, selected=bool(selection) and not ambiguous, package=package))
                 if selection and not ambiguous:
                     pid, slot = selection
                     trail.append(f"Selected {names.get(pid.split(':')[-1], pid)} at {slot}.")
@@ -349,7 +349,7 @@ def load_results(source, active, state, year):
         if len(boxes[w]) != len(rows):
             raise ValueError("A franchise has conflicting weekly scores.")
     playoffs = None
-    playoff_ready = True
+    playoff_ready = rules is None
     if rules and all(w in dates for w in rules.round_weeks):
         try:
             bracket = source.fetch_championship_evidence(lid, "winners_bracket")
@@ -362,6 +362,7 @@ def load_results(source, active, state, year):
                     for rid in (game.left, game.right):
                         playoffs[rid].append(game.week)
                 boxes.update({w: {r["roster_id"]:r for r in rows} for w, rows in scores.items()})
+                playoff_ready = True
         except (OSError, ValueError, TypeError, KeyError):
             playoff_ready = False
     successor, successor_ready = _successor_picks(source, active, league, state, year, moves)

@@ -51,11 +51,11 @@ def owner_trade_findings(trades, dates, regular_end, cutoff, linked_year):
         moved = [(t, p) for t, p in first_round if p["reused"]]
         used = [(t, p) for t, p in first_round if p["selected"] and not p["reused"]]
         if moved or used:
-            grouped = defaultdict(list)
+            grouped = defaultdict(dict)
             for _, pick in moved:
                 if pick.get("package"):
-                    grouped[pick["package"]["id"]].append(pick["package"])
-            package = max(grouped.values(), key=len, default=[])
+                    grouped[pick["package"]["id"]][pick["right"]] = pick["package"]
+            package = list(max(grouped.values(), key=len, default={}).values())
             package_note = ""
             if len(package) > 1 and package[0]["players"]:
                 names = ", ".join(package[0]["players"][:3])
