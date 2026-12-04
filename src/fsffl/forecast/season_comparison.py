@@ -17,7 +17,7 @@ from .models import ForecastDistribution, ForecastHorizon, ForecastMetric, Forec
 from .projection_history import career_ros_projection_selector
 from .season_rollforward import compose_completed_actuals_with_ros_per_player
 
-SEASON_COMPARISON_VERSION = "season-comparison-v8:missing-projection-role-lookup"
+SEASON_COMPARISON_VERSION = "season-comparison-v9:injured-no-ros"
 POSITIONS = {Position.QB, Position.RB, Position.WR, Position.TE}
 
 
@@ -113,7 +113,7 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
     """Reuse Intrinsic's accepted eligibility, without importing product code."""
     from .participation import (
         recorded_status_based_zero_ros_evidence, recorded_ytd_only_year_one_evidence,
-        recorded_ir_no_projection_year_one_evidence, _unsigned_ytd_override,
+        recorded_ir_no_projection_year_one_evidence, injured_no_projection_receipts, _unsigned_ytd_override,
     )
     from fsffl.providers.nfl_status_evidence import recorded_nfl_role_receipts
     official = recorded_status_based_zero_ros_evidence(state, as_of=as_of)
@@ -126,9 +126,13 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
         row.player_id for row in runtime.fantasy_point_forecasts
         if row.source != "fsffl:single-source-ros-with-first-party-fumbles"
     } if runtime else set()
+    source_ready = bool(getattr(runtime, "successful_source_ids", ()))
+    injured = injured_no_projection_receipts(
+        state, as_of=as_of, available_projection_rows=available, source_ready=source_ready,
+    )
     sparse = sparse_production.receipts(
         as_of=as_of, available_projection_rows=available,
-        source_ready=bool(getattr(runtime, "successful_source_ids", ())),
+        source_ready=source_ready,
     ) if sparse_production is not None else {}
     projected_ids = {row.player_id for row in available}
     forward = {row.player_id: row for row in result.forward_forecasts}
@@ -161,20 +165,24 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
             if receipt is not None and receipt.source_version.startswith(PRACTICE_SQUAD_POLICY_VERSION):
                 receipt = practice_squad_no_projection_receipt(pid, receipts=ytd,
                     available_projection_rows=available,
-                    source_ready=bool(getattr(runtime, "successful_source_ids", ())))
+                    source_ready=source_ready)
             receipt = receipt or recorded_ir_no_projection_year_one_evidence(
                 state, player_id=pid, as_of=as_of, available_projection_rows=available,
             )
-            receipt = receipt or sparse.get(pid)
+            receipt = receipt or injured.get(pid) or sparse.get(pid)
             if receipt is None:
                 continue
             receipt.validate()
             kind = "ir_no_projection" if receipt.source in {"fsffl:exact-state-ir-no-projection", "fsffl:exact-state-nfl-ir-no-projection"} else "approved_role"
             if receipt.source_version.startswith(PRACTICE_SQUAD_POLICY_VERSION):
                 kind = "practice_squad_no_projection"
+            if receipt.source == "fsffl:injured-no-ros":
+                kind = "injured_no_projection"
             if receipt.source == "fsffl:completed-week-sparse-production-no-projection":
                 kind = "sparse_production"
-            message = ("Verified practice squad with no projection: actuals only; no additional production assumed."
+            message = ("Injured with no rest-of-season projection. Expect 0 more points this season."
+                       if kind == "injured_no_projection" else
+                       "Verified practice squad with no projection: actuals only; no additional production assumed."
                        if kind == "practice_squad_no_projection" else
                        "Little or no production and no projection: actuals only; no additional production assumed."
                        if kind == "sparse_production" else

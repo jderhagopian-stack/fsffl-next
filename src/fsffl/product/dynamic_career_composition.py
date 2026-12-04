@@ -299,6 +299,9 @@ def dynamic_career_fingerprint(
     single_source_policy = single_source_completion_policy_version(evaluated_at)
     if single_source_policy is not None:
         payload["single_source_completion_policy"] = single_source_policy
+    from fsffl.forecast.participation import INJURED_NO_ROS_APPROVED_AT, INJURED_NO_ROS_POLICY_VERSION
+    if evaluated_at >= INJURED_NO_ROS_APPROVED_AT:
+        payload["injured_no_ros_policy"] = INJURED_NO_ROS_POLICY_VERSION
     from fsffl.forecast.participation import practice_squad_policy_version
     ps_policy = practice_squad_policy_version(evaluated_at)
     if ps_policy is not None:

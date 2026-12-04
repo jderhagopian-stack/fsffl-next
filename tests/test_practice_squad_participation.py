@@ -8,6 +8,7 @@ import json
 import pytest
 from fsffl.forecast.participation import (
     PRACTICE_SQUAD_POLICY_APPROVED_AT, PRACTICE_SQUAD_POLICY_VERSION,
+    INJURED_NO_ROS_APPROVED_AT, INJURED_NO_ROS_POLICY_VERSION,
     recorded_ytd_only_year_one_evidence, practice_squad_no_projection_receipt,
 )
 from fsffl.forecast.models import ForecastDistribution, ForecastHorizon, ForecastMetric
@@ -119,16 +120,19 @@ def test_current_card_retains_meaningful_actuals_and_preserved_preseason(monkeyp
     assert packet['players'][PID]['ros_points']==80 and packet['players'][PID]['outlook_points']==95
 
 
-def test_real_p0_year_one_retains_earned_production_and_future_models(monkeypatch):
+@pytest.mark.parametrize("status,capture,expected_policy", [
+    ("practice_squad", NOW, PRACTICE_SQUAD_POLICY_VERSION),
+    ("injured", INJURED_NO_ROS_APPROVED_AT, INJURED_NO_ROS_POLICY_VERSION),
+])
+def test_real_p0_year_one_retains_earned_production_and_future_models(monkeypatch,status,capture,expected_policy):
     from fsffl.product import p0_live_candidate_runtime as runtime
     from fsffl.providers.sleeper_weekly_stats import SleeperNflState,SleeperWeeklyStatLine
     from tests.test_nfl_status_evidence import _approved_ytd_state
-    snapshot=state()
+    snapshot=state(status=status)
     # Match the existing accepted standard/league scorer's complete fixture.
     league=_approved_ytd_state().league
     snapshot=snapshot.model_copy(update={'league':league,
         'teams':tuple(t.model_copy(update={'league_id':league.league_id}) for t in snapshot.teams)})
-    capture=NOW
     stats=NS(fetch_nfl_state=lambda:SleeperNflState(season=2026,week=6,season_type='regular',captured_at=capture),
         fetch_week=lambda **kw: (SleeperWeeklyStatLine(PID,2026,1,{'rec':10,'rec_yd':100},capture),) if kw['week']==1 else (),
         fetch_season=lambda **kw:())
@@ -147,12 +151,12 @@ def test_real_p0_year_one_retains_earned_production_and_future_models(monkeypatc
         projection_history_as_of=capture,retain_ros_runtime_details=False)
     assert not result.failures
     assert result.year_one_league[PID].distribution.mean==15
-    assert PRACTICE_SQUAD_POLICY_VERSION in result.year_one_league[PID].model_version
+    assert expected_policy in result.year_one_league[PID].model_version
     assert result.year_one_league[PID].distribution.stddev==0
     assert result.future is not None
     future=[f for f in result.future.contract.forecasts if f.player_id==PID]
     assert len(future)==2 and any(f.central_expectation>0 for f in future)
-    assert all(PRACTICE_SQUAD_POLICY_VERSION not in f.model_version for f in future)
+    assert all(expected_policy not in f.model_version for f in future)
 
 
 def test_untracked_qbs_with_missing_ros_use_only_their_official_current_roles(monkeypatch):

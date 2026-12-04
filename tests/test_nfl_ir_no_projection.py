@@ -6,7 +6,7 @@ import json
 import pytest
 
 from fsffl.forecast.participation import (
-    NFL_IR_NO_PROJECTION_POLICY_APPROVED_AT,
+    NFL_IR_NO_PROJECTION_POLICY_APPROVED_AT, INJURED_NO_ROS_APPROVED_AT,
     recorded_ir_no_projection_year_one_evidence,
 )
 from fsffl.forecast.season_comparison import apply_participation_exceptions
@@ -114,11 +114,15 @@ def test_missing_false_future_or_pre_policy_fact_cannot_zero_ros(value, observed
         state, player_id=PID, as_of=cutoff, available_projection_rows=()) is None
 
 
-def test_nfl_ir_on_bench_completes_current_simulation_coverage_without_acquisition():
-    state = state_with_fact()
+@pytest.mark.parametrize("ir,cutoff", [(True, NOW), (None, INJURED_NO_ROS_APPROVED_AT)])
+def test_bench_injury_completes_current_simulation_coverage_without_acquisition(ir, cutoff):
+    state = state_with_fact(ir)
     result = participation_result(state)
-    apply_participation_exceptions(state, result, as_of=NOW)
-    payload = dict(league_state_id=state.state_id, season=2026, as_of=NOW.isoformat(),
+    from tests.test_practice_squad_participation import row
+    result.current_runtime.source_observations = (row(),)
+    result.current_runtime.successful_source_ids = ("synthetic-provider",)
+    apply_participation_exceptions(state, result, as_of=cutoff)
+    payload = dict(league_state_id=state.state_id, season=2026, as_of=cutoff.isoformat(),
         completed_through_week=2, evidence_basis='current_rest_of_season',
         forward_forecasts=[r.model_dump(mode='json') for r in result.forward_forecasts])
     service = SeasonComparisonService(persistence_store=Store(),
