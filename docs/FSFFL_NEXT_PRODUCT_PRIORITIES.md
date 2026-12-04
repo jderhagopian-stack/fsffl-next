@@ -1,5 +1,20 @@
 # FSFFL NEXT — Living Product Development Priorities
 
+## 2026-12-03 — Management clarification: Historical Intelligence completion
+
+Historical Intelligence is an existing cross-product capability, not a separate system or a new model family. Its intended outcome is to learn from past decisions and demonstrably improve future ones. Preserve all existing historical ledger, PIT/replay, Forecast, Simulation, Value, Decision, Search, ownership and tenant authorities.
+
+Five completion objectives:
+1. Reconstruct: recover decisions, legal asset ownership, available evidence and strategic circumstances at the effective historical time.
+2. Evaluate: run existing model authorities on admitted same-evidence alternative worlds; distinguish decision quality, market economics and strategic fit.
+3. Measure: follow actual lineup results, asset use, subsequent transfers and draft outcomes; distinguish realized outcomes from hindsight scenarios.
+4. Learn: investigate repeated patterns and model calibration with chronological holdouts, coverage/selection diagnostics, uncertainty, and safeguards against owner/season confounding.
+5. Apply: expose validated findings in Owner Intelligence, Trade Center, Explore, What-If and Reports & History; measure improvement in real owner tasks. Predictive influence requires independent validation and normal promotion approval.
+
+First end-to-end demonstration: the historical trade-impact study (#632). Prioritize its reusable evidence admission, roster/scoring reconstruction, paired Simulation, realized outcome and analytical aggregation over opening adjacent research projects. Report all trade cohort coverage including rejected cases; never substitute present evidence or zero-fill unavailable historical Intrinsic. Do not sum conditional event deltas as season-wide causal wins. No duplicate historical database, alternative forecasting/scoring/valuation authority, opaque GM master score, new paid infrastructure or production model promotion.
+
+Completion gates supplement Phase 4 below: (a) at least two independent real trade replays including different roster/cut structure, source parity and explicit rejection tests; (b) documented all-trade coverage by season and evidence lane, with actual eligible executions and uncertainty; (c) decision-time and realized results independently traceable; (d) leakage-safe empirical analysis and clearly bounded conclusions; (e) at least one useful governed owner-facing historical decision evaluation and a documented validation/learning feedback path. Predictive recommendations remain held until out-of-sample improvement is established. Existing reliability and product sequencing remain in force; this is the bounded Historical Intelligence lane, not a blanket reopening of the roadmap.
+
 ## 2026-10-10 — Management strategic reset: product-led, scale-safe execution
 
 Management accepts the whole-program architecture and product review. Preserve the accepted State, Forecast, Value, Decision, Simulation 2.0, PIT/replay, immutable publication, last-good and tenant-isolation authorities; **no rewrite**. The long-term design point is **100,000 leagues**, not a requirement to buy or build that capacity now.
