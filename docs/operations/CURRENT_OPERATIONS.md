@@ -1,3 +1,7 @@
+## December 4 · Owner trade decision findings
+
+The owner page leads a season review with verified playoff lineup use and follow-through on acquired firsts, with links to the trades behind each finding. The FSFFL replay covers Chef and The Associate. See the [owner trade results workstream](workstreams/OWNER_TRADE_RESULTS_20261203.md).
+
 ## December 4 · Owner trade history
 
 Earlier-season trade context and lineup-return explanations are under correction from main `67049fd7`. See the [owner trade results workstream](workstreams/OWNER_TRADE_RESULTS_20261203.md).

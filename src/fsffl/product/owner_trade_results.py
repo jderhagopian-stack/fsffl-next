@@ -12,9 +12,10 @@ from fsffl.forecast.late_start_snapshot import _schedule_coordinate
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
 from fsffl.providers.sleeper_live import SleeperLiveSource
 
-from .championship_edition import _asset_price, _owners, _record, _regular_season, _transaction_time
+from .championship_edition import _asset_price, _owners, _path, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _linked_league
 from .trade_report_draft import exercised_picks
+from .owner_trade_findings import owner_trade_findings
 from .trade_report_names import franchise_labels
 
 _admission = BoundedSemaphore(1)
@@ -98,7 +99,7 @@ def _prior_standings(source, league, rosters):
 
 
 def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cutoff,
-                   *, prior_standings=None, prior_reason=None):
+                   *, prior_standings=None, prior_reason=None, playoffs=None, successor=None, regular_end=None):
     owners = _owners({"rosters": rosters})
     labels = franchise_labels(users, owners, [r["roster_id"] for r in rosters])
     year = int(league["season"])
@@ -115,7 +116,7 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
     # Verify a prefix of the season. A missing later scorecard cannot erase
     # the standings that were already known when an earlier trade happened.
     records = {rid: [] for rid in labels}
-    for week in range(1, max(dates, default=0) + 1):
+    for week in range(1, (regular_end if regular_end is not None else max(dates, default=0)) + 1):
         one_week = {"rosters": rosters, "weeks": {"1": season_boxes["weeks"].get(str(week), ())}}
         try:
             games = {rid: _regular_season(one_week, rid, 1)[0][0] for rid in labels}
@@ -137,6 +138,7 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
             # Original pick rights belong to a franchise slot, including vacant teams.
             move = (when, league["league_id"], row["transaction_id"], rid, labels, row)
             terms = _asset_price(move, names, labels)
+            games = (playoffs or {}).get(str(rid), ())
             players = []
             for pid, recipient in (row.get("adds") or {}).items():
                 if recipient != rid:
@@ -147,6 +149,8 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                 prior_starts = prior_checked = 0
                 starts = bench_points = points = missing = checked = 0
                 for week, (first, last) in dates.items():
+                    if regular_end is not None and week > regular_end:
+                        continue
                     prior = last < when.date()
                     if not prior and (first <= when.date() or (exit_day and last >= exit_day)):
                         continue
@@ -168,12 +172,22 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                             points += evidence[1]
                         else:
                             bench_points += evidence[1]
-                players.append(dict(name=names.get(pid, f"Archived player {pid}"), starts=starts,
+                playoff_starts = playoff_checked = 0
+                for week in games:
+                    first, last = dates.get(week, (None, None))
+                    if first is None or first <= when.date() or (exit_day and last >= exit_day):
+                        continue
+                    evidence = _score(boxes.get(week, {}).get(rid), pid)
+                    if evidence:
+                        playoff_checked += 1
+                        playoff_starts += evidence[0] == "started"
+                players.append(dict(playoffStarts=playoff_starts, playoffChecked=playoff_checked, name=names.get(pid, f"Archived player {pid}"), starts=starts,
                                     points=round(points, 2), bench=round(bench_points, 2),
                                     checked=checked, missing=missing, exitDate=exit_day.isoformat() if exit_day else None,
                                     priorChecked=prior_checked, priorStarts=prior_starts if prior_checked else None))
             prior_games = [r for r in records.get(rid, ()) if dates[r["week"]][1] < when.date()]
             picks = []
+            firsts = []
             for pick in row.get("draft_picks") or []:
                 if pick["owner_id"] != rid:
                     continue
@@ -181,37 +195,114 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                 origin = labels.get(key[2], f"Roster {key[2]}")
                 trail = [f"{origin}’s {key[0]} round {key[1]} pick."]
                 holder = rid
+                ambiguous = False
+                reused = False
+                package = None
                 for timestamp, old, new in pick_events[key]:
                     if timestamp == when and (old, new) != (pick["previous_owner_id"], rid):
+                        ambiguous = True
                         trail.append("Same-time transfers leave later ownership unresolved.")
                         break
                     if timestamp > when:
                         if old != holder:
+                            ambiguous = True
                             trail.append("Later ownership is unresolved.")
                             break
+                        reused |= old == rid
                         holder = new
                         trail.append(f"Moved to {labels.get(new, 'another franchise')} on {timestamp:%b %d}.")
                 right = f"sleeper:pick:{key[0]}:{key[1]}:{key[2]}"
                 selection = draft[2].get(right) if draft[0] and when < draft[0] and draft[1] <= cutoff else None
-                if selection:
+                if not ambiguous and not selection and successor and key[0] >= successor["year"]:
+                    events = successor["events"].get(key, ())
+                    next_owners = successor["owners"]
+                    same_origin = owners.get(key[2]) and owners[key[2]] == next_owners.get(key[2])
+                    same_holder = owners.get(holder) and owners[holder] == next_owners.get(holder)
+                    if same_origin and same_holder:
+                        for stamp, old, new, later in events:
+                            if stamp <= when or old != holder or new not in next_owners:
+                                ambiguous = True
+                                trail.append("Later ownership is unresolved.")
+                                break
+                            if old == rid and owners.get(rid) == next_owners.get(rid):
+                                reused = True
+                                if package is None:
+                                    package = dict(id=later["transaction_id"], players=[
+                                        names.get(pid, f"Archived player {pid}")
+                                        for pid, receiver in (later.get("adds") or {}).items() if receiver == rid
+                                    ])
+                            holder = new
+                            trail.append(f"Moved to {successor['labels'].get(new, 'another franchise')} on {stamp:%b %d, %Y}.")
+                        if not ambiguous and key[0] == successor["year"]:
+                            candidate = successor["draft"].get(right)
+                            if candidate and successor["draftHolders"].get(candidate[0]) == holder:
+                                selection = candidate
+                if key[1] == 1:
+                    firsts.append(dict(right=right, reused=reused, selected=bool(selection) and not ambiguous, package=package))
+                if selection and not ambiguous:
                     pid, slot = selection
                     trail.append(f"Selected {names.get(pid.split(':')[-1], pid)} at {slot}.")
                 elif key[0] > year:
-                    trail.append(f"Still a future pick at the end of this {year} review.")
+                    if successor and key[0] == successor["year"]:
+                        trail.append("Selection remains unverified.")
+                    else:
+                        trail.append(f"Still a future pick through the {successor['year'] if successor else year} archive reviewed.")
                 else:
                     trail.append("Selection unresolved through this season’s archive.")
                 picks.extend(trail)
-            earlier_weeks = sum(last < when.date() for _, last in dates.values())
+            earlier_weeks = sum(last < when.date() for w, (_, last) in dates.items()
+                                if regular_end is None or w <= regular_end)
             standing = (prior_standings or {}).get(rid)
             previous = standing[1] if standing and standing[0] < when.date() else None
             sides.append(dict(owner=owners.get(rid), franchise=labels[rid], **terms,
                               players=players, pickTrail=picks, priorStanding=previous,
+                              playoffGames=len(games) if playoffs is not None else None, firsts=firsts,
                               priorSeasonStillPlaying=bool(standing and not previous),
                               priorWeeks=earlier_weeks, recordWeeks=len(prior_games),
                               priorRecord=_record(prior_games) if prior_games else None))
-        weeks = sorted(w for w, (first, _) in dates.items() if first > when.date())
+        weeks = sorted(w for w, (first, _) in dates.items() if first > when.date() and (regular_end is None or w <= regular_end))
         trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
-    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]), priorStandingReason=prior_reason)
+    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
+                priorStandingReason=prior_reason, findings=owner_trade_findings(
+                    trades, dates, regular_end, cutoff, successor and successor["year"],
+                ))
+
+
+def _successor_picks(source, active, league, state, year, moves):
+    if year >= state.league.season or not any(
+        int(p["season"]) > year for row in moves if row.get("type") == "trade"
+        for p in row.get("draft_picks") or ()
+    ):
+        return None, True
+    try:
+        newer = _linked_league(source, active, year + 1)
+        if str(newer.get("previous_league_id")) != str(league["league_id"]):
+            return None, False
+        lid = str(newer["league_id"])
+        parts = ["rosters", "users", *(f"transactions/{w}" for w in range(1, 19))]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            rows = dict(zip(parts, pool.map(lambda part: source.fetch_championship_evidence(lid, part), parts)))
+        if not all(isinstance(value, list) for value in rows.values()) or not rows["rosters"]:
+            return None, False
+        owners = _owners(rows)
+        events = defaultdict(list)
+        for when, row in _transactions((r for part in parts[2:] for r in rows[part]), state.as_of):
+            for pick in row.get("draft_picks") or ():
+                key = (int(pick["season"]), pick["round"], pick["roster_id"])
+                events[key].append((when, pick["previous_owner_id"], pick["owner_id"], row))
+        raw = source.fetch_rookie_draft_report(lid, year + 1)
+        opened, completed, picks = exercised_picks(raw, owners) if raw else (None, None, {})
+        # Stop following a draft right once the ordinary draft starts.
+        for key, transfers in events.items():
+            if opened and key[0] == year + 1:
+                events[key] = [transfer for transfer in transfers if transfer[0] < opened]
+        return dict(year=year+1, owners=owners, events=events,
+                    labels=franchise_labels(rows["users"], owners, [r["roster_id"] for r in rows["rosters"]]),
+                    draft=picks if completed and completed <= state.as_of else {},
+                    draftHolders={f"sleeper:player:{p['player_id']}": p["roster_id"]
+                                  for p in raw[2]} if picks else {}), True
+    except (OSError, ValueError, TypeError, KeyError):
+        return None, False
 
 
 def load_results(source, active, state, year):
@@ -230,16 +321,20 @@ def load_results(source, active, state, year):
         end = min(end, state.completed_through_week or 0)
     elif league.get("status") != "complete":
         raise ValueError("The historical season has no confirmed closeout.")
+    try:
+        rules = playoff_rules(league) if year < state.league.season else None
+    except ValueError:
+        rules = None
     calendar = defaultdict(list)
     for g in source.fetch_nfl_regular_season_schedule(season=year):
         week = int(g["week"])
-        if 1 <= week <= end:
+        if 1 <= week <= (rules.round_weeks[-1] if rules else end):
             calendar[week].append(_schedule_coordinate(g)[1])
-    if len(calendar) != end:
+    if any(w not in calendar for w in range(1, end+1)):
         raise ValueError("The weekly dates could not be verified.")
     dates = {w: (min(ds), max(ds)) for w, ds in calendar.items() if max(ds) < state.as_of.date()}
     paths = ["rosters", "users", *(f"transactions/{w}" for w in range(1, 19)),
-             *(f"matchups/{w}" for w in dates)]
+             *(f"matchups/{w}" for w in dates if w <= end)]
     with ThreadPoolExecutor(max_workers=3) as pool:
         result = dict(zip(paths, pool.map(lambda p: source.fetch_championship_evidence(lid, p), paths)))
     if any(not isinstance(v,list) for v in result.values()) or not result["rosters"]:
@@ -247,10 +342,30 @@ def load_results(source, active, state, year):
     moves = [r for w in range(1,19) for r in result[f"transactions/{w}"]]
     boxes = {}
     for w in dates:
+        if w > end:
+            continue
         rows = result[f"matchups/{w}"]
         boxes[w] = {r["roster_id"]:r for r in rows}
         if len(boxes[w]) != len(rows):
             raise ValueError("A franchise has conflicting weekly scores.")
+    playoffs = None
+    playoff_ready = rules is None
+    if rules and all(w in dates for w in rules.round_weeks):
+        try:
+            bracket = source.fetch_championship_evidence(lid, "winners_bracket")
+            scores = {w: source.fetch_championship_evidence(lid, f"matchups/{w}") for w in rules.round_weeks}
+            path = _path(dict(rosters=result["rosters"], bracket=bracket, weeks={
+                str(w): rows for w, rows in scores.items()}), rules)
+            if path and all(len({r["roster_id"] for r in rows}) == len(rows) for rows in scores.values()):
+                playoffs = defaultdict(list)
+                for game in path:
+                    for rid in (game.left, game.right):
+                        playoffs[rid].append(game.week)
+                boxes.update({w: {r["roster_id"]:r for r in rows} for w, rows in scores.items()})
+                playoff_ready = True
+        except (OSError, ValueError, TypeError, KeyError):
+            playoff_ready = False
+    successor, successor_ready = _successor_picks(source, active, league, state, year, moves)
     names = {r.external_id:p.full_name for p in state.players for r in p.provider_refs if r.provider=="sleeper"}
     draft = (None, None, {})
     try:
@@ -261,8 +376,9 @@ def load_results(source, active, state, year):
         pass
     prior, reason, stable = _prior_standings(source, league, result["rosters"])
     data = compile_season(league,result["rosters"],result["users"],moves,boxes,dates,names,draft,state.as_of,
-                          prior_standings=prior, prior_reason=reason)
-    data["priorArchiveReady"] = stable
+                          prior_standings=prior, prior_reason=reason, playoffs=playoffs,
+                          successor=successor, regular_end=end)
+    data["priorArchiveReady"] = stable and successor_ready and playoff_ready
     data["assumptions"] = assumptions
     return data
 
@@ -277,7 +393,7 @@ def install_owner_trade_results(app, store, persistence, require_user, *, source
         if len(ids) != 1 or not state.league.season-11 <= year <= state.league.season:
             raise HTTPException(404, "Choose a season in this league’s history.")
         key = ArtifactKey("observed_trade_results","account_league_season",
-                          canonical_fingerprint(user, ids[0], year),state.state_id,"v2")
+                          canonical_fingerprint(user, ids[0], year),state.state_id,"v3")
         saved = persistence.get_reusable_artifact(key) if persistence is not None else None
         if saved:
             return saved.payload
