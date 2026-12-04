@@ -15,17 +15,25 @@ function reportOutcome(view){return view?.utility?.competitive_outcome||null}
 function reportLeagueViews(){return fsfflReportState.teamViews?.team_views||[]}
 function reportRank(teamId,selector){const ranked=reportLeagueViews().map(view=>({team_id:view.team_id,value:selector(view)})).filter(row=>typeof row.value==='number'&&Number.isFinite(row.value)).sort((a,b)=>b.value-a.value);const index=ranked.findIndex(row=>row.team_id===teamId);return index>=0?index+1:null}
 function reportRankText(rank){return rank?`#${rank} of ${reportLeagueViews().length}`:'Rank unavailable'}
+const reportEditions=[['team','My Team'],['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];
+function reportLibrary(){
+  const sections=[['Team and league',['team','league','power','preseason']],['Season archive',['trades','championship','almanac','review']],['Sources',['evidence']]];
+  const names=new Map(reportEditions);
+  return '<section class="edition-library"><h2>Publication Library</h2>'+
+    '<button type="button" class="edition-cover" data-report-kind="weekly"><small>FSFFL NEXT · League journal</small><strong>The Weekly</strong><span class="cover-form"></span><span>Read the weekly edition →</span></button>'+
+    sections.map(([label,kinds])=>'<section class="edition-shelf"><h3>'+label+'</h3><div class="edition-list">'+kinds.map(kind=>
+      '<button type="button" data-report-kind="'+kind+'"><span>'+names.get(kind)+'</span><span aria-hidden="true">›</span></button>').join('')+'</div></section>').join('')+'</section>';
+}
 function reportSwitcher(){
-  const options=[['team','My Team'],['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];
   const button=([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`;
-  const editions='<div class="report-switcher">'+options.map(button).join('')+'</div>';
+  const editions='<div class="report-switcher">'+reportEditions.map(button).join('')+'</div>';
   if(!window.fsfflStudioEnabled)return editions;
   const kind=fsfflReportState.kind;
-  const area=['studio','history'].includes(kind)?kind:'team';
+  const area=['studio','history'].includes(kind)?kind:'library';
   return '<nav class="studio-destinations" aria-label="Reports and Analytics">'+
-    [['team','Publications'],['studio','Analytics'],['history','History']].map(([key,label])=>
+    [['library','Publications'],['studio','Analytics'],['history','History']].map(([key,label])=>
       '<button type="button" data-report-kind="'+key+'" aria-pressed="'+(area===key)+'">'+label+'</button>').join('')+
-    '</nav>'+(area==='team'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
+    '</nav>'+(area==='library' && kind!=='library'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
 }
 function wireReportSwitcher(){document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 function managedTeamId(){return state?.context?.team_id||null}
@@ -339,6 +347,11 @@ async function loadChampionshipMagazine(){
 
 function renderReportMessage(title,message){const panel=reportPanel();if(panel){panel.innerHTML=`${reportSwitcher()}<p class="eyebrow">Reports</p><h2>${reportEsc(title)}</h2><p class="lead">${reportEsc(message)}</p>`;wireReportSwitcher()}}
 async function loadReportKind(){const requested=fsfflReportState.kind;
+  if(window.fsfflStudioEnabled && requested==='library'){
+    const panel=reportPanel();
+    if(panel){panel.innerHTML=reportSwitcher()+reportLibrary();wireReportSwitcher();void window.fsfflWeeklyCover(panel.querySelector('.cover-form'),state.context);}
+    return;
+  }
   if (window.fsfflStudioEnabled && ['studio','history'].includes(requested)) {
     const panel=reportPanel();
     if(!panel)return;
@@ -675,7 +688,10 @@ async function generateTradeEdition(archived=false){
   }
 }
 
+let reportLandingOpened=false;
 window.renderFsfflReports=()=>{
+  if(window.fsfflStudioEnabled && !reportLandingOpened && fsfflReportState.kind==='team')fsfflReportState.kind='library';
+  reportLandingOpened=true;
   if(window.fsfflStudioEnabled && window.fsfflStudioRequested){
     window.fsfflStudioRequested=false;
     fsfflReportState.kind='studio';

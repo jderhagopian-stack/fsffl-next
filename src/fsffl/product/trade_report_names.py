@@ -1,5 +1,6 @@
 """Resolve Sleeper's league-specific team names against saved franchise bindings."""
 from collections import Counter
+from functools import lru_cache
 from threading import Lock
 from time import monotonic
 
@@ -38,3 +39,26 @@ def report_franchise_names(league, owners, rosters):
                 _cache.pop(next(iter(_cache)))
             _cache[league] = (monotonic() + ttl, users)
     return franchise_labels(users, owners, rosters)
+
+
+# Presentation labels can change independently of a saved simulation or roster.
+# Cache only the small roster-to-name directory across readers of one Sleeper league.
+@lru_cache(maxsize=32)
+def _current_roster_labels(league, period):
+    source = SleeperLiveSource(timeout_seconds=3)
+    users = source.fetch_league_users(league)
+    rosters = source.fetch_championship_evidence(league, "rosters")
+    owners = {int(row["roster_id"]): row.get("owner_id") for row in rosters}
+    return franchise_labels(users, owners, owners)
+
+
+def current_franchise_names(state):
+    league = next((r.external_id for r in state.league.provider_refs if r.provider == "sleeper"), "")
+    if not league.isdecimal():
+        return {}
+    labels = _current_roster_labels(league, int(monotonic() // 600))
+    return {
+        team.team_id: labels.get(int(ref.external_id), f"Team {ref.external_id}")
+        for team in state.teams for ref in team.provider_refs
+        if ref.provider == "sleeper" and ref.external_id.isdecimal()
+    }

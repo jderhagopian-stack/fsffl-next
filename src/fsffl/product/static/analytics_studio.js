@@ -6,6 +6,38 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   const num = value => Number.isFinite(value) ? value.toLocaleString(undefined,{maximumFractionDigits:1}) : 'Unavailable';
   const exhibits = {age:'The Age of Your Points', standings:'The Alternate Standings', anatomy:'Franchise Anatomy',
     exposure:'Production Concentration', positions:'Positional Power Map', market:'Where the Market Disagrees', picks:'Draft Capital Calendar', ...window.fsfflStudioHistory.titles};
+  function installMobileTeamSwitcher() {
+    const controls = document.querySelector('.topbar .context-controls');
+    const team = document.getElementById('team-select');
+    if (!window.fsfflStudioEnabled || !controls || !team) return;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'scope-switch';
+    controls.id = 'experience-scope-controls';
+    trigger.setAttribute('aria-controls', controls.id);
+    controls.before(trigger);
+    function sync() {
+      const name = team.selectedOptions[0]?.textContent || 'Select team';
+      trigger.textContent = name;
+      trigger.setAttribute('aria-label', 'Change league or managed team. Current team: ' + name);
+    }
+    function setOpen(open) {
+      trigger.setAttribute('aria-expanded', String(open));
+      controls.classList.toggle('scope-open', open);
+    }
+    trigger.addEventListener('click', () => setOpen(trigger.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', event => {
+      if (!controls.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+    });
+    controls.addEventListener('change', sync);
+    controls.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { setOpen(false); trigger.focus(); }
+    });
+    new MutationObserver(sync).observe(team, {childList:true, subtree:true, attributes:true});
+    sync();
+    setOpen(false);
+  }
+  installMobileTeamSwitcher();
   function production(team) {
     const rows = team.lineup?.starters || [];
     if (!rows.length || rows.some(p => !Number.isFinite(p.points) || p.points < 0)) return null;
@@ -28,6 +60,24 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const max = Math.max(0,...rows.map(r=>Number.isFinite(r[1]) ? r[1] : 0));
     return '<dl class="studio-bars">'+rows.map(([label,n])=>'<div><dt>'+esc(label)+'</dt><dd><strong>'+esc(num(n))+(Number.isFinite(n)?' '+esc(unit):'')+'</strong><span aria-hidden="true"><i style="width:'+(max && Number.isFinite(n)?100*n/max:0)+'%"></i></span></dd></div>').join('')+'</dl>';
   }
+  window.fsfflLineupBrief = view => {
+    const starters=(view.players||[]).filter(p=>p.projected_starter).map(p=>({
+      name:p.full_name,position:p.position,points:p.season_fantasy_points_projection
+    }));
+    const cohort=production({lineup:{starters}});
+    if(!cohort || starters.some(p=>!p.position))return '';
+    const totals=new Map();
+    starters.forEach(p=>totals.set(p.position,(totals.get(p.position)||0)+p.points));
+    const rooms=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
+    const share=points=>100*points/cohort.total;
+    const positionClass=position=>['QB','RB','WR','TE'].includes(position)?position:'other';
+    const headline=rooms.length>1 && rooms[0][1]===rooms[1][1]?'Where your points come from':
+      rooms[0][0]+' supplies '+num(share(rooms[0][1]))+'% of your starting points';
+    return '<section class="lineup-brief"><p class="figure-unit">Projected starters · Season points</p><h3>'+esc(headline)+'</h3>'+
+      '<div class="production-band" aria-hidden="true">'+rooms.map(([pos,total])=>'<i class="pos-'+positionClass(pos)+'" style="width:'+share(total)+'%"></i>').join('')+'</div>'+
+      '<div class="production-key">'+rooms.map(([pos,total])=>'<span><i class="pos-'+positionClass(pos)+'"></i>'+esc(pos)+' <b>'+num(share(total))+'%</b></span>').join('')+'</div>'+
+      '<details><summary>See the starters</summary>'+starters.slice().sort((a,b)=>b.points-a.points).map(p=>'<p>'+esc(p.name)+' <b>'+num(p.points)+' pts</b></p>').join('')+'</details></section>';
+  };
   window.fsfflStudioFranchise = view => {
     const roster=view.players || [], starters=roster.filter(p=>p.projected_starter);
     const rows=[
@@ -190,6 +240,25 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const csv=[headers,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
     download('fsffl-studio.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   }
+  window.fsfflWeeklyCover = async function(root,context) {
+    if(!root || !context?.team_id || !context.state_id)return;
+    const {state_id,league_id,team_id,user_id}=context;
+    const generationOf=scope=>scope?.capability_readiness?.publication?.generation_id || scope?.publication_generation_id;
+    const generation=generationOf(context);
+    let data;
+    try{data=await api('/api/analytics/studio?state_id='+encodeURIComponent(state_id));}catch{return;}
+    if(!root.isConnected || state.route!=='reports' || state.context?.user_id!==user_id ||
+        state.context?.state_id!==state_id || state.context?.league_id!==league_id || state.context?.team_id!==team_id ||
+        data?.stateId!==state_id || data.leagueId!==league_id || generationOf(state.context)!==generation ||
+        (generation && data.generation!==generation) || !Array.isArray(data.missingWeeks) || data.missingWeeks.length)return;
+    const team=data.teams.find(t=>t.id===team_id);
+    const weeks=team?.weeks;
+    if(!weeks?.length || weeks.length!==data.weeks.length || weeks.some(w=>!['W','L','T'].includes(w.result)))return;
+    const counts=key=>weeks.filter(w=>w.result===key).length;
+    const record=counts('W')+'–'+counts('L')+(counts('T')?'–'+counts('T'):'');
+    root.innerHTML='<b>'+esc(team.name)+' · '+record+'</b><span>Through Week '+esc(weeks.at(-1).week)+'</span><span class="week-form">'+
+      weeks.map(w=>'<i class="form-'+w.result+'" title="Week '+esc(w.week)+'">'+w.result+'</i>').join('')+'</span>';
+  };
   let collection=null;
   window.fsfflOpenStudio = async function(root,context,historyLanding=false) {
     const stateId=context.state_id, league=context.league_id, managed=context.team_id;

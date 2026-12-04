@@ -1352,6 +1352,18 @@ def create_app(
     def index(_: str = Depends(require_beta_user)) -> FileResponse:
         return FileResponse(_STATIC_DIR / "index.html")
 
+    @application.get("/api/franchise-names")
+    def franchise_names(league_id: str, user_id: str = Depends(require_beta_user)) -> dict:
+        from .trade_report_names import current_franchise_names
+
+        state = store.get(user_id).league_state
+        if state is None or state.league.league_id != league_id:
+            raise HTTPException(status_code=409, detail="Active league changed")
+        try:
+            return {"league_id": league_id, "names": current_franchise_names(state)}
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(status_code=503, detail="Team names are temporarily unavailable") from exc
+
     @application.get("/api/product-context")
     def product_context(
         presentation_surface: str | None = None,
@@ -1783,8 +1795,7 @@ def create_app(
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")
     def weekly_edition(request: Request, user_id: str = Depends(require_beta_user)) -> dict:
-        from .behavioral_runtime import cached_behavior_profiles_for_state
-        from .trade_report_names import report_franchise_names
+        from .trade_report_names import current_franchise_names
         from .weekly_report import build_weekly_report, weekly_lineup_pair
 
         runtime = store.get(user_id)
@@ -1796,15 +1807,10 @@ def create_app(
             int(ref.external_id): team.team_id for team in state.teams for ref in team.provider_refs
             if ref.provider == "sleeper" and ref.external_id.isdecimal()
         }
-        aliases = {}
-        if len(league_ids) == 1 and rosters:
-            profiles = cached_behavior_profiles_for_state(state)
-            owners = {roster: profiles[team_id].owner_id for roster, team_id in rosters.items()
-                      if team_id in profiles}
-            if owners:
-                names = report_franchise_names(league_ids[0], owners, rosters)
-                aliases = {rosters[roster]: name for roster, name in names.items()
-                           if roster in owners and name != f"Team {roster}"}
+        try:
+            aliases = current_franchise_names(state)
+        except (OSError, ValueError, TypeError, KeyError):
+            aliases = {team: f"Team {roster}" for roster, team in rosters.items()}
         return build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases,
             lineup_loader=(lambda slates, week: weekly_lineup_pair(state, league_ids[0], rosters, slates, week))
             if request.method == "POST" and len(league_ids) == 1 and league_ids[0].isdecimal() and rosters else None)
