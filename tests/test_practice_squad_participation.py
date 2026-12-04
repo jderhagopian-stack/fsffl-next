@@ -1,6 +1,6 @@
 """General role evidence, not player-name exceptions or low-usage thresholds."""
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace as NS
 import hashlib
 import json
@@ -153,3 +153,52 @@ def test_real_p0_year_one_retains_earned_production_and_future_models(monkeypatc
     future=[f for f in result.future.contract.forecasts if f.player_id==PID]
     assert len(future)==2 and any(f.central_expectation>0 for f in future)
     assert all(PRACTICE_SQUAD_POLICY_VERSION not in f.model_version for f in future)
+
+
+def test_untracked_qbs_with_missing_ros_use_only_their_official_current_roles(monkeypatch):
+    import fsffl.providers.nfl_status_evidence as provider
+
+    monkeypatch.setattr(provider, "NFL_ROLE_RECEIPTS", ())
+    snapshot = state(position="QB", pid="qb-atl", status="active")
+    jones, shough = (
+        snapshot.players[0].model_copy(update={"player_id": pid, "full_name": name, "nfl_team": team})
+        for pid, name, team in (("qb-atl", "Daniel Jones", "ATL"), ("qb-no", "Tyler Shough", "NO"))
+    )
+    snapshot = snapshot.model_copy(update={
+        "players": (jones, shough),
+        "player_states": tuple(snapshot.player_states[0].model_copy(update={
+            "player_id": p.player_id, "nfl_team": p.nfl_team, "status": status,
+        }) for p, status in ((jones, PlayerStatus.ACTIVE), (shough, PlayerStatus.INJURED))),
+        "team_states": (snapshot.team_states[0].model_copy(update={
+            "roster": tuple(RosterEntry(player_id=p.player_id, slot="BENCH") for p in (jones, shough)),
+        }),),
+    })
+    # Transcription of public NFL roster cells checked December 4, 2026.
+    cells = {"atlanta-falcons": ("Daniel Jones", "", "QB", "DEV"),
+             "new-orleans-saints": ("Tyler Shough", "6", "QB", "ACT")}
+    capture = datetime(2026, 12, 4, 0, 30, tzinfo=UTC)
+    urls = []
+    def fetch(url):
+        urls.append(url)
+        values = cells[url.split("/")[-2]]
+        return "<tr>" + "".join(f"<td>{v}</td>" for v in values) + "</tr>", capture
+
+    ids = {jones.player_id, shough.player_id}
+    roles = acquire_official_reserve_role_receipts(snapshot, evaluation_cutoff=capture,
+                                                  missing_projection_ids=ids, fetcher=fetch)
+    assert len(urls) == 2
+    assert roles[jones.player_id].status == "practice_squad"
+    accepted = recorded_ytd_only_year_one_evidence(snapshot, as_of=capture, verified_roles=roles)
+    assert set(accepted) == {jones.player_id}
+    assert practice_squad_no_projection_receipt(jones.player_id, receipts=accepted,
+        available_projection_rows=(row(),), source_ready=True) is accepted[jones.player_id]
+    assert not acquire_official_reserve_role_receipts(snapshot, evaluation_cutoff=capture, fetcher=fetch)
+
+    runtime = NS(source_observations=(row(),), fantasy_point_forecasts=(row(),),
+                 successful_source_ids=("provider",))
+    outlook = NS(current_runtime=runtime, completed_through_week=12, forward_forecasts=(row(),))
+    explanations = comparison.apply_participation_exceptions(
+        snapshot, outlook, as_of=capture, verified_roles=roles,
+    )
+    assert explanations[jones.player_id]["participation_basis"] == "practice_squad_no_projection"
+    assert {r.player_id for r in outlook.forward_forecasts} == {"control", jones.player_id}

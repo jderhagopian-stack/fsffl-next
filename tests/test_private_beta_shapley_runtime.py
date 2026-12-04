@@ -2482,3 +2482,26 @@ def test_hosted_dynamic_career_bridge_selects_only_complete_provider_rows_missin
     )
 
     assert selected == {"canonical-player"}
+
+
+def test_released_future_forecast_is_identical_when_rematerialized():
+    state, observation = _fixture()
+    calls = []
+    def build(**kwargs):
+        calls.append(1)
+        return provide_vnext_future_forecast_contract(**kwargs)
+
+    loader = PrivateBetaShapleyContractLoader(
+        year_one_loader=lambda _: _authority_evidence(observation),
+        future_forecast_builder=build,
+        future_forecast_input_fingerprint_resolver=vnext_future_forecast_input_fingerprint,
+    )
+    evidence = _authority_evidence(observation)
+    inputs = dict(league_state=state, raw_forecasts=evidence.raw_forecasts,
+                  year_one=evidence.league_scored_forecasts)
+    first = loader._resolve_future_contract(**inputs)
+    assert loader._resolve_future_contract(**inputs) is first
+    loader.release_future_forecast_cache()
+    second = loader._resolve_future_contract(**inputs)
+    assert second == first and second is not first
+    assert len(calls) == 2

@@ -785,6 +785,7 @@ class CareerIntrinsicLoader:
                 source_manifest,
                 retryable_batch_incomplete,
             ) = self._append_expanded_rostered_contract(context, restored)
+            del restored
             # A checkpoint can be resumed after a prior process reached this
             # path while retaining Current in the coordinator and loader cache.
             # The checkpoint was accepted only against this exact Current input

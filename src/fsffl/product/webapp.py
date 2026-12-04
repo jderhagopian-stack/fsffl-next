@@ -263,6 +263,16 @@ def _runtime_capability_readiness(runtime) -> dict[str, object]:
             + "."
         )
 
+        missing = getattr(evidence, "simulation_missing_player_ids", ())
+        if missing:
+            league_state = getattr(runtime, "league_state", None)
+            names = {p.player_id: p.full_name for p in getattr(league_state, "players", ())}
+            injured = {r.player_id for r in getattr(league_state, "player_states", ())
+                       if r.status.value == "injured"}
+            labels = [names.get(pid, pid) + (" (injured, return date unverified)" if pid in injured else "")
+                      for pid in missing]
+            simulation_reason = "Season odds are waiting on rest-of-season projections for " + ", ".join(labels) + "."
+
     value_evidence = runtime.value_evidence
     value_available = bool(
         value_evidence is not None

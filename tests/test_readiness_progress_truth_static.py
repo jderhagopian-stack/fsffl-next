@@ -45,7 +45,7 @@ def test_shared_readiness_maps_authoritative_lifecycle_phases() -> None:
     assert "attaching_results:[6,'Attaching current intelligence…']" in source
     assert "completed:[7,'Build lifecycle complete']" in source
     assert "capability_readiness" in source
-    assert "fsfflCapabilityChip('Intrinsic','intrinsic')" in source
+    assert "fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')" in source
     assert "fsfflReadinessAsOf" in source
 
 

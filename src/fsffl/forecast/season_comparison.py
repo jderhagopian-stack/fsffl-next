@@ -17,7 +17,7 @@ from .models import ForecastDistribution, ForecastHorizon, ForecastMetric, Forec
 from .projection_history import career_ros_projection_selector
 from .season_rollforward import compose_completed_actuals_with_ros_per_player
 
-SEASON_COMPARISON_VERSION = "season-comparison-v7:practice-squad-no-projection"
+SEASON_COMPARISON_VERSION = "season-comparison-v8:missing-projection-role-lookup"
 POSITIONS = {Position.QB, Position.RB, Position.WR, Position.TE}
 
 
@@ -250,20 +250,29 @@ def build_participation_adjusted_outlook(state, *, preseason_forecasts,
         players_by_id = {player.player_id: player for player in state.players}
         participation_cutoff = max(evaluation_clock(), result.current_runtime.evaluation_as_of
                                    if result.current_runtime is not None else now)
-        verified_roles = {}
-        # Match the existing live Intrinsic producer's bounded official RLS
-        # verification. Historical/injected runs never fetch newer role facts.
+        forward_before_roles = result.forward_forecasts
+        participation = apply_participation_exceptions(
+            state, result, as_of=participation_cutoff, sparse_production=stats.sparse_production,
+        )
+        # Spend the four-page allowance on gaps left after existing rules have
+        # handled IR and sparse production. Recheck known roles for promotions too.
         if stats_source is None and clock is None:
             from fsffl.providers.nfl_status_evidence import acquire_official_reserve_role_receipts
+            rostered = {r.player_id for t in state.team_states for r in t.roster}
+            covered = {r.player_id for r in result.forward_forecasts}
+            healthy = bool(getattr(result.current_runtime, "successful_source_ids", ()))
             verified_roles = acquire_official_reserve_role_receipts(
                 state, evaluation_cutoff=participation_cutoff, allow_current_capture=True,
+                missing_projection_ids=rostered - covered if healthy else (),
             )
             if verified_roles:
                 participation_cutoff = max(participation_cutoff, *(r.captured_at for r in verified_roles.values()))
-        participation = apply_participation_exceptions(
-            state, result, as_of=participation_cutoff, verified_roles=verified_roles,
-            sparse_production=stats.sparse_production,
-        )
+                # A promotion may revoke an assumption from the first pass.
+                result.forward_forecasts = forward_before_roles
+                participation = apply_participation_exceptions(
+                    state, result, as_of=participation_cutoff, verified_roles=verified_roles,
+                    sparse_production=stats.sparse_production,
+                )
         result.season_outlook, result.season_outlook_failures = compose_completed_actuals_with_ros_per_player(
             completed_actuals=result.completed_actuals, ros_forecasts=result.forward_forecasts,
             season_start=canonical_week_window(state.league.season, 1)[0],

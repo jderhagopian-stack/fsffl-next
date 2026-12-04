@@ -263,11 +263,48 @@ def current_catalog_role_receipts(
     return result
 
 
+# Official NFL roster routes, selected only for rostered players missing ROS inputs.
+_TEAM_ROSTERS = {
+    "ARI": "arizona-cardinals",
+    "ATL": "atlanta-falcons",
+    "BAL": "baltimore-ravens",
+    "BUF": "buffalo-bills",
+    "CAR": "carolina-panthers",
+    "CHI": "chicago-bears",
+    "CIN": "cincinnati-bengals",
+    "CLE": "cleveland-browns",
+    "DAL": "dallas-cowboys",
+    "DEN": "denver-broncos",
+    "DET": "detroit-lions",
+    "GB": "green-bay-packers",
+    "HOU": "houston-texans",
+    "IND": "indianapolis-colts",
+    "JAX": "jacksonville-jaguars",
+    "KC": "kansas-city-chiefs",
+    "LAC": "los-angeles-chargers",
+    "LAR": "los-angeles-rams",
+    "LV": "las-vegas-raiders",
+    "MIA": "miami-dolphins",
+    "MIN": "minnesota-vikings",
+    "NE": "new-england-patriots",
+    "NO": "new-orleans-saints",
+    "NYG": "new-york-giants",
+    "NYJ": "new-york-jets",
+    "PHI": "philadelphia-eagles",
+    "PIT": "pittsburgh-steelers",
+    "SEA": "seattle-seahawks",
+    "SF": "san-francisco-49ers",
+    "TB": "tampa-bay-buccaneers",
+    "TEN": "tennessee-titans",
+    "WAS": "washington-commanders",
+}
+
+
 def acquire_official_reserve_role_receipts(
     league_state, *, evaluation_cutoff: datetime,
-    fetcher=None, allow_current_capture: bool = False,
+    fetcher=None, allow_current_capture: bool = False, missing_projection_ids=(),
 ) -> dict[str, NflRoleReceipt]:
-    """Bounded live verification of the NFL's reserve/left-squad roster status.
+    """Check official roster roles for previously tracked players and uncovered subjects.
 
     Called only by producer-owned acquisition. Unlike the Sleeper player feed,
     the official roster distinguishes RLS from an ordinary active registration.
@@ -320,19 +357,30 @@ def acquire_official_reserve_role_receipts(
     for row in sorted(NFL_ROLE_RECEIPTS, key=lambda r: r.captured_at):
         if row.captured_at <= evaluation_cutoff:
             verified[row.player_id] = row
-    candidates = {
-        row.source_url: [] for pid, row in verified.items()
-        if pid in rostered and row.status in {"reserve_left_squad", "practice_squad"}
-        and league_state.league.season == row.season
-        and players.get(pid) is not None
-        and players[pid].position.value == row.position
-        and (row.nfl_team is None or players[pid].nfl_team == row.nfl_team)
-        and row.source_url.startswith("https://www.nfl.com/teams/")
-        and row.source_url.endswith("/roster")
-    }
+    # Group lookup targets by official team page before spending a network read.
+    # The target has no role authority until a unique official player row matches.
+    candidates: dict[str, dict[str, str]] = {}
     for pid, row in verified.items():
-        if row.source_url in candidates and pid in rostered and row.status in {"reserve_left_squad", "practice_squad"}:
-            candidates[row.source_url].append(row)
+        player = players.get(pid)
+        if (pid in rostered and player is not None
+                and row.status in {"reserve_left_squad", "practice_squad"}
+                and row.season == league_state.league.season
+                and player.position.value == row.position
+                and (row.nfl_team is None or row.nfl_team == player.nfl_team)
+                and row.source_url.startswith("https://www.nfl.com/teams/")
+                and row.source_url.endswith("/roster")):
+            candidates.setdefault(row.source_url, {})[pid] = row.status
+    starters_and_bench = {e.player_id for t in league_state.team_states for e in t.roster
+                          if e.slot.value not in {"IR", "TAXI"}}
+    for pid in sorted(rostered.intersection(missing_projection_ids),
+                      key=lambda pid: (pid not in starters_and_bench, pid)):
+        player = players.get(pid)
+        if player is None or player.position.value not in {"QB", "RB", "WR", "TE"}:
+            continue
+        slug = _TEAM_ROSTERS.get(player.nfl_team)
+        if slug:
+            url = f"https://www.nfl.com/teams/{slug}/roster"
+            candidates.setdefault(url, {}).setdefault(pid, "practice_squad")
     output = {}
     for url, rows in list(candidates.items())[:4]:
         try:
@@ -344,18 +392,18 @@ def acquire_official_reserve_role_receipts(
                 continue
             parser = RosterRows()
             parser.feed(html)
-            for row in rows:
-                player = players[row.player_id]
+            for pid, checked_role in rows.items():
+                player = players[pid]
                 matched = [
                     (line, cells) for line, cells in zip(parser.rows, parser.cells)
-                    if re.search(r"\b" + re.escape(player.full_name) + r"\b", line, flags=re.I)
+                    if cells and cells[0].casefold() == player.full_name.casefold()
                 ]
                 if len(matched) != 1:
                     continue
-                status = row.status
+                status = checked_role
                 line, cells = matched[0]
-                if row.status == "practice_squad":
-                    positions = [i for i, cell in enumerate(cells) if cell.upper() == row.position]
+                if checked_role == "practice_squad":
+                    positions = [i for i, cell in enumerate(cells) if cell.upper() == player.position.value]
                     if len(positions) != 1 or positions[0] + 1 >= len(cells):
                         continue
                     code = cells[positions[0] + 1].upper()
@@ -368,9 +416,9 @@ def acquire_official_reserve_role_receipts(
                         continue
                 elif not re.search(r"\bRLS\b", line, flags=re.I):
                     continue
-                output[row.player_id] = NflRoleReceipt(
-                    row.player_id, row.position, row.season, status, url, captured,
-                    nfl_team=row.nfl_team,
+                output[pid] = NflRoleReceipt(
+                    pid, player.position.value, league_state.league.season, status, url, captured,
+                    nfl_team=player.nfl_team,
                 )
         except (OSError, ValueError, UnicodeError):
             continue

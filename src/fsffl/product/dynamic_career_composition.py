@@ -407,23 +407,24 @@ def build_dynamic_rostered_career_contract(
             failures={player_id: detail for player_id in candidates},
         )
     failures = dict(live.failures)
+    evidence_modes = dict(getattr(live, "year_one_evidence_modes", {}))
+    source_manifest = dict(getattr(live, "source_manifest", {}))
+    retryable = getattr(getattr(live, "ros_runtime", None), "ensemble_ready", True) is False
     def result(contract=None, failures=None):
         if contract is not None:
             estimated = {row.player_id for row in contract.estimates}
             assumptions = {
                 pid: "Low confidence: Year 1 retains earned YTD points; no additional "
                      "remaining-season production assumed. Accepted future-year models retained."
-                for pid, mode in getattr(live, "year_one_evidence_modes", {}).items()
+                for pid, mode in evidence_modes.items()
                 if pid in estimated and mode.startswith("low_confidence_ytd_only:")
             }
             if assumptions:
                 contract = contract.model_copy(update={"player_input_assumptions": assumptions})
         return ExpandedCareerContractResult(
             contract=contract, failures=failures or {},
-            source_manifest=dict(getattr(live, "source_manifest", {})),
-            retryable_batch_incomplete=(
-                getattr(getattr(live, "ros_runtime", None), "ensemble_ready", True) is False
-            ),
+            source_manifest=source_manifest,
+            retryable_batch_incomplete=retryable,
         )
     future = live.future
     if future is None:
@@ -568,12 +569,14 @@ def build_dynamic_rostered_career_contract(
     )
     _reclaim_career_stage("career-before-expanded-shapley")
     with sample_rss_phase("career.expanded_current_shapley"):
-        _, _, composition_failures, expanded_current = _merge_candidate_inputs(
+        composition = _merge_candidate_inputs(
             base_year_one=base_year_one,
             base_future=base_future,
             candidate=composition_candidate,
             rules=state.league.rules,
         )
+    composition_failures, expanded_current = composition[2:]
+    del composition
     if composition_failures or expanded_current is None:
         raise ValueError(
             "complete dynamic Career inputs failed full-cohort Shapley composition: "
@@ -584,6 +587,10 @@ def build_dynamic_rostered_career_contract(
         y8_plus={player_id: components.y8_plus[player_id] for player_id in complete},
         failures={},
     )
+    # Current has copied these forecasts. Free the large scenario graphs before
+    # the final long-horizon fit and contract serialization compete for memory.
+    del base_future, candidate_future, composition_candidate, live, components
+    del base_year_one_raw, base_year_one, reference_kwargs
     _reclaim_career_stage("career-before-final-composition")
     with sample_rss_phase("career.expanded_long_horizon_composition"):
         expanded, component_failures = _compose_dynamic_career_contract(
