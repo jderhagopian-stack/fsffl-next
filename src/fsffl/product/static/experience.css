@@ -72,7 +72,7 @@
   .fsffl-experience .franchise-home-outlook-metric + .franchise-home-outlook-metric {
     border-left: 1px solid var(--experience-line);
   }
-  .fsffl-experience .franchise-home-outlook-metric > span {
+  .fsffl-experience .franchise-home-outlook-grid .franchise-home-outlook-metric > span {
     width: auto; height: auto; border: 0; background: transparent;
   }
   .fsffl-experience .franchise-home-outlook-metric > span::after { display: none; }
@@ -85,5 +85,52 @@
   }
   .fsffl-experience .franchise-ns-position-grid .franchise-ns-position-ring > small {
     font-size: .7rem; color: var(--experience-muted);
+  }
+}
+
+@media screen {
+  .fsffl-experience .topbar .experience-wordmark {
+    display: inline-block; color: white; font-size: 1.1rem; line-height: 1;
+    font-weight: 900; font-style: italic; white-space: nowrap; letter-spacing: -.045em;
+  }
+  .fsffl-experience .experience-wordmark em { color: #61e5ad; }
+  .fsffl-experience .franchise-ns-shell .franchise-home-identity {
+    background: linear-gradient(113deg, #0b1f44 65%, #143957 65%, #143957 69%, #0c6856 69%, #0c6856 71%, #102d4e 71%);
+    padding: 18px 20px; gap: 14px; box-shadow: none;
+  }
+  .fsffl-experience .franchise-home-identity .franchise-ns-mark {
+    width: 48px; height: 54px; flex: none; border: 0; border-radius: 0;
+    clip-path: polygon(50% 0,96% 18%,91% 74%,50% 100%,9% 74%,4% 18%);
+    background: #8ef2c7; color: #0b1f44; font-size: 1.45rem; font-weight: 900;
+  }
+  .fsffl-experience .franchise-ns-shell .franchise-home-identity h2 {
+    font-size: clamp(1.65rem,4vw,2.75rem); margin: 3px 0;
+  }
+  .fsffl-experience .franchise-home-outlook-metric { display: flex; flex-direction: column-reverse; justify-content: end; }
+  .fsffl-experience .franchise-home-outlook-metric b { font-size: clamp(1.65rem,4vw,2.6rem); }
+  .fsffl-experience .franchise-home-outlook-metric.percent b { color: #154db4; }
+  .fsffl-experience .franchise-current-slot-grid:has(.franchise-rank-column) {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); gap: 4px; align-items: end;
+  }
+  .fsffl-experience .franchise-current-slot-grid .franchise-rank-column {
+    display: grid; justify-items: center; gap: 4px; padding: 6px 1px;
+    background: white; color: var(--experience-ink); border: 0; border-radius: 4px; font: inherit;
+  }
+  .fsffl-experience .franchise-rank-column > span {
+    display: flex; align-items: end; height: 58px; width: min(80%,48px); border-bottom: 1px solid #8497af;
+  }
+  .fsffl-experience .franchise-rank-column i { width: 100%; background: #087c59; border-radius: 4px 4px 0 0; }
+  .fsffl-experience .franchise-rank-column small { font-size: .7rem; color: var(--experience-muted); }
+  .fsffl-experience .franchise-rank-column:focus-visible { outline: 2px solid #2563eb; }
+  @media (min-width: 900px) {
+    .fsffl-experience .franchise-ns-shell .franchise-home-overview {
+      display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start;
+    }
+  }
+  @media (max-width: 760px) {
+    .fsffl-experience .fsffl-product-architecture .topbar {
+      flex-wrap: wrap; gap: 6px; padding-inline: 10px;
+    }
+    .fsffl-experience .topbar .experience-wordmark { margin-right: auto; }
   }
 }

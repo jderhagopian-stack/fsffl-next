@@ -478,6 +478,13 @@ function franchiseNSPositionRing(row){
   const ready=row.status==='ready'&&typeof row.league_rank==='number'&&typeof row.strength_index==='number';
   const value=!ready?'—':mode==='index'?Math.round(row.strength_index):'#'+row.league_rank;
   const sub=!ready?'Unavailable':mode==='index'?'Index · 100 avg':'of '+count;
+  if(window.fsfflStudioEnabled && mode==='rank' && Number.isInteger(row.team_count) && row.team_count>0 &&
+      ready && Number.isInteger(row.league_rank) && row.league_rank>=1 && row.league_rank<=row.team_count){
+    const height=100*(row.team_count+1-row.league_rank)/row.team_count;
+    const position=myTeamEsc(row.position);
+    return '<button type="button" class="franchise-rank-column" data-franchise-current-slot="'+position+'" aria-label="'+position+' rank '+row.league_rank+' of '+row.team_count+'. Open position depth">'+
+      '<strong>#'+row.league_rank+'</strong><span aria-hidden="true"><i style="height:'+height+'%"></i></span><b>'+myTeamEsc(row.position==='SUPERFLEX'?'SF':row.position)+'</b><small>of '+row.team_count+'</small></button>';
+  }
   return '<button type="button" class="franchise-ns-position-ring '+(ready?franchiseNSPositionBand(row):'unknown')+'" data-franchise-current-slot="'+myTeamEsc(row.position)+'" aria-label="Open Current Position and Depth for '+myTeamEsc(row.position)+'">'+
     '<span>'+myTeamEsc(row.position==='SUPERFLEX'?'SF':row.position)+'</span><i><strong>'+myTeamEsc(value)+'</strong></i><small>'+myTeamEsc(sub)+'</small>'+
   '</button>';
@@ -583,9 +590,9 @@ function renderFranchiseNorthStar(){
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
     '</nav>'+
     (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
+    (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
     (window.fsfflStudioEnabled && fsfflMyTeamState.franchiseTab==='overview'
       ? window.fsfflStudioFranchise(view) : '')+
-    (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
   '</div>';
   const studioButton=window.fsfflStudioEnabled ? panel.querySelector('[data-open-studio]') : null;
   if(studioButton)studioButton.onclick=()=>{window.fsfflStudioRequested=true;setRoute('reports');};
