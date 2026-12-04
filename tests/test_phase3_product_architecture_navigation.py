@@ -108,4 +108,4 @@ def test_navigation_styles_are_available_before_the_shell_runs():
     digest = sha256((STATIC / "mobile_touch_fix.css").read_bytes()).hexdigest()
     assert len(links) == 1
     assert links[0]["rel"] == "stylesheet"
-    assert links[0]["href"] == f"/static/mobile_touch_fix.css?v=sha256-{digest}"
+    assert links[0]["href"] == f"/static/mobile_touch_fix.css?v=20261004-safari-restore380&c=sha256-{digest}"
