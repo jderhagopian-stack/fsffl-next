@@ -334,6 +334,9 @@ def _release_current_contract_for_career(context, contract) -> bool:
     if not released:
         return False
     _shapley_intrinsic_loader.clear_user_cache(context.user_id)
+    memory = _heavy_work_coordinator.snapshot()
+    if memory.current_rss_bytes > memory.memory_budget_bytes:
+        _shapley_intrinsic_loader.release_future_forecast_cache()
     return True
 
 

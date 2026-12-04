@@ -48,7 +48,7 @@ async function loadCareerIntrinsicForState(expectedStateId){
   const generation=++fsfflMyTeamState.careerIntrinsicGeneration;
   fsfflMyTeamState.careerIntrinsicStateId=expectedStateId;
   fsfflMyTeamState.careerIntrinsicPublicationId=expectedGenerationId;
-  fsfflMyTeamState.careerIntrinsic={status:'building',league_state_id:expectedStateId,estimates:[]};
+  fsfflMyTeamState.careerIntrinsic={status:'loading',league_state_id:expectedStateId,estimates:[]};
   const task=(async()=>{
     try{
       for(let attempt=0;attempt<16;attempt+=1){
@@ -63,6 +63,7 @@ async function loadCareerIntrinsicForState(expectedStateId){
           fsfflMyTeamState.careerIntrinsic=payload;return payload;
         }
         if(payload?.status==='unavailable'||payload?.status==='refresh_required'){fsfflMyTeamState.careerIntrinsic=payload;return payload}
+        if(payload?.status==='building')fsfflMyTeamState.careerIntrinsic=payload;
         if(attempt<15)await new Promise(resolve=>setTimeout(resolve,Math.min(10000,Math.max(1500,Number(payload?.retry_after_ms)||1500)*(attempt+1))));
       }
       fsfflMyTeamState.careerIntrinsic={status:'unavailable',league_state_id:expectedStateId,estimates:[],reason:'Career Intrinsic is still preparing; reopen this view to retry.'};
@@ -369,7 +370,7 @@ function franchiseNSCareerDisplay(player){
   const estimate=myTeamCareerEstimate(player?.player_id),index=estimate?.career_intrinsic_index,raw=estimate?.raw_career_forward_reference;
   const ready=typeof index==='number'&&Number.isFinite(index);
   const reason=fsfflMyTeamState.careerIntrinsic?.player_coverage_failures?.[player?.player_id]||fsfflMyTeamState.careerIntrinsic?.reason||'Career evidence is unavailable for this player and State.';
-  const label=ready?Math.round(index).toLocaleString()+(estimate?.career_index_overflow?'+':''):fsfflMyTeamState.careerIntrinsic?.status==='building'?'Preparing…':'Unavailable';
+  const label=ready?Math.round(index).toLocaleString()+(estimate?.career_index_overflow?'+':''):fsfflMyTeamState.careerIntrinsic?.status==='building'?'Preparing…':fsfflMyTeamState.careerIntrinsic?.status==='loading'?'Loading…':'Unavailable';
   return '<strong'+(ready?(estimate?.career_input_assumption?' title="'+myTeamEsc(estimate.career_input_assumption)+'"':''):' title="'+myTeamEsc(reason)+'"')+'>'+label+'</strong><small>'+(typeof raw==='number'&&Number.isFinite(raw)?'Raw Career '+myTeamNum(raw,1):'0–10,000 index')+'</small>'+(estimate?.career_input_assumption?'<small class="career-input-assumption">Low confidence · YTD-only Year 1</small>':'');
 }
 function franchiseNSProjectedStarter(player){
@@ -581,7 +582,7 @@ function renderFranchiseNorthStar(){
       myTeamTabButton('roster','Roster',fsfflMyTeamState.franchiseTab==='roster')+
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
     '</nav>'+
-    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':'Simulation is unavailable.')+' The canonical roster remains usable; see readiness for the exact blocker.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
+    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
     (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
   '</div>';
   panel.querySelectorAll('[data-franchise-tab]').forEach(button=>button.addEventListener('click',()=>{fsfflMyTeamState.franchiseTab=button.dataset.franchiseTab;renderFranchiseNorthStar()}));
@@ -616,7 +617,7 @@ async function loadFranchiseNorthStarValueLenses(expectedStateId){
     if(generation!==fsfflMyTeamState.valueLensGeneration)return;
     fsfflMyTeamState.valueLenses={status:'unavailable',players:[],message:error?.message||String(error)};
   }finally{
-    if(generation===fsfflMyTeamState.valueLensGeneration){fsfflMyTeamState.valueLensLoading=false;renderFranchiseNorthStar()}
+    if(generation===fsfflMyTeamState.valueLensGeneration){fsfflMyTeamState.valueLensLoading=false;renderFranchiseNorthStar();window.fsfflRenderSharedReadiness?.()}
   }
 }
 async function loadFranchiseNorthStar(){

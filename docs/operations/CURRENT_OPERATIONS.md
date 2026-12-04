@@ -1,3 +1,7 @@
+## December 4 · Franchise roster and season odds
+
+The private beta at `8f2de46` detected two missing active-roster ROS inputs. A bounded replay using the saved State fields and the official team roster entries resolves the practice-squad case under the existing participation policy. The other player has an injury with no supported return estimate. The same publication's reference Intrinsic build completed, but its roster Career expansion hit the existing memory guard before saving. See the [coverage workstream](workstreams/INTRINSIC_COVERAGE_CORRECTION_20261019.md#december-4--missing-projections-and-franchise-readiness) for reproduction and release gates.
+
 ## Owner Intelligence trade results — release candidate
 
 On main `b99adbb459c022d5b8fe5d860a718211b5513803`, the first owner-facing trade-results view reads one explicitly selected linked Sleeper season. An empty authenticated local account connected by league ID using the production State materializer and archived provider responses. Twelve owner profiles loaded and all 34 season receipts reached the new endpoint. A 390px browser opened both teams’ results, earlier head-to-head records and the receipt. The separate linked-season cold/warm check reused the stored season without additional provider requests. A second real league, live upstream traffic and physical Safari were not exercised in that replay. The research branches #632/#633 remain separate. See [release evidence](workstreams/OWNER_TRADE_RESULTS_20261203.md).

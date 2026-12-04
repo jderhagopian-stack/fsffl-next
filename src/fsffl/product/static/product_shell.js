@@ -29,7 +29,7 @@ const fsfflProductSurfaceCopy={
 const fsfflStaticVersion='20260927-dualstate1';
 const leagueAtlasStaticVersion='20261005-atlas-5ed1182ecd48';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
-const franchiseNorthStarStaticVersion='20261007-franchise-030aaf044b05';
+const franchiseNorthStarStaticVersion='20261007-franchise-2a8ff89bcdb1';
 const ownerHistoryStaticVersion='20261203-trade-results';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;
@@ -181,7 +181,15 @@ function fsfflReadinessAsOf(){
   try{return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date)}
   catch(_error){return raw}
 }
+function fsfflRosterIntrinsicUnavailable(){
+  if(state?.route!=='my_team'||typeof fsfflMyTeamState==='undefined')return false;
+  const lens=fsfflMyTeamState.valueLenses,context=state.context;
+  return Boolean(context?.state_id&&context.publication_generation_id&&
+    lens?.league_state_id===context.state_id&&lens.publication_generation_id===context.publication_generation_id&&
+    lens.fsffl_intrinsic?.status==='unavailable');
+}
 function fsfflSurfaceReadinessIssue(){
+  if(fsfflRosterIntrinsicUnavailable())return 'Roster Intrinsic unavailable';
   return fsfflProductSurfaceHealth.league_comparison==='failed'?'League presentation unavailable':null;
 }
 function fsfflSharedReadinessSnapshot(){
@@ -254,12 +262,13 @@ function fsfflCapabilityDisplay(status){
   return status==='partial_provisional'?'Partial':status==='full'?'Full':status==='building'?'Building':status==='separate_surface'?'Separate':'Unavailable';
 }
 function fsfflCapabilityChip(label,key){
-  const status=fsfflCapabilityStatus(key);
+  const status=key==='intrinsic'&&fsfflRosterIntrinsicUnavailable()?'unavailable':fsfflCapabilityStatus(key);
   const display=fsfflCapabilityDisplay(status);
   return '<span class="fsffl-capability-chip '+fsfflSharedReadinessEscape(status)+'"><b>'+fsfflSharedReadinessEscape(label)+'</b> '+fsfflSharedReadinessEscape(display)+'</span>';
 }
 function fsfflMobileCapabilityException(status){
   const surfaceIssue=fsfflSurfaceReadinessIssue();
+  if(surfaceIssue==='Roster Intrinsic unavailable'&&status?.capabilities?.simulation?.status==='unavailable')return 'Simulation and roster Intrinsic unavailable';
   if(surfaceIssue)return surfaceIssue;
   const checks=[
     ['Intrinsic','intrinsic'],
@@ -282,7 +291,7 @@ function fsfflSharedReadinessMarkup(status=fsfflSharedReadinessSnapshot()){
   const refreshAction=active
     ?'<button type="button" class="fsffl-shared-readiness-refresh" disabled aria-disabled="true">Refreshing…</button>'
     :'<button type="button" class="fsffl-shared-readiness-refresh">Refresh Intelligence</button>';
-  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip('Intrinsic','intrinsic')+'</span>';
+  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+'</span>';
   const asOf=status.asOf?' · As of '+status.asOf:'';
   const updateHasFullPublished=Boolean(status?.capabilities?.overall_status==='full');
   const mobilePrimary=status.updating

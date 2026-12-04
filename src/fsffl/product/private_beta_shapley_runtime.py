@@ -639,6 +639,12 @@ class PrivateBetaShapleyContractLoader:
         return contract
 
 
+    def release_future_forecast_cache(self) -> None:
+        """Release the single derivable forecast graph after Career consumes it."""
+        with self._future_contract_lock:
+            self._future_contract_cache = None
+            self._future_contract_cache_key = None
+
     def clear_user_cache(self, user_id: str) -> int:
         """Release only this user's process-local contract copy."""
 

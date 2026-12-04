@@ -992,14 +992,6 @@ def build_live_p0_rostered_candidate_forecasts(
     # Only the real producer-owned acquisition fetches remote NFL roster
     # evidence. Fixture callers with injected transports stay deterministic.
     # Historical/pinned evaluations never fetch current future evidence.
-    official_roles = (
-        acquire_official_reserve_role_receipts(
-            league_state, evaluation_cutoff=cutoff, allow_current_capture=True,
-        ) if stats_source is None and sleeper_source is None
-        and evaluation_as_of is None else {}
-    )
-    if official_roles and evaluation_as_of is None:
-        cutoff = max(cutoff, *(receipt.captured_at for receipt in official_roles.values()))
     roster_external_ids = {
         entry.player_id.rsplit(":", 1)[-1]
         for team_state in league_state.team_states
@@ -1101,6 +1093,22 @@ def build_live_p0_rostered_candidate_forecasts(
     ros_fumbles_lost: tuple[ForecastObservation, ...] = ()
     fumbles_supplement_failure: str | None = None
     available_ros_rows = _all_ros_source_observations(ros_runtime, fallback_ros_observations)
+    ros_sources_ready = bool(getattr(ros_runtime, "successful_source_ids", ()))
+    sparse_receipts = sparse_production.receipts(
+        as_of=cutoff, available_projection_rows=available_ros_rows,
+        source_ready=ros_sources_ready,
+    )
+    official_roles = (
+        acquire_official_reserve_role_receipts(
+            league_state, evaluation_cutoff=cutoff, allow_current_capture=True,
+            missing_projection_ids=rostered_p0_ids.difference(
+                (r.player_id for r in available_ros_rows), sparse_receipts,
+            ) if ros_sources_ready and available_ros_rows else (),
+        ) if stats_source is None and sleeper_source is None
+        and evaluation_as_of is None else {}
+    )
+    if official_roles and evaluation_as_of is None:
+        cutoff = max(cutoff, *(receipt.captured_at for receipt in official_roles.values()))
     fallback_policy = ros_fallback_policy_version(ros_revision_cutoff)
     single_source_policy = single_source_completion_policy_version(ros_revision_cutoff)
     fumbles_eligible_player_ids = _single_source_fumbles_gap_player_ids(
@@ -1214,10 +1222,6 @@ def build_live_p0_rostered_candidate_forecasts(
             league_state, as_of=cutoff, verified_roles=role_receipts)
         ytd_only_receipts.update({pid: row for pid, row in live_receipts.items()
             if row.source_version.startswith(PRACTICE_SQUAD_POLICY_VERSION)})
-    sparse_receipts = sparse_production.receipts(
-        as_of=cutoff, available_projection_rows=available_ros_rows,
-        source_ready=bool(ros_runtime.successful_source_ids),
-    )
     def ps_receipt(player_id):
         return practice_squad_no_projection_receipt(player_id, receipts=ytd_only_receipts,
             available_projection_rows=available_ros_rows, source_ready=bool(ros_runtime.successful_source_ids))

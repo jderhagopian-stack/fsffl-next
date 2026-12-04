@@ -1221,3 +1221,20 @@ def test_product_context_surface_resolution_reuses_one_reader_result() -> None:
     assert observed["readiness"][0] is observed["loader"][1]
     assert observed["readiness"][1] == surface_payload
     assert observed["readiness"][2] is True
+
+
+def test_simulation_readiness_names_uncovered_player_and_injury():
+    from fsffl.state.models import Player, PlayerState, Position, Provenance
+
+    state = _canonical_state()
+    src = Provenance(source="test", retrieved_at=state.as_of, effective_at=state.as_of)
+    state = state.model_copy(update={
+        "players": (Player(player_id="qb", full_name="Uncovered Quarterback", position=Position.QB),),
+        "player_states": (PlayerState(player_id="qb", status="injured", as_of=state.as_of, provenance=src),),
+    })
+    evidence = SimpleNamespace(runtime_result=None, simulation_missing_player_ids=("qb",))
+    runtime = SimpleNamespace(league_state=state, forecast_evidence=evidence,
+                              simulation_analytics=None, value_evidence=None)
+    readiness = _runtime_capability_readiness(runtime)
+    assert readiness["simulation"]["status"] == "unavailable"
+    assert "Uncovered Quarterback (injured, return date unverified)" in readiness["simulation"]["reason"]
