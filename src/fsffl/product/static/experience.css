@@ -1,0 +1,89 @@
+/* Concept 5 screen surfaces. Published editions own their print styling. */
+@media screen {
+  html.fsffl-experience {
+    --experience-navy: #0b1f44;
+    --experience-paper: #fff;
+    --experience-canvas: #f6f8fb;
+    --experience-ink: #16273c;
+    --experience-muted: #536579;
+    --experience-line: #dbe4ec;
+    --experience-action: #087c59;
+    --experience-comparison: #2563eb;
+  }
+  .fsffl-experience body,
+  .fsffl-experience .app-shell,
+  .fsffl-experience .main-panel { background: var(--experience-canvas); }
+  .fsffl-experience body { font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .fsffl-experience .fsffl-product-architecture .topbar,
+  .fsffl-experience .sidebar { background: var(--experience-navy); color: white; }
+  .fsffl-experience .brand-mark { background: #10b981; color: var(--experience-navy); border-radius: 9px; }
+  .fsffl-experience .topbar :is(select,.mobile-menu,.studio-tools) {
+    background: #17355a; color: white; border-color: #54708d;
+  }
+  .fsffl-experience .screen > .hero-row { color: var(--experience-ink); }
+  .fsffl-experience .screen > .hero-row .lead { color: var(--experience-muted); }
+  .fsffl-experience .screen > .hero-row .eyebrow { color: var(--experience-action); }
+  .fsffl-experience :is(.franchise-ns-shell,.market-ns-v2,.league-atlas-north-star,.trade-builder-grid,.report-title) {
+    --text: var(--experience-ink); --muted: var(--experience-muted); --line: var(--experience-line);
+  }
+  .fsffl-experience #generic-screen .panel:has(.franchise-ns-shell,.studio,.report-title),
+  .fsffl-experience #generic-screen .league-atlas-north-star {
+    background: var(--experience-canvas)!important; border: 0; box-shadow: none;
+  }
+  .fsffl-experience .league-atlas-north-star {
+    --atlas-panel: white; --atlas-panel-2: #edf3f9; --atlas-bg: var(--experience-canvas);
+    --atlas-line: var(--experience-line); --atlas-strong-line: #a7bdd3;
+    --atlas-text: var(--experience-ink); --atlas-muted: var(--experience-muted); --atlas-cyan: var(--experience-comparison);
+  }
+  .fsffl-experience .franchise-home-overview { gap: 16px; }
+  .fsffl-experience .franchise-ns-shell .franchise-home-identity {
+    padding: clamp(20px,4vw,40px); border-radius: 12px; margin-bottom: 16px;
+  }
+  .fsffl-experience .franchise-ns-shell .franchise-home-identity h2 { font-size: clamp(1.8rem,5vw,3.25rem); line-height: 1.08; }
+  .fsffl-experience :is(.franchise-ns-section,.franchise-ns-asset-card,.franchise-ns-player-row,.franchise-ns-pick-year,
+    .market-ns-player-table,.market-ns-board-controls,.market-ns-finder,.market-ns-opportunity,.market-ns-empty,
+    .trade-builder-grid .trade-side,.report-title,.studio-editions) {
+    background: var(--experience-paper); color: var(--experience-ink);
+    border: 1px solid var(--experience-line); border-radius: 12px; box-shadow: none;
+  }
+  .fsffl-experience :is(.report-title,.studio-editions,.market-ns-board-controls,.market-ns-finder) { padding: clamp(14px,2vw,24px); }
+  .fsffl-experience .report-title h2 { color: var(--experience-navy); font-family: Georgia,serif; font-size: clamp(2rem,5vw,3.5rem); }
+  .fsffl-experience :is(.report-title .lead,.market-ns-empty span,.market-ns-board-controls label,.franchise-home-secondary-row small) {
+    color: var(--experience-muted); font-size: .86rem;
+  }
+  .fsffl-experience :is(.market-ns-board-controls,.market-ns-finder,.trade-builder-grid) :is(input,select) {
+    color-scheme: light; color: var(--experience-ink); background: white; border: 1px solid #97adc0; min-height: 44px;
+  }
+  .fsffl-experience .market-ns-player-table :is(td,th,.market-ns-player-sticky) { background: white; color: var(--experience-ink); border-color: var(--experience-line); }
+  .fsffl-experience .market-ns-player-table :is(.market-ns-player-link,.market-ns-sort-head) { color: var(--experience-comparison); }
+  .fsffl-experience .franchise-home-secondary-row { padding-block: 14px; color: var(--experience-ink); }
+  .fsffl-experience .franchise-home-secondary-row strong { color: var(--experience-ink); font-size: 1rem; }
+  .fsffl-experience .franchise-ns-position-grid button { color: var(--experience-ink); background: #eef4fa; border-color: var(--experience-line); }
+  .fsffl-experience .franchise-home-outlook-metric b { color: var(--experience-navy); }
+  .fsffl-experience .market-ns-section-head { background: var(--experience-paper); color: var(--experience-ink); padding: 16px; border-radius: 12px; }
+  .fsffl-experience .market-ns-section-head :is(h2,h3) { color: var(--experience-navy); }
+  .fsffl-experience .market-ns-section-head :is(p,small) { color: var(--experience-muted); }
+  .fsffl-experience .franchise-home-outlook-grid {
+    gap: 0; margin-top: 16px; border-top: 1px solid var(--experience-line);
+  }
+  .fsffl-experience .franchise-home-outlook-metric {
+    justify-items: start; align-content: start; padding: 12px 8px; min-height: 0;
+  }
+  .fsffl-experience .franchise-home-outlook-metric + .franchise-home-outlook-metric {
+    border-left: 1px solid var(--experience-line);
+  }
+  .fsffl-experience .franchise-home-outlook-metric > span {
+    width: auto; height: auto; border: 0; background: transparent;
+  }
+  .fsffl-experience .franchise-home-outlook-metric > span::after { display: none; }
+  .fsffl-experience .franchise-home-outlook-metric b {
+    font-size: clamp(1.3rem,4vw,2.2rem); line-height: 1.15; letter-spacing: -.03em;
+  }
+  .fsffl-experience .franchise-home-outlook-metric small { text-align: left; }
+  .fsffl-experience .franchise-ns-position-ring > i {
+    color: var(--experience-navy); background: white; border-width: 3px;
+  }
+  .fsffl-experience .franchise-ns-position-grid .franchise-ns-position-ring > small {
+    font-size: .7rem; color: var(--experience-muted);
+  }
+}
