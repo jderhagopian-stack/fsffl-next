@@ -1,0 +1,2133 @@
+{
+  "schema_version": "1.0.0",
+  "status": "research_reconstructed",
+  "study_id": "2026-10-01-bo-nix-cam-ward-actual-cut",
+  "source": {
+    "league_family": "FSFFL dynasty 2026",
+    "source_state_asof": "2026-10-01T13:58:55.179278+00:00",
+    "source_state_hash": "86c44f4d8b5da9484003031f5d29fce327aeeb8ff58336bf07b86a52a980b20d",
+    "forecast_source_state_hash": "86c44f4d8b5da9484003031f5d29fce327aeeb8ff58336bf07b86a52a980b20d",
+    "forecast_artifact_id": 6642,
+    "forecast_computed_at": "2026-10-01T14:01:32.070415+00:00",
+    "sim_pre_artifact_id": 6643,
+    "sim_post_artifact_id": 6672,
+    "pre_sim_input_fingerprint": "f75b2e3e1c0cbc3297958c1335d02160690ecadcd11ed61981eae0fa86bf66c1",
+    "post_sim_input_fingerprint": "8c60c76f98bfaed01d3f82f4535e1bdf942e8214babf9276f7885e9c784a2fdc",
+    "trade_completed_at": "2026-10-01T14:21:35.815Z",
+    "league_completed_through_week": 3,
+    "simulation_seed": 20260905,
+    "archived_baseline_run": {
+      "rng": "numpy-pcg64-batched-gauss-v1",
+      "seed": 20260905,
+      "batch": 500,
+      "count": 50000,
+      "runtime": "numpy-2.5.3;python-3.12.10",
+      "outcomes": [
+        {
+          "team": "T1",
+          "wins": 2.65234,
+          "champ": 0,
+          "playoffs": 0.00178
+        },
+        {
+          "team": "T10",
+          "wins": 6.6972,
+          "champ": 0.02452,
+          "playoffs": 0.36004
+        },
+        {
+          "team": "T11",
+          "wins": 8.98644,
+          "champ": 0.1925,
+          "playoffs": 0.8629
+        },
+        {
+          "team": "T12",
+          "wins": 6.76308,
+          "champ": 0.01594,
+          "playoffs": 0.3327
+        },
+        {
+          "team": "T2",
+          "wins": 9.35152,
+          "champ": 0.21542,
+          "playoffs": 0.90876
+        },
+        {
+          "team": "T3",
+          "wins": 7.71906,
+          "champ": 0.05688,
+          "playoffs": 0.60182
+        },
+        {
+          "team": "T4",
+          "wins": 2.56776,
+          "champ": 0,
+          "playoffs": 0.00106
+        },
+        {
+          "team": "T5",
+          "wins": 6.85362,
+          "champ": 0.01986,
+          "playoffs": 0.3689
+        },
+        {
+          "team": "T6",
+          "wins": 5.5725,
+          "champ": 0.0028,
+          "playoffs": 0.11158
+        },
+        {
+          "team": "T7",
+          "wins": 7.93984,
+          "champ": 0.0606,
+          "playoffs": 0.64436
+        },
+        {
+          "team": "T8",
+          "wins": 9.82472,
+          "champ": 0.2677,
+          "playoffs": 0.93922
+        },
+        {
+          "team": "T9",
+          "wins": 9.07192,
+          "champ": 0.14378,
+          "playoffs": 0.86688
+        }
+      ]
+    },
+    "archived_scenario_run": {
+      "rng": "numpy-pcg64-batched-gauss-v1",
+      "seed": 20260905,
+      "batch": 500,
+      "count": 50000,
+      "runtime": "numpy-2.5.3;python-3.12.10",
+      "outcomes": [
+        {
+          "team": "T1",
+          "wins": 2.66846,
+          "champ": 0,
+          "playoffs": 0.00166
+        },
+        {
+          "team": "T10",
+          "wins": 6.73366,
+          "champ": 0.02356,
+          "playoffs": 0.37588
+        },
+        {
+          "team": "T11",
+          "wins": 9.41772,
+          "champ": 0.246,
+          "playoffs": 0.9189
+        },
+        {
+          "team": "T12",
+          "wins": 6.8373,
+          "champ": 0.01516,
+          "playoffs": 0.35814
+        },
+        {
+          "team": "T2",
+          "wins": 9.33088,
+          "champ": 0.20314,
+          "playoffs": 0.91202
+        },
+        {
+          "team": "T3",
+          "wins": 7.76766,
+          "champ": 0.0555,
+          "playoffs": 0.62226
+        },
+        {
+          "team": "T4",
+          "wins": 2.6318,
+          "champ": 0,
+          "playoffs": 0.00134
+        },
+        {
+          "team": "T5",
+          "wins": 6.2004,
+          "champ": 0.0078,
+          "playoffs": 0.22588
+        },
+        {
+          "team": "T6",
+          "wins": 5.56094,
+          "champ": 0.00248,
+          "playoffs": 0.11416
+        },
+        {
+          "team": "T7",
+          "wins": 7.86522,
+          "champ": 0.05632,
+          "playoffs": 0.64218
+        },
+        {
+          "team": "T8",
+          "wins": 9.82824,
+          "champ": 0.25202,
+          "playoffs": 0.943
+        },
+        {
+          "team": "T9",
+          "wins": 9.15772,
+          "champ": 0.13802,
+          "playoffs": 0.88458
+        }
+      ]
+    }
+  },
+  "governance": {
+    "scoring": "FSFFL 2026 half-PPR",
+    "lineup_slots": [
+      "QB",
+      "RB",
+      "RB",
+      "WR",
+      "WR",
+      "WR",
+      "TE",
+      "FLEX",
+      "SUPERFLEX"
+    ],
+    "regular_season_weeks": 14,
+    "playoff_start_week": 15,
+    "playoff_teams": 6,
+    "source_forecast_horizon": "season",
+    "per_active_nfl_game_divisor": 17,
+    "weekly_volatility_position_cv": {
+      "QB": 0.53135,
+      "RB": 0.83363,
+      "WR": 0.77162,
+      "TE": 0.74474
+    },
+    "benchmark_description": "11 remaining regular season weeks + 3 postseason weeks"
+  },
+  "transaction": {
+    "sends_from_T05": [
+      {
+        "type": "player",
+        "name": "Bo Nix"
+      }
+    ],
+    "sends_from_T11": [
+      {
+        "type": "player",
+        "name": "Cam Ward"
+      },
+      {
+        "type": "player",
+        "name": "Jadarian Price"
+      },
+      {
+        "type": "pick",
+        "description": "2028 2nd from roster 11"
+      },
+      {
+        "type": "pick",
+        "description": "2029 3rd originally from roster 6"
+      }
+    ],
+    "mandatory_cut": {
+      "team_id": "T5",
+      "name": "Hunter Henry"
+    }
+  },
+  "validation": {
+    "max_preteam_weekly_mean_error": 3.694822225952521e-13,
+    "max_postteam_weekly_mean_error": 3.694822225952521e-13,
+    "archived_lineup_season_points": {
+      "5": {
+        "pre": 1641.4000149689746,
+        "after": 1571.3098553996556,
+        "archived_pre": 1641.4000149689746,
+        "archived_post": 1571.3098553996556
+      },
+      "11": {
+        "pre": 1926.7052869685397,
+        "after": 1981.3400127220225,
+        "archived_pre": 1926.7052869685397,
+        "archived_post": 1981.3400127220225
+      }
+    },
+    "coverage": {
+      "teams": 12,
+      "forecasted_players": 331,
+      "rostered_players": 247,
+      "weekly_rows": 168
+    },
+    "team_alias_sort": "T1,T10,T11,T12,T2,T3,T4,T5,T6,T7,T8,T9 preserves original canonical State team_id lexicographic order for PCG64 draw alignment"
+  },
+  "completed_matchups": [
+    {
+      "week": 1,
+      "home": "T1",
+      "away": "T7",
+      "home_points": 99.26,
+      "away_points": 129.16
+    },
+    {
+      "week": 1,
+      "home": "T10",
+      "away": "T5",
+      "home_points": 139.18,
+      "away_points": 98.28
+    },
+    {
+      "week": 1,
+      "home": "T11",
+      "away": "T2",
+      "home_points": 122.28,
+      "away_points": 137.12
+    },
+    {
+      "week": 1,
+      "home": "T12",
+      "away": "T3",
+      "home_points": 124.48,
+      "away_points": 132.3
+    },
+    {
+      "week": 1,
+      "home": "T4",
+      "away": "T9",
+      "home_points": 106.76,
+      "away_points": 109.96
+    },
+    {
+      "week": 1,
+      "home": "T6",
+      "away": "T8",
+      "home_points": 117.74,
+      "away_points": 147.42
+    },
+    {
+      "week": 2,
+      "home": "T1",
+      "away": "T12",
+      "home_points": 89.22,
+      "away_points": 101.16
+    },
+    {
+      "week": 2,
+      "home": "T10",
+      "away": "T11",
+      "home_points": 110.74,
+      "away_points": 87.4
+    },
+    {
+      "week": 2,
+      "home": "T2",
+      "away": "T4",
+      "home_points": 143.5,
+      "away_points": 63.42
+    },
+    {
+      "week": 2,
+      "home": "T3",
+      "away": "T6",
+      "home_points": 94.34,
+      "away_points": 118.36
+    },
+    {
+      "week": 2,
+      "home": "T5",
+      "away": "T9",
+      "home_points": 111.02,
+      "away_points": 130.76
+    },
+    {
+      "week": 2,
+      "home": "T7",
+      "away": "T8",
+      "home_points": 107.62,
+      "away_points": 107.62
+    },
+    {
+      "week": 3,
+      "home": "T1",
+      "away": "T6",
+      "home_points": 82.86,
+      "away_points": 122.14
+    },
+    {
+      "week": 3,
+      "home": "T10",
+      "away": "T2",
+      "home_points": 93.46,
+      "away_points": 114.52
+    },
+    {
+      "week": 3,
+      "home": "T11",
+      "away": "T9",
+      "home_points": 156.02,
+      "away_points": 128.98
+    },
+    {
+      "week": 3,
+      "home": "T12",
+      "away": "T7",
+      "home_points": 81.22,
+      "away_points": 99.78
+    },
+    {
+      "week": 3,
+      "home": "T3",
+      "away": "T8",
+      "home_points": 137.28,
+      "away_points": 137.36
+    },
+    {
+      "week": 3,
+      "home": "T4",
+      "away": "T5",
+      "home_points": 53.18,
+      "away_points": 111.94
+    }
+  ],
+  "remaining_matchups": [
+    {
+      "week": 4,
+      "home": "T1",
+      "away": "T8"
+    },
+    {
+      "week": 4,
+      "home": "T10",
+      "away": "T4"
+    },
+    {
+      "week": 4,
+      "home": "T11",
+      "away": "T12"
+    },
+    {
+      "week": 4,
+      "home": "T2",
+      "away": "T5"
+    },
+    {
+      "week": 4,
+      "home": "T3",
+      "away": "T9"
+    },
+    {
+      "week": 4,
+      "home": "T6",
+      "away": "T7"
+    },
+    {
+      "week": 5,
+      "home": "T1",
+      "away": "T3"
+    },
+    {
+      "week": 5,
+      "home": "T10",
+      "away": "T9"
+    },
+    {
+      "week": 5,
+      "home": "T11",
+      "away": "T7"
+    },
+    {
+      "week": 5,
+      "home": "T12",
+      "away": "T2"
+    },
+    {
+      "week": 5,
+      "home": "T4",
+      "away": "T6"
+    },
+    {
+      "week": 5,
+      "home": "T5",
+      "away": "T8"
+    },
+    {
+      "week": 6,
+      "home": "T1",
+      "away": "T11"
+    },
+    {
+      "week": 6,
+      "home": "T10",
+      "away": "T12"
+    },
+    {
+      "week": 6,
+      "home": "T2",
+      "away": "T9"
+    },
+    {
+      "week": 6,
+      "home": "T3",
+      "away": "T7"
+    },
+    {
+      "week": 6,
+      "home": "T4",
+      "away": "T8"
+    },
+    {
+      "week": 6,
+      "home": "T5",
+      "away": "T6"
+    },
+    {
+      "week": 7,
+      "home": "T1",
+      "away": "T2"
+    },
+    {
+      "week": 7,
+      "home": "T10",
+      "away": "T7"
+    },
+    {
+      "week": 7,
+      "home": "T11",
+      "away": "T5"
+    },
+    {
+      "week": 7,
+      "home": "T12",
+      "away": "T6"
+    },
+    {
+      "week": 7,
+      "home": "T3",
+      "away": "T4"
+    },
+    {
+      "week": 7,
+      "home": "T8",
+      "away": "T9"
+    },
+    {
+      "week": 8,
+      "home": "T1",
+      "away": "T10"
+    },
+    {
+      "week": 8,
+      "home": "T11",
+      "away": "T4"
+    },
+    {
+      "week": 8,
+      "home": "T12",
+      "away": "T8"
+    },
+    {
+      "week": 8,
+      "home": "T2",
+      "away": "T7"
+    },
+    {
+      "week": 8,
+      "home": "T3",
+      "away": "T5"
+    },
+    {
+      "week": 8,
+      "home": "T6",
+      "away": "T9"
+    },
+    {
+      "week": 9,
+      "home": "T1",
+      "away": "T9"
+    },
+    {
+      "week": 9,
+      "home": "T10",
+      "away": "T3"
+    },
+    {
+      "week": 9,
+      "home": "T11",
+      "away": "T6"
+    },
+    {
+      "week": 9,
+      "home": "T12",
+      "away": "T5"
+    },
+    {
+      "week": 9,
+      "home": "T2",
+      "away": "T8"
+    },
+    {
+      "week": 9,
+      "home": "T4",
+      "away": "T7"
+    },
+    {
+      "week": 10,
+      "home": "T1",
+      "away": "T4"
+    },
+    {
+      "week": 10,
+      "home": "T10",
+      "away": "T8"
+    },
+    {
+      "week": 10,
+      "home": "T11",
+      "away": "T3"
+    },
+    {
+      "week": 10,
+      "home": "T12",
+      "away": "T9"
+    },
+    {
+      "week": 10,
+      "home": "T2",
+      "away": "T6"
+    },
+    {
+      "week": 10,
+      "home": "T5",
+      "away": "T7"
+    },
+    {
+      "week": 11,
+      "home": "T1",
+      "away": "T5"
+    },
+    {
+      "week": 11,
+      "home": "T10",
+      "away": "T6"
+    },
+    {
+      "week": 11,
+      "home": "T11",
+      "away": "T8"
+    },
+    {
+      "week": 11,
+      "home": "T12",
+      "away": "T4"
+    },
+    {
+      "week": 11,
+      "home": "T2",
+      "away": "T3"
+    },
+    {
+      "week": 11,
+      "home": "T7",
+      "away": "T9"
+    },
+    {
+      "week": 12,
+      "home": "T1",
+      "away": "T7"
+    },
+    {
+      "week": 12,
+      "home": "T10",
+      "away": "T5"
+    },
+    {
+      "week": 12,
+      "home": "T11",
+      "away": "T2"
+    },
+    {
+      "week": 12,
+      "home": "T12",
+      "away": "T3"
+    },
+    {
+      "week": 12,
+      "home": "T4",
+      "away": "T9"
+    },
+    {
+      "week": 12,
+      "home": "T6",
+      "away": "T8"
+    },
+    {
+      "week": 13,
+      "home": "T1",
+      "away": "T12"
+    },
+    {
+      "week": 13,
+      "home": "T10",
+      "away": "T11"
+    },
+    {
+      "week": 13,
+      "home": "T2",
+      "away": "T4"
+    },
+    {
+      "week": 13,
+      "home": "T3",
+      "away": "T6"
+    },
+    {
+      "week": 13,
+      "home": "T5",
+      "away": "T9"
+    },
+    {
+      "week": 13,
+      "home": "T7",
+      "away": "T8"
+    },
+    {
+      "week": 14,
+      "home": "T1",
+      "away": "T6"
+    },
+    {
+      "week": 14,
+      "home": "T10",
+      "away": "T2"
+    },
+    {
+      "week": 14,
+      "home": "T11",
+      "away": "T9"
+    },
+    {
+      "week": 14,
+      "home": "T12",
+      "away": "T7"
+    },
+    {
+      "week": 14,
+      "home": "T3",
+      "away": "T8"
+    },
+    {
+      "week": 14,
+      "home": "T4",
+      "away": "T5"
+    }
+  ],
+  "weekly_scoring": [
+    {
+      "week": 4,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 5,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 6,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 7,
+      "team_id": "T1",
+      "baseline_mean": 52.691776774782,
+      "baseline_stddev": 17.520292925882,
+      "scenario_mean": 52.691776774782,
+      "scenario_stddev": 17.520292925882
+    },
+    {
+      "week": 8,
+      "team_id": "T1",
+      "baseline_mean": 70.919631164136,
+      "baseline_stddev": 20.466786929116,
+      "scenario_mean": 70.919631164136,
+      "scenario_stddev": 20.466786929116
+    },
+    {
+      "week": 9,
+      "team_id": "T1",
+      "baseline_mean": 64.694137727708,
+      "baseline_stddev": 19.598774495257,
+      "scenario_mean": 64.694137727708,
+      "scenario_stddev": 19.598774495257
+    },
+    {
+      "week": 10,
+      "team_id": "T1",
+      "baseline_mean": 63.158763129563,
+      "baseline_stddev": 19.198313474036,
+      "scenario_mean": 63.158763129563,
+      "scenario_stddev": 19.198313474036
+    },
+    {
+      "week": 11,
+      "team_id": "T1",
+      "baseline_mean": 71.962814473708,
+      "baseline_stddev": 20.481188291214,
+      "scenario_mean": 71.962814473708,
+      "scenario_stddev": 20.481188291214
+    },
+    {
+      "week": 12,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 13,
+      "team_id": "T1",
+      "baseline_mean": 61.230246347026,
+      "baseline_stddev": 18.12884341919,
+      "scenario_mean": 61.230246347026,
+      "scenario_stddev": 18.12884341919
+    },
+    {
+      "week": 14,
+      "team_id": "T1",
+      "baseline_mean": 51.664201622366,
+      "baseline_stddev": 17.085896175576,
+      "scenario_mean": 51.664201622366,
+      "scenario_stddev": 17.085896175576
+    },
+    {
+      "week": 15,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 16,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 17,
+      "team_id": "T1",
+      "baseline_mean": 72.344428754156,
+      "baseline_stddev": 20.486244390914,
+      "scenario_mean": 72.344428754156,
+      "scenario_stddev": 20.486244390914
+    },
+    {
+      "week": 4,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 5,
+      "team_id": "T2",
+      "baseline_mean": 110.254189000376,
+      "baseline_stddev": 27.054832035682,
+      "scenario_mean": 110.254189000376,
+      "scenario_stddev": 27.054832035682
+    },
+    {
+      "week": 6,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 7,
+      "team_id": "T2",
+      "baseline_mean": 105.305784625827,
+      "baseline_stddev": 25.601013092201,
+      "scenario_mean": 105.305784625827,
+      "scenario_stddev": 25.601013092201
+    },
+    {
+      "week": 8,
+      "team_id": "T2",
+      "baseline_mean": 105.642706141069,
+      "baseline_stddev": 25.761927162794,
+      "scenario_mean": 105.642706141069,
+      "scenario_stddev": 25.761927162794
+    },
+    {
+      "week": 9,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 10,
+      "team_id": "T2",
+      "baseline_mean": 108.282429681625,
+      "baseline_stddev": 26.775313425501,
+      "scenario_mean": 108.282429681625,
+      "scenario_stddev": 26.775313425501
+    },
+    {
+      "week": 11,
+      "team_id": "T2",
+      "baseline_mean": 105.71937686709,
+      "baseline_stddev": 25.771830680845,
+      "scenario_mean": 105.71937686709,
+      "scenario_stddev": 25.771830680845
+    },
+    {
+      "week": 12,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 13,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 14,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 15,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 16,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 17,
+      "team_id": "T2",
+      "baseline_mean": 111.215629489601,
+      "baseline_stddev": 27.26146041005,
+      "scenario_mean": 111.215629489601,
+      "scenario_stddev": 27.26146041005
+    },
+    {
+      "week": 4,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 5,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 6,
+      "team_id": "T3",
+      "baseline_mean": 82.517108129582,
+      "baseline_stddev": 21.031216984472,
+      "scenario_mean": 82.517108129582,
+      "scenario_stddev": 21.031216984472
+    },
+    {
+      "week": 7,
+      "team_id": "T3",
+      "baseline_mean": 89.421731372159,
+      "baseline_stddev": 24.886946523922,
+      "scenario_mean": 89.421731372159,
+      "scenario_stddev": 24.886946523922
+    },
+    {
+      "week": 8,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 9,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 10,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 11,
+      "team_id": "T3",
+      "baseline_mean": 94.149500766198,
+      "baseline_stddev": 24.883276746317,
+      "scenario_mean": 94.149500766198,
+      "scenario_stddev": 24.883276746317
+    },
+    {
+      "week": 12,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 13,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 14,
+      "team_id": "T3",
+      "baseline_mean": 96.704548911401,
+      "baseline_stddev": 24.793157727615,
+      "scenario_mean": 96.704548911401,
+      "scenario_stddev": 24.793157727615
+    },
+    {
+      "week": 15,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 16,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 17,
+      "team_id": "T3",
+      "baseline_mean": 103.070836218393,
+      "baseline_stddev": 26.515484932638,
+      "scenario_mean": 103.070836218393,
+      "scenario_stddev": 26.515484932638
+    },
+    {
+      "week": 4,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 5,
+      "team_id": "T4",
+      "baseline_mean": 69.457855789649,
+      "baseline_stddev": 17.106001806409,
+      "scenario_mean": 69.457855789649,
+      "scenario_stddev": 17.106001806409
+    },
+    {
+      "week": 6,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 7,
+      "team_id": "T4",
+      "baseline_mean": 70.085789839756,
+      "baseline_stddev": 17.28572074879,
+      "scenario_mean": 70.085789839756,
+      "scenario_stddev": 17.28572074879
+    },
+    {
+      "week": 8,
+      "team_id": "T4",
+      "baseline_mean": 52.306536215345,
+      "baseline_stddev": 13.116287716818,
+      "scenario_mean": 52.306536215345,
+      "scenario_stddev": 13.116287716818
+    },
+    {
+      "week": 9,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 10,
+      "team_id": "T4",
+      "baseline_mean": 68.247820155356,
+      "baseline_stddev": 16.798877907066,
+      "scenario_mean": 68.247820155356,
+      "scenario_stddev": 16.798877907066
+    },
+    {
+      "week": 11,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 12,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 13,
+      "team_id": "T4",
+      "baseline_mean": 69.861619769793,
+      "baseline_stddev": 17.195986266203,
+      "scenario_mean": 69.861619769793,
+      "scenario_stddev": 17.195986266203
+    },
+    {
+      "week": 14,
+      "team_id": "T4",
+      "baseline_mean": 69.144637664816,
+      "baseline_stddev": 17.031944587537,
+      "scenario_mean": 69.144637664816,
+      "scenario_stddev": 17.031944587537
+    },
+    {
+      "week": 15,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 16,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 17,
+      "team_id": "T4",
+      "baseline_mean": 70.416729208771,
+      "baseline_stddev": 17.597382427853,
+      "scenario_mean": 70.416729208771,
+      "scenario_stddev": 17.597382427853
+    },
+    {
+      "week": 4,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 5,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 6,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 7,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 8,
+      "team_id": "T5",
+      "baseline_mean": 90.866237819177,
+      "baseline_stddev": 22.55176465627,
+      "scenario_mean": 86.743287256276,
+      "scenario_stddev": 21.84418643195
+    },
+    {
+      "week": 9,
+      "team_id": "T5",
+      "baseline_mean": 94.91408189749,
+      "baseline_stddev": 23.188635579479,
+      "scenario_mean": 86.471363603583,
+      "scenario_stddev": 22.573388364073
+    },
+    {
+      "week": 10,
+      "team_id": "T5",
+      "baseline_mean": 84.976749232561,
+      "baseline_stddev": 21.904398935893,
+      "scenario_mean": 89.141465980689,
+      "scenario_stddev": 21.896948953771
+    },
+    {
+      "week": 11,
+      "team_id": "T5",
+      "baseline_mean": 89.268142530297,
+      "baseline_stddev": 22.3190338065,
+      "scenario_mean": 86.054335133033,
+      "scenario_stddev": 21.729691735769
+    },
+    {
+      "week": 12,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 13,
+      "team_id": "T5",
+      "baseline_mean": 88.672093155032,
+      "baseline_stddev": 23.295276810039,
+      "scenario_mean": 79.595786849729,
+      "scenario_stddev": 22.308022584552
+    },
+    {
+      "week": 14,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 15,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 16,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 17,
+      "team_id": "T5",
+      "baseline_mean": 96.552942056999,
+      "baseline_stddev": 23.677302279714,
+      "scenario_mean": 92.429991494097,
+      "scenario_stddev": 23.004369911105
+    },
+    {
+      "week": 4,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 5,
+      "team_id": "T6",
+      "baseline_mean": 85.859204911605,
+      "baseline_stddev": 20.54173630098,
+      "scenario_mean": 85.859204911605,
+      "scenario_stddev": 20.54173630098
+    },
+    {
+      "week": 6,
+      "team_id": "T6",
+      "baseline_mean": 84.402242654626,
+      "baseline_stddev": 20.283850163294,
+      "scenario_mean": 84.402242654626,
+      "scenario_stddev": 20.283850163294
+    },
+    {
+      "week": 7,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 8,
+      "team_id": "T6",
+      "baseline_mean": 82.113134444124,
+      "baseline_stddev": 19.83620964462,
+      "scenario_mean": 82.113134444124,
+      "scenario_stddev": 19.83620964462
+    },
+    {
+      "week": 9,
+      "team_id": "T6",
+      "baseline_mean": 85.350461279819,
+      "baseline_stddev": 20.267068129075,
+      "scenario_mean": 85.350461279819,
+      "scenario_stddev": 20.267068129075
+    },
+    {
+      "week": 10,
+      "team_id": "T6",
+      "baseline_mean": 79.546190015971,
+      "baseline_stddev": 18.584736624868,
+      "scenario_mean": 79.546190015971,
+      "scenario_stddev": 18.584736624868
+    },
+    {
+      "week": 11,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 12,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 13,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 14,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 15,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 16,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 17,
+      "team_id": "T6",
+      "baseline_mean": 87.414172905777,
+      "baseline_stddev": 20.863413503566,
+      "scenario_mean": 87.414172905777,
+      "scenario_stddev": 20.863413503566
+    },
+    {
+      "week": 4,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 5,
+      "team_id": "T7",
+      "baseline_mean": 100.597319215026,
+      "baseline_stddev": 24.814324909474,
+      "scenario_mean": 100.597319215026,
+      "scenario_stddev": 24.814324909474
+    },
+    {
+      "week": 6,
+      "team_id": "T7",
+      "baseline_mean": 81.745903867791,
+      "baseline_stddev": 20.18810034925,
+      "scenario_mean": 81.745903867791,
+      "scenario_stddev": 20.18810034925
+    },
+    {
+      "week": 7,
+      "team_id": "T7",
+      "baseline_mean": 100.116537617722,
+      "baseline_stddev": 24.830876789927,
+      "scenario_mean": 100.116537617722,
+      "scenario_stddev": 24.830876789927
+    },
+    {
+      "week": 8,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 9,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 10,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 11,
+      "team_id": "T7",
+      "baseline_mean": 101.552676489301,
+      "baseline_stddev": 25.087694406457,
+      "scenario_mean": 101.552676489301,
+      "scenario_stddev": 25.087694406457
+    },
+    {
+      "week": 12,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 13,
+      "team_id": "T7",
+      "baseline_mean": 87.086838848231,
+      "baseline_stddev": 22.461619904266,
+      "scenario_mean": 87.086838848231,
+      "scenario_stddev": 22.461619904266
+    },
+    {
+      "week": 14,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 15,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 16,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 17,
+      "team_id": "T7",
+      "baseline_mean": 101.773118208098,
+      "baseline_stddev": 25.121441047816,
+      "scenario_mean": 101.773118208098,
+      "scenario_stddev": 25.121441047816
+    },
+    {
+      "week": 4,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 5,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 6,
+      "team_id": "T8",
+      "baseline_mean": 114.727926847223,
+      "baseline_stddev": 28.535427201239,
+      "scenario_mean": 114.727926847223,
+      "scenario_stddev": 28.535427201239
+    },
+    {
+      "week": 7,
+      "team_id": "T8",
+      "baseline_mean": 111.855601163597,
+      "baseline_stddev": 27.790521397502,
+      "scenario_mean": 111.855601163597,
+      "scenario_stddev": 27.790521397502
+    },
+    {
+      "week": 8,
+      "team_id": "T8",
+      "baseline_mean": 106.159892839514,
+      "baseline_stddev": 25.832018379966,
+      "scenario_mean": 106.159892839514,
+      "scenario_stddev": 25.832018379966
+    },
+    {
+      "week": 9,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 10,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 11,
+      "team_id": "T8",
+      "baseline_mean": 89.774442095761,
+      "baseline_stddev": 24.408113832661,
+      "scenario_mean": 89.774442095761,
+      "scenario_stddev": 24.408113832661
+    },
+    {
+      "week": 12,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 13,
+      "team_id": "T8",
+      "baseline_mean": 105.853618890388,
+      "baseline_stddev": 26.202215416404,
+      "scenario_mean": 105.853618890388,
+      "scenario_stddev": 26.202215416404
+    },
+    {
+      "week": 14,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 15,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 16,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 17,
+      "team_id": "T8",
+      "baseline_mean": 115.365695284769,
+      "baseline_stddev": 28.623915083634,
+      "scenario_mean": 115.365695284769,
+      "scenario_stddev": 28.623915083634
+    },
+    {
+      "week": 4,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 5,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 6,
+      "team_id": "T9",
+      "baseline_mean": 105.509496110499,
+      "baseline_stddev": 25.493999152156,
+      "scenario_mean": 105.509496110499,
+      "scenario_stddev": 25.493999152156
+    },
+    {
+      "week": 7,
+      "team_id": "T9",
+      "baseline_mean": 103.243477483513,
+      "baseline_stddev": 24.562450424826,
+      "scenario_mean": 103.243477483513,
+      "scenario_stddev": 24.562450424826
+    },
+    {
+      "week": 8,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 9,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 10,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 11,
+      "team_id": "T9",
+      "baseline_mean": 104.410004971365,
+      "baseline_stddev": 25.050011112838,
+      "scenario_mean": 104.410004971365,
+      "scenario_stddev": 25.050011112838
+    },
+    {
+      "week": 12,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 13,
+      "team_id": "T9",
+      "baseline_mean": 103.318099372766,
+      "baseline_stddev": 25.100667845779,
+      "scenario_mean": 103.318099372766,
+      "scenario_stddev": 25.100667845779
+    },
+    {
+      "week": 14,
+      "team_id": "T9",
+      "baseline_mean": 103.080262312835,
+      "baseline_stddev": 24.976509479512,
+      "scenario_mean": 103.080262312835,
+      "scenario_stddev": 24.976509479512
+    },
+    {
+      "week": 15,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 16,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 17,
+      "team_id": "T9",
+      "baseline_mean": 105.521099669179,
+      "baseline_stddev": 25.28884286065,
+      "scenario_mean": 105.521099669179,
+      "scenario_stddev": 25.28884286065
+    },
+    {
+      "week": 4,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 5,
+      "team_id": "T10",
+      "baseline_mean": 78.922597108404,
+      "baseline_stddev": 19.826314773038,
+      "scenario_mean": 78.922597108404,
+      "scenario_stddev": 19.826314773038
+    },
+    {
+      "week": 6,
+      "team_id": "T10",
+      "baseline_mean": 89.618623507587,
+      "baseline_stddev": 22.386528934727,
+      "scenario_mean": 89.618623507587,
+      "scenario_stddev": 22.386528934727
+    },
+    {
+      "week": 7,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 8,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 9,
+      "team_id": "T10",
+      "baseline_mean": 97.922673147837,
+      "baseline_stddev": 24.064936361608,
+      "scenario_mean": 97.922673147837,
+      "scenario_stddev": 24.064936361608
+    },
+    {
+      "week": 10,
+      "team_id": "T10",
+      "baseline_mean": 89.483772646922,
+      "baseline_stddev": 23.259288278437,
+      "scenario_mean": 89.483772646922,
+      "scenario_stddev": 23.259288278437
+    },
+    {
+      "week": 11,
+      "team_id": "T10",
+      "baseline_mean": 98.119957354336,
+      "baseline_stddev": 23.971579188631,
+      "scenario_mean": 98.119957354336,
+      "scenario_stddev": 23.971579188631
+    },
+    {
+      "week": 12,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 13,
+      "team_id": "T10",
+      "baseline_mean": 97.923560011608,
+      "baseline_stddev": 24.010391371913,
+      "scenario_mean": 97.923560011608,
+      "scenario_stddev": 24.010391371913
+    },
+    {
+      "week": 14,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 15,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 16,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 17,
+      "team_id": "T10",
+      "baseline_mean": 99.254900878008,
+      "baseline_stddev": 24.215285237786,
+      "scenario_mean": 99.254900878008,
+      "scenario_stddev": 24.215285237786
+    },
+    {
+      "week": 4,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 5,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 6,
+      "team_id": "T11",
+      "baseline_mean": 107.168687620404,
+      "baseline_stddev": 27.216549545362,
+      "scenario_mean": 110.382495017668,
+      "scenario_stddev": 27.689354204808
+    },
+    {
+      "week": 7,
+      "team_id": "T11",
+      "baseline_mean": 108.983129416834,
+      "baseline_stddev": 27.858902595948,
+      "scenario_mean": 112.196936814098,
+      "scenario_stddev": 28.320985522659
+    },
+    {
+      "week": 8,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 9,
+      "team_id": "T11",
+      "baseline_mean": 109.015837384791,
+      "baseline_stddev": 28.658389950922,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 10,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 113.076241663435,
+      "scenario_stddev": 28.569283608474
+    },
+    {
+      "week": 11,
+      "team_id": "T11",
+      "baseline_mean": 87.717573223208,
+      "baseline_stddev": 22.501288075242,
+      "scenario_mean": 90.931380620472,
+      "scenario_stddev": 23.070928290149
+    },
+    {
+      "week": 12,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 13,
+      "team_id": "T11",
+      "baseline_mean": 102.898064050251,
+      "baseline_stddev": 27.524919277189,
+      "scenario_mean": 106.111871447515,
+      "scenario_stddev": 27.992515934441
+    },
+    {
+      "week": 14,
+      "team_id": "T11",
+      "baseline_mean": 108.962013285033,
+      "baseline_stddev": 27.455809511283,
+      "scenario_mean": 111.240802035088,
+      "scenario_stddev": 27.640289436011
+    },
+    {
+      "week": 15,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 16,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 17,
+      "team_id": "T11",
+      "baseline_mean": 113.335605115796,
+      "baseline_stddev": 28.601480104072,
+      "scenario_mean": 116.54941251306,
+      "scenario_stddev": 29.051754357832
+    },
+    {
+      "week": 4,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 5,
+      "team_id": "T12",
+      "baseline_mean": 88.263670544039,
+      "baseline_stddev": 22.99311379228,
+      "scenario_mean": 88.263670544039,
+      "scenario_stddev": 22.99311379228
+    },
+    {
+      "week": 6,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 7,
+      "team_id": "T12",
+      "baseline_mean": 92.529835713797,
+      "baseline_stddev": 23.141703574949,
+      "scenario_mean": 92.529835713797,
+      "scenario_stddev": 23.141703574949
+    },
+    {
+      "week": 8,
+      "team_id": "T12",
+      "baseline_mean": 89.523018270416,
+      "baseline_stddev": 22.31286251291,
+      "scenario_mean": 89.523018270416,
+      "scenario_stddev": 22.31286251291
+    },
+    {
+      "week": 9,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 10,
+      "team_id": "T12",
+      "baseline_mean": 74.296993524117,
+      "baseline_stddev": 20.486850837075,
+      "scenario_mean": 74.296993524117,
+      "scenario_stddev": 20.486850837075
+    },
+    {
+      "week": 11,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 12,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 13,
+      "team_id": "T12",
+      "baseline_mean": 85.754136665443,
+      "baseline_stddev": 20.80569315889,
+      "scenario_mean": 85.754136665443,
+      "scenario_stddev": 20.80569315889
+    },
+    {
+      "week": 14,
+      "team_id": "T12",
+      "baseline_mean": 94.431160108361,
+      "baseline_stddev": 23.387177148597,
+      "scenario_mean": 94.431160108361,
+      "scenario_stddev": 23.387177148597
+    },
+    {
+      "week": 15,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 16,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    },
+    {
+      "week": 17,
+      "team_id": "T12",
+      "baseline_mean": 95.379959540944,
+      "baseline_stddev": 23.572600267285,
+      "scenario_mean": 95.379959540944,
+      "scenario_stddev": 23.572600267285
+    }
+  ],
+  "market_snapshot": {
+    "artifact_id": 6644,
+    "as_of": "2026-10-01T13:01:17.404000Z",
+    "market_scale": "FSFFL Cardinal Value points",
+    "evidence_source_id": "statsguy_market_values",
+    "authority_status": "authoritative_market_cardinal",
+    "asset_quotes": [
+      {
+        "asset": "2028 second-round pick (roster 11 origin)",
+        "kind": "pick",
+        "market_points": 307,
+        "slot_certainty": "generic_unknown_slot",
+        "source_asset_ref": "pick:2028:2:11"
+      },
+      {
+        "asset": "2029 third-round pick (roster 6 origin)",
+        "kind": "pick",
+        "market_points": 154,
+        "slot_certainty": "generic_unknown_slot",
+        "source_asset_ref": "pick:2029:3:6"
+      },
+      {
+        "asset": "Bo Nix",
+        "kind": "player",
+        "market_points": 2978,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "11563"
+      },
+      {
+        "asset": "Cam Ward",
+        "kind": "player",
+        "market_points": 1237,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "12522"
+      },
+      {
+        "asset": "Jadarian Price",
+        "kind": "player",
+        "market_points": 1546,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "13286"
+      },
+      {
+        "asset": "Hunter Henry",
+        "kind": "player",
+        "market_points": 186,
+        "slot_certainty": "not_applicable",
+        "source_asset_ref": "3214"
+      }
+    ],
+    "ball_knower": {
+      "received": 3244,
+      "sent": 2978,
+      "mandatory_release": 186,
+      "net_before_cut": 266,
+      "net_after_cut": 80
+    },
+    "bing_bong": {
+      "received": 2978,
+      "sent": 3244,
+      "net": -266
+    },
+    "limitations": "Single time-stamped market scale; 2028/2029 picks priced as generic unknown slots. This is NOT 3-Year/Career Intrinsic and cannot certify realized Dynasty value or a trade winner."
+  }
+}
