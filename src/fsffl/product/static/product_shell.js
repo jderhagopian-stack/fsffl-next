@@ -30,7 +30,7 @@ const fsfflStaticVersion='20260927-dualstate1';
 const leagueAtlasStaticVersion='20261005-atlas-ba7777180688';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
 const franchiseNorthStarStaticVersion='20261007-franchise-fcde9ae8c880';
-const ownerHistoryStaticVersion='20261204-owner-findings';
+const ownerHistoryStaticVersion='20261204-concept-five-owner-positions';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;
 let myTeamScriptPromise=null;
@@ -111,13 +111,13 @@ function ensureLeagueComparisonScript(){
   return leagueComparisonScriptPromise
 }
 function ensureMyTeamScript(){return lazyProductScript('renderFsfflMyTeam','/static/my_team_dashboard.js','Unable to load Franchise presentation module',()=>myTeamScriptPromise,value=>myTeamScriptPromise=value,franchiseNorthStarStaticVersion)}
-function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value)}
+function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value,'git-326510e32789')}
 function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value,'reports-d4efee243812')}
 function ensureOpportunitiesScript(){if(typeof window.renderFsfflOpportunities==='function')return Promise.resolve();if(opportunitiesScriptPromise)return opportunitiesScriptPromise;opportunitiesScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=`/static/opportunities.js?v=${opportunityHomeIntentStaticVersion}`;script.defer=true;script.onload=resolve;script.onerror=()=>reject(new Error('Unable to load Opportunity Engine presentation module'));document.head.appendChild(script)});return opportunitiesScriptPromise}
 function ensureBehavioralIntelligenceScript(){return lazyProductScript('renderFsfflBehavioralIntelligence','/static/behavioral_intelligence.js','Unable to load Behavioral Intelligence presentation module',()=>behavioralIntelligenceScriptPromise,value=>behavioralIntelligenceScriptPromise=value,ownerHistoryStaticVersion)}
-function ensureAnalyticsTerminalScript(){return lazyProductScript('renderFsfflAnalyticsTerminal','/static/analytics_terminal.js','Unable to load Analytics Terminal presentation module',()=>analyticsTerminalScriptPromise,value=>analyticsTerminalScriptPromise=value)}
-function ensureWhatIfScript(){return lazyProductScript('renderFsfflWhatIf','/static/what_if.js','Unable to load What-If scenario module',()=>whatIfScriptPromise,value=>whatIfScriptPromise=value)}
-function ensureSimulatorScript(){return lazyProductScript('renderFsfflSimulator','/static/simulator.js','Unable to load Simulator scenario module',()=>simulatorScriptPromise,value=>simulatorScriptPromise=value)}
+function ensureAnalyticsTerminalScript(){return lazyProductScript('renderFsfflAnalyticsTerminal','/static/analytics_terminal.js','Unable to load Analytics Terminal presentation module',()=>analyticsTerminalScriptPromise,value=>analyticsTerminalScriptPromise=value,'git-c9f1782c02d0')}
+function ensureWhatIfScript(){return lazyProductScript('renderFsfflWhatIf','/static/what_if.js','Unable to load What-If scenario module',()=>whatIfScriptPromise,value=>whatIfScriptPromise=value,'git-1ba381c80a84')}
+function ensureSimulatorScript(){return lazyProductScript('renderFsfflSimulator','/static/simulator.js','Unable to load Simulator scenario module',()=>simulatorScriptPromise,value=>simulatorScriptPromise=value,'git-77052e9d79b8')}
 
 function fsfflDisplayedProjectionObservation(player){const observations=player?.forecasts||[];return observations.find(item=>item.metric==='fantasy_points'&&item.horizon==='season')||null}
 function fsfflDisplayedProjectionValue(player){const observation=fsfflDisplayedProjectionObservation(player);if(typeof observation?.distribution?.mean==='number'&&Number.isFinite(observation.distribution.mean))return observation.distribution.mean;return typeof player?.season_fantasy_points_projection==='number'&&Number.isFinite(player.season_fantasy_points_projection)?player.season_fantasy_points_projection:null}

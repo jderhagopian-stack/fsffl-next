@@ -2,7 +2,7 @@
 (() => {
   let directory;
   const nameFields = [
-    ['team_id', 'display_name'], ['team_id', 'team_name'], ['id', 'name'],
+    ['current_team_id', 'current_team_name'], ['team_id', 'display_name'], ['team_id', 'team_name'], ['id', 'name'],
     ['owner_team_id', 'owner_team_name'], ['original_team_id', 'original_team_name'],
     ['counterparty_team_id', 'counterparty_team_name'], ['focal_team_id', 'focal_team_name']
   ];
@@ -51,7 +51,7 @@
     const isContext = Array.isArray(payload.teams) && 'user_id' in payload && 'state_id' in payload;
     if (isContext) context = payload;
     if (!/^sleeper:\d+$/.test(context?.league_id)) return payload;
-    if (!isContext && !/^\/api\/(?:home$|my-team$|league\/|trade-center\/|opportunities\/|analytics\/studio$|player-intelligence\/[^/]+$|players?\/)/.test(path)) return payload;
+    if (!isContext && !/^\/api\/(?:home$|my-team$|league\/|trade-center\/|opportunities\/|analytics\/studio$|behavioral\/profiles$|player-intelligence\/[^/]+$|players?\/)/.test(path)) return payload;
     const names = await load(context);
     const labels = {...names};
     for (const team of context.teams || []) {

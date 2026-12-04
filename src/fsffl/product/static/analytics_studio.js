@@ -6,6 +6,28 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   const num = value => Number.isFinite(value) ? value.toLocaleString(undefined,{maximumFractionDigits:1}) : 'Unavailable';
   const exhibits = {age:'The Age of Your Points', standings:'The Alternate Standings', anatomy:'Franchise Anatomy',
     exposure:'Production Concentration', positions:'Positional Power Map', market:'Where the Market Disagrees', picks:'Draft Capital Calendar', ...window.fsfflStudioHistory.titles};
+  window.fsfflRequestLeagueId = function(current) {
+    if (document.querySelector('.league-connect-dialog')) return Promise.resolve(null);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'league-connect-dialog';
+    dialog.setAttribute('aria-labelledby','connect-dialog-heading');
+    dialog.innerHTML = '<form method="dialog"><h2 id="connect-dialog-heading">Connect a Sleeper league</h2>'+
+      '<p></p><label>League ID<input name="league" inputmode="numeric" autocomplete="off" required></label>'+
+      '<div><button class="secondary-button" type="button" value="cancel">Cancel</button>'+
+      '<button class="primary-button" type="submit" value="connect">Connect</button></div></form>';
+    dialog.querySelector('p').textContent = current ? 'Current league: '+current : 'Use the league ID from Sleeper settings.';
+    dialog.querySelector('button[value=cancel]').onclick = () => dialog.close('cancel');
+    document.body.appendChild(dialog);
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => {
+        const value = dialog.returnValue === 'connect' ? dialog.querySelector('input').value.trim() : null;
+        dialog.remove();
+        resolve(value);
+      }, {once:true});
+      dialog.showModal();
+      dialog.querySelector('input').focus();
+    });
+  };
   function installMobileTeamSwitcher() {
     const controls = document.querySelector('.topbar .context-controls');
     const team = document.getElementById('team-select');
@@ -326,7 +348,12 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       const weeks=select('week','Through week',[...new Set([...data.weeks,data.cutoff])].map(w=>[String(w),String(w)]),q.week);
       if(q.tab==='Discover') {
         const share=value(team,'share',data,week);
-        body='<h3>'+esc(team.name)+'</h3>'+(Number.isFinite(share)?'<p>One starter supplies <strong>'+num(share)+'%</strong> of projected lineup points. <button data-exhibit="anatomy">Inspect the lineup</button></p>':'')+
+        const wins = value(team,'wins',data,week), allPlay = value(team,'allPlay',data,week);
+        const winComparison = !data.missingWeeks.length && Number.isFinite(wins) && Number.isFinite(allPlay)
+          ? '<figure class="studio-win-comparison"><figcaption>Record against the field</figcaption>'+
+            bars([['Head-to-head',wins],['All-play',allPlay]],'wins')+'</figure>'
+          : '';
+        body='<h3>'+esc(team.name)+'</h3>'+winComparison+(Number.isFinite(share)?'<p>One starter supplies <strong>'+num(share)+'%</strong> of projected lineup points. <button data-exhibit="anatomy">Inspect the lineup</button></p>':'')+
           (Number.isFinite(team.lineup?.pointsAge)&&Number.isFinite(team.lineup?.rosterAge)?'<p>Projected points come from starters averaging '+num(team.lineup.pointsAge)+' years, weighted by production. The full roster averages '+num(team.lineup.rosterAge)+' years. <button data-exhibit="age">Compare ages</button></p>':'')+
           (data.weeks.length && !data.missingWeeks.length?'<p>Across '+data.weeks.filter(w=>w<=week).length+' complete weeks, this franchise earned '+num(value(team,'wins',data,week))+' head-to-head wins and '+num(value(team,'allPlay',data,week))+' all-play wins. <button data-exhibit="standings">Inspect weekly results</button></p>':'')+
           '<div class="studio-cards">'+Object.entries(exhibits).map(([id,title])=>'<button data-exhibit="'+id+'">'+esc(title)+' <span aria-hidden="true">↗</span></button>').join('')+'</div>';
@@ -336,12 +363,12 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
           (q.id==='standings'?weeks:'')+'<h3>'+esc(exhibits[q.id])+'</h3>'+(q.id in history.titles?historical():['positions','market'].includes(q.id)?lensView():exhibit(data,team,q.id,week));
       } else if(q.tab==='Create') {
         const {label:title,unit}=metrics[q.key], {rows,labels}=chartData();
-        body='<h3>Chart Builder</h3>'+select('key','Compare franchises by',Object.entries(metrics).map(([id,m])=>[id,m.label]),q.key)+
+        body='<h3>Chart Builder</h3><div class="studio-filter-grid">'+select('key','Compare franchises by',Object.entries(metrics).map(([id,m])=>[id,m.label]),q.key)+
           select('type','Display',[['Bars','Bars'],['Table','Table'],...(metrics[q.key].pair?[['Scatter','Matched scatter']]:[]),...(canTrend()?[['Trend','Weekly trend']]:[])],q.type)+
           select('subset','Franchises',[['all','All franchises'],...data.teams.map(t=>[t.id,t.name])],q.subset)+
           (q.type==='Trend'?'':select('order','Order',[['high','Highest first'],['low','Lowest first'],['name','Franchise name']],q.order))+
-          (['wins','allPlay'].includes(q.key)?weeks+coverage(data,week):'')+'<h4>'+esc(title)+'</h4><p>'+esc(metrics[q.key].definition)+'</p>'+
-          (q.type==='Bars'?bars(rows,unit):(q.type==='Scatter'?scatter(rows,labels[1],labels[2]):q.type==='Trend'?trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks'):'')+table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)])))+
+          (weekly()?weeks:'')+'</div>'+(weekly()?coverage(data,week):'')+'<h4>'+esc(title)+'</h4><p>'+esc(metrics[q.key].definition)+'</p>'+
+          (q.type==='Bars'?bars(rows,unit):(q.type==='Scatter'?scatter(rows,labels[1],labels[2]):q.type==='Trend'?trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks'):'')+(q.type==='Table'?table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)])):'<details><summary>View chart data</summary>'+table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)]))+'</details>'))+
           '<button data-save>Save to collection</button> <button data-export>Download CSV</button> <button data-graphic>Download chart</button>';
       } else {
         body='<h3>Your collection</h3><p>Chart settings are held in this browser session for this account and publication. Reloading the page clears them.</p>'+

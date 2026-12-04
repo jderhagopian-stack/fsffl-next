@@ -16,13 +16,13 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261204-owner-findings';
+const fsfflBehaviorUiVersion='20261204-concept-five-owner-positions';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
 let fsfflBehaviorSeasonRefreshPending=false;
 
-function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}`;document.head.appendChild(link)}
+function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}&c=git-48fb75e190ae`;document.head.appendChild(link)}
 function fsfflBehaviorNum(value){const parsed=Number(value);return Number.isFinite(parsed)?parsed:0}
 function fsfflBehaviorPct(value,total){return total>0?`${Math.round((value/total)*100)}%`:'—'}
 function fsfflBehaviorDate(value){if(!value)return'—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString()}
@@ -262,9 +262,31 @@ function fsfflWireTradeResults() {
   };
 }
 
+function fsfflOwnerPositionComparison(profile) {
+  if (!window.fsfflStudioEnabled) return '';
+  const activity = profile.completed_trade_activity;
+  if (!activity?.acquired_positions || !activity.disposed_positions) return '';
+  const positions = [...new Set([...Object.keys(activity.acquired_positions), ...Object.keys(activity.disposed_positions)])];
+  const rows = positions.map(position => ({
+    position, acquired: activity.acquired_positions[position], sent: activity.disposed_positions[position]
+  }));
+  const known = value => Number.isSafeInteger(value) && value >= 0;
+  const maximum = Math.max(0, ...rows.flatMap(row => [row.acquired,row.sent]).filter(known));
+  if (!maximum) return '';
+  function bar(value, side) {
+    if (!known(value)) return '<span class="owner-position-missing">—</span>';
+    return `<span class="owner-position-bar ${side}"><i style="width:${100*value/maximum}%"></i><b>${value}</b></span>`;
+  }
+  return `<figure class="owner-position-chart"><figcaption><small>Completed trades</small>
+    <h3>Where this franchise deals</h3></figcaption>
+    <table><thead><tr><th scope="col">Position</th><th scope="col">Players acquired</th><th scope="col">Players sent</th></tr></thead>
+    <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.position)}</th><td>${bar(row.acquired,'acquired')}</td><td>${bar(row.sent,'sent')}</td></tr>`).join('')}</tbody></table></figure>`;
+}
+
 function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;return`<div class="behavior-dossier">
 ${(profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
 ${fsfflTradeHistoryPanel(profile)}
+${fsfflOwnerPositionComparison(profile)}
 ${fsfflBehaviorResume(profile)}
 ${fsfflBehaviorCurrentSeason(profile)}
 ${fsfflBehaviorHistoryCases(profile)}
@@ -274,7 +296,7 @@ ${fsfflBehaviorHistoryCases(profile)}
 // Inference remains not shown as blank scores. Completed actions only support
 // source-grounded observations; unavailable inference is not a substitute score.
 
-function fsfflBehaviorShell(profiles,status){const selected=profiles.find(item=>item.owner_id===fsfflBehaviorSelectedOwnerId)||profiles[0];return`<div class="behavior-shell behavior-workspace"><article class="panel"><div class="panel-header"><div><p class="eyebrow">Behavioral Intelligence</p><h1>Know your league.</h1><p class="lead">Their track record. How they build. The moves that shaped their team.</p></div><span class="status-chip">${escapeHtml(status==='ready'?'Ready':'Updating')}</span></div>${fsfflBehaviorOwnerTabs(profiles)}</article><div id="behavior-owner-dossier">${fsfflBehaviorDossier(selected)}</div></div>`}
+function fsfflBehaviorShell(profiles,status){const selected=profiles.find(item=>item.owner_id===fsfflBehaviorSelectedOwnerId)||profiles[0];return`<div class="behavior-shell behavior-workspace"><article class="panel"><div class="panel-header"><div><p class="eyebrow">${window.fsfflStudioEnabled?'Owner Intelligence':'Behavioral Intelligence'}</p><h1>${window.fsfflStudioEnabled?'Franchise dossiers':'Know your league.'}</h1>${window.fsfflStudioEnabled?'':'<p class="lead">Their track record. How they build. The moves that shaped their team.</p>'}</div><span class="status-chip">${escapeHtml(status==='ready'?'Ready':'Updating')}</span></div>${fsfflBehaviorOwnerTabs(profiles)}</article><div id="behavior-owner-dossier">${fsfflBehaviorDossier(selected)}</div></div>`}
 async function fsfflBehaviorRefreshSeason(button){
   if(fsfflBehaviorSeasonRefreshPending)return;
   const leagueId=state?.context?.league_id;

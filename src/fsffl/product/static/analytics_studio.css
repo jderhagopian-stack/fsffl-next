@@ -1,5 +1,5 @@
-.studio,.studio-hq{--ink:#0b1f44;--accent:#225bd5;--line:#c8d4e3;background:#f6f8fb;color:var(--ink);border-radius:16px;overflow:hidden;margin-block:1rem;line-height:1.45;color-scheme:light}
-.studio header,.studio-hq{background:#0b1f44;color:white;padding:clamp(16px,3vw,36px);border-inline-start:5px solid #10b981}
+.studio,.studio-hq{--ink:var(--experience-navy,#0b1f44);--accent:var(--experience-comparison,#225bd5);--line:var(--experience-line,#c8d4e3);background:var(--experience-canvas,#f6f8fb);color:var(--ink);border-radius:16px;overflow:hidden;margin-block:1rem;line-height:1.45;color-scheme:light}
+.studio header,.studio-hq{background:var(--ink);color:white;padding:clamp(16px,3vw,36px);border-inline-start:5px solid #10b981}
 .studio header h2{color:white;font-size:clamp(28px,5vw,48px);margin:0}.studio header p,.studio header small{color:#d5e3f7}
 .studio section,.studio nav{padding:clamp(12px,2vw,24px)}.studio nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line)}
 .studio button,.studio select,.studio-hq button{min-height:44px;padding:8px 12px;border:1px solid #9aaac0;background:white;border-radius:8px;color:var(--ink);font:inherit;cursor:pointer;max-width:100%}
@@ -85,3 +85,8 @@
 .studio-timeline time{font-weight:700}
 .studio-calendar summary{min-width:3.25rem;border-radius:6px;background:#dceaf4;color:#123c62;padding:8px}
 .studio-calendar ul{min-width:8rem;padding-inline-start:1.1rem}
+
+.studio-win-comparison { margin: .75rem 0; padding: 12px; background: var(--experience-paper,white); border-inline-start: 3px solid var(--accent); }
+.studio-win-comparison figcaption { font-weight: 700; }
+.studio-win-comparison .studio-bars { margin-bottom: 0; }
+.studio-win-comparison .studio-bars div:last-child i { background: var(--experience-action,#087459); }
