@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261204-trade-context';
+const fsfflBehaviorUiVersion='20261204-owner-findings';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -103,11 +103,12 @@ function fsfflTradeHistoryPanel(profile) {
   ]);
   const years = [...new Set([year, ...reported])].filter(y => Number.isInteger(y) && y <= year && y > year-12).sort((a,b)=>b-a);
   return `<section class="panel owner-trade-results" data-trade-owner="${escapeHtml(profile.owner_id)}">
-    <p class="eyebrow">Owner Intelligence</p><h2>Trade history</h2>
-    <p>See who made the starting lineup and where the picks went.</p>
+    <h2>What to know about this GM</h2>
     <label>Season <select>${years.map(y => `<option value="${y}">${y}</option>`).join('')}<option value="other">Look up another season…</option></select></label>
     <label data-year-lookup hidden>Season year <input type="number" min="${year-11}" max="${year}" step="1"></label>
-    <button type="button" class="secondary-button" data-trade-results>View trades</button>
+    <button type="button" class="secondary-button" data-trade-results>Review season</button>
+    <div class="owner-decision-findings" aria-live="polite"></div>
+    <button type="button" class="secondary-button" data-show-all-trades hidden>Browse all trades</button>
     <div class="trade-result-list" aria-live="polite"></div></section>`;
 }
 
@@ -133,6 +134,7 @@ function fsfflTradeResultCard(trade, primaryOwner, priorReason) {
         if (!p.starts) return `<p>${name} ${p.bench ? `scored ${fmt(p.bench)} points on the bench` : 'recorded no starts in the weeks checked'}.</p>`;
         return `<p>${name} scored ${fmt(p.points)} points in ${count(p.starts,'start')}.</p>`;
       }).join('')}
+      ${s.players.filter(p=>p.playoffStarts).map(p=>`<p>${escapeHtml(p.name)} made ${count(p.playoffStarts,'championship-bracket start')}.</p>`).join('')}
       ${s.players.some(p=>p.missing)?'<small>Partial return. Some weekly scores or roster assignments are missing.</small>':''}
       ${s.pickTrail.map(t => `<p>${escapeHtml(t)}</p>`).join('')}</article>`;
   }).join('');
@@ -203,6 +205,24 @@ function fsfflWireTradeResults() {
   if (!panel) return;
   const button = panel.querySelector('[data-trade-results]'), select = panel.querySelector('select');
   const output = panel.querySelector('.trade-result-list');
+  const findings = panel.querySelector('.owner-decision-findings');
+  const all = panel.querySelector('[data-show-all-trades]');
+  const owner = panel.dataset.tradeOwner;
+  let edition;
+  function showTrades(ids) {
+    if (!edition) return;
+    const trades = edition.trades.filter(t => t.sides.some(s => s.owner === owner) && (!ids || ids.includes(t.id)));
+    output.innerHTML = edition.assumptions.map(a=>`<p>${escapeHtml(a)}</p>`).join('') +
+      (trades.length ? trades.map(t => fsfflTradeResultCard(t,owner,edition.priorStandingReason)).join('') :
+        '<p>No completed trades matched this owner in that season.</p>');
+    output.setAttribute('tabindex', '-1');
+    output.focus();
+  }
+  all.onclick = () => showTrades();
+  findings.onclick = event => {
+    const button = event.target.closest('[data-owner-finding]');
+    if (button && edition) showTrades(edition.findings[owner][Number(button.dataset.ownerFinding)].tradeIds);
+  };
   output.onclick = event => {
     const tab = event.target.closest('[data-result-view]');
     if (!tab) return;
@@ -211,8 +231,13 @@ function fsfflWireTradeResults() {
     card.querySelectorAll('[data-result-pane]').forEach(p=>{p.hidden=p.dataset.resultPane!==tab.dataset.resultView;});
   };
   const lookup = panel.querySelector('[data-year-lookup]'), input = lookup.querySelector('input');
-  select.onchange = () => {output.textContent='';lookup.hidden=select.value!=='other';};
-  input.oninput = () => {output.textContent='';};
+  function clearSeason() {
+    edition = undefined;
+    findings.textContent = output.textContent = '';
+    all.hidden = true;
+  }
+  select.onchange = () => {clearSeason();lookup.hidden=select.value!=='other';};
+  input.oninput = clearSeason;
 
   button.onclick = async () => {
     const year = select.value === 'other' ? input.value : select.value, league = state.context.league_id;
@@ -220,15 +245,19 @@ function fsfflWireTradeResults() {
       output.textContent = 'Enter a season within the available history window.'; return;
     }
     button.disabled = select.disabled = input.disabled = true;
-    output.textContent = 'Reading the season archive…';
+    clearSeason();
+    findings.textContent = 'Reading the season archive…';
     try {
       const data = await api('/api/behavioral/trade-results/'+year, {method:'POST'});
       if (!panel.isConnected || state.context?.league_id !== league) return;
-      const trades = data.trades.filter(t => t.sides.some(s => s.owner === panel.dataset.tradeOwner));
-      output.innerHTML = data.assumptions.map(a=>`<p>${escapeHtml(a)}</p>`).join('') +
-        (trades.length ? trades.map(t => fsfflTradeResultCard(t,panel.dataset.tradeOwner,data.priorStandingReason)).join('') :
-          '<p>No completed trades matched this owner in that season.</p>');
-    } catch(error) { output.textContent = String(error.message || error); }
+      edition = data;
+      const reads = data.findings?.[owner] || [];
+      findings.innerHTML = reads.length ? reads.map((read,index)=>`<article class="trade-result-side">
+        <h3>${escapeHtml(read.title)}</h3><p>${escapeHtml(read.text)}</p>
+        <button class="secondary-button" type="button" data-owner-finding="${index}">Show the deals</button>
+      </article>`).join('') : '<p>This season has no verified finding about playoff starts or first-round picks. The trade receipts are available below.</p>';
+      all.hidden = false;
+    } catch(error) { findings.textContent = String(error.message || error); }
     finally {button.disabled = select.disabled = input.disabled = false;}
   };
 }
@@ -236,8 +265,8 @@ function fsfflWireTradeResults() {
 function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;return`<div class="behavior-dossier">
 ${(profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
 ${fsfflTradeHistoryPanel(profile)}
-${fsfflBehaviorCurrentSeason(profile)}
 ${fsfflBehaviorResume(profile)}
+${fsfflBehaviorCurrentSeason(profile)}
 ${fsfflBehaviorHistoryCases(profile)}
 <details class="panel behavior-activity-evidence" ${(profile.historical_trade_cases||[]).length?'':'open'}><summary>Trading history at a glance</summary>${fsfflBehaviorScan(profile)}<div class="dashboard-grid behavior-grid">${fsfflBehaviorTradeStyle(profile)}${fsfflBehaviorCounterparties(profile)}</div>${activity?`<div class="dashboard-grid behavior-grid">${fsfflBehaviorPositionTable('Players acquired in trades',activity.acquired_positions)}${fsfflBehaviorPositionTable('Players sent in trades',activity.disposed_positions)}</div>`:''}${fsfflBehaviorActivityEvidence(profile)}</details>
 <button type="button" class="secondary-button" data-behavior-open-trade>Open Trade Center</button>

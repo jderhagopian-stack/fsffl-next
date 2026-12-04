@@ -27,10 +27,10 @@ class Source:
 
     def fetch_championship_evidence(self, lid, part=""):
         self.calls += 1
-        if lid=="11":
+        if lid=="11" and not part:
             assert not part
             return {"league_id":"11", "season":"2026", "previous_league_id":"10"}
-        assert lid=="10"
+        assert lid in ("10","11")
         if not part:
             return self.year
         if part=="rosters":
@@ -38,7 +38,7 @@ class Source:
         if part=="users":
             return [{"user_id":str(i),"metadata":{"team_name":n}} for i,n in [(1,"Foxes"),(2,"Bears")]]
         if part.startswith("transactions/"):
-            return self.moves if part.endswith("/1") else []
+            return self.moves if lid=="10" and part.endswith("/1") else []
         week = int(part.split("/")[-1])
         rid = 1 if week in (1,4) else 2
         return [dict(roster_id=i, players=["p"] if i==rid else ["x"], starters=["p"] if i==rid else ["x"],
@@ -145,3 +145,24 @@ def test_previous_finish_needs_verified_predecessor_and_same_owner_and_roster():
     assert not _prior_standings(source,league,rosters)[0]
     source.fetch_nfl_regular_season_schedule = lambda **kw: []
     assert not _prior_standings(source,league,rosters)[2]
+
+
+def test_findings_count_only_checked_playoff_trades_and_link_receipts():
+    from datetime import date
+    from fsffl.product.owner_trade_findings import owner_trade_findings
+
+    def trade(receipt, games, starts, checked, firsts):
+        return dict(id=receipt, completed="2025-11-05T00:00:00+00:00", sides=[dict(
+            owner="owner", priorWeeks=9, playoffGames=games, firsts=firsts,
+            players=[dict(name=receipt, playoffStarts=starts, playoffChecked=checked)],
+        )])
+
+    dates = {week: (date(2025,11,week), date(2025,11,week)) for week in range(1, 13)}
+    trades = [trade("Starter", 2, 1, 1, [dict(reused=True, selected=False)]),
+              trade("Bench", 1, 0, 1, [dict(reused=False, selected=False)]),
+              trade("Missing", None, 0, 0, [])]
+    findings = owner_trade_findings(trades, dates, 12, datetime(2026,9,1,tzinfo=UTC), 2026)["owner"]
+    assert "1 of 2 checked" in findings[0]["text"] and "1 other late trade has incomplete" in findings[0]["text"]
+    assert findings[0]["tradeIds"] == ["Starter", "Bench"]
+    assert "traded away 1 of the 2 firsts" in findings[1]["text"]
+    assert findings[1]["tradeIds"] == ["Starter", "Bench"]
