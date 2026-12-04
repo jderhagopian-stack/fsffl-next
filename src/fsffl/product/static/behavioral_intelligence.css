@@ -80,3 +80,15 @@
 .trade-result-incoming b {color:var(--experience-action, #91ded5)}
 .trade-result-card > summary:after {content:'View trade ↓';font-size:.8rem;color:var(--experience-comparison, #7ae3dc)}
 .trade-result-card[open] > summary:after {content:'Close trade ↑'}
+
+.owner-position-chart { margin:0; padding:14px 16px; background:var(--experience-paper); color:var(--experience-ink); border:1px solid var(--experience-line); border-top:4px solid var(--experience-action); border-radius:8px }
+.owner-position-chart figcaption small { font-weight:700; color:var(--experience-muted); letter-spacing:.1em; text-transform:uppercase }
+.owner-position-chart h3 { margin:.2em 0 .55em; font:800 1.5rem/1.1 var(--sport-display) }
+#generic-screen .owner-position-chart table { table-layout:fixed; width:100%; min-width:0; font-variant-numeric:tabular-nums }
+.owner-position-chart th,.owner-position-chart td { padding:4px; text-align:left; white-space:normal }
+.owner-position-chart th:first-child { width:21% }
+.owner-position-chart thead th { font-size:.72rem }
+.owner-position-bar { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) 2ch; gap:6px; font-size:.82rem }
+.owner-position-bar i { display:block; height:8px; background:var(--experience-action); border-radius:2px }
+.owner-position-bar.sent i { background:var(--experience-comparison) }
+.owner-position-missing { color:var(--experience-muted) }
