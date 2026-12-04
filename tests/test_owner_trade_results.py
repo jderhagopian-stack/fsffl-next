@@ -108,3 +108,40 @@ def test_missing_score_is_unknown_and_conflicting_receipt_is_retryable():
     assert len(result["trades"])==2
     player=result["trades"][1]["sides"][1]["players"][0]
     assert (player["starts"],player["points"],player["checked"],player["missing"])==(1,20,1,1)
+
+
+def test_preseason_context_and_missing_later_scorecard():
+    from fsffl.product.owner_trade_results import compile_season
+    from datetime import date
+    rosters = [{"roster_id": i, "owner_id": str(i)} for i in (1, 2)]
+    source = Source()
+    moves = deepcopy(source.moves)
+    moves[0]["status_updated"] = instant(2)
+    games = {w: {r: {"roster_id": r, "matchup_id": 1, "points": r} for r in (1, 2)} for w in (1, 2)}
+    games[3] = {}
+    dates = {w: (date(2025,9,w*7), date(2025,9,w*7)) for w in (1,2,3)}
+    old = {1: (date(2025,1,5), {"season":2024,"record":"9–5"})}
+    data = compile_season(source.year, rosters, [], moves, games, dates, {}, (None,None,{}),
+                          datetime(2026,1,1,tzinfo=UTC), prior_standings=old)
+    early = data["trades"][1]["sides"][0]
+    assert early["priorWeeks"] == 0 and early["priorRecord"] is None
+    assert early["priorStanding"] == {"season":2024,"record":"9–5"}
+    late = data["trades"][0]["sides"][0]
+    assert (late["priorWeeks"],late["priorRecord"],late["recordWeeks"]) == (3,"0–2",2)
+
+
+def test_previous_finish_needs_verified_predecessor_and_same_owner_and_roster():
+    from fsffl.product.owner_trade_results import _prior_standings
+    league = {"league_id":"11","season":"2026","previous_league_id":"10"}
+    rosters = [{"roster_id":i,"owner_id":str(i)} for i in (1,2)]
+    old = [dict(r,settings={"wins":8,"losses":6,"ties":0}) for r in rosters]
+    old[1]["owner_id"] = "other"
+    source = SimpleNamespace(
+        fetch_championship_evidence=lambda lid,part=None: old if part else {"league_id":lid,"season":"2025","status":"complete"},
+        fetch_nfl_regular_season_schedule=lambda **kw:[{"week":18,"date":"2026-01-05"}])
+    prior, _, ready = _prior_standings(source,league,rosters)
+    assert ready and set(prior) == {1} and prior[1][1]["record"] == "8–6"
+    old.append(old[0])
+    assert not _prior_standings(source,league,rosters)[0]
+    source.fetch_nfl_regular_season_schedule = lambda **kw: []
+    assert not _prior_standings(source,league,rosters)[2]
