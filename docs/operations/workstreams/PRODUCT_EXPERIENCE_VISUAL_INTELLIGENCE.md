@@ -103,3 +103,5 @@ Keep #643 in draft during visual iteration. Compare the private five-page sheet 
 ### Team-name release
 
 Management approved deploying the reviewed experience after replacing owner handles with franchise names. For an already-published Sleeper league, the opt-in experience resolves the current roster through its league-specific owner binding and Sleeper team metadata. Exact franchise IDs still drive chart selections, package handoffs and analytical joins. Unnamed rosters display their roster number. Historical editions retain their own season-specific labels. Names are display-only and use a bounded process cache. The release candidate includes the #642 navigation head. Require passing exact-head CI and stable suite on #643 before promotion to the existing Render beta.
+
+The executable team-name change is c43f0459. Local regressions cover roster-to-owner resolution, missing team metadata, directory reuse, and the weekly report reader. GitHub skipped the draft synchronization suite and did not enqueue a separate run on the ready event. This documentation checkpoint on the ready PR triggers the exact-head pre-merge suite.
