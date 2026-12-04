@@ -24,6 +24,8 @@ dev = [
 ]
 web = [
   "fastapi[standard]>=0.115,<1",
+  # FastAPI 0.165.1 still calls the pre-1.46 OpenTelemetry log API.
+  "opentelemetry-api<1.46",
   "psycopg[binary]>=3.2,<4",
   "psycopg-pool>=3.2,<4",
 ]
