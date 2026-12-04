@@ -51,7 +51,7 @@ def _normalize_sleeper_nfl_ir(raw: Mapping[str, Any]) -> bool | None:
 def _normalize_sleeper_player_status(raw: Mapping[str, Any]) -> PlayerStatus:
     """Normalize available NFL status facts without inferring season-long absence."""
     injury = str(raw.get("injury_status") or "").strip().lower()
-    if injury in {"out", "doubtful", "questionable", "ir", "injured reserve"}:
+    if injury in {"out", "out indefinitely", "injured", "doubtful", "questionable", "ir", "injured reserve"}:
         return PlayerStatus.INJURED
     if injury == "pup":
         return PlayerStatus.PUP

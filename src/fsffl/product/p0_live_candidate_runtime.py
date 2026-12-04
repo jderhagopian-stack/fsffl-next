@@ -1094,6 +1094,11 @@ def build_live_p0_rostered_candidate_forecasts(
     fumbles_supplement_failure: str | None = None
     available_ros_rows = _all_ros_source_observations(ros_runtime, fallback_ros_observations)
     ros_sources_ready = bool(getattr(ros_runtime, "successful_source_ids", ()))
+    from fsffl.forecast.participation import injured_no_projection_receipts
+    injured_receipts = injured_no_projection_receipts(
+        league_state, as_of=cutoff, available_projection_rows=available_ros_rows,
+        source_ready=ros_sources_ready,
+    )
     sparse_receipts = sparse_production.receipts(
         as_of=cutoff, available_projection_rows=available_ros_rows,
         source_ready=ros_sources_ready,
@@ -1102,7 +1107,7 @@ def build_live_p0_rostered_candidate_forecasts(
         acquire_official_reserve_role_receipts(
             league_state, evaluation_cutoff=cutoff, allow_current_capture=True,
             missing_projection_ids=rostered_p0_ids.difference(
-                (r.player_id for r in available_ros_rows), sparse_receipts,
+                (r.player_id for r in available_ros_rows), sparse_receipts, injured_receipts,
             ) if ros_sources_ready and available_ros_rows else (),
         ) if stats_source is None and sleeper_source is None
         and evaluation_as_of is None else {}
@@ -1242,7 +1247,7 @@ def build_live_p0_rostered_candidate_forecasts(
                 league_state, player_id=player_id, as_of=cutoff,
                 available_projection_rows=available_ros_rows,
             )
-            evidence = evidence or sparse_receipts.get(player_id)
+            evidence = evidence or injured_receipts.get(player_id) or sparse_receipts.get(player_id)
             if evidence is None:
                 return None
         ytd_only_receipts[player_id] = evidence
@@ -1266,10 +1271,11 @@ def build_live_p0_rostered_candidate_forecasts(
         unsigned_override = _unsigned_ytd_override(
             player_id, roles=role_receipts, receipts=ytd_only_receipts, as_of=cutoff,
         ) if fallback_policy is not None else None
-        if unsigned_override is not None or ps_receipt(player_id) is not None:
+        if (unsigned_override is not None or ps_receipt(player_id) is not None
+                or (player_id in injured_receipts and player_id not in fallback_status_evidence)):
             fallback = admit_ytd_only(player_id)
             if fallback is None:
-                failures.setdefault(player_id, "verified unsigned Year-1 actuals could not be scored")
+                failures.setdefault(player_id, "Year-1 actuals could not be scored for the participation assumption")
                 continue
             source_raw, standard_item, league_item = fallback
             y1_raw = tuple(item for item in y1_raw if item.player_id != player_id) + source_raw

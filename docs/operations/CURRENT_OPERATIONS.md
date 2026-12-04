@@ -1,3 +1,7 @@
+## December 4 · Injury with no remaining-season projection
+
+An injured player omitted from a working ROS feed has zero expected remaining points. Earned points stay in the season total. This supersedes the unresolved-return disposition immediately below for new evaluations. [Coverage workstream](workstreams/INTRINSIC_COVERAGE_CORRECTION_20261019.md)
+
 ## December 4 · Franchise roster and season odds
 
 The private beta at `8f2de46` detected two missing active-roster ROS inputs. A bounded replay using the saved State fields and the official team roster entries resolves the practice-squad case under the existing participation policy. The other player has an injury with no supported return estimate. The same publication's reference Intrinsic build completed, but its roster Career expansion hit the existing memory guard before saving. See the [coverage workstream](workstreams/INTRINSIC_COVERAGE_CORRECTION_20261019.md#december-4--missing-projections-and-franchise-readiness) for reproduction and release gates.

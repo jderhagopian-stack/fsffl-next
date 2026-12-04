@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Mapping
-from fsffl.state.models import LeagueState
+from fsffl.state.models import LeagueState, PlayerStatus
 
 @dataclass(frozen=True)
 class StatusBasedZeroRosEvidence:
@@ -147,6 +147,32 @@ class YtdOnlyYearOneEvidence:
         if (not self.source or not self.source_version or self.observed_at.tzinfo is None
                 or self.status != "low_confidence_ytd_only_no_additional_production_assumed"):
             raise ValueError("YTD-only assumption lacks approved provenance")
+
+
+INJURED_NO_ROS_POLICY_VERSION = "injured-no-ros-v1:healthy-feed-omission"
+INJURED_NO_ROS_APPROVED_AT = datetime(2026, 12, 4, 1, 57, tzinfo=UTC)
+
+
+def injured_no_projection_receipts(state, *, as_of, available_projection_rows, source_ready):
+    """Forecast assumption for an injured player absent from a functioning ROS feed."""
+    if as_of < INJURED_NO_ROS_APPROVED_AT or state.as_of > as_of or not source_ready:
+        return {}
+    projected = {row.player_id for row in available_projection_rows}
+    if not projected:
+        return {}
+    receipts = {}
+    for status in state.player_states:
+        if status.status not in {PlayerStatus.INJURED, PlayerStatus.PUP} or status.player_id in projected:
+            continue
+        observed = max(status.as_of, status.provenance.retrieved_at, status.provenance.effective_at)
+        if observed <= as_of:
+            receipts[status.player_id] = YtdOnlyYearOneEvidence(
+                player_id=status.player_id, season=state.league.season,
+                source="fsffl:injured-no-ros",
+                source_version=f"{INJURED_NO_ROS_POLICY_VERSION}:{observed.isoformat()}",
+                observed_at=observed,
+            )
+    return receipts
 
 
 def recorded_ytd_only_year_one_evidence(
