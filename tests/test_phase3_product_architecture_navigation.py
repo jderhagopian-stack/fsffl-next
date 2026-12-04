@@ -91,3 +91,21 @@ def test_product_navigation_is_presentation_only():
     assert "/api/" not in source
     for forbidden in ("expected_wins", "cardinal", "decision_shape", "simulation_count", "acceptance_probability"):
         assert forbidden not in source.lower()
+
+
+def test_navigation_styles_are_available_before_the_shell_runs():
+    from hashlib import sha256
+    from html.parser import HTMLParser
+
+    class Styles(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            attributes = dict(attrs)
+            if tag == "link" and "data-fsffl-touch-fix" in attributes:
+                links.append(attributes)
+
+    links = []
+    Styles().feed((STATIC / "index.html").read_text().split("</head>")[0])
+    digest = sha256((STATIC / "mobile_touch_fix.css").read_bytes()).hexdigest()
+    assert len(links) == 1
+    assert links[0]["rel"] == "stylesheet"
+    assert links[0]["href"] == f"/static/mobile_touch_fix.css?v=sha256-{digest}"
