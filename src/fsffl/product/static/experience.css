@@ -209,3 +209,32 @@
   .fsffl-experience .strategic-explore .primary-button { background: var(--experience-comparison); color: white; min-height: 44px; }
   .fsffl-experience #trade-center-screen.ns-trade-center .secondary-button { background: white; color: var(--experience-comparison); border: 1px solid #879cb0; }
 }
+
+@media screen {
+  .fsffl-experience .league-atlas-north-star :is(.atlas-glance article,.league-section,.league-atlas-tabs,.atlas-preseason-row,.atlas-outlook-row,.atlas-world-grid article,.atlas-shape-grid article,.league-evidence-detail) {
+    background: white; color: var(--experience-ink); border-color: var(--experience-line);
+  }
+  .fsffl-experience .league-atlas-north-star .atlas-glance :is(small,span) { color: var(--experience-muted); font-size: .75rem; }
+  .fsffl-experience .league-atlas-north-star .atlas-glance strong { color: var(--experience-navy); font-size: 1.25rem; }
+  .fsffl-experience .league-atlas-north-star .league-atlas-tabs button { color: var(--experience-muted); font-size: .78rem; }
+  .fsffl-experience .league-atlas-north-star .league-atlas-tabs button.active { color: var(--experience-comparison); }
+  .fsffl-experience .league-atlas-north-star .league-section-heading :is(h3,.eyebrow) { color: var(--experience-navy); }
+  .fsffl-experience .league-atlas-north-star .league-section-heading small { color: var(--experience-muted); font-size: .8rem; }
+  .fsffl-experience .league-atlas-north-star .atlas-race-head-dock,
+  .fsffl-experience .league-atlas-north-star .atlas-race-head-dock :is(div,span,button) {
+    background-color: var(--experience-navy); color: white;
+  }
+  .fsffl-experience #generic-screen .league-atlas-north-star .atlas-race-table tbody tr td {
+    background: white !important; color: var(--experience-ink); font-size: .8rem;
+  }
+  .fsffl-experience #generic-screen .league-atlas-north-star .atlas-race-table tbody tr.managed td { background: #ecf6f1 !important; }
+  .fsffl-experience .league-atlas-north-star .atlas-race-table td :is(strong,b) { color: var(--experience-navy); }
+  .fsffl-experience #trade-center-screen.ns-trade-center .asset-option {
+    color: var(--experience-ink); background: white; border-color: var(--experience-line);
+  }
+  .fsffl-experience #trade-center-screen.ns-trade-center .asset-option.selected { background: #e6f4ee; border-color: #087c59; }
+  .fsffl-experience #trade-center-screen.ns-trade-center .asset-option small { color: var(--experience-muted); }
+  .fsffl-experience #trade-center-screen .trade-filter-row select { width: 100%; min-width: 0; }
+  .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=good] { color: #08734e; }
+  .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=risk] { color: #ac344b; }
+}
