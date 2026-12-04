@@ -1770,6 +1770,28 @@ def create_app(
     install_championship_routes(application, store, persistence_store, require_beta_user)
     install_season_annuals(application, store, persistence_store, require_beta_user, snapshot_store=state_snapshot_store)
 
+    @application.get("/api/analytics/studio")
+    def analytics_studio(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
+        from .analytics_studio import studio_dataset
+
+        runtime = store.get(user_id)
+        if runtime.league_state is None or runtime.league_state.state_id != state_id:
+            raise HTTPException(status_code=409, detail="League context changed. Reopen Analytics Studio.")
+        return studio_dataset(runtime, state_id)
+
+    @application.get("/api/analytics/studio/positions")
+    def studio_position_map(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
+        runtime = store.get(user_id)
+        if runtime.league_state is None or runtime.league_state.state_id != state_id:
+            raise HTTPException(status_code=409, detail="League context changed.")
+        saved = presentation_payload_loader(user_id, runtime, "league_team_views") if presentation_payload_loader else None
+        depth = (saved or {}).get("current_position_depth") or {}
+        if (not runtime.publication_generation_id or depth.get("league_state_id") != state_id or
+                saved.get("publication_generation_id") != runtime.publication_generation_id):
+            raise HTTPException(status_code=409, detail="Current slot evidence is unavailable for this publication.")
+        return {"stateId": state_id, "generation": runtime.publication_generation_id,
+                "strengths": depth.get("strengths", [])}
+
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")
     def weekly_edition(request: Request, user_id: str = Depends(require_beta_user)) -> dict:
