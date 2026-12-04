@@ -238,3 +238,14 @@
   .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=good] { color: #08734e; }
   .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=risk] { color: #ac344b; }
 }
+
+@media screen {
+  .fsffl-experience #generic-screen .panel:has(.report-state-strip,.report-title + .table-wrap) {
+    --text: var(--experience-ink); --muted: var(--experience-muted); --line: var(--experience-line);
+    color: var(--text);
+  }
+  .fsffl-experience #generic-screen .panel:has(.report-state-strip,.report-title + .table-wrap) :is(.report-state-strip>div,td,th,.report-callout) {
+    background: white; color: var(--text); border-color: var(--line);
+  }
+  .fsffl-experience #trade-center-screen .asset-option:hover:not(:disabled) { background: #e4eef8; color: var(--experience-navy); }
+}
