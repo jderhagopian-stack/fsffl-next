@@ -74,3 +74,14 @@
   .fsffl-experience .market-ns-tabs button.active{background:#087459}
   .fsffl-experience .market-ns-tabs button.active :is(strong,small){color:white}
 }
+.studio-power th[scope=row]{max-width:12rem}
+.studio-power summary{min-width:3rem;border-radius:6px;padding:6px;color:#112a4b;cursor:pointer}
+.studio-power .studio-selected th[scope=row]{border-inline-start:4px solid #087459}
+.studio-power details[open]{min-width:8rem}
+.studio-network a{cursor:pointer}
+.studio-network a:focus-visible :is(line,circle){stroke:#bb5300;stroke-width:4px}
+.studio .studio-timeline{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:8px 0;border:0}
+.studio-timeline a{display:grid;min-width:7.5rem;padding:10px;color:#153e75;background:#e7eef7;border-inline-start:3px solid #087459;text-decoration:none}
+.studio-timeline time{font-weight:700}
+.studio-calendar summary{min-width:3.25rem;border-radius:6px;background:#dceaf4;color:#123c62;padding:8px}
+.studio-calendar ul{min-width:8rem;padding-inline-start:1.1rem}

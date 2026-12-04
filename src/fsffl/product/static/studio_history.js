@@ -3,8 +3,8 @@ window.fsfflStudioHistory = (() => {
   const titles={trading:'League Trading Ecosystem',genealogy:'Asset Genealogy',fingerprint:'Championship Fingerprint',rise:'Rise and Fall of Franchises'};
   const source=id=>['trading','genealogy'].includes(id)?'trades':'championship';
   const endpoint=(id,year)=>source(id)==='trades'?'/api/behavioral/trade-results/'+year:'/api/reports/championship/'+year;
-  function render(id,payload,{esc,table,bars,num,networkMode,assetType}) {
-    const receipt = trade => '<details><summary>'+esc(trade.completed.slice(0,10))+' · '+trade.sides.map(s=>esc(s.franchise)).join(' / ')+'</summary>'+
+  function render(id,payload,{esc,table,bars,num,networkMode,assetType,championYear,dimension}) {
+    const receipt = (trade,target) => '<details'+(typeof target==='string'?' id="'+target+'"':'')+'><summary>'+esc(trade.completed.slice(0,10))+' · '+trade.sides.map(s=>esc(s.franchise)).join(' / ')+'</summary>'+
       trade.sides.map(s=>'<p><b>'+esc(s.franchise)+'</b><br>Sent: '+esc(s.outgoing.join(' + ')||'None recorded')+'<br>Received: '+esc(s.incoming.join(' + ')||'None recorded')+'</p>').join('')+'</details>';
     if(id==='trading') {
       const hasSlots=payload.trades.every(t=>t.sides.every(s=>s.roster!=null)) && payload.trades.length>0;
@@ -31,20 +31,37 @@ window.fsfflStudioHistory = (() => {
         return [owner,{x:140+95*Math.cos(angle),y:116+90*Math.sin(angle),name,index:i+1}];
       }));
       const max=Math.max(1,...links.map(link=>link.trades.size));
-      const lines=links.map(link=>{
+      const lines=links.map((link,i)=>{
+        link.index=i+1;
         const a=nodes.get(link.a),b=nodes.get(link.b);
-        return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#7793b8" stroke-width="'+(1+5*link.trades.size/max)+'"/>';
+        const label=esc(link.label+' · '+link.trades.size+' shared deals');
+        const target='studio-deals-'+a.index+'-'+link.index;
+        return '<a href="#'+target+'" data-studio-evidence="'+target+'" aria-label="'+label+'"><title>'+label+'</title>'+
+          '<path d="M'+a.x+' '+a.y+'L'+b.x+' '+b.y+'" stroke="transparent" stroke-width="12"/>'+
+          '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#7793b8" stroke-width="'+(1+5*link.trades.size/max)+'"/></a>';
       }).join('');
-      const marks=[...nodes.values()].map(n=>'<g><circle cx="'+n.x+'" cy="'+n.y+'" r="11" fill="#183d77"/><text text-anchor="middle" x="'+n.x+'" y="'+(n.y+4)+'">'+n.index+'</text></g>').join('');
+      const marks=[...nodes.values()].map(n=>{
+        const target='studio-partner-'+n.index;
+        return '<a href="#'+target+'" data-studio-evidence="'+target+'" aria-label="'+esc(n.name)+'"><title>'+esc(n.name)+'</title>'+
+          '<circle cx="'+n.x+'" cy="'+n.y+'" r="11" fill="#183d77"/><text text-anchor="middle" x="'+n.x+'" y="'+(n.y+4)+'">'+n.index+'</text></a>';
+      }).join('');
       return controls+'<p>'+esc(payload.season)+' · '+payload.trades.length+' completed receipts. A thicker link means more shared deals. Each '+unit+' pair counts once per receipt. A multi-team deal can connect several pairs.</p>'+
-        '<svg class="studio-network" viewBox="0 0 280 232" role="img" aria-label="Trading relationships by '+unit+'">'+lines+marks+'</svg>'+
+        '<svg class="studio-network" viewBox="0 0 280 232" role="group" aria-label="Trading relationships by '+unit+'">'+lines+marks+'</svg>'+
         [...nodes].map(([owner,n])=>{
           const adjacent=links.filter(l=>l.a===owner||l.b===owner);
-          return '<details><summary>'+n.index+' · '+esc(n.name)+' · '+adjacent.length+' partners</summary>'+
-            (adjacent.map(l=>'<details><summary>'+esc(l.label)+' · '+l.trades.size+' deals</summary>'+[...l.trades.values()].map(receipt).join('')+'</details>').join('')||'<p>No verified owner pair.</p>')+'</details>';
+          return '<details id="studio-partner-'+n.index+'"><summary>'+n.index+' · '+esc(n.name)+' · '+adjacent.length+' partners</summary>'+
+            (adjacent.map(l=>'<details id="studio-deals-'+n.index+'-'+l.index+'"><summary>'+esc(l.label)+' · '+l.trades.size+' deals</summary>'+[...l.trades.values()].map(receipt).join('')+'</details>').join('')||'<p>No verified owner pair.</p>')+'</details>';
         }).join('')+(payload.participants?'':'<p>This archive lists owners appearing on verified receipts.</p>');
     }
     if(id==='genealogy') {
+      function timeline(events,asset){
+        if(events.length<2)return '';
+        return '<nav class="studio-timeline" aria-label="Acquisition timeline">'+events.map((event,i)=>{
+          const target='studio-transfer-'+asset+'-'+i;
+          return '<a data-studio-evidence="'+target+'" href="#'+target+'"><time>'+esc(event.trade.completed.slice(0,10))+'</time>'+
+            '<span>'+esc(event.side.franchise)+'</span></a>';
+        }).join('')+'</nav>';
+      }
       const players=new Map();
       for(const trade of payload.trades)for(const side of trade.sides)for(const player of side.players||[]){
         if(!player.asset)continue;
@@ -54,9 +71,11 @@ window.fsfflStudioHistory = (() => {
       const picker=players.size?'<label>Trace an asset<select data-asset-type><option value="picks" '+(assetType!=='players'?'selected':'')+'>Draft rights</option><option value="players" '+(assetType==='players'?'selected':'')+'>Players</option></select></label>':'';
       if(players.size && assetType==='players'){
         return picker+'<p>Verified player acquisitions in '+esc(payload.season)+'. Open a transfer for the full exchange. The receipts do not establish continuous ownership between trades.</p>'+
-          [...players.values()].map(events=>'<details><summary>'+esc(events[0].player.name)+' · '+events.length+' acquisitions</summary><ol class="studio-trail">'+
-            events.sort((a,b)=>a.trade.completed.localeCompare(b.trade.completed)).map(({side,trade,player})=>
-              '<li>'+esc(player.sender||'Origin unverified')+' → '+esc(side.franchise)+receipt(trade)+'</li>').join('')+'</ol></details>').join('');
+          [...players.values()].map((events,asset)=>{
+            events.sort((a,b)=>a.trade.completed.localeCompare(b.trade.completed));
+            return '<details><summary>'+esc(events[0].player.name)+' · '+events.length+' acquisitions</summary>'+timeline(events,asset)+'<ol class="studio-trail">'+
+              events.map(({side,trade,player},i)=>'<li>'+esc(player.sender||'Origin unverified')+' → '+esc(side.franchise)+receipt(trade,'studio-transfer-'+asset+'-'+i)+'</li>').join('')+'</ol></details>';
+          }).join('');
       }
       const rights=new Map();
       for(const trade of payload.trades)for(const side of trade.sides)for(const p of side.rights||side.firsts||[]){
@@ -64,18 +83,37 @@ window.fsfflStudioHistory = (() => {
         rights.get(p.right).push({trade,side,p});
       }
       return picker+'<p>Acquired draft rights · '+esc(payload.season)+'. Each path starts with the whole transaction. Further transfers and draft selections use the receipt reader’s verified evidence.</p>'+
-        ([...rights].map(([key,events])=>'<details><summary>'+esc(events[0].p.label||key.replace('sleeper:pick:','Draft right · ').split(':').join(' / '))+'</summary>'+
-        [...events].sort((a,b)=>a.trade.completed.localeCompare(b.trade.completed)).map(({trade,side,p})=>
-          '<p>'+esc(side.franchise)+' acquired this right.</p>'+receipt(trade)+
+        ([...rights].map(([key,events],asset)=>{
+          events.sort((a,b)=>a.trade.completed.localeCompare(b.trade.completed));
+          return '<details><summary>'+esc(events[0].p.label||key.replace('sleeper:pick:','Draft right · ').split(':').join(' / '))+'</summary>'+timeline(events,asset)+
+        events.map(({trade,side,p},i)=>
+          '<p>'+esc(side.franchise)+' acquired this right.</p>'+receipt(trade,'studio-transfer-'+asset+'-'+i)+
           (Number.isInteger(p.start)?'<ol class="studio-trail">'+side.pickTrail.slice(p.start+1,p.start+p.length).map(event=>'<li>'+esc(event)+'</li>').join('')+'</ol>':
           (p.package?'<p>Later package '+esc(p.package.id)+' · players received: '+esc(p.package.players.join(' + ')||'None recorded')+'</p>':'')+
-          '<p>'+esc(p.selected?'Draft selection verified.':p.reused?'Moved in a later deal.':'Further use unverified.')+'</p>')).join('')+'</details>').join('')||'<p>No acquired rights are indexed in this archive.</p>');
+          '<p>'+esc(p.selected?'Draft selection verified.':p.reused?'Moved in a later deal.':'Further use unverified.')+'</p>')).join('')+'</details>';}).join('')||'<p>No acquired rights are indexed in this archive.</p>');
     }
     const issue=payload.edition;
     if(id==='fingerprint'){
       const rows=issue.leagueChampions||[];
-      return '<p>'+esc(issue.leagueName)+' · Championship Magazine through '+esc(issue.season)+'. Regular-season all-play compares each weekly score to the other teams in that season.</p>'+
-        bars(rows.map(r=>[r.year+' · '+r.name,Number.isFinite(r.allPlay)?100*r.allPlay:null]),'%')+
+      if(!rows.length)return '<p>This edition has no verified championship cohort.</p>';
+      const measures={
+        allPlay:{label:'Regular-season all-play rate',unit:'%',read:r=>Number.isFinite(r.allPlay)?100*r.allPlay:null},
+        ppg:{label:'Regular-season points per game',unit:'pts/game',read:r=>r.regularGames>0&&Number.isFinite(r.points)?r.points/r.regularGames:null},
+        final:{label:'Title-game points',unit:'pts',read:r=>r.finalScore??(r.year===issue.season?issue.winningPoints:null)},
+        margin:{label:'Final margin',unit:'pts',read:r=>r.margin}
+      };
+      const key=Object.hasOwn(measures,dimension)?dimension:'allPlay', measure=measures[key];
+      const anchor=rows.find(r=>r.year===championYear)||rows.at(-1);
+      const bases=new Map((issue.scoringRanks||[]).map(panel=>[panel.year,panel.basis]));
+      const basis=bases.get(anchor.year);
+      const cohort=rows.filter(r=>key==='allPlay'||r.year===anchor.year||(basis && bases.get(r.year)===basis));
+      const eligible=cohort.filter(r=>Number.isFinite(measure.read(r)));
+      const controls='<label>Champion<select data-champion-year>'+rows.map(r=>'<option value="'+r.year+'" '+(r===anchor?'selected':'')+'>'+esc(r.year+' · '+r.name)+'</option>').join('')+'</select></label>'+
+        '<label>Dimension<select data-dimension>'+Object.entries(measures).map(([id,m])=>'<option value="'+id+'" '+(key===id?'selected':'')+'>'+esc(m.label)+'</option>').join('')+'</select></label>';
+      return controls+'<p>'+esc(issue.leagueName)+' · Championship Magazine through '+esc(issue.season)+'. '+
+        (key==='allPlay'?'Regular-season all-play compares each weekly score to the other teams in that season.':'Point comparisons require the selected season or verified matching scoring rules, lineup format, season length and league size.')+'</p>'+
+        '<h4>'+esc(anchor.name)+' · '+num(measure.read(anchor))+(Number.isFinite(measure.read(anchor))?' '+esc(measure.unit):'')+'</h4><p>'+eligible.length+' of '+cohort.length+' eligible seasons have this measure.</p>'+
+        bars(eligible.map(r=>[r.year+' · '+r.name,measure.read(r)]),measure.unit)+
         table(['Year','Champion','Record','Regular-season points per game','Title-game pts','Final margin (pts)'],rows.map(r=>[
           r.year,r.name,r.record,num(r.regularGames?r.points/r.regularGames:null),num(r.finalScore??(r.year===issue.season?issue.winningPoints:null)),num(r.margin)]))+
         (issue.finalists?.length?'<h4>'+esc(issue.season)+' finalists</h4>'+table(['Franchise','Record','Regular-season points','Final score'],
