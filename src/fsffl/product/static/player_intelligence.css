@@ -173,3 +173,5 @@ body.pi-open{overflow:hidden}#player-intelligence-root{position:fixed;inset:0;z-
 .pi-trajectory-frame g.selected circle {stroke:#0e5e40;stroke-width:4;fill:#65e2a4}
 .fsffl-experience .pi-trajectory-frame.preview .pi-trajectory-svg {min-width:100%!important;width:100%;height:auto}
 .pi-valuation-board .lens-ranks {border-top:1px solid #405c75;margin-top:.8rem;padding:.4rem 0}.lens-ranks h4,.lens-ranks p {color:white;margin:.3rem 0}.pi-valuation-board .rank-ruler {display:block;position:relative;margin:12px 6px;height:3px;background:#7692aa}.pi-valuation-board .rank-ruler i {position:absolute;top:50%;transform:translate(-50%,-50%);height:10px;width:10px;background:#81b3ff;border-radius:50%}.pi-valuation-board .rank-ruler i+i {background:#45d9a3;outline:1px solid #0f2840}
+
+.pi-plot-unit,.pi-plot-period {display:block;font-weight:650;font-size:.78rem}.pi-plot-period {text-align:center}

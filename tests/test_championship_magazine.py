@@ -353,3 +353,67 @@ def test_scoring_rank_panel_uses_shared_ranks_and_omits_incomplete_seasons(finis
     assert len(panels) == 1
     assert panels[0]["basis"] is None
     assert [t["rank"] for t in panels[0]["teams"]] == [1, 1]
+
+
+def test_regular_rank_panel_uses_matchups_ties_and_provider_overrides(finished):
+    from fsffl.product.championship_edition import regular_rank_panel
+
+    finished["weeks"]["1"][0]["custom_points"] = 101
+    panel = regular_rank_panel(finished, {1: "One", 2: "Two"})
+    first, second = panel["teams"]
+    assert first["values"] == dict(points=211, against=200, wins=1, winPct=75, allPlay=75,
+                                   ppg=105.5, margin=5.5, peak=110, floor=101)
+    assert first["ranks"]["against"] == 2
+    assert second["ranks"]["wins"] == 2
+    assert first["ranks"]["ppg"] == first["rank"] == 1
+    finished["weeks"]["1"].pop()
+    with pytest.raises(ValueError, match="complete scorecard"):
+        regular_rank_panel(finished, {1: "One", 2: "Two"})
+
+
+def test_rank_supplement_upgrades_frozen_editions_and_reuses_only_verified_league(finished):
+    from types import SimpleNamespace as Ns
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from fsffl.product.championship_routes import install_championship_routes
+
+    repository = MemoryStore()
+    archive = ChampionshipArchive(repository)
+    edition = _build(finished)
+    for team in edition["scoringRanks"][0]["teams"]:
+        del team["ranks"], team["values"]
+    archive.freeze("first", edition)
+    archive.link("first", "20", 2025, "10")
+    calls = []
+    class Source:
+        def fetch_championship_evidence(self, league, part=""):
+            calls.append((league, part))
+            if not part:
+                if league == "10":
+                    return finished["league"]
+                return dict(league_id=league, season="2026", previous_league_id="10" if league=="20" else None)
+            if part in ("users", "rosters"):
+                return finished[part]
+            return finished["weeks"][part.split("/")[1]]
+
+    user = ["first"]
+    state = Ns(state_id="state", league=Ns(season=2026, provider_refs=[Ns(provider="sleeper", external_id="20")]))
+    store = Ns(get=lambda _: Ns(league_state=state))
+    app = FastAPI()
+    install_championship_routes(app, store, repository, lambda:user[0], source_factory=lambda **_:Source())
+    client = TestClient(app)
+    url = "/api/reports/championship/2025?state_id=state&rank_panel=true"
+    response = client.post(url)
+    assert response.status_code == 200
+    assert response.json()["panel"]["teams"][0]["ranks"]["wins"] == 1
+    assert ("10", "matchups/3") not in calls
+    calls.clear()
+    assert client.post(url).json() == response.json()
+    assert not calls
+    assert "ranks" not in client.post("/api/reports/championship/2025").json()["edition"]["scoringRanks"][0]["teams"][0]
+    user[0] = "second"
+    assert client.post(url).json() == response.json()
+    assert calls == [("20", ""), ("10", "")]
+    state.league.provider_refs[0].external_id = "30"
+    assert client.post(url).status_code == 409
+    assert client.post(url.replace("state_id=state","state_id=stale")).status_code == 409

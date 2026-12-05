@@ -62,7 +62,7 @@ def test_branching_graph_uses_only_the_canonical_rights_return_package():
     subprocess.run([node, "-e", script], check=True)
 
 
-def test_rank_race_breaks_at_an_ownership_rules_or_lineage_change():
+def test_within_season_ranks_follow_linked_slots_across_rule_changes_and_allow_owner_view():
     node = shutil.which("node")
     if not node:
         pytest.skip("Node is required to exercise the browser reader")
@@ -72,16 +72,20 @@ def test_rank_race_breaks_at_an_ownership_rules_or_lineage_change():
       const assert=require('node:assert/strict');
       const first={year:2023, league:'a', basis:'SF', teams:[
         {slot:1,owner:'mgr',name:'North',rank:1,points:150}]};
-      function chart(change={},teamChange={}) {
+      function chart(change={},teamChange={},focus={}) {
         const next={...first,year:2024,league:'b',previous:'a',...change,
           teams:[{...first.teams[0],rank:2,...teamChange}]};
         return window.fsfflStudioHistory.render('rise',{edition:{scoringRanks:[first,next]}},
-          {esc:String,num:String,table:()=>''}).split('</figure>')[0];
+          {esc:String,num:String,table:()=>'',focus}).split('</figure>')[0];
       }
       assert.match(chart(),/<line /);
-      for(const change of [{previous:'other'},{basis:'PPR'},{year:2025}]) {
+      assert.match(chart({basis:'PPR'}),/<line /);
+      assert.match(chart({},{owner:'new'}),/<line /);
+      assert.ok(chart().includes('Regular season (year)'));
+      assert.match(chart(),/League rank/);
+      for(const change of [{previous:'other'},{year:2025}]) {
         assert.doesNotMatch(chart(change),/<line /);
       }
-      assert.doesNotMatch(chart({},{owner:'new'}),/<line /);
+      assert.doesNotMatch(chart({},{owner:'new'},{track:'owner'}),/<line /);
     """
     subprocess.run([node, "-e", script], check=True)

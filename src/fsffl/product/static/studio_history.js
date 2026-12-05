@@ -220,57 +220,81 @@ window.fsfflStudioHistory = (() => {
           issue.finalists.map(r=>[r.name,r.record,num(r.points),num(r.finalScore)])):'')+
         '<p>Point totals use each season’s league scoring. An unavailable dimension has no verified observation in this edition.</p>';
     }
-    const panels=issue.scoringRanks || [];
-    if(panels.length){
-      const latest=panels.at(-1);
-      const maximum=Math.max(2,...panels.map(p=>p.teams.length));
-      const rankPlot=team=>{
-        const rows=panels.map(panel=>({panel,entry:panel.teams.find(r=>r.slot===team.slot && r.owner && r.owner===team.owner)}));
-        const earliest=panels[0].year,span=Math.max(1,latest.year-earliest);
-        const x=p=>30+250*(p.year-earliest)/span, y=rank=>15+100*(rank-1)/(maximum-1);
-        const marks=rows.map(({panel,entry},i)=>{
-          if(!entry)return '';
-          const prior=rows[i-1];
-          const join=prior?.entry && panel.basis && panel.basis===prior.panel.basis && panel.year===prior.panel.year+1 && String(panel.previous)===prior.panel.league;
-          const link=join?'<line x1="'+x(prior.panel)+'" y1="'+y(prior.entry.rank)+'" x2="'+x(panel)+'" y2="'+y(entry.rank)+'" stroke="#225bd5" stroke-width="2"/>':'';
-          return link+'<circle cx="'+x(panel)+'" cy="'+y(entry.rank)+'" r="4" fill="#225bd5"/><text x="'+x(panel)+'" y="138" text-anchor="middle">'+esc(panel.year)+'</text>';
-        }).join('');
-        return '<details><summary>'+esc(team.name)+' · #'+num(team.rank)+' in '+esc(team.lastYear)+'</summary><figure class="studio-scatter"><figcaption>Rank by regular-season points · first at top</figcaption><svg viewBox="0 0 312 148" role="img" aria-label="Scoring rank by season">'+marks+'</svg></figure>'+
-          table(['Season','Franchise','Scoring rank','Regular-season points'],rows.map(({panel,entry})=>[panel.year,entry?.name||'Unmatched',num(entry?.rank),num(entry?.points)]))+'</details>';
-      };
-      const identity=t=>JSON.stringify([t.slot,t.owner]);
-      const tenures=new Map();
-      for(const panel of panels)for(const team of panel.teams){
-        if(team.owner)tenures.set(identity(team),{...team,lastYear:panel.year});
+    const published=issue.scoringRanks||[];
+    const panels=[...new Map([...published,...(focus.rankPanels||[])].map(p=>[p.year,p])).values()].sort((a,b)=>a.year-b.year);
+    const metrics={points:['Points scored','pts'],wins:['Head-to-head wins','wins'],winPct:['Head-to-head win rate','%'],
+      allPlay:['All-play win rate','%'],ppg:['Points per game','pts/game'],against:['Points against','pts'],
+      margin:['Average scoring margin','pts/game'],peak:['Highest weekly score','pts'],floor:['Lowest weekly score','pts']};
+    const metric=Object.hasOwn(metrics,focus.metric)?focus.metric:'points';
+    const [measure,unit]=metrics[metric];
+    // All franchises in a verified regular-season panel played the same number of weeks.
+    const observedWeeks=new Map(panels.flatMap(p=>p.teams.map(t=>[t,p.weeks])));
+    const legacyPpg=t=>metric==='ppg' && Number.isInteger(observedWeeks.get(t)) && observedWeeks.get(t)>0 && Number.isFinite(t?.points);
+    const rankOf=t=>metric==='points'||legacyPpg(t)?t?.rank:t?.ranks?.[metric];
+    const valueOf=t=>legacyPpg(t)?t.points/observedWeeks.get(t):metric==='points'?t?.points:t?.values?.[metric];
+    const byOwner=focus.track==='owner';
+    const identity=t=>JSON.stringify(byOwner?[t.slot,t.owner]:[t.slot]);
+    const slots=new Map();
+    for(const panel of panels)for(const t of panel.teams){
+      if(!byOwner||t.owner){
+        const entry={...t,lastYear:panel.year};
+        slots.set(identity(t),entry);
+        observedWeeks.set(entry,panel.weeks);
       }
-      const entries=[...tenures.values()].sort((a,b)=>b.lastYear-a.lastYear||a.rank-b.rank);
-      const chosen=entries.find(t=>identity(t)===focus.rank)||entries[0];
-      const span=Math.max(1,latest.year-panels[0].year);
-      const x=year=>36+238*(year-panels[0].year)/span;
-      const y=rank=>18+133*(rank-1)/(maximum-1);
-      const paths=entries.slice().sort((a,b)=>Number(a===chosen)-Number(b===chosen)).map(team=>{
-        let prior=null;
-        const color=team===chosen?'#19a977':'#a6bad2';
-        return panels.map(panel=>{
-          const entry=panel.teams.find(t=>t.slot===team.slot&&t.owner===team.owner);
-          if(!Number.isFinite(entry?.rank)){prior=null;return '';}
-          const linked=prior&&panel.basis&&panel.basis===prior.panel.basis&&panel.year===prior.panel.year+1&&String(panel.previous)===prior.panel.league;
-          const line=linked?`<line x1="${x(prior.panel.year)}" y1="${y(prior.rank)}" x2="${x(panel.year)}" y2="${y(entry.rank)}" stroke="${color}" stroke-width="${team===chosen?3:1}"/>`:'';
-          prior={panel,rank:entry.rank};
-          return line+`<circle cx="${x(panel.year)}" cy="${y(entry.rank)}" r="${team===chosen?4:2}" fill="${color}"><title>${esc(entry.name)} · ${panel.year} · #${entry.rank}</title></circle>`;
-        }).join('');
-      }).join('');
-      const plot=chosen?`<figure class="rank-race"><figcaption><small>Regular season · points scored</small><h3>${esc(chosen.name)} · #${num(chosen.rank)} in ${esc(chosen.lastYear)}</h3></figcaption>
-        <label>Highlight franchise<select data-history-focus="rank">${entries.map(t=>`<option value="${esc(identity(t))}" ${t===chosen?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
-        <svg viewBox="0 0 312 180" role="img" aria-label="Franchise scoring ranks by season, first at top">${[...new Set([1,Math.ceil(maximum/2),maximum])].map(r=>`<text x="0" y="${y(r)+4}">#${r}</text><path d="M30 ${y(r)}H285" stroke="#d7e1ed"/>`).join('')}${paths}
-          ${panels.map(panel=>`<text x="${x(panel.year)}" y="174" text-anchor="middle">${esc(panel.year)}</text>`).join('')}</svg></figure>`:'';
-      return plot+'<p>The highlighted line follows the selected franchise. Gaps indicate a missing or incompatible season. Ranks use regular-season points scored. Ties share rank. Lines require consecutive linked seasons, matching scoring and lineup rules, and the same owner in the same franchise slot.</p>'+
-        entries.map(rankPlot).join('');
     }
-    const seasons=issue.timeline||[];
-    return '<p>Recorded seasons of the '+esc(issue.season)+' champion under the matched owner. Each row uses the recorded regular season. A missing year has no observation.</p>'+
-      bars(seasons.map(r=>[String(r.year),r.games?100*r.wins/r.games:null]),'% wins')+
-      table(['Season','Record','Points','Postseason finish'],seasons.map(r=>[r.year,r.record,num(r.points),r.finish||'Unverified']));
+    const franchises=[...slots.values()].sort((a,b)=>b.lastYear-a.lastYear||(rankOf(a)??Infinity)-(rankOf(b)??Infinity));
+    const selected=franchises.find(t=>identity(t)===focus.rank)||franchises[0];
+    const rowsFor=t=>panels.map(panel=>({panel,entry:panel.teams.find(r=>identity(r)===identity(t))}));
+    const missing=panels.filter(p=>!p.teams.every(t=>t.ranks)).map(p=>p.year);
+    if(!panels.length&&Number.isInteger(issue.season))missing.push(issue.season);
+    const earliest=panels[0];
+    const more=earliest?.previous && earliest.year>Number(focus.minRankYear||0);
+    const load=(years,caption)=>`<button type="button" data-rank-years="${years.join(',')}" ${focus.rankPending?'disabled':''}>${esc(caption)}</button>`;
+    const actions=(missing.length?load(missing,'Load all scorecard metrics · '+missing.join(', ')):'')+
+      (more?load([earliest.year-1],'Add '+(earliest.year-1)+' season'):'')+
+      (focus.rankStatus?'<p role="status">'+esc(focus.rankStatus)+'</p>':'');
+    if(!selected)return actions+'<p>No verified franchise rank in this edition.</p>'+
+      (issue.timeline?.length?table(['Season','Champion record','Regular-season points'],issue.timeline.map(r=>[r.year,r.record,num(r.points)])):'');
+    const maximum=Math.max(2,...panels.map(p=>p.teams.length));
+    const x=year=>54+218*(year-earliest.year)/Math.max(1,panels.at(-1).year-earliest.year);
+    const y=rank=>14+120*(rank-1)/(maximum-1);
+    const paths=(team,highlight)=>{
+      let prior;
+      const color=highlight?'#08765a':'#a6bad2';
+      return rowsFor(team).map(({panel,entry})=>{
+        const rank=rankOf(entry);
+        if(!Number.isFinite(rank)){prior=null;return '';}
+        const linked=prior&&panel.year===prior.year+1&&panel.previous!=null&&String(panel.previous)===String(prior.league);
+        const line=linked?`<line x1="${x(prior.year)}" y1="${y(prior.rank)}" x2="${x(panel.year)}" y2="${y(rank)}" stroke="${color}" stroke-width="${highlight?3:1}"/>`:'';
+        prior={year:panel.year,league:panel.league,rank};
+        return line+`<circle cx="${x(panel.year)}" cy="${y(rank)}" r="${highlight?4:2}" fill="${color}"><title>${esc(entry.name)} · ${panel.year} · #${rank}</title></circle>`;
+      }).join('');
+    };
+    const axisPanels=panels.filter((p,i)=>i===panels.length-1 || i%Math.ceil(panels.length/5)===0);
+    const plot=lines=>`<svg viewBox="0 0 312 176" role="img" aria-label="${esc(measure)} rank by regular season, first at top">
+        <text transform="translate(12 77) rotate(-90)" text-anchor="middle">League rank</text>
+        ${[...new Set([1,Math.ceil(maximum/2),maximum])].map(r=>`<text x="40" y="${y(r)+3}" text-anchor="end">#${r}</text><path d="M46 ${y(r)}H285" stroke="#d7e1ed"/>`).join('')}${lines}
+        ${axisPanels.map(p=>`<text x="${x(p.year)}" y="151" text-anchor="middle">${p.year}</text>`).join('')}
+        <text x="158" y="169" text-anchor="middle">Regular season (year)</text></svg>`;
+    const selector=(key,label,options,chosen)=>`<label>${label}<select data-history-focus="${key}">${options.map(([v,text])=>`<option value="${esc(v)}" ${v===chosen?'selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
+    const controls=selector('metric','Rank franchises by',Object.entries(metrics).map(([k,m])=>[k,m[0]]),metric)+
+      selector('track','Follow',[['slot','Franchise slot'],['owner','Owner tenure in franchise']],byOwner?'owner':'slot')+
+      selector('rank','Highlight franchise',franchises.map(t=>[identity(t),t.name]),identity(selected));
+    const yearRows=t=>rowsFor(t).map(({panel,entry})=>[panel.year,entry?.name||'Unmatched',Number.isFinite(rankOf(entry))?'#'+rankOf(entry):'Unavailable',num(valueOf(entry))]);
+    const headers=['Season','Franchise','League rank',measure+' ('+unit+')'];
+    const hasRank=panels.some(p=>p.teams.some(t=>Number.isFinite(rankOf(t))));
+    const latest=rowsFor(selected).filter(({entry})=>Number.isFinite(rankOf(entry))).at(-1);
+    const headline=esc(selected.name)+(latest?' · #'+rankOf(latest.entry)+' in '+latest.panel.year:'');
+    const changes=panels.slice(1).filter((p,i)=>p.previous!=null && String(p.previous)===String(panels[i].league) &&
+      p.basis && panels[i].basis && p.basis!==panels[i].basis).map(p=>p.year);
+    const leagueTable='<details><summary>All franchise ranks by season</summary>'+
+      table(['Franchise',...panels.map(p=>p.year)],franchises.map(t=>[t.name,...rowsFor(t).map(({entry})=>
+        Number.isFinite(rankOf(entry))?'#'+rankOf(entry):'—')]))+'</details>';
+    return `<figure class="rank-race"><figcaption><small>Regular season · ${esc(measure)}</small><h3>${headline}</h3></figcaption>
+      <div class="atlas-controls">${controls}</div>${hasRank?plot(franchises.filter(t=>t!==selected).map(t=>paths(t,false)).join('')+paths(selected,true)):'<p>This edition has no verified ranks for this measure. Open the season scorecards below.</p>'}</figure>`+
+      (changes.length?'<p>League settings changed entering '+esc(changes.join(', '))+'. Each point still shows the finish under that year’s rules.</p>':'')+
+      actions+'<p>Each rank is relative to that season’s league. #1 is the highest value. Ties share rank. A gap means the season, franchise link or measure is unverified.</p>'+leagueTable+
+      franchises.map(t=>'<details><summary>'+esc(t.name)+'</summary>'+plot(paths(t,true))+table(headers,yearRows(t))+'</details>').join('');
   }
   return {titles,source,endpoint,render};
 })();

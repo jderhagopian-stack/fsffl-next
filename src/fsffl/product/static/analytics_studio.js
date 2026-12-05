@@ -194,21 +194,25 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
     }
   }
+  function axisNames(horizontal,vertical){
+    return '<text x="172" y="208" text-anchor="middle" font-size="10">'+esc(horizontal)+'</text>'+
+      '<text transform="translate(11 90) rotate(-90)" text-anchor="middle" font-size="10">'+esc(vertical)+'</text>';
+  }
   function scatter(rows,xLabel,yLabel,subject='franchises') {
     const points=rows.filter(([,x,y])=>Number.isFinite(x)&&Number.isFinite(y));
     if(!points.length)return '<p>No matched '+esc(subject)+' at this cutoff.</p>';
     const limit=Math.max(1,...points.flatMap(([,x,y])=>[x,y]));
     const x=n=>44+250*n/limit, y=n=>174-150*n/limit;
     return '<figure class="studio-scatter"><figcaption>'+esc(yLabel)+' by '+esc(xLabel)+'</figcaption>'+
-      '<svg viewBox="0 0 320 204" role="img" aria-label="Matched measures. Exact values follow.">'+
+      '<svg viewBox="0 0 320 216" role="img" aria-label="'+esc(yLabel+' by '+xLabel)+'">'+
       '<path d="M44 24V174H294" fill="none" stroke="#52657b"/><path d="M44 174L294 24" stroke="#92a4bd" stroke-dasharray="4 4"/>'+
-      '<text x="28" y="184">0</text><text x="8" y="27">'+num(limit)+'</text><text x="278" y="195">'+num(limit)+'</text>'+
+      '<text x="28" y="184">0</text><text x="39" y="27" text-anchor="end">'+num(limit)+'</text><text x="278" y="195">'+num(limit)+'</text>'+axisNames(xLabel,yLabel)+
       points.map(([name,a,b],index)=>'<circle data-scatter-point="'+index+'" r="4" cx="'+x(a)+'" cy="'+y(b)+'" fill="#225bd5"><title>'+esc(name)+' · '+num(a)+' / '+num(b)+'</title></circle>').join('')+
       '</svg><label>Inspect '+esc(subject)+'<select data-scatter-select><option value="">Choose one</option>'+
       points.map(([name,a,b],index)=>'<option value="'+index+'">'+esc(name)+' · '+num(a)+' / '+num(b)+'</option>').join('')+
       '</select></label><small>Dashed line: equal values. '+points.length+' of '+rows.length+' '+esc(subject)+' have both measures.</small></figure>';
   }
-  function trend(rows,label){
+  function trend(rows,label,measure=label){
     if(!rows.some(([,v])=>Number.isFinite(v)))return '<p>No complete week has this measure.</p>';
     const max=Math.max(1,...rows.map(([,v])=>v??0));
     const x=week=>36+245*(week-1)/Math.max(1,rows.length-1);
@@ -220,10 +224,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       previous=true;
       return '<circle r="3" cx="'+x(week)+'" cy="'+y(v)+'"><title>Week '+week+' · '+num(v)+'</title></circle>';
     }).join('');
-    return '<figure class="studio-scatter"><figcaption>'+esc(label)+'</figcaption><svg viewBox="0 0 320 188" role="img" aria-label="Wins accumulated over covered weeks">'+
+    return '<figure class="studio-scatter"><figcaption>'+esc(label)+'</figcaption><svg viewBox="0 0 320 216" role="img" aria-label="'+esc(measure+' by week')+'">'+
       '<path d="M36 23V155H282" fill="none" stroke="#52657b"/><path d="'+path+'" fill="none" stroke="#225bd5" stroke-width="2"/><g fill="#225bd5">'+marks+
-      '</g><text x="4" y="26">'+num(max)+'</text><text x="12" y="155">0</text><text x="27" y="177">W1</text>'+
-      (rows.length>1?'<text x="270" y="177">W'+rows.length+'</text>':'')+'</svg></figure>';
+      '</g><text x="35" y="26" text-anchor="end">'+num(max)+'</text><text x="32" y="155" text-anchor="end">0</text><text x="27" y="177">W1</text>'+
+      (rows.length>1?'<text x="270" y="177">W'+rows.length+'</text>':'')+axisNames('Regular-season week',measure)+'</svg></figure>';
   }
   function positionMap(data,team){
     if(!data.slots.length)return '<p>Current slot evidence is unavailable for this publication.</p>';
@@ -259,9 +263,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const max=Math.max(1,...rows.map(r=>Number.isFinite(r.at(-1))?r.at(-1):0));
     let content=text(22,36,title,24)+caption.map((line,i)=>text(22,65+18*i,line,13)).join('');
     if(hasPlot){
-      content+=text(22,96+offset,encoding==='Trend'?'Cumulative wins by covered week':labels[2]+' by '+labels[1],14);
+      content+=text(22,96+offset,encoding==='Trend'?(labels[1]+' by covered week'):labels[2]+' by '+labels[1],14);
       const plot=(encoding==='Trend'?trend(rows,labels[1]):scatter(rows,labels[1],labels[2])).match(/<svg[^>]*>([\s\S]*)<\/svg>/);
-      if(plot)content+='<svg x="22" y="'+(103+offset)+'" width="320" height="204" viewBox="0 0 320 204">'+plot[1]+'</svg>';
+      if(plot)content+='<svg x="22" y="'+(103+offset)+'" width="320" height="216" viewBox="0 0 320 216">'+plot[1]+'</svg>';
     }
     const y0=chartY+(hasPlot?220:0);
     content+=text(22,y0,labels[0])+text(330,y0,labels.slice(1).join(' / '));
@@ -311,6 +315,41 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     control.dispatchEvent(new Event('change',{bubbles:true}));
     return true;
   }
+  async function loadRankPanels(button,focus,edition,active,draw){
+    if(focus.rankPending||!edition)return;
+    const context=state.context;
+    const valid=()=>active() && state.context?.user_id===context.user_id && state.context?.state_id===context.state_id &&
+      state.context?.league_id===context.league_id;
+    focus.rankPending=true;
+    const years=button.dataset.rankYears.split(',').map(Number);
+    const errors=[];
+    try{
+      for(const year of years){
+        if(!valid())return;
+        focus.rankStatus='Reading '+year+' regular-season scores…';draw();
+        try{
+          const response=await api('/api/reports/championship/'+year+'?rank_panel=true&state_id='+encodeURIComponent(context.state_id),{method:'POST'});
+          if(!valid())return;
+          const panel=response.panel;
+          const known=[...(edition.scoringRanks||[]),...(focus.rankPanels||[])];
+          const expected=known.find(p=>p.year===year)?.league || known.find(p=>p.year===year+1)?.previous ||
+            (year===edition.season?edition.leagueId:null);
+          if(panel?.year!==year || (expected && String(panel.league)!==String(expected)) || !panel.teams?.length ||
+            !panel.teams.every(t=>t.ranks))throw new Error('Season ranks could not be verified.');
+          const frozen=edition.scoringRanks?.find(p=>p.year===year);
+          if(frozen && (panel.teams.length!==frozen.teams.length || frozen.teams.some(t=>{
+            const other=panel.teams.find(r=>r.slot===t.slot);
+            return !other || t.rank!==other.rank || t.points!==other.points || t.owner!==other.owner;
+          })))throw new Error('Final scorecards differ from this edition. Its published ranks are preserved.');
+          focus.rankPanels=[...(focus.rankPanels||[]).filter(p=>p.year!==year),panel];
+        }catch(error){errors.push(year+' · '+error.message);}
+      }
+    }finally{
+      focus.rankPending=false;
+      focus.rankStatus=errors.join(' ');
+      if(valid())draw();
+    }
+  }
   window.fsfflAttachArchiveExhibits = function(host,payload,ids) {
     if (!window.fsfflStudioEnabled || !host) return;
     const history=window.fsfflStudioHistory;
@@ -320,7 +359,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       drawer.innerHTML='<summary>'+esc(history.titles[id])+'</summary><div></div>';
       host.append(drawer);
       const body=drawer.querySelector('div');
-      const options={esc,table,bars,num,focus:{},initialOwner:host.closest('[data-trade-owner]')?.dataset.tradeOwner,networkMode:'owner',assetType:'picks',championYear:null,dimension:'allPlay'};
+      const options={esc,table,bars,num,focus:{minRankYear:(state.context?.season||payload.edition?.season||0)-11},initialOwner:host.closest('[data-trade-owner]')?.dataset.tradeOwner,networkMode:'owner',assetType:'picks',championYear:null,dimension:'allPlay'};
       const draw=()=>{body.innerHTML=history.render(id,payload,options);};
       drawer.ontoggle=()=>{if(drawer.open && !body.childElementCount)draw();};
       body.onchange=event=>{
@@ -336,7 +375,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
           draw();body.querySelector('['+selector+']')?.focus();break;
         }
       };
-      body.addEventListener("click",event=>selectNetworkNode(event,body)||openEvidence(event,body));
+      body.addEventListener('click',event=>{
+        const button=event.target.closest('[data-rank-years]');
+        if(button){void loadRankPanels(button,options.focus,payload.edition,()=>body.isConnected,draw);return;}
+        selectNetworkNode(event,body)||openEvidence(event,body);
+      });
     }
   };
   function openEvidence(event,host){
@@ -393,7 +436,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const history=window.fsfflStudioHistory;
     let archive=null, pending=false, historyError='';
     let year=data.season-1, networkMode='owner', assetType='picks', championYear=null, dimension='allPlay';
-    const focus={};
+    let focus={minRankYear:data.season-11};
     const lenses = {};
     function lensView(){
       if(q.id==='positions'){
@@ -411,9 +454,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     }
     function historical(){
       const key=history.source(q.id)+'/'+year;
-      const loaded=archive?.key===key;
+      const loaded=archive?.key===key && (!archive.ranksOnly||q.id==='rise');
       return '<label>Archive season<input type="number" data-season min="'+(data.season-11)+'" max="'+data.season+'" value="'+year+'"></label> '+
         '<button data-archive '+(pending?'disabled':'')+'>'+(pending?'Reading archive…':'Open season evidence')+'</button>'+
+        (q.id==='rise'?'<button data-regular-season '+(pending?'disabled':'')+'>Open regular-season ranks only</button>':'')+
         (historyError?'<p role="status">'+esc(historyError)+'</p>':'')+
         (loaded?history.render(q.id,archive.payload,{esc,table,bars,num,focus,networkMode,assetType,championYear,dimension}):'<p>Opening a season reads its existing report or requests the linked evidence.</p>');
     }
@@ -477,7 +521,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const {label:title,unit}=metrics[q.key], {rows,labels,teamIds}=chartData();
         const values=table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)]));
         const graphic=q.type==='Table'?values:
-          (q.type==='Bars'?rankedBars(rows,teamIds,unit):q.type==='Scatter'?scatter(rows,labels[1],labels[2]):trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks'))+
+          (q.type==='Bars'?rankedBars(rows,teamIds,unit):q.type==='Scatter'?scatter(rows,labels[1],labels[2]):trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks',title))+
           '<details><summary>View chart data</summary>'+values+'</details>';
         const primary=select('key','Compare franchises by',Object.entries(metrics).map(([id,m])=>[id,m.label]),q.key)+
           select('type','Display',[['Bars','Bars'],['Table','Table'],...(metrics[q.key].pair?[['Scatter','Matched scatter']]:[]),...(canTrend()?[['Trend','Weekly trend']]:[])],q.type);
@@ -542,6 +586,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       if(selectNetworkNode(e,root)||openEvidence(e,root))return;
       const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-rank-years')){
+        const current=archive;
+        await loadRankPanels(b,focus,current?.payload?.edition,()=>active()&&archive===current&&q.id==='rise'&&q.tab==='Explore',render);
+        return;
+      }
       if(b.hasAttribute('data-load-lens')){
         const id=q.id;
         b.disabled=true;
@@ -555,13 +604,15 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         render();
         return;
       }
-      if(b.hasAttribute('data-archive')){
+      if(b.hasAttribute('data-archive')||b.hasAttribute('data-regular-season')){
+        const ranksOnly=b.hasAttribute('data-regular-season');
         if(pending || !Number.isInteger(year) || year<data.season-11 || year>data.season)return;
         const id=q.id, selected=year;
         pending=true;historyError='';render();
         try{
-          const payload=await api(history.endpoint(id,selected)+'?state_id='+encodeURIComponent(stateId),{method:'POST'});
-          if(active())archive={key:history.source(id)+'/'+selected,payload};
+          const response=await api(history.endpoint(id,selected)+'?state_id='+encodeURIComponent(stateId)+(ranksOnly?'&rank_panel=true':''),{method:'POST'});
+          const payload=ranksOnly?{edition:{season:selected,scoringRanks:[response.panel]}}:response;
+          if(active() && year===selected){archive={key:history.source(id)+'/'+selected,payload,ranksOnly};focus={minRankYear:data.season-11};}
         }catch(error){if(active() && q.id===id && year===selected)historyError=error.message;}
         finally{pending=false;render();}
         return;
