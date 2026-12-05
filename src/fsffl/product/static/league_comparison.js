@@ -410,6 +410,25 @@ function laPickDrawer(){
   const sortRows=items=>[...(items||[])].sort((a,b)=>a.season-b.season||a.round-b.round),ownedRows=sortRows(team.owned),tradedRows=sortRows(team.traded_away_original_picks);
   const pickIntel=row=>{const projection=row.projected_slot||null,value=row.fsffl_intrinsic_pick_value||null,estimate=value?.origin_aware_estimate||value?.generic_fallback_estimate||null;const slot=projection&&typeof projection.expected_slot==='number'?'Expected slot '+projection.expected_slot.toFixed(1)+(typeof projection.median_slot==='number'?' · median '+projection.median_slot.toFixed(0):''):null;const bands=projection?'Early '+laProb(projection.early_probability)+' · Mid '+laProb(projection.mid_probability)+' · Late '+laProb(projection.late_probability):null;const intrinsic=estimate&&typeof estimate?.distribution?.mean==='number'?'3-Year Intrinsic '+laNum(estimate.distribution.mean,1):null;const authority=value?.origin_aware_estimate?'Team-of-origin value':value?.generic_fallback_estimate?'Generic class fallback':null;return [slot,bands,intrinsic,authority].filter(Boolean).join('<br>')};
   const renderPickRows=items=>items.map(row=>{const intel=pickIntel(row),status=row.status==='acquired'?'Acquired':row.status==='traded_away'?'Traded away':'Original pick';return '<article class="'+laEsc(row.status)+'"><span><strong>'+row.season+' · Round '+row.round+'</strong><small>'+laEsc(status)+'</small></span><b>'+laEsc(status)+'</b><p>'+(row.status==='acquired'?'Originally from '+laEsc(row.original_team_name||'another team'):row.status==='traded_away'?'Now owned by '+laEsc(row.owner_team_name||'another team'):'Originally owned by '+laEsc(team.team_name)+' · retained')+'</p>'+(intel?'<small class="atlas-pick-intel">'+intel+'</small>':'')+'</article>'}).join('');
+  if(window.fsfflStudioEnabled){
+    const seasons=[...new Set([...ownedRows,...tradedRows].map(r=>r.season))].sort((a,b)=>a-b);
+    const rounds=[...new Set([...ownedRows,...tradedRows].map(r=>r.round))].sort((a,b)=>a-b);
+    const counts=seasons.map(year=>'<tr><th>'+laEsc(year)+'</th>'+rounds.map(round=>{
+      const n=ownedRows.filter(row=>row.season===year&&row.round===round).length;
+      return '<td class="'+(n?'ed-capital-held':'')+'">'+n+'</td>';
+    }).join('')+'</tr>').join('');
+    const groups=seasons.map((year,i)=>{
+      const owned=ownedRows.filter(row=>row.season===year),moved=tradedRows.filter(row=>row.season===year);
+      return '<details class="ed-right-season"'+(i===0?' open':'')+'><summary>'+year+' draft <span>'+owned.length+' held</span></summary>'+
+        '<div class="atlas-pick-detail">'+renderPickRows(owned)+'</div>'+
+        (moved.length?'<h4>Traded away</h4><div class="atlas-pick-detail">'+renderPickRows(moved)+'</div>':'')+'</details>';
+    }).join('');
+    return '<aside class="atlas-drawer ed-capital-drawer" aria-label="Draft rights"><button type="button" data-atlas-close class="atlas-drawer-close" aria-label="Close">×</button>'+
+      '<header><small>Franchise capital</small><h2>'+laEsc(team.team_name)+'</h2><p>'+ownedRows.length+' owned rights · '+team.first_round_count+' first-round picks</p></header>'+
+      (seasons.length?'<table class="ed-capital-grid"><caption>Rights held by draft and round</caption><thead><tr><th>Draft</th>'+
+        rounds.map(r=>'<th>R'+r+'</th>').join('')+'</tr></thead><tbody>'+counts+'</tbody></table>':'<p>No future rights in this inventory.</p>')+
+      '<button class="secondary-button" data-mf-owner-team="'+laEsc(id)+'">Scout this owner</button>'+groups+'</aside>';
+  }
   return '<aside class="atlas-drawer"><button type="button" data-atlas-close class="atlas-drawer-close" aria-label="Close">×</button><header><p class="eyebrow">Pick ownership + outlook</p><h3>'+laEsc(team.team_name)+'</h3><p>'+team.total_owned_picks+' picks currently owned · '+team.first_round_count+' first-round picks. Future slot outlook comes from governed Simulation; FSFFL pick value comes from Value.</p></header><section class="atlas-pick-group"><h4>Currently owned</h4><p>Original picks retained and picks acquired from other teams.</p><div class="atlas-pick-detail">'+(renderPickRows(ownedRows)||'<p>No future picks currently owned.</p>')+'</div></section>'+(tradedRows.length?'<section class="atlas-pick-group atlas-traded-picks"><h4>Traded away</h4><p>Original picks no longer owned by this team.</p><div class="atlas-pick-detail">'+renderPickRows(tradedRows)+'</div></section>':'')+'<p class="atlas-foot">Pick ownership and original team are shown separately. Slot probabilities come from Simulation. Team-of-origin 3-Year Intrinsic uses the pick’s original team outlook; generic class fallback is shown separately.</p></aside>';
 }
 function laActiveTab(){if(window.fsfflStudioEnabled&&fsfflLeagueStructureState.activeTab==='map')return '<div class="field-workspace">'+laFranchisePlot('age')+laCompetitiveMap()+'</div>';

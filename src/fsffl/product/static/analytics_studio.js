@@ -67,6 +67,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return total > 0 ? {rows,total} : null;
   }
   function value(team,key,data,through) {
+    if(['expectedWins','playoffOdds','titleOdds','byeOdds'].includes(key))return team.outlook?.[key];
     if (['rosterAge','starterAge','pointsAge'].includes(key)) return team.lineup?.[key];
     if(key==='ageGap')return Number.isFinite(team.lineup?.pointsAge)&&Number.isFinite(team.lineup?.rosterAge)?team.lineup.pointsAge-team.lineup.rosterAge:null;
     if(key==='firsts'){
@@ -162,9 +163,14 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   function lineupTiles(team,cohort,groups) {
     const positive=[...groups].filter(([,points])=>points>0);
-    const controls=positive.map(([position,points])=>
-      `<option value="${esc(position)}">${esc(position)} · ${num(100*points/cohort.total)}% of points</option>`).join('');
-    return '<div class="anatomy-canvas"><label>Position group<select data-anatomy-focus><option value="">All starters</option>'+controls+'</select></label>'+
+    const totalReading=cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points';
+    const controls=positive.map(([position,points])=>{
+      const contributors=cohort.rows.filter(row=>row.position===position);
+      const reading=contributors.length+' projected starter'+(contributors.length===1?'':'s')+' · '+num(points)+' points · '+num(100*points/cohort.total)+'% of lineup production';
+      return '<option value="'+esc(position)+'" data-reading="'+esc(reading)+'">'+esc(position)+' · '+num(100*points/cohort.total)+'% of points</option>';
+    }).join('');
+    return '<div class="anatomy-canvas"><label>Position group<select data-anatomy-focus><option value="" data-reading="'+esc(totalReading)+'">All starters</option>'+controls+'</select></label>'+
+      '<p class="ed-anatomy-reading" aria-live="polite">'+esc(totalReading)+'</p>'+
       '<div class="studio-treemap" aria-label="Projected full-season points grouped by position and starter">'+positive.map(([pos,n])=>{
         const tiles=cohort.rows.filter(p=>p.position===pos && p.points>0).map(p=>
           '<button type="button" data-player-intelligence-id="'+esc(p.id)+'" data-pi-owner-team-id="'+esc(team.id)+
@@ -175,7 +181,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   document.addEventListener('change',event=>{
     if(!event.target.matches('[data-anatomy-focus]'))return;
-    for(const room of event.target.closest('.anatomy-canvas').querySelectorAll('[data-anatomy-room]')){
+    const canvas=event.target.closest('.anatomy-canvas');
+    canvas.querySelector('.ed-anatomy-reading').textContent=event.target.selectedOptions[0].dataset.reading;
+    for(const room of canvas.querySelectorAll('[data-anatomy-room]')){
       room.hidden=Boolean(event.target.value && room.dataset.anatomyRoom!==event.target.value);
       room.classList.toggle('solo',room.dataset.anatomyRoom===event.target.value);
     }
@@ -196,7 +204,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
     const ageKnown=cohort.rows.every(p=>Number.isFinite(p.age));
     const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
-    return lineupTiles(team,cohort,groups)+'<p>'+esc(team.name)+' · '+cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points</p>'+
+    return lineupTiles(team,cohort,groups)+
       (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
       (bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
       (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
@@ -412,6 +420,20 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   };
   let collection=null;
   function selectNetworkNode(event,host){
+    const acquisition=event.target.closest('[data-acquisition-id]');
+    if(acquisition){
+      const select=host.querySelector('[data-history-focus="deal"]');
+      select.value=acquisition.dataset.acquisitionId;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      return true;
+    }
+    const period=event.target.closest('[data-trade-month]');
+    if(period){
+      const select=host.querySelector('[data-history-focus="month"]');
+      select.value=select.value===period.dataset.tradeMonth?'':period.dataset.tradeMonth;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      return true;
+    }
     const step=event.target.closest('[data-family-step]');
     if(step){
       const control=step.closest('.family-path').querySelector('[data-history-focus="branch"]');
@@ -506,7 +528,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     }
     return true;
   }
-  window.fsfflOpenStudio = async function(root,context,historyLanding=false,initialExhibit='rise',initialRight=null,seasonFile=null) {
+  window.fsfflOpenStudio = async function(root,context,historyLanding=false,initialExhibit='rise',initialRight=null,seasonFile=null,archiveYear=null) {
     const stateId=context.state_id, league=context.league_id, managed=context.team_id;
     const account=context.user_id;
     const openToken=Symbol();root.studioOpenToken=openToken;
@@ -660,10 +682,12 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     }
     const history=window.fsfflStudioHistory;
     let archive=null, pending=false, historyError='';
-    const fileYear=seasonFile?.edition?.season;
-    const opened=historyLanding&&initialExhibit==='fingerprint'&&Number.isInteger(fileYear)&&fileYear>=data.season-11&&fileYear<=data.season;
+    const tradeFile=['trading','genealogy'].includes(initialExhibit)&&Array.isArray(seasonFile?.trades);
+    const fileYear=tradeFile?seasonFile.season:seasonFile?.edition?.season;
+    const opened=historyLanding&&(initialExhibit==='fingerprint'||tradeFile)&&Number.isInteger(fileYear)&&fileYear>=data.season-11&&fileYear<=data.season;
     if(opened)archive={key:history.source(q.id)+'/'+fileYear,payload:seasonFile};
-    let year=opened?fileYear:data.season-1, networkMode='owner', assetType='picks', championYear=opened?fileYear:null, dimension='allPlay';
+    const requestedYear=Number.isInteger(archiveYear)&&archiveYear>=data.season-11&&archiveYear<=data.season?archiveYear:data.season-1;
+    let year=opened?fileYear:requestedYear, networkMode='owner', assetType='picks', championYear=opened?fileYear:null, dimension='allPlay';
     let focus={minRankYear:data.season-11,activeSeason:data.season,requestedRight:initialRight,asset:initialRight?.id};
     const lenses = {};
     function lensView(){
@@ -683,11 +707,13 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     function historical(){
       const key=history.source(q.id)+'/'+year;
       const loaded=archive?.key===key && (!archive.ranksOnly||q.id==='rise');
-      return '<label>Archive season<input type="number" data-season min="'+(data.season-11)+'" max="'+data.season+'" value="'+year+'"></label> '+
+      const controls='<label>Archive season<input type="number" data-season min="'+(data.season-11)+'" max="'+data.season+'" value="'+year+'"></label> '+
         '<button data-archive '+(pending?'disabled':'')+'>'+(pending?'Reading archive…':'Open season evidence')+'</button>'+
         (q.id==='rise'?'<button data-regular-season '+(pending?'disabled':'')+'>Open regular-season ranks only</button>':'')+
-        (historyError?'<p role="status">'+esc(historyError)+'</p>':'')+
-        (loaded?history.render(q.id,archive.payload,{esc,table,bars,num,focus,networkMode,assetType,championYear,dimension}):'<p>Opening a season reads its existing report or requests the linked evidence.</p>');
+        (historyError?'<p role="status">'+esc(historyError)+'</p>':'');
+      if(!loaded)return controls+'<p>Choose a season to read its linked evidence.</p>';
+      return history.render(q.id,archive.payload,{esc,table,bars,num,focus,networkMode,assetType,championYear,dimension})+
+        '<details class="ed-exhibit-controls"><summary>Change archive season</summary>'+controls+'</details>';
     }
     function gallery(team,week) {
       const entries = [];
@@ -754,7 +780,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const researchViews=[
       {title:'Does the schedule flatter the standings?',key:'wins',x:'allPlay',type:'Scatter'},
       {title:'How old is each scoring core?',key:'pointsAge',x:'rosterAge',type:'Scatter'},
-      {title:'Who controls future firsts?',key:'firsts',type:'Bars'}
+      {title:'Who controls future firsts?',key:'firsts',type:'Bars'},
+      {title:'Who has both draft capital and a title shot?',key:'titleOdds',x:'firsts',type:'Scatter'},
+      {title:'How tight is the playoff race?',key:'playoffOdds',x:'expectedWins',type:'Scatter'}
     ];
     function researchBoard(week){
       const actions=researchViews.map((study,i)=>{
@@ -777,9 +805,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         body=researchBoard(week)+'<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+discoveryLead(week)+ownerStory()+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
           '<div class="studio-cards">'+Object.entries(exhibits).filter(([id])=>!(id in history.titles)).map(([id,title])=>'<button data-exhibit="'+id+'">'+esc(title)+' <span aria-hidden="true">↗</span></button>').join('')+'</div></details>';
       } else if(q.tab==='Explore') {
-        body=select('id','Exhibit',Object.entries(exhibits),q.id)+
-          (['age','anatomy','positions','market','picks'].includes(q.id)?select('team','Franchise',data.teams.map(t=>[t.id,t.name]),team.id):'')+
-          (q.id==='standings'?weeks:'')+'<button data-save-exhibit>Save exhibit</button><h3>'+esc(exhibits[q.id])+'</h3>'+(q.id in history.titles?historical():['positions','market'].includes(q.id)?lensView():exhibit(data,team,q.id,week));
+        const settings=select('id','Exhibit',Object.entries(exhibits),q.id)+
+          (['age','anatomy','positions','market','picks'].includes(q.id)?select('team','Franchise',data.teams.map(t=>[t.id,t.name]),team.id):'')+(q.id==='standings'?weeks:'');
+        const exhibitView=q.id in history.titles?historical():['positions','market'].includes(q.id)?lensView():exhibit(data,team,q.id,week);
+        body='<div class="ed-exhibit-canvas">'+(historyLanding?'':'<h3>'+esc(exhibits[q.id])+'</h3>')+exhibitView+'</div>'+
+          '<details class="ed-exhibit-controls"><summary>Choose exhibit or franchise</summary>'+settings+'</details><button data-save-exhibit>Save exhibit</button>';
       } else if(q.tab==='Create') {
         const {label:title,unit}=metrics[q.key], {rows,labels,teamIds}=chartData();
         const values=table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)]));
@@ -812,8 +842,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const status=libraryMessage||(!shelf.loaded?'Opening collection…':shelf.durable?'Private to your account and this league.':'Saved for this session. Account storage is unavailable.');
         body='<h3>Your collection</h3><p role="status">'+esc(status)+'</p>'+(libraryMessage?'<button data-reload-library>Reload collection</button>':'')+
           saved.map((item,i)=>{
+            const catalog=item.subject==='franchise'?data.metrics:library.catalog[item.subject]||{};
+            const axes=[item.type==='Scatter'?item.x:null,item.key].filter(Boolean).map(k=>catalog[k]?.label||k);
             const vintage=item.stateId===stateId&&item.generation===(data.generation||null);
             return '<article class="studio-saved"><small>'+esc(item.type==='Exhibit'?'Exhibit':library.subjects[item.subject])+' · '+esc(item.type)+'</small>'+
+              '<p>'+esc(item.type==='Exhibit'?(exhibits[item.exhibit]||'Exhibit'):axes.join(' × '))+' · '+(vintage?'Current publication':'Earlier publication')+'</p>'+
               '<button data-open="'+i+'">'+esc(item.name||item.key)+(vintage?'':' · Apply to current data')+'</button> '+
               '<button aria-pressed="'+item.pinned+'" data-pin="'+i+'">'+(item.pinned?'Unpin':'Pin')+'</button> <button data-remove="'+i+'">Remove</button>'+
               '<label>Name<input data-name="'+i+'" maxlength="80" value="'+esc(item.name)+'"></label></article>';

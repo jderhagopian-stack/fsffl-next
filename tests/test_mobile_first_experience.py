@@ -32,6 +32,15 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.match(compare,/—/);
     assert.doesNotMatch(compare,/NaN|undefined|null/);
     require('./consumer_edition.js');
+    const common={position:'TE',forecastModel:'same-model',forecastDate:'2026-11-25',forecast_status:'ready'};
+    const reserve={...common,player_id:'r',full_name:'Reserve',owner_team_id:'club',role:'reserve',confirmedReserve:true,publishedProjection:105};
+    const available={...common,free_identity:true,activity:'active',publishedProjection:120};
+    const stale={...available,forecastDate:'2026-08-15'},different={...available,forecastModel:'second-model'};
+    const rows=[reserve,{...reserve,player_id:'taxi',slot:'TAXI',publishedProjection:0},available,stale,different];
+    window.fsfflEdition.attachFranchiseFits(rows,{strengths:[{team_id:'club',status:'ready',slot:'TE',league_rank:6,team_count:12}]},'club');
+    assert.deepEqual(available.franchiseFit,{reserveId:'r',reserve:'Reserve',gain:15,rank:6,count:12});
+    assert.equal(stale.franchiseFit,undefined);
+    assert.equal(different.franchiseFit,undefined);
     const {annualComparison}=window.fsfflEdition;
     const production=annualComparison(['A','B'],[
       [{year:2026,basis:'Actual',points:0},{year:2027,basis:'Forecast median',points:null}],

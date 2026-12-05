@@ -2,7 +2,7 @@ from types import SimpleNamespace as NS
 
 from fastapi.testclient import TestClient
 
-from fsffl.product.analytics_studio import _lineup, published_lineups, studio_dataset
+from fsffl.product.analytics_studio import _lineup, _outlook, published_lineups, studio_dataset
 from fsffl.product.runtime import PrivateBetaRuntimeStore
 from fsffl.product.webapp import create_app, require_beta_user
 from fsffl.product.weekly_report import build_weekly_report
@@ -88,3 +88,23 @@ def test_published_reader_admits_only_the_requested_vintage_and_in_scope_rows():
     assert published_lineups(surface, "stale", "pub", "league") == ({}, [])
     assert published_lineups(surface, "state", "pub", "different") == ({}, [])
     assert published_lineups({}, "state", "pub", "league") == ({}, [])
+
+
+def test_studio_outlook_requires_matching_team_publication_and_available_event():
+    row = dict(team_id="team", context=dict(league_state_id="state", league_id="league"),
+               players=[], known_age_count=0, known_starter_age_count=0)
+    outcome = dict(team_id="team", expected_wins=7.25, wins_stddev=1, first_place_probability=.1,
+                   playoff_probability=.75, championship_probability=.2, bye_probability=.3,
+                   bye_unavailability_reason="Unverified bracket", simulation_count=1000,
+                   simulation_model_version="accepted")
+    row["utility"] = {"competitive_outcome": outcome}
+    surface = dict(league_state_id="state", publication_generation_id="gen", team_views=[row])
+    def projected():
+        views, _ = published_lineups(surface, "state", "gen", "league")
+        return _outlook(views["team"], "team")
+    assert projected() == {"expectedWins": 7.25, "playoffOdds": 75, "titleOdds": 20}
+    row["outlook"] = outcome.copy()
+    outcome["team_id"] = "neighbor"
+    assert projected() == {}
+    outcome.update(team_id="team", championship_probability=7)
+    assert projected() == {}

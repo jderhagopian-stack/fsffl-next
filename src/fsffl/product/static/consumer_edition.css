@@ -408,3 +408,71 @@
   .fsffl-experience .ed-trade-rooms button[aria-pressed=true] {color:white;background:#174f47;}
   .ed-trade-rooms strong {font:700 1.6rem/1 var(--sport-display);}
 }
+
+/* Two-sided reviews share the unit and baseline treatment used in Franchise scenarios. */
+.fsffl-experience .ed-deal-report {background:#f6f5ef;border:1px solid #c8d2cf;border-radius:16px;padding:clamp(.9rem,2.2vw,1.8rem);color:#132d36}
+.fsffl-experience .ed-deal-report>header h2 {font-size:clamp(1.7rem,3vw,2.8rem);letter-spacing:-.035em;margin:.22rem 0}
+.fsffl-experience .ed-deal-report header small {font-size:.71rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.fsffl-experience .ed-deal-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.fsffl-experience .ed-deal-side {min-width:0;background:white;border:1px solid #d1dbd8;border-top:4px solid #176d58;border-radius:10px;padding:clamp(.75rem,1.5vw,1.2rem)}
+.fsffl-experience .ed-deal-side:nth-child(2) {border-top-color:#324e75}
+.fsffl-experience .ed-deal-side header h3 {font-size:1.5rem;margin:.25rem 0}
+.fsffl-experience .ed-deal-side .ed-result-chart {padding:.6rem 0;background:transparent;border:0}
+.fsffl-experience .ed-ledger h4 {margin:1em 0 .4em}
+.fsffl-experience .ed-ledger table {width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.fsffl-experience .ed-ledger :is(th,td) {padding:.55em .17em;border-bottom:1px solid #dbe1de;text-align:right;font-size:.86rem;white-space:normal}
+.fsffl-experience .ed-ledger th:first-child {text-align:left}
+.fsffl-experience .ed-price-note,.fsffl-experience .ed-ledger small {color:#405c61}
+.fsffl-experience .ed-paired-detail {padding:.8rem 0}
+@media(max-width:720px){.fsffl-experience .ed-deal-sides{grid-template-columns:1fr}}
+.fsffl-experience .ed-terms-desk {background:white;color:#162f38;padding:1rem;border:1px solid #c8d2cf;border-radius:12px}
+.fsffl-experience .ed-terms-desk h3 {margin:0 0 .7rem}
+.fsffl-experience .ed-offer-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.65rem}
+.fsffl-experience .ed-offer-grid article {background:#edf4ef;border-left:3px solid #26745a;padding:.75rem}
+.fsffl-experience .ed-offer-grid article h4 {font-size:1.12rem;margin:.35rem 0}
+.fsffl-experience .ed-free-row .ed-roster-fit {display:block;white-space:normal;color:#17634d;font-weight:650;line-height:1.35}
+.fsffl-experience .ed-collections {grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:440px){.fsffl-experience .ed-collections {grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fsffl-experience .atlas-drawer {--atlas-line:#cbd6ce;--atlas-ink:#152e37;--atlas-muted:#415a60;color:#152e37;background:#fcfbf6;border-color:#b8c7c1;box-shadow:0 0 0 100vmax rgb(10 26 35 / 38%),0 12px 48px #12272f44}
+.fsffl-experience .atlas-drawer:before {display:none}
+.fsffl-experience .atlas-drawer :is(h2,h3,h4,strong,b,summary){color:#18333b}
+.fsffl-experience .atlas-drawer :is(p,small){color:#456069}
+.fsffl-experience .atlas-drawer :is(.atlas-drawer-close,.atlas-pick-detail article,.atlas-room-player){background:white;color:#17323c;border-color:#c9d3ce}
+.fsffl-experience .ed-capital-drawer header {padding-right:2.4rem}
+.fsffl-experience .ed-capital-drawer header h2{font-size:clamp(1.65rem,3.4vw,2.5rem);margin:.3rem 0}
+.fsffl-experience #generic-screen .ed-capital-grid {table-layout:fixed;margin:.8rem 0;width:100%;min-width:0;text-align:center;border-spacing:3px}
+.fsffl-experience .ed-capital-grid caption {text-align:left;font-weight:700}
+.fsffl-experience .ed-capital-grid :is(th,td){padding:.35rem;color:#18353d}
+.fsffl-experience td.ed-capital-held {background:#c6e2ce;font-weight:700;border-radius:3px}
+.fsffl-experience .ed-right-season {border-top:1px solid #b5c8bc;margin-top:.9rem}
+.fsffl-experience .ed-right-season summary {padding:.8rem .1rem;font-weight:700;cursor:pointer}
+.fsffl-experience .ed-right-season summary span {float:right;font-size:.85rem}
+.fsffl-experience .ed-partner-scout {padding:1rem;background:#fff;border:1px solid #c9d5cf;border-radius:12px;color:#18363b}
+.fsffl-experience .ed-partner-scout h3 {margin:.15rem 0 .7rem;font-size:1.4rem}
+.fsffl-experience .ed-partner-scout ol {list-style:none;margin:0;padding:0}
+.fsffl-experience .ed-partner-scout li {display:grid;grid-template-columns:minmax(5rem,1.4fr) minmax(2rem,1fr) auto auto;align-items:center;gap:.45rem;padding:.3rem 0;border-top:1px solid #e0e7e2}
+.fsffl-experience .ed-partner-scout li i {height:.45rem;background:#dfe8df;border-radius:1rem}
+.fsffl-experience .ed-partner-scout li em {display:block;height:100%;background:#208064;border-radius:1rem}
+.fsffl-experience .ed-partner-scout li button {min-height:38px;border:0;background:transparent;color:#165e51;font-weight:700}
+
+.ed-season-actions,.ed-exhibit-controls[open]{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}
+.ed-season-actions button,.ed-season-transactions summary,.ed-exhibit-controls summary{cursor:pointer}
+.ed-season-transactions{padding-block:1rem}.ed-season-transactions h3{margin:.35rem 0 .8rem}
+.ed-receipt{padding:.7rem 0;border-bottom:1px solid #d8e3df}.ed-receipt article{padding:.5rem .75rem;background:#f0f5f2}.ed-receipt p{margin:.3rem 0}
+.ed-draft-class{list-style:none;padding:0;columns:2;column-width:12rem}.ed-draft-class b{color:#006e50}
+.ed-exhibit-canvas{min-width:0}.ed-exhibit-controls{margin:1rem 0;padding:.75rem;border:1px solid #d3dfd9;border-radius:.5rem}
+.ed-trade-calendar{display:flex;gap:3px;align-items:flex-end;flex-wrap:wrap}
+.ed-trade-calendar button{display:flex;flex:1 1 2.1rem;min-height:4.4rem;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;background:#f3f7f5;color:#193d32;border:1px solid transparent}
+.ed-trade-calendar button[aria-pressed=true]{border-color:#087752;background:#e1f3e5}.ed-trade-calendar i{width:60%;max-width:2.25rem;background:#148760;border-radius:2px}.ed-trade-calendar span{font-size:.75rem}
+
+.ed-custody-years{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.4rem}.ed-custody-years button{display:grid;gap:.2rem;text-align:left;min-height:44px}.ed-custody-years [aria-pressed=true]{background:#164e42;color:white}
+
+.fsffl-experience .ed-deal-side .ed-result-chart{display:block}
+.fsffl-experience .ed-deal-side .ed-result-measure>div{grid-template-columns:minmax(4rem,auto) minmax(1rem,1fr) minmax(3.7rem,auto)}
+.fsffl-experience .ed-deal-side .ed-result-measure b{text-align:right;font-variant-numeric:tabular-nums}
+
+.ed-rank-inspector{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.7rem;background:#edf5ef}.ed-rank-inspector strong{font-size:1.6rem;color:#20624a}.ed-rank-inspector span{font-variant-numeric:tabular-nums}
+
+.ed-publication-studies{margin-top:1.25rem;padding:1rem 1.25rem;border-block:1px solid #b9c9bf}.ed-publication-studies button{margin:0 .5rem .5rem 0;min-height:44px}
+
+.ed-objective-reading{margin-top:.75rem;border-top:1px solid #d7e2db;padding-top:.6rem}.ed-objective-reading p{margin:.25rem 0;line-height:1.4}
