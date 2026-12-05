@@ -529,6 +529,28 @@ class PostgresPersistenceStore(PersistenceStore):
                 ),
             )
 
+    def replace_versioned_artifact(self, record: ReusableArtifactRecord, *, expected_revision: str | None) -> bool:
+        """Atomically create or replace one revisioned preference document."""
+        k = record.key
+        identity = (k.artifact_kind, k.scope_kind, k.scope_id, k.input_fingerprint, k.model_version)
+        values = (json.dumps(record.payload), record.computed_at)
+        with self._connect() as connection, connection.cursor() as cursor:
+            if expected_revision is None:
+                cursor.execute(
+                    """insert into fsffl.derived_artifact (artifact_kind,scope_kind,scope_id,input_fingerprint,
+                       model_version,payload,computed_at) values (%s,%s,%s,%s,%s,%s::jsonb,%s)
+                       on conflict (artifact_kind,scope_kind,scope_id,input_fingerprint,model_version) do nothing""",
+                    identity + values,
+                )
+            else:
+                cursor.execute(
+                    """update fsffl.derived_artifact set payload=%s::jsonb,computed_at=%s
+                       where artifact_kind=%s and scope_kind=%s and scope_id=%s and input_fingerprint=%s
+                       and model_version=%s and invalidated_at is null and payload->>'revision'=%s""",
+                    values + identity + (expected_revision,),
+                )
+            return cursor.rowcount == 1
+
     def put_immutable_artifact(self, record: ReusableArtifactRecord) -> ReusableArtifactRecord:
         """Never overwrite or reactivate an immutable annual model release."""
         with self._connect() as connection, connection.cursor() as cursor:

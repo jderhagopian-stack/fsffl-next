@@ -1,0 +1,112 @@
+"""Boundaries for saved explorations, observational units and receipt custody."""
+from types import SimpleNamespace as NS
+import json
+import shutil
+import subprocess
+
+import pytest
+from fastapi import FastAPI, Header
+from fastapi.testclient import TestClient
+
+from fsffl.product.championship_edition import _with_archived_activity
+from fsffl.product.studio_collection import install_studio_collection
+from fsffl.product.trade_receipt_branches import receipt_branches
+
+
+def test_collection_scope_revision_and_retry():
+    records = {}
+
+    def replace(record, *, expected_revision):
+        prior = records.get(record.key)
+        if (prior.payload["revision"] if prior else None) != expected_revision:
+            return False
+        records[record.key] = record
+        return True
+
+    store = NS(get=lambda user: NS(league_state=NS(state_id="snapshot", league=NS(league_id="league"))))
+    persistence = NS(get_reusable_artifact=records.get, replace_versioned_artifact=replace)
+    app = FastAPI()
+
+    def require_user(account: str = Header()):
+        return account
+
+    install_studio_collection(app, store, persistence, require_user)
+    url = "/api/analytics/studio/collection?state_id=snapshot"
+    with TestClient(app, headers={"account": "one"}) as client:
+        assert client.get(url).json() == {"durable": True, "revision": None, "items": []}
+        chart = dict(key="rank", x="allPlayRank", subject="season", type="Scatter",
+                     week="11", archiveYear="2025", firstYear="2023", stateId="snapshot", overlay="median")
+        first = {"items": [chart]}
+        revision = client.put(url, json=first).json()["revision"]
+        assert client.put(url, json=first).json()["revision"] == revision
+        assert client.get(url, headers={"account": "two"}).json()["items"] == []
+        second = {"items": [dict(chart, name="Playoff field", pinned=True)], "revision": revision}
+        final = client.put(url, json=second).json()["revision"]
+        assert final != revision
+        assert client.put(url, json={"items": [], "revision": revision}).status_code == 409
+        row = client.get(url).json()["items"][0]
+        assert (row["pinned"], row["firstYear"], row["overlay"]) == (True, "2023", "median")
+        assert client.put(url.replace("snapshot", "another"), json=second).status_code == 409
+        assert client.put(url, json={"items": [chart] * 41}).status_code == 422
+        assert client.put(url, json={"items": [dict(chart, results=[4])]}).status_code == 422
+        assert len(records) == 1
+
+
+def test_graph_joins_right_to_selected_player_and_separates_package_branches():
+    def trade(receipt, parties, **assets):
+        return dict(transaction_id=receipt, type="trade", roster_ids=parties, **assets)
+
+    pick = dict(season="2024", round=1, roster_id=1, previous_owner_id=1, owner_id=2)
+    right = "sleeper:pick:2024:1:1"
+    player = "sleeper:player:7"
+    moves = [(1, trade("start", [1, 2], draft_picks=[pick])),
+             (5, trade("sale", [2, 3], adds={"7": 3, "8": 2}, drops={"7": 2, "8": 3})),
+             (6, trade("resale", [3, 4], adds={"7": 4}, drops={"7": 3})),
+             (7, trade("return", [2, 4], adds={"8": 4}, drops={"8": 2}))]
+    draft = (2, 4, {right: (player, "1.01")})
+    family = receipt_branches(moves, draft, {player: 2}, {"7": "Seven"}, 8)
+    selection = "draft:" + right
+    edges = {(e["source"], e["target"], e["roster"], e["receivedBy"]) for e in family["branches"]}
+    assert edges == {("start", selection, 2, None), (selection, "sale", 2, 3),
+                     ("sale", "resale", 3, 4), ("sale", "return", 2, 4)}
+    assert family["drafts"][selection]["name"] == "Seven"
+    assert not receipt_branches(moves[:1], draft, {player: 2}, {}, 3)["branches"]
+    waiver = dict(type="waiver", transaction_id="lost", adds={}, drops={"7": 3})
+    for interrupt in [(5.5, waiver), (6, trade("ambiguous", [3, 4], adds={"7": 4}, drops={"7": 3}))]:
+        broken = receipt_branches(moves+[interrupt], draft, {player: 2}, {}, 8)["branches"]
+        assert not any(e["target"] == "resale" for e in broken)
+        assert any(e["target"] == "return" for e in broken)
+
+
+def test_activity_counts_whole_receipts_once_and_withholds_conflicting_feed():
+    def panel():
+        return {"teams": [dict(slot=i, ranks={}, values={}) for i in (1, 2, 3)]}
+
+    trade = dict(status="complete", type="trade", transaction_id="t", roster_ids=[1, 2],
+                 draft_picks=[dict(round=1, previous_owner_id=1, owner_id=2)])
+    rows = _with_archived_activity(panel(), [trade, trade])["teams"]
+    assert rows[0]["values"] == dict(deals=1, firstsIn=0, firstsOut=1)
+    assert rows[1]["ranks"]["firstsIn"] == 1
+    assert rows[2]["ranks"]["deals"] == 3
+    assert _with_archived_activity(panel(), [trade, dict(trade, roster_ids=[1, 3])]) == panel()
+
+
+def test_discovery_population_gaps_and_ties():
+    if not shutil.which("node"):
+        pytest.skip("Node required for browser-side analytical contracts")
+    script = """
+    global.window={};
+    require('./src/fsffl/product/static/studio_library.js');
+    const {discoveries,frame}=window.fsfflStudioLibrary;
+    const league={weeks:[1,2,3,4,5,6],missingWeeks:[],teams:[4,0,1,-1,0,0]};
+    const ranks=()=>discoveries(league,(t,k)=>k==='scheduleGap'?t:null,6).length;
+    const states=[ranks()];
+    league.missingWeeks=[2];states.push(ranks());
+    league.missingWeeks=[];league.teams[1]=-4;states.push(ranks());
+    league.teams[1]=null;states.push(ranks());
+    league.teams.splice(1,1);states.push(ranks());
+    const vals=frame('player',{players:[{broad_market_percentile:.75,intrinsic_percentile:.5} ]})[0].values;
+    console.log(JSON.stringify([states,vals.gap]));
+    """
+    result = subprocess.run(["node", "-e", script], check=True, text=True, capture_output=True)
+    assert json.loads(result.stdout) == [[1, 0, 0, 0, 0], -25]

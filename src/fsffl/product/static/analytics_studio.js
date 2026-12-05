@@ -68,14 +68,32 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   function value(team,key,data,through) {
     if (['rosterAge','starterAge','pointsAge'].includes(key)) return team.lineup?.[key];
-    if (key === 'share') {
+    if(key==='ageGap')return Number.isFinite(team.lineup?.pointsAge)&&Number.isFinite(team.lineup?.rosterAge)?team.lineup.pointsAge-team.lineup.rosterAge:null;
+    if(key==='firsts'){
+      const rights=data.picks.filter(p=>p.round===1);
+      return rights.length&&rights.every(p=>p.confirmed&&p.owner)?rights.filter(p=>p.owner===team.id).length:null;
+    }
+    if (['share','topThree','starterPoints'].includes(key)) {
       const cohort = production(team);
+      if(key==='starterPoints')return cohort?.total;
+      if(key==='topThree')return cohort?.rows.length>=3?100*[...cohort.rows].sort((a,b)=>b.points-a.points).slice(0,3).reduce((n,p)=>n+p.points,0)/cohort.total:null;
       return cohort ? Math.max(...cohort.rows.map(p=>p.points))*100/cohort.total : null;
     }
     const weeks = team.weeks.filter(w=>w.week<=through);
     if (!weeks.length || data.teams.length < 2) return null;
-    if (key === 'wins') return weeks.reduce((sum,w)=>sum+(w.result==='W'?1:w.result==='T'?.5:0),0);
-    if (key === 'allPlay') return weeks.reduce((sum,w)=>sum+w.credit,0)/(data.teams.length-1);
+    const wins=weeks.reduce((sum,w)=>sum+(w.result==='W'?1:w.result==='T'?.5:0),0);
+    const allPlay=weeks.reduce((sum,w)=>sum+w.credit,0)/(data.teams.length-1);
+    if(key==='wins')return wins;
+    if(key==='allPlay')return allPlay;
+    if(key==='scheduleGap')return wins-allPlay;
+    if(weeks.every(w=>Number.isFinite(w.points))){
+      const scores=weeks.map(w=>w.points);
+      const sum=scores.reduce((n,v)=>n+v,0);
+      if(key==='pointsFor')return sum;
+      if(key==='perGame')return sum/weeks.length;
+      if(key==='floor')return Math.min(...scores);
+      if(key==='ceiling')return Math.max(...scores);
+    }
     return null;
   }
   function bars(rows,unit) {
@@ -84,7 +102,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   window.fsfflLineupBrief = view => {
     const starters=(view.players||[]).filter(p=>p.projected_starter).map(p=>({
-      id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection
+      id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }));
     const cohort=production({lineup:{starters}});
     if(!cohort || starters.some(p=>!p.position))return '';
@@ -98,7 +116,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return '<section class="lineup-brief"><p class="figure-unit">Projected starters · Season points</p><h3>'+esc(headline)+'</h3>'+
       '<div class="production-band" aria-hidden="true">'+rooms.map(([pos,total])=>'<i class="pos-'+positionClass(pos)+'" style="width:'+share(total)+'%"></i>').join('')+'</div>'+
       '<div class="production-key">'+rooms.map(([pos,total])=>'<span><i class="pos-'+positionClass(pos)+'"></i>'+esc(pos)+' <b>'+num(share(total))+'%</b></span>').join('')+'</div>'+
-      '<details><summary>See the starters</summary><div class="studio">'+anatomy({id:view.team_id,name:view.display_name,lineup:{starters}})+'</div></details></section>';
+      '<details><summary>See the starters</summary><div class="studio">'+anatomy({id:view.team_id,name:view.display_name,lineup:{starters,positions:rosterRooms(view.players)}})+'</div></details></section>';
   };
   window.fsfflStudioFranchise = view => {
     const roster=view.players || [], starters=roster.filter(p=>p.projected_starter);
@@ -147,12 +165,26 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       room.classList.toggle('solo',room.dataset.anatomyRoom===event.target.value);
     }
   });
+  function rosterRooms(players){
+    const counts={};
+    for(const p of players)counts[p.position]=(counts[p.position]||0)+1;
+    return counts;
+  }
   function anatomy(team) {
     const cohort = production(team);
     if (!cohort) return '<p>A complete projected lineup with nonnegative season points and a positive total is needed to show shares.</p>';
     const groups = positionTotals(cohort);
+    const sorted=[...cohort.rows].sort((a,b)=>b.points-a.points);
+    const top=sorted.slice(0,3).reduce((n,p)=>n+p.points,0);
+    const positions=team.lineup?.positions||{};
+    const mix=Object.keys(positions).length?table(['Position','Rostered','Projected starters','Projected points'],
+      Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
+    const ageKnown=cohort.rows.every(p=>Number.isFinite(p.age));
+    const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
     return '<p>'+esc(team.name)+' · '+cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points</p>'+
-      lineupTiles(team,cohort,groups)+
+      (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
+      lineupTiles(team,cohort,groups)+(bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
+      (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
       bars([...groups],'pts')+'<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
   }
   function comparisons(data,key,through) {
@@ -198,19 +230,38 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return '<text x="172" y="208" text-anchor="middle" font-size="10">'+esc(horizontal)+'</text>'+
       '<text transform="translate(11 90) rotate(-90)" text-anchor="middle" font-size="10">'+esc(vertical)+'</text>';
   }
-  function scatter(rows,xLabel,yLabel,subject='franchises') {
+  function scatter(rows,xLabel,yLabel,subject='franchises',equality=true,overlay=false) {
     const points=rows.filter(([,x,y])=>Number.isFinite(x)&&Number.isFinite(y));
     if(!points.length)return '<p>No matched '+esc(subject)+' at this cutoff.</p>';
-    const limit=Math.max(1,...points.flatMap(([,x,y])=>[x,y]));
-    const x=n=>44+250*n/limit, y=n=>174-150*n/limit;
+    const domain=values=>[Math.min(0,...values),Math.max(1,...values)];
+    const [xmin,xmax]=domain(equality?points.flatMap(r=>r.slice(1)):points.map(r=>r[1]));
+    const [ymin,ymax]=equality?[xmin,xmax]:domain(points.map(r=>r[2]));
+    const x=n=>45+244*(n-xmin)/(xmax-xmin),y=n=>174-147*(n-ymin)/(ymax-ymin);
+    const median=ns=>{ns.sort((a,b)=>a-b);return (ns[Math.floor((ns.length-1)/2)]+ns[Math.floor(ns.length/2)])/2;};
+    const guides=overlay&&points.length>=3?`<path d="M${x(median(points.map(r=>r[1])))} 27V174 M45 ${y(median(points.map(r=>r[2])))}H289" stroke="#ad5d20" fill="none" stroke-dasharray="2 3"/>`:'';
     return '<figure class="studio-scatter"><figcaption>'+esc(yLabel)+' by '+esc(xLabel)+'</figcaption>'+
       '<svg viewBox="0 0 320 216" role="img" aria-label="'+esc(yLabel+' by '+xLabel)+'">'+
-      '<path d="M44 24V174H294" fill="none" stroke="#52657b"/><path d="M44 174L294 24" stroke="#92a4bd" stroke-dasharray="4 4"/>'+
-      '<text x="28" y="184">0</text><text x="39" y="27" text-anchor="end">'+num(limit)+'</text><text x="278" y="195">'+num(limit)+'</text>'+axisNames(xLabel,yLabel)+
+      '<path d="M44 24V174H294" fill="none" stroke="#52657b"/>'+(equality?'<path d="M45 174L289 27" stroke="#92a4bd" stroke-dasharray="4 4"/>':'')+
+      '<text x="44" y="191">'+num(xmin)+'</text><text x="40" y="174" text-anchor="end">'+num(ymin)+'</text><text x="40" y="27" text-anchor="end">'+num(ymax)+'</text><text x="292" y="191" text-anchor="end">'+num(xmax)+'</text>'+axisNames(xLabel,yLabel)+guides+
       points.map(([name,a,b],index)=>'<circle data-scatter-point="'+index+'" r="4" cx="'+x(a)+'" cy="'+y(b)+'" fill="#225bd5"><title>'+esc(name)+' · '+num(a)+' / '+num(b)+'</title></circle>').join('')+
       '</svg><label>Inspect '+esc(subject)+'<select data-scatter-select><option value="">Choose one</option>'+
       points.map(([name,a,b],index)=>'<option value="'+index+'">'+esc(name)+' · '+num(a)+' / '+num(b)+'</option>').join('')+
-      '</select></label><small>Dashed line: equal values. '+points.length+' of '+rows.length+' '+esc(subject)+' have both measures.</small></figure>';
+      '</select></label><small>'+(equality?'Dashed line: equal values. ':'Independent axis scales. ')+(guides?'Copper lines show the matched cohort medians. ':'')+points.length+' of '+rows.length+' '+esc(subject)+' have both measures.</small></figure>';
+  }
+  function distribution(rows,label){
+    const seen=rows.filter(r=>Number.isFinite(r[1])).sort((a,b)=>a[1]-b[1]);
+    if(!seen.length)return '<p>No observations with this measure.</p>';
+    const low=seen[0][1],high=seen.at(-1)[1],count=high===low?1:Math.min(12,Math.ceil(Math.sqrt(seen.length)));
+    const width=(high-low)/count,bins=Array.from({length:count},()=>[]);
+    for(const row of seen)bins[width?Math.min(count-1,Math.floor((row[1]-low)/width)):0].push(row);
+    const max=Math.max(...bins.map(b=>b.length)),step=246/count;
+    return '<figure class="studio-scatter distribution-chart"><figcaption>'+esc(label)+' · frequency</figcaption>'+
+      '<svg viewBox="0 0 320 216" role="img" aria-label="Distribution of '+esc(label)+'">'+
+      bins.map((bin,i)=>`<rect x="${45+step*i}" y="${170-134*bin.length/max}" width="${step-2}" height="${134*bin.length/max}" fill="#11775c"><title>${bin.length} observations</title></rect>`).join('')+
+      '<path d="M44 30V170H292" stroke="#455e72" fill="none"/><text x="38" y="39" text-anchor="end">'+max+'</text><text x="44" y="188">'+num(low)+'</text><text x="291" y="188" text-anchor="end">'+num(high)+'</text>'+
+      axisNames(label,'Observations')+'</svg><small>'+seen.length+' of '+rows.length+' observations covered · equal-width intervals</small>'+
+      '<details><summary>Inspect intervals</summary>'+bins.map((bin,i)=>'<details><summary>'+num(low+i*width)+' to '+num(low+(i+1)*width)+' · '+bin.length+'</summary>'+
+      table(['Observation',label],bin.map(([name,n])=>[name,num(n)]))+'</details>').join('')+'</details></figure>';
   }
   function trend(rows,label,measure=label){
     if(!rows.some(([,v])=>Number.isFinite(v)))return '<p>No complete week has this measure.</p>';
@@ -249,31 +300,45 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const a=document.createElement('a');a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportGraphic(title,basis,labels,rows,encoding) {
+  function exportGraphic(title,basis,labels,rows,encoding,equality=true,overlay=false) {
     const caption=[];
     for(const word of basis.split(' ')){
       const last=caption.length-1;
       if(last<0 || caption[last].length+word.length>82)caption.push(word);
       else caption[last]+=' '+word;
     }
-    const offset=18*(caption.length-1);
-    const width=760, rowHeight=30, chartY=128+offset, hasPlot=['Scatter','Trend'].includes(encoding);
-    const height=chartY+(hasPlot?220:0)+(rows.length+1)*rowHeight+22;
+    const chartY=115+18*caption.length, width=780, rowHeight=31;
+    const isPlot=['Scatter','Trend','Distribution'].includes(encoding);
+    const displayed=isPlot?[]:rows.slice(0,12);
+    const height=chartY+(isPlot?370:35+rowHeight*displayed.length)+48;
     const text=(x,y,label,size=15)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'">'+esc(label)+'</text>';
-    const max=Math.max(1,...rows.map(r=>Number.isFinite(r.at(-1))?r.at(-1):0));
-    let content=text(22,36,title,24)+caption.map((line,i)=>text(22,65+18*i,line,13)).join('');
-    if(hasPlot){
-      content+=text(22,96+offset,encoding==='Trend'?(labels[1]+' by covered week'):labels[2]+' by '+labels[1],14);
-      const plot=(encoding==='Trend'?trend(rows,labels[1]):scatter(rows,labels[1],labels[2])).match(/<svg[^>]*>([\s\S]*)<\/svg>/);
-      if(plot)content+='<svg x="22" y="'+(103+offset)+'" width="320" height="216" viewBox="0 0 320 216">'+plot[1]+'</svg>';
+    let content='<rect width="780" height="8" fill="#007353"/>'+text(30,37,'FSFFL NEXT  /  ANALYTICS STUDIO',14)+text(30,77,title,28)+
+      caption.map((line,i)=>text(30,102+18*i,line,14)).join('');
+    let note;
+    if(isPlot){
+      const figure=encoding==='Trend'?trend(rows,labels[1]):encoding==='Distribution'?distribution(rows,labels[1]):scatter(rows,labels[1],labels[2],'observations',equality,overlay);
+      const plot=figure.match(/<svg([^>]*)>([\s\S]*?)<\/svg>/);
+      if(plot){
+        const view=plot[1].match(/viewBox="([^"]+)"/)?.[1]||'0 0 320 216';
+        content+='<svg x="80" y="'+chartY+'" width="620" height="360" viewBox="'+view+'">'+plot[2]+'</svg>';
+      }else content+=text(30,chartY+75,'No covered observations at this cutoff.');
+      const matched=rows.filter(row=>row.slice(1).every(Number.isFinite)).length;
+      note=matched+' of '+rows.length+' observations covered'+(encoding==='Scatter'&&overlay&&matched>=3?' · copper lines mark cohort medians':'');
+    }else{
+      const max=Math.max(1,...rows.map(r=>Number.isFinite(r.at(-1))?Math.abs(r.at(-1)):0));
+      const signed=rows.some(r=>r.at(-1)<0);
+      content+=text(30,chartY,labels[0])+text(392,chartY,labels[1]);
+      displayed.forEach(([name,v],i)=>{
+        const y=chartY+rowHeight*(i+1);
+        content+=text(30,y,String(name).length>38?String(name).slice(0,37)+'…':name)+text(392,y,num(v));
+        if(encoding==='Bars'&&Number.isFinite(v)){
+          const w=(signed?108:220)*Math.abs(v)/max,origin=signed?634:526;
+          content+='<rect x="'+(v<0?origin-w:origin)+'" y="'+(y-12)+'" width="'+w+'" height="12" fill="'+(v<0?'#a34b2d':'#225bd5')+'"/>';
+        }
+      });
+      note='Showing '+displayed.length+' of '+rows.length+' observations in the selected order';
     }
-    const y0=chartY+(hasPlot?220:0);
-    content+=text(22,y0,labels[0])+text(330,y0,labels.slice(1).join(' / '));
-    rows.forEach(([name,...values],i)=>{
-      const y=y0+rowHeight*(i+1);
-      if(encoding==='Bars' && Number.isFinite(values[0]))content+='<rect x="480" y="'+(y-12)+'" width="'+(250*values[0]/max)+'" height="12" fill="#225bd5"/>';
-      content+=text(22,y,name)+text(330,y,values.map(num).join(' / '));
-    });
+    content+=text(30,height-19,note,14);
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><title>'+esc(title)+'</title><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#0b1f44">'+content+'</g></svg>';
     download('fsffl-chart.svg',new Blob([svg],{type:'image/svg+xml'}));
   }
@@ -300,13 +365,21 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const team=data.teams.find(t=>t.id===team_id);
     const weeks=team?.weeks;
     if(!weeks?.length || weeks.length!==data.weeks.length || weeks.some(w=>!['W','L','T'].includes(w.result)))return;
+    const finding=window.fsfflStudioLibrary.discoveries(data,value,data.cutoff).find(f=>f.key==='scheduleGap');
     const counts=key=>weeks.filter(w=>w.result===key).length;
     const record=counts('W')+'–'+counts('L')+(counts('T')?'–'+counts('T'):'');
     root.innerHTML='<b>'+esc(team.name)+' · '+record+'</b><span>Through Week '+esc(weeks.at(-1).week)+'</span><span class="week-form">'+
-      weeks.map(w=>'<i class="form-'+w.result+'" title="Week '+esc(w.week)+'">'+w.result+'</i>').join('')+'</span>';
+      weeks.map(w=>'<i class="form-'+w.result+'" title="Week '+esc(w.week)+'">'+w.result+'</i>').join('')+'</span>'+(finding?'<span>'+esc(finding.team.name)+' · '+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+data.cutoff+'</span>':'');
   };
   let collection=null;
   function selectNetworkNode(event,host){
+    const step=event.target.closest('[data-family-step]');
+    if(step){
+      const control=step.closest('.family-path').querySelector('[data-history-focus="branch"]');
+      control.value=step.dataset.familyStep;control.dispatchEvent(new Event('change',{bubbles:true}));
+      host.querySelector('.custody-path [aria-current="step"]')?.focus();
+      return true;
+    }
     const node=event.target.closest('[data-partner-node]');
     if(!node)return false;
     event.preventDefault();
@@ -328,7 +401,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         if(!valid())return;
         focus.rankStatus='Reading '+year+' regular-season scores…';draw();
         try{
-          const response=await api('/api/reports/championship/'+year+'?rank_panel=true&state_id='+encodeURIComponent(context.state_id),{method:'POST'});
+          const response=await api('/api/reports/championship/'+year+'?rank_panel=true'+(button.hasAttribute('data-activity')?'&activity=true':'')+'&state_id='+encodeURIComponent(context.state_id),{method:'POST'});
           if(!valid())return;
           const panel=response.panel;
           const known=[...(edition.scoringRanks||[]),...(focus.rankPanels||[])];
@@ -397,46 +470,159 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   window.fsfflOpenStudio = async function(root,context,historyLanding=false) {
     const stateId=context.state_id, league=context.league_id, managed=context.team_id;
     const account=context.user_id;
-    const active=()=>state.context?.user_id===account && root.isConnected && state.route==='reports' && state.context?.state_id===stateId && state.context?.league_id===league && state.context?.team_id===managed;
+    const openToken=Symbol();root.studioOpenToken=openToken;
+    const active=()=>root.studioOpenToken===openToken && state.context?.publication_generation_id===context.publication_generation_id && state.context?.user_id===account && root.isConnected && state.route==='reports' && state.context?.state_id===stateId && state.context?.league_id===league && state.context?.team_id===managed;
     let data;
     try {data=await api('/api/analytics/studio?state_id='+encodeURIComponent(stateId));}
     catch(error){if(active())root.textContent=error.message;return;}
     if (!active() || data.stateId!==stateId || data.leagueId!==league || (context.publication_generation_id && data.generation!==context.publication_generation_id)) return;
     const initialKey=data.teams.some(t=>Number.isFinite(t.lineup?.pointsAge))?'pointsAge':data.weeks.length?'wins':'pointsAge';
-    const q={tab:historyLanding?'Explore':'Discover',id:historyLanding?'rise':'age',key:initialKey,team:managed||data.teams[0]?.id,week:String(data.cutoff),type:'Bars',subset:'all',order:'high'};
+    const q={tab:historyLanding?'Explore':'Discover',id:historyLanding?'rise':'age',key:initialKey,team:managed||data.teams[0]?.id,week:String(data.cutoff),type:'Bars',subset:'all',order:'high',subject:'franchise',x:'',group:'all',overlay:'none',draftSource:'rights',archiveYear:String(data.season-1),compareOwner:false};
     const scope=JSON.stringify([account,league,stateId,data.generation]);
     if(collection?.scope!==scope)collection={scope,saved:[]};
-    const saved=collection.saved;
-    const metrics=data.metrics;
-    const weekly=()=>['wins','allPlay'].includes(q.key);
-    const canTrend=()=>weekly() && q.subset!=='all' && data.weeks.length>0;
+    const shelf=collection;
+    const saved=shelf.saved;
+    const libraryUrl='/api/analytics/studio/collection?state_id='+encodeURIComponent(stateId);
+    let saving=false,libraryMessage='';
+    async function openCollection(){
+      if(shelf.loaded)return;
+      shelf.opening??=api(libraryUrl).finally(()=>{shelf.opening=null;});
+      const response=await shelf.opening;
+      if(!active())return;
+      if(shelf.loaded)return;
+      if(response.durable){
+        saved.splice(0,saved.length,...response.items);
+        shelf.revision=response.revision;
+      }
+      shelf.durable=response.durable;
+      shelf.loaded=true;
+    }
+    function bookmark(exhibit=''){
+      const {subject,key,x,type,week,archiveYear,order,subset,group,overlay,draftSource}=q;
+      return {subject:exhibit?'franchise':subject,key,x,type:exhibit?'Exhibit':type,week,archiveYear:exhibit?String(year):archiveYear,
+        order,overlay,draftSource,firstYear:!exhibit&&subject==='season'?String(frames.get(frameKey())?.panels?.[0]?.year||archiveYear):!exhibit&&subject==='owner'&&q.compareOwner?String(Number(archiveYear)-1):archiveYear,subset:exhibit?q.team:subset,group,exhibit,stateId,generation:data.generation||null,
+        pinned:false,name:exhibit?exhibits[exhibit]:metrics[key].label};
+    }
+    async function editShelf(change){
+      if(saving||libraryMessage&&!shelf.loaded){q.tab='Collect';render();return;}
+      saving=true;libraryMessage='';render();
+      try{
+        await openCollection();
+        if(!active())return;
+        const next=saved.map(item=>({...item}));
+        change(next);
+        if(next.length>40)throw new Error('Your collection holds 40 items. Remove one to save another.');
+        if(shelf.durable){
+          const result=await api(libraryUrl,{method:'PUT',body:JSON.stringify({revision:shelf.revision,items:next})});
+          shelf.revision=result.revision;
+        }
+        saved.splice(0,saved.length,...next);
+      }catch(err){libraryMessage=err.message;shelf.loaded=false;}
+      finally{saving=false;if(active()){q.tab='Collect';render();}}
+    }
+    function saveView(exhibit=''){
+      const item=bookmark(exhibit);
+      const identical=old=>Object.keys(item).every(k=>['name','pinned'].includes(k)||item[k]===old[k]);
+      return editShelf(items=>{if(!items.some(identical))items.push(item);});
+    }
+    const library=window.fsfflStudioLibrary;
+    const frames=new Map();
+    let metrics=data.metrics,sourceError='',loadingSource=false;
+    const frameKey=()=>q.subject==='draft'&&q.draftSource==='rights'?'draft-rights/'+q.archiveYear:q.subject==='draft'&&q.draftSource==='resume'?'drafts/'+q.archiveYear:q.subject==='player'?'player':(q.subject==='season'?'season/':'receipts/')+q.archiveYear;
+    let ownerEvidence=null;
+    const isArchive=()=>!['player','franchise'].includes(q.subject);
+    const weekly=()=>q.subject==='franchise'&&(metrics[q.key]?.window==='weekly'||['wins','allPlay'].includes(q.key));
+    const canTrend=()=>weekly()&&['allPlay','wins','pointsFor'].includes(q.key)&&q.subset!=='all'&&data.weeks.length>0;
+    const period=k=>metrics[k]?.window||(['wins','allPlay'].includes(k)?'weekly':'snapshot');
+    const axes=()=>Object.keys(metrics).filter(k=>k!==q.key&&period(k)===period(q.key));
+    const equality=()=>[['rosterAge','starterAge','pointsAge'],['wins','allPlay'],['market','intrinsic']].some(keys=>
+      keys.includes(q.x)&&keys.includes(q.key)) && metrics[q.x]?.unit===metrics[q.key]?.unit;
+    const label=k=>metrics[k].label+' ('+metrics[k].unit+')';
+    function subjects(){
+      if(q.subject==='owner'&&q.compareOwner)return library.ownerComparison(frames.get(frameKey()),frames.get('receipts/'+(Number(q.archiveYear)-1)));
+      return q.subject==='franchise'?data.teams:library.frame(q.subject,frames.get(frameKey()));
+    }
+    function align(){
+      metrics=q.subject==='franchise'?data.metrics:library.catalog[q.subject];
+      if(q.subject==='owner'&&!q.compareOwner)metrics=Object.fromEntries(Object.entries(metrics).filter(([key])=>!['tradeChange','partnerChange'].includes(key)));
+      if(q.subject==='season'&&q.group==='all'&&frames.get(frameKey())?.panels?.length>1)
+        metrics=Object.fromEntries(Object.entries(metrics).filter(([id,metric])=>metric.unit==='rank'||id==='allPlay'));
+      if(!Object.hasOwn(metrics,q.key)){q.key=Object.keys(metrics)[0];if(metrics[q.key].unit==='rank')q.order='low';}
+      if(!axes().includes(q.x))q.x=metrics[q.key].pair||axes()[0]||'';
+      if(q.type==='Scatter'&&!axes().length||q.type==='Trend'&&!canTrend())q.type='Bars';
+    }
     function chartData(){
-      if(q.type==='Trend' && canTrend()){
+      if(q.type==='Trend'&&canTrend()){
         const team=data.teams.find(t=>t.id===q.subset);
         const covered=new Set(data.weeks);
-        const rows=Array.from({length:Number(q.week)},(_,i)=>[i+1,covered.has(i+1)?value(team,q.key,data,i+1):null]);
-        return {rows,labels:['Week',metrics[q.key].label]};
+        return {rows:Array.from({length:Number(q.week)},(_,i)=>[i+1,covered.has(i+1)?value(team,q.key,data,i+1):null]),labels:['Week',label(q.key)]};
       }
-      const pair=q.type==='Scatter'?metrics[q.key].pair:null;
-      const series=data.teams.filter(t=>q.subset==='all'||t.id===q.subset).map(t=>({
-        id:t.id,row:[t.name,...(pair?[value(t,pair,data,Number(q.week))]:[]),value(t,q.key,data,Number(q.week))]
-      }));
-      series.sort(({row:a},{row:b})=>{
+      const pair=q.type==='Scatter'?q.x:null;
+      const read=(t,k)=>q.subject==='franchise'?value(t,k,data,Number(q.week)):t.values[k];
+      const rows=subjects().filter(t=>(q.subset==='all'||t.id===q.subset)&&(q.group==='all'||t.group===q.group));
+      const series=rows.map(t=>({id:t.id,row:[t.name,...(pair?[read(t,pair)]:[]),read(t,q.key)]})).sort(({row:a},{row:b})=>{
         if(q.order==='name')return a[0].localeCompare(b[0]);
         if(a.at(-1)==null || b.at(-1)==null)return Number(a.at(-1)==null)-Number(b.at(-1)==null);
         return q.order==='low'?a.at(-1)-b.at(-1):b.at(-1)-a.at(-1);
       });
-      return {rows:series.map(entry=>entry.row),teamIds:series.map(entry=>entry.id),labels:['Franchise',...(pair?[metrics[pair].label]:[]),metrics[q.key].label]};
+      return {rows:series.map(t=>t.row),teamIds:series.map(t=>t.id),labels:[library.subjects[q.subject],...(pair?[label(pair)]:[]),label(q.key)]};
+    }
+    async function readSubject(earlier=false,activity=false){
+      const key=frameKey(),subject=q.subject,current=frames.get(key),oldest=current?.panels?.[0];
+      const year=earlier&&oldest?oldest.year-1:Number(q.archiveYear);
+      if((frames.has(key)&&!earlier&&!activity)||loadingSource)return;
+      sourceError='';loadingSource=true;render();
+      try{
+        let input;
+        if(subject==='player'){
+          input=lenses.market?.players?lenses.market:await api('/api/league/value-lenses');
+          const served=input.presentation_continuity?.served_league_state_id||input.league_state_id||input.stateId;
+          if(!data.generation||served!==stateId||(input.publication_generation_id||input.generation)!==data.generation)throw new Error('Player valuations require the matching publication.');
+          lenses.market=input;
+        }else{
+          if(!Number.isInteger(year)||year<data.season-11||year>data.season)throw new Error('Choose a covered league season.');
+          if(subject==='draft'&&q.draftSource==='resume'){
+            const payload=ownerEvidence||await api('/api/behavioral/profiles?state_id='+encodeURIComponent(stateId));
+            if(payload.stateId!==stateId||payload.leagueId!==league)throw new Error('Verified owner draft history is unavailable.');
+            ownerEvidence=payload;
+            input={selections:library.resumeSelections(payload,year,data.asOf)};
+          }else if(subject==='season'){
+            const response=await api(history.endpoint('rise',year)+'?rank_panel=true'+(activity?'&activity=true':'')+'&state_id='+encodeURIComponent(stateId),{method:'POST'});
+            if(response.panel?.year!==year)throw new Error('Season ranks could not be verified.');
+            if(earlier&&String(oldest.previous)!==String(response.panel.league))throw new Error('The earlier season has no verified league link.');
+            if(activity&&current?.panels?.at(-1)?.league!==response.panel.league)throw new Error('The archived league does not match this chart.');
+            input={panels:earlier?[response.panel,...current.panels]:activity?[...current.panels.slice(0,-1),response.panel]:[response.panel]};
+          }else{
+            input=await api(history.endpoint('trading',year)+'?state_id='+encodeURIComponent(stateId)+(subject==='draft'?'&include_family=true':''),{method:'POST'});
+            if(input.season!==year||!Array.isArray(input.trades))throw new Error('Season receipts could not be verified.');
+          }
+        }
+        if(active()){frames.set(key,input);if(earlier&&key===frameKey())q.group='all';}
+      }catch(error){if(active()&&key===frameKey())sourceError=error.message;}
+      finally{loadingSource=false;render();}
+    }
+    async function compareOwnerSeasons(){
+      const year=Number(q.archiveYear),key='receipts/'+(year-1);
+      if(loadingSource||year>=data.season||year-1<data.season-11)return;
+      loadingSource=true;sourceError='';render();
+      try{
+        const earlier=frames.get(key)||await api(history.endpoint('trading',year-1)+'?state_id='+encodeURIComponent(stateId),{method:'POST'});
+        if(earlier.season!==year-1||!Array.isArray(earlier.trades))throw new Error('The preceding trade archive could not be verified.');
+        if(active())frames.set(key,earlier);
+        if(active()&&q.subject==='owner'&&Number(q.archiveYear)===year){q.compareOwner=true;q.key='tradeChange';}
+      }catch(error){if(active()&&q.subject==='owner'&&Number(q.archiveYear)===year)sourceError=error.message;}
+      finally{loadingSource=false;render();}
     }
     function rankedBars(rows,ids,unit){
-      const max=Math.max(0,...rows.map(r=>Number.isFinite(r[1])?r[1]:0));
+      const max=Math.max(0,...rows.map(r=>Number.isFinite(r[1])?Math.abs(r[1]):0));
+      const signed=rows.some(r=>r[1]<0);
       return '<div class="builder-bars">'+rows.map(([label,v],i)=>
-        `<button data-builder-team="${esc(ids[i])}" title="Inspect ${esc(label)}"><span>${esc(label)}</span><i><em style="width:${max&&Number.isFinite(v)?100*v/max:0}%"></em></i><b>${esc(num(v))} ${Number.isFinite(v)?esc(unit):''}</b></button>`).join('')+'</div>';
+        `<button data-builder-team="${esc(ids[i])}" title="Inspect ${esc(label)}"><span>${esc(label)}</span><i class="${signed?'signed':''}"><em class="${v<0?'negative':'positive'}" style="width:${max&&Number.isFinite(v)?(signed?50:100)*Math.abs(v)/max:0}%"></em></i><b>${esc(num(v))} ${Number.isFinite(v)?esc(unit):''}</b></button>`).join('')+'</div>';
     }
     const history=window.fsfflStudioHistory;
     let archive=null, pending=false, historyError='';
     let year=data.season-1, networkMode='owner', assetType='picks', championYear=null, dimension='allPlay';
-    let focus={minRankYear:data.season-11};
+    let focus={minRankYear:data.season-11,activeSeason:data.season};
     const lenses = {};
     function lensView(){
       if(q.id==='positions'){
@@ -491,6 +677,17 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       if (ages.some(row=>Number.isFinite(row[1]))) feature('age','Production-weighted age alongside the starting lineup and full roster.',bars(ages,'yr'));
       return entries.length?'<div class="studio-gallery">'+entries.join('')+'</div>':'';
     }
+    function discoveryLead(week){
+      const findings=library.discoveries(data,value,week);
+      if(!findings.length)return '';
+      const copy=f=>f.key==='ageGap'?'older than the roster average':f.key==='share'?'of starting points from one player':
+        f.amount>=0?'more head-to-head wins than all-play wins':'fewer head-to-head wins than all-play wins';
+      return '<div class="discovery-leads">'+findings.slice(0,3).map((f,i)=>
+        `<article class="discovery-story"><small>${esc(f.team.name)} · ${f.signed?'Through Week '+week:'Projected lineup'}</small>
+        <h3>${esc(f.title)}</h3><strong>${num(Math.abs(f.amount))}<em>${esc(f.unit)}</em></strong><p>${copy(f)}.</p>
+        <div>League median ${f.signed?'absolute gap ':''}${num(f.median)} ${esc(f.unit)} · ${f.count} franchises</div>
+        <button data-discovery-team="${esc(f.team.id)}" data-exhibit="${esc(f.id)}">See the comparison →</button></article>`).join('')+'</div>';
+    }
     function archiveGallery() {
       const covers=[
         ['genealogy','Trace an asset','M10 32H36Q42 32 45 22L52 12H90 M36 32H90 M36 32Q42 32 45 42L52 52H90'],
@@ -505,40 +702,58 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     let advancedOpen=false;
     function render(){
       if(!active())return;
+      align();
       const team=data.teams.find(t=>t.id===q.team)||data.teams[0];
       if(!team){root.textContent='Connect a league with a roster to explore its evidence.';return;}
       let body='';
       const week=Number(q.week);
       const weeks=select('week','Through week',[...new Set([...data.weeks,data.cutoff])].map(w=>[String(w),String(w)]),q.week);
       if(q.tab==='Discover') {
-        body='<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
+        body='<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+discoveryLead(week)+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
           '<div class="studio-cards">'+Object.entries(exhibits).filter(([id])=>!(id in history.titles)).map(([id,title])=>'<button data-exhibit="'+id+'">'+esc(title)+' <span aria-hidden="true">↗</span></button>').join('')+'</div></details>';
       } else if(q.tab==='Explore') {
         body=select('id','Exhibit',Object.entries(exhibits),q.id)+
           (['age','anatomy','positions','market','picks'].includes(q.id)?select('team','Franchise',data.teams.map(t=>[t.id,t.name]),team.id):'')+
-          (q.id==='standings'?weeks:'')+'<h3>'+esc(exhibits[q.id])+'</h3>'+(q.id in history.titles?historical():['positions','market'].includes(q.id)?lensView():exhibit(data,team,q.id,week));
+          (q.id==='standings'?weeks:'')+'<button data-save-exhibit>Save exhibit</button><h3>'+esc(exhibits[q.id])+'</h3>'+(q.id in history.titles?historical():['positions','market'].includes(q.id)?lensView():exhibit(data,team,q.id,week));
       } else if(q.tab==='Create') {
         const {label:title,unit}=metrics[q.key], {rows,labels,teamIds}=chartData();
         const values=table(labels,rows.map(([name,...ns])=>[name,...ns.map(num)]));
         const graphic=q.type==='Table'?values:
-          (q.type==='Bars'?rankedBars(rows,teamIds,unit):q.type==='Scatter'?scatter(rows,labels[1],labels[2]):trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks',title))+
+          (q.type==='Bars'?rankedBars(rows,teamIds,unit):q.type==='Scatter'?scatter(rows,labels[1],labels[2],library.subjects[q.subject].toLowerCase(),equality(),q.overlay==='median'):q.type==='Distribution'?distribution(rows,label(q.key)):trend(rows,'Cumulative '+title.toLowerCase()+' across covered weeks',title))+
           '<details><summary>View chart data</summary>'+values+'</details>';
-        const primary=select('key','Compare franchises by',Object.entries(metrics).map(([id,m])=>[id,m.label]),q.key)+
-          select('type','Display',[['Bars','Bars'],['Table','Table'],...(metrics[q.key].pair?[['Scatter','Matched scatter']]:[]),...(canTrend()?[['Trend','Weekly trend']]:[])],q.type);
-        const advanced='<details class="studio-advanced" '+(advancedOpen?'open':'')+'><summary>Franchise, order and cutoff</summary><div class="studio-filter-grid">'+select('subset','Franchises',[['all','All franchises'],...data.teams.map(t=>[t.id,t.name])],q.subset)+
-          (q.type==='Trend'?'':select('order','Order',[['high','Highest first'],['low','Lowest first'],['name','Franchise name']],q.order))+
-          (weekly()?weeks:'');
-        const subject=q.subset==='all'?'All franchises':data.teams.find(t=>t.id===q.subset)?.name;
-        body=`<div class="chart-workbench"><figure class="builder-result" tabindex="-1"><small>Chart Builder · ${esc(data.season)}</small><figcaption>${esc(title)}</figcaption>
-          <p>${esc(subject)} · ${esc(unit)}${weekly()?' · Through Week '+esc(q.week):''}</p>${q.subset==='all'?'':'<button class="builder-reset" data-builder-all>All franchises ↗</button>'}<div class="builder-palette">${primary}</div>${graphic}</figure>
+        const primary=select('subject','Explore',Object.entries(library.subjects),q.subject)+select('key',q.type==='Scatter'?'Vertical axis':'Measure',Object.entries(metrics).map(([id,m])=>[id,m.label]),q.key)+
+          select('type','Display',[['Bars','Ranked bars'],['Table','Table'],['Distribution','Distribution'],...(axes().length?[['Scatter','Scatterplot']]:[]),...(canTrend()?[['Trend','Weekly trend']]:[])],q.type)+(q.type==='Scatter'?select('x','Horizontal axis',axes().map(k=>[k,label(k)]),q.x):'');
+        const options=subjects(),groups=[...new Set(options.map(t=>t.group).filter(Boolean))];
+        const advanced='<details class="studio-advanced" '+(advancedOpen?'open':'')+'><summary>Filters, order and cutoff</summary><div class="studio-filter-grid">'+(groups.length?select('group',q.subject==='player'?'Position':'Group',[['all','All groups'],...groups.map(g=>[g,g])],q.group):'')+select('subset','Highlight or isolate',[['all','All observations'],...options.filter(t=>q.group==='all'||t.group===q.group).map(t=>[t.id,t.name])],q.subset)+
+          (q.type==='Trend'?'':select('order','Order',[['high','Highest first'],['low','Lowest first'],['name','Alphabetical']],q.order))+
+          (weekly()?weeks:'')+(q.type==='Scatter'?select('overlay','Reference lines',[['none','None'],['median','Cohort medians']],q.overlay):'');
+        const subject=q.subset==='all'?library.subjects[q.subject]:options.find(t=>t.id===q.subset)?.name;
+        const needs=q.subject!=='franchise'&&!frames.has(frameKey());
+        const readControl=q.subject==='franchise'?'':(q.subject==='draft'?select('draftSource','Selection evidence',[['rights','Exercised draft rights'],['resume','Owner draft records']],q.draftSource):'')+(isArchive()?'<label>Season<input data-builder-year type="number" min="'+(data.season-11)+'" max="'+data.season+'" value="'+esc(q.archiveYear)+'"></label>':'')+
+          (needs?'<button data-read-subject '+(loadingSource?'disabled':'')+'>'+(loadingSource?'Reading…':'Open '+(isArchive()?'season evidence':'published player valuations'))+'</button>':'')+
+          (q.subject==='owner'&&!needs&&!q.compareOwner&&Number(q.archiveYear)<data.season&&Number(q.archiveYear)>data.season-11?'<button data-compare-owners '+(loadingSource?'disabled':'')+'>Compare with '+(Number(q.archiveYear)-1)+'</button>':'')+
+          (q.subject==='season'&&!needs&&Number(q.archiveYear)<data.season&&!frames.get(frameKey()).panels.at(-1).teams.every(t=>t.ranks?.deals!=null)?'<button data-builder-activity '+(loadingSource?'disabled':'')+'>Read '+esc(q.archiveYear)+' trade and draft-capital ranks</button>':'')+
+          (q.subject==='season'&&frames.get(frameKey())?.panels?.[0]?.previous && frames.get(frameKey()).panels[0].year>data.season-11?'<button data-prior-season '+(loadingSource?'disabled':'')+'>Add preceding season</button>':'')+
+          (sourceError?'<p role="status">'+esc(sourceError)+'</p>':'');
+        const inspected=q.subset==='all'?null:options.find(t=>t.id===q.subset);
+        const drill=inspected?.receipt?inspected.receipt.sides.map(side=>'<article><b>'+esc(side.franchise)+'</b><p>Received '+esc(side.incoming.join(' + '))+'</p><p>Sent '+esc(side.outgoing.join(' + '))+'</p></article>').join(''):
+          inspected?.team?'<button data-player-intelligence-id="'+esc(inspected.id)+'" data-pi-owner-team-id="'+esc(inspected.team)+'">Open player dossier</button>':'';
+        body=`<div class="chart-workbench"><figure class="builder-result" tabindex="-1"><small>Chart Builder · ${esc(q.subject==='owner'&&q.compareOwner?(Number(q.archiveYear)-1)+'–'+q.archiveYear:isArchive()?q.archiveYear:data.season)}</small><figcaption>${esc(title)}</figcaption>
+          <p>${esc(subject)} · ${esc(unit)}${weekly()?' · Through Week '+esc(q.week):''}</p>${q.subset==='all'?'':'<button class="builder-reset" data-builder-all>Show all ↗</button>'}${needs?'':graphic}${drill}<div class="builder-palette">${primary}${readControl}</div></figure>
           <aside class="chart-settings"><h4>Chart options</h4>${advanced}</div></details>
           <details><summary>Measure and coverage</summary><p>${esc(metrics[q.key].definition)}</p>${weekly()?coverage(data,week):''}</details>
           <div class="builder-actions"><button data-save>Save to collection</button><button data-export>Download CSV</button><button data-graphic>Download chart</button></div></aside></div>`;
       } else {
-        body='<h3>Your collection</h3><p>Chart settings are held in this browser session for this account and publication. Reloading the page clears them.</p>'+
-          (saved.length?saved.map((s,i)=>'<article class="studio-saved"><button data-open="'+i+'">'+esc(s.name||metrics[s.key].label)+' · '+esc(s.type)+'</button> '+
-            '<button aria-pressed="'+Boolean(s.pinned)+'" data-pin="'+i+'">'+(s.pinned?'Unpin':'Pin')+'</button> <button data-remove="'+i+'">Remove</button>'+
-            '<label>Chart name<input data-name="'+i+'" maxlength="80" value="'+esc(s.name||metrics[s.key].label)+'"></label></article>').join(''):'<p>Save a comparison from Chart Builder to revisit it here.</p>');
+        const status=libraryMessage||(!shelf.loaded?'Opening collection…':shelf.durable?'Private to your account and this league.':'Saved for this session. Account storage is unavailable.');
+        body='<h3>Your collection</h3><p role="status">'+esc(status)+'</p>'+(libraryMessage?'<button data-reload-library>Reload collection</button>':'')+
+          saved.map((item,i)=>{
+            const vintage=item.stateId===stateId&&item.generation===(data.generation||null);
+            return '<article class="studio-saved"><small>'+esc(item.type==='Exhibit'?'Exhibit':library.subjects[item.subject])+' · '+esc(item.type)+'</small>'+
+              '<button data-open="'+i+'">'+esc(item.name||item.key)+(vintage?'':' · Apply to current data')+'</button> '+
+              '<button aria-pressed="'+item.pinned+'" data-pin="'+i+'">'+(item.pinned?'Unpin':'Pin')+'</button> <button data-remove="'+i+'">Remove</button>'+
+              '<label>Name<input data-name="'+i+'" maxlength="80" value="'+esc(item.name)+'"></label></article>';
+          }).join('')+(!saved.length&&shelf.loaded?'<p>Save a chart or exhibit to start your collection.</p>':'');
+
       }
       root.innerHTML='<header><p>'+esc(data.league)+' · '+esc(data.season)+'</p><h2>Analytics Studio</h2><small>State as of '+esc(data.asOf.slice(0,10))+'</small></header><nav aria-label="Studio views">'+
         ['Discover','Explore','Create','Collect'].map(t=>'<button aria-pressed="'+(q.tab===t)+'" data-tab="'+t+'">'+t+'</button>').join('')+'</nav><section>'+body+'</section>';
@@ -568,13 +783,18 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       if(e.target.hasAttribute('data-asset-type')){assetType=e.target.value;render();root.querySelector('[data-asset-type]')?.focus();return;}
       if(e.target.hasAttribute('data-network-mode')){networkMode=e.target.value;delete focus.partner;render();root.querySelector('[data-network-mode]')?.focus();return;}
       if(e.target.hasAttribute('data-name')){
-        saved[Number(e.target.dataset.name)].name=e.target.value.trim().slice(0,80);render();return;
+        const i=Number(e.target.dataset.name),name=e.target.value.trim().slice(0,80);void editShelf(items=>{items[i].name=name;});return;
       }
       if(e.target.hasAttribute('data-season')){
         if(e.target.reportValidity()){year=Number(e.target.value);historyError='';render();}
         return;
       }
-      if(e.target.dataset.choice){advancedOpen=Boolean(root.querySelector('.studio-advanced')?.open);q[e.target.dataset.choice]=e.target.value;if((q.type==='Scatter'&&!metrics[q.key].pair)||(q.type==='Trend'&&!canTrend()))q.type='Bars';render();root.querySelector('[data-choice="'+e.target.dataset.choice+'"]')?.focus();}};
+      if(e.target.hasAttribute('data-builder-year')){if(e.target.reportValidity()){q.compareOwner=false;q.archiveYear=e.target.value;q.subset=q.group='all';sourceError='';render();}return;}
+      if(e.target.dataset.choice==='subject'){q.compareOwner=false;q.subset=q.group='all';q.x='';sourceError='';}
+      if(e.target.dataset.choice==='group')q.subset='all';
+      if(e.target.dataset.choice==='draftSource'){q.subset=q.group='all';sourceError='';}
+      if(e.target.dataset.choice==='key'&&q.subject==='season'&&metrics[e.target.value]?.unit==='rank')q.order='low';
+      if(e.target.dataset.choice){advancedOpen=Boolean(root.querySelector('.studio-advanced')?.open);q[e.target.dataset.choice]=e.target.value;align();render();root.querySelector('[data-choice="'+e.target.dataset.choice+'"]')?.focus();}};
     root.onclick=async e=>{
       if(!active())return;
       const point=e.target.closest('[data-scatter-point]');
@@ -586,6 +806,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       if(selectNetworkNode(e,root)||openEvidence(e,root))return;
       const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-builder-activity')){await readSubject(false,true);return;}
+      if(b.hasAttribute('data-compare-owners')){await compareOwnerSeasons();return;}
+      if(b.hasAttribute('data-read-subject')||b.hasAttribute('data-prior-season')){await readSubject(b.hasAttribute('data-prior-season'));return;}
       if(b.hasAttribute('data-rank-years')){
         const current=archive;
         await loadRankPanels(b,focus,current?.payload?.edition,()=>active()&&archive===current&&q.id==='rise'&&q.tab==='Explore',render);
@@ -595,11 +818,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const id=q.id;
         b.disabled=true;
         try {
-          const payload=await api('/api/league/value-lenses');
+          const payload=frames.get('player')||await api('/api/league/value-lenses');
           const served=payload.presentation_continuity?.served_league_state_id || payload.league_state_id || payload.stateId;
           if(!data.generation || served!==stateId || (payload.publication_generation_id||payload.generation)!==data.generation)
             throw new Error('This comparison has no matching published evidence.');
-          lenses[id]=payload;
+          lenses[id]=payload;frames.set('player',payload);
         }catch(error){lenses[id]={error:error.message};}
         render();
         return;
@@ -610,43 +833,87 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const id=q.id, selected=year;
         pending=true;historyError='';render();
         try{
-          const response=await api(history.endpoint(id,selected)+'?state_id='+encodeURIComponent(stateId)+(ranksOnly?'&rank_panel=true':''),{method:'POST'});
+          const response=await api(history.endpoint(id,selected)+'?state_id='+encodeURIComponent(stateId)+(ranksOnly?'&rank_panel=true':id==='genealogy'?'&include_family=true':''),{method:'POST'});
           const payload=ranksOnly?{edition:{season:selected,scoringRanks:[response.panel]}}:response;
-          if(active() && year===selected){archive={key:history.source(id)+'/'+selected,payload,ranksOnly};focus={minRankYear:data.season-11};}
+          if(active() && year===selected){
+            if(response.familyUnavailable)historyError=response.familyUnavailable;
+            if(history.source(id)==='trades'){frames.set('receipts/'+selected,payload);if(payload.selections)frames.set('draft-rights/'+selected,payload);}
+            else if(payload.edition?.scoringRanks?.length){
+              const panel=payload.edition.scoringRanks.find(p=>p.year===selected);
+              if(panel?.teams.every(t=>t.ranks))frames.set('season/'+selected,{panels:[panel]});
+            }
+            archive={key:history.source(id)+'/'+selected,payload,ranksOnly};focus={minRankYear:data.season-11,activeSeason:data.season};}
         }catch(error){if(active() && q.id===id && year===selected)historyError=error.message;}
         finally{pending=false;render();}
         return;
       }
       if(b.hasAttribute('data-pin')){
-        const item=saved[Number(b.dataset.pin)];item.pinned=!item.pinned;
-        saved.sort((a,b)=>Number(Boolean(b.pinned))-Number(Boolean(a.pinned)));render();return;
+        const i=Number(b.dataset.pin);await editShelf(items=>{items[i].pinned=!items[i].pinned;items.sort((a,b)=>Number(b.pinned)-Number(a.pinned));});return;
+      }
+      if(b.hasAttribute('data-save-exhibit')){await saveView(q.id);return;}
+      if(b.hasAttribute('data-reload-library')||b.dataset.tab==='Collect'){
+        q.tab='Collect';libraryMessage='';render();
+        try{await openCollection();}catch(err){libraryMessage=err.message;}
+        render();return;
       }
       if(b.hasAttribute('data-graphic')){
         const {rows,labels}=chartData(), metric=metrics[q.key];
-        const period=['wins','allPlay'].includes(q.key)?' · covered weeks '+data.weeks.filter(w=>w<=Number(q.week)).join(','):'';
-        exportGraphic(metric.label+' ('+metric.unit+')','FSFFL NEXT · '+data.league+' · '+data.season+' · '+data.asOf.slice(0,10)+' · '+metric.basis+period+(q.subset!=='all'?' · '+data.teams.find(t=>t.id===q.subset).name:''),labels,rows,q.type);
+        const panelYears=q.subject==='season'?frames.get(frameKey())?.panels.map(p=>p.year):null;
+        const period=(weekly()?' · covered weeks '+data.weeks.filter(w=>w<=Number(q.week)).join(','):'')+
+          (panelYears?.length>1?' · seasons '+panelYears.join(', '):'')+(q.subject==='owner'&&q.compareOwner?' · compared with '+(Number(q.archiveYear)-1):'')+
+          (q.group==='all'?'':' · '+q.group);
+        exportGraphic(metric.label+' ('+metric.unit+')','FSFFL NEXT · '+data.league+' · '+(isArchive()?q.archiveYear:data.season)+' · '+(isArchive()?'season archive':data.asOf.slice(0,10))+' · '+metric.basis+period+(q.subset!=='all'?' · '+(subjects().find(t=>t.id===q.subset)?.name||'Unmatched'):''),labels,rows,q.type,equality(),q.overlay==='median');
         return;
       }
       if(b.hasAttribute('data-export')){
         const {rows,labels}=chartData();
-        const isWeekly=['wins','allPlay'].includes(q.key);
+        const isWeekly=weekly();
         exportRows([...labels,'Unit','League','Franchise filter','Season','Cutoff','Basis','Definition','Covered weeks','State','Publication','Metric version'],
-          rows.map(row=>[...row,metrics[q.key].unit,data.league,q.subset==='all'?'All franchises':data.teams.find(t=>t.id===q.subset).name,data.season,data.asOf,
+          rows.map(row=>[...row,metrics[q.key].unit,data.league,q.subset==='all'?'All franchises':subjects().find(t=>t.id===q.subset)?.name||'Unmatched',isArchive()?q.archiveYear:data.season,isArchive()?'Season archive':data.asOf,
             metrics[q.key].basis,metrics[q.key].definition,
             isWeekly?data.weeks.filter(w=>w<=Number(q.week)).join(' '):'',data.stateId,data.generation,data.version]));
         return;
       }
       if(b.hasAttribute('data-builder-all')||b.dataset.builderTeam){
         q.subset=b.dataset.builderTeam||'all';
-        q.type=b.dataset.builderTeam&&weekly()&&data.weeks.length?'Trend':'Bars';
+        q.type=b.dataset.builderTeam&&canTrend()?'Trend':'Bars';
         render();root.querySelector('.builder-result')?.focus();return;
       }
-      if(b.hasAttribute('data-weekly-chart'))Object.assign(q,{tab:'Create',subset:q.team,key:'wins',type:'Trend'});
+      if(b.hasAttribute('data-weekly-chart'))Object.assign(q,{tab:'Create',subject:'franchise',group:'all',subset:q.team,key:'wins',type:'Trend'});
       else if(b.dataset.tab)q.tab=b.dataset.tab;
-      else if(b.dataset.exhibit){q.id=b.dataset.exhibit;q.tab='Explore';}
-      else if(b.hasAttribute('data-save')){if(!saved.some(s=>s.key===q.key&&s.type===q.type&&s.week===q.week&&s.order===q.order&&s.subset===q.subset))saved.push({key:q.key,type:q.type,week:q.week,order:q.order,subset:q.subset});q.tab='Collect';}
-      else if(b.hasAttribute('data-open')){const {key,type,week,order,subset}=saved[Number(b.dataset.open)];Object.assign(q,{key,type,week,order,subset,tab:'Create'});}
-      else if(b.hasAttribute('data-remove'))saved.splice(Number(b.dataset.remove),1);
+      else if(b.dataset.exhibit){if(b.dataset.discoveryTeam)q.team=b.dataset.discoveryTeam;q.id=b.dataset.exhibit;q.tab='Explore';}
+      else if(b.hasAttribute('data-save')){await saveView();return;}
+      else if(b.hasAttribute('data-open')){
+        const s=saved[Number(b.dataset.open)];
+        if(s.type==='Exhibit'){
+          if(!Object.hasOwn(exhibits,s.exhibit))return;
+          Object.assign(q,{tab:'Explore',id:s.exhibit,team:data.teams.some(t=>t.id===s.subset)?s.subset:managed,week:String(Math.min(data.cutoff,Number(s.week)))});
+          year=Number(s.archiveYear);
+        }else{
+          Object.assign(q,{subject:s.subject,compareOwner:false,draftSource:s.draftSource||'rights',overlay:s.overlay||'none',key:s.key,x:s.x,type:s.type,week:String(Math.min(data.cutoff,Number(s.week))),order:s.order,subset:s.subset,group:s.group,archiveYear:s.archiveYear,tab:'Create'});
+          if(q.subject!=='franchise'){
+            const originalGroup=q.group;
+            await readSubject();
+            if(!active())return;
+            if(q.subject==='owner'&&s.firstYear&&Number(s.firstYear)===Number(s.archiveYear)-1)await compareOwnerSeasons();
+            if(q.subject==='season'){
+              if(['deals','firstsIn','firstsOut','activityRank'].some(k=>k===s.key||k===s.x)&&frames.has(frameKey())&&!frames.get(frameKey()).panels.at(-1).teams.every(t=>t.ranks?.deals!=null))await readSubject(false,true);
+              const cached=frames.get(frameKey());
+              if(cached)frames.set(frameKey(),{panels:cached.panels.filter(p=>p.year>=Number(s.firstYear||s.archiveYear))});
+              let first=frames.get(frameKey())?.panels?.[0];
+              while(first?.previous && first.year>Number(s.firstYear||s.archiveYear) && !sourceError){
+                const previous=first.year;
+                await readSubject(true);
+                first=frames.get(frameKey())?.panels?.[0];
+                if(!first||first.year>=previous)break;
+              }
+            }
+            q.group=originalGroup;q.key=s.key;q.x=s.x;q.type=s.type;
+          }
+          if(q.subject==='franchise'&&q.subset!=='all'&&!data.teams.some(t=>t.id===q.subset))q.subset='all';
+        }
+      }
+      else if(b.hasAttribute('data-remove')){const i=Number(b.dataset.remove);await editShelf(items=>items.splice(i,1));return;}
       else return;
       render();root.querySelector('nav [aria-pressed="true"]')?.focus();
     };

@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 from math import isfinite
+from statistics import pstdev
 from types import SimpleNamespace
 
 from fsffl.persistence.contracts import canonical_fingerprint
@@ -647,12 +648,46 @@ def regular_rank_panel(season, labels, current_totals=None):
                 ranks={field: ranks[field][stats[slot][field]] for field in fields}) for slot in sorted(labels)])
 
 
+def _with_archived_activity(panel, transactions):
+    """Count whole completed receipts on the returned historical league feed only."""
+    if transactions is None:
+        return panel
+    rows = {t["slot"]: dict(deals=0, firstsIn=0, firstsOut=0) for t in panel["teams"]}
+    seen = {}
+    for trade in transactions:
+        if trade.get("status") != "complete" or trade.get("type") != "trade":
+            continue
+        tid, parties = trade.get("transaction_id"), trade.get("roster_ids")
+        if not tid or not isinstance(parties, list) or len(set(parties)) != len(parties) or len(parties) < 2 or set(parties)-rows.keys():
+            return panel
+        if tid in seen:
+            if seen[tid] != trade:
+                return panel
+            continue
+        seen[tid] = trade
+        for slot in parties:
+            rows[slot]["deals"] += 1
+        for pick in trade.get("draft_picks") or []:
+            old, new = pick.get("previous_owner_id"), pick.get("owner_id")
+            if old not in parties or new not in parties or old == new or type(pick.get("round")) is not int:
+                return panel
+            if pick["round"] == 1:
+                rows[old]["firstsOut"] += 1
+                rows[new]["firstsIn"] += 1
+    for team in panel["teams"]:
+        for key, value in rows[team["slot"]].items():
+            team["values"][key] = value
+            team["ranks"][key] = 1 + sum(r[key] > value for r in rows.values())
+    return panel
+
+
 def _scoring_ranks(seasons, labels_by_league, current_totals):
     panels = []
     for index, season in enumerate(seasons):
         try:
-            panels.append(regular_rank_panel(season, labels_by_league[str(season["league"]["league_id"])],
-                                            current_totals if index == 0 else None))
+            panel = regular_rank_panel(season, labels_by_league[str(season["league"]["league_id"])],
+                                       current_totals if index == 0 else None)
+            panels.append(panel)
         except (KeyError, ValueError, TypeError):
             continue
     return sorted(panels, key=lambda panel: panel["year"])
@@ -714,12 +749,13 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
         regularGames=len(results), finalScore=winning_points, allPlay=sum(r["allPlay"] for r in results)/len(results),
         margin=round(winning_points-losing_points,2)))
     starters, receipts = _starter_routes(moves, final, names, labels_by_league)
+    opposing_lineup = _lineup(season, runner_up, title.week)
+    bios = {}
     runway = None
     if bio_loader and final_cutoff and final:
-        bios = bio_loader(year, title.week, _full_roster(final_box) | final.keys())
+        bios = bio_loader(year, title.week, _full_roster(final_box) | final.keys() | opposing_lineup.keys())
         runway = _runway(starters, final_box, names, bios, final_cutoff.date(), winning_points)
     investments = _gross_investments(moves, starters, labels_by_league, names)
-    opposing_lineup = _lineup(season, runner_up, title.week)
     final_opposition = [dict(id=f"sleeper:player:{player}", name=names.get(player, f"Archived player {player}"),
                             points=score) for player, score in opposing_lineup.items()]
     first_lineup = {row["id"]: row for row in starters}
@@ -747,9 +783,23 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
     spend = _pick_spend(moves, league_id, year)
     chronology = _acquisition_chronology(starters)
     opponent_results, _ = _regular_season(season, runner_up, rules.round_weeks[0]-1)
+    def finalist_profile(lineup, games, score):
+        result = dict(scoringSpread=round(pstdev(g["points"] for g in games), 2),
+                      scheduleGap=round(sum(g["won"] + .5*g["tied"] - g["allPlay"] for g in games), 2))
+        if not lineup or score <= 0 or abs(sum(lineup.values())-score) >= .02 or min(lineup.values()) < 0:
+            return result
+        result["topShare"] = round(100 * max(lineup.values()) / score, 2)
+        if final_cutoff and all(pid in bios for pid in lineup):
+            at = final_cutoff.date()
+            ages = {pid: at.year-bios[pid][0].year-((at.month,at.day)<(bios[pid][0].month,bios[pid][0].day)) for pid in lineup}
+            if all(18 <= age <= 60 for age in ages.values()):
+                result["pointsAge"] = round(sum(lineup[p]*ages[p] for p in lineup)/sum(lineup.values()), 2)
+        return result
+
     comparison = [
         dict(name=labels[rid], record=_record(games), points=round(totals[rid], 2),
-             allPlay=round(sum(r["allPlay"] for r in games), 2), finalScore=score)
+             allPlay=round(sum(r["allPlay"] for r in games), 2), finalScore=score,
+             profile=finalist_profile(final if rid==champion else opposing_lineup, games, score))
         for rid, games, score in ((champion, results, winning_points), (runner_up, opponent_results, losing_points))
     ]
     scoring = sorted(totals, key=lambda rid: (-totals[rid], rid))

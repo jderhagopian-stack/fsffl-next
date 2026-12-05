@@ -1782,6 +1782,9 @@ def create_app(
     install_championship_routes(application, store, persistence_store, require_beta_user)
     install_season_annuals(application, store, persistence_store, require_beta_user, snapshot_store=state_snapshot_store)
 
+    from .studio_collection import install_studio_collection
+    install_studio_collection(application, store, persistence_store, require_beta_user)
+
     @application.get("/api/analytics/studio")
     def analytics_studio(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
         from .analytics_studio import studio_dataset
@@ -1852,10 +1855,12 @@ def create_app(
                              snapshot_store=state_snapshot_store)
 
     @application.get("/api/behavioral/profiles")
-    def behavioral_profiles(user_id: str = Depends(require_beta_user)) -> dict[str, object]:
+    def behavioral_profiles(user_id: str = Depends(require_beta_user), state_id: str | None = None) -> dict[str, object]:
         runtime = store.get(user_id)
         if runtime.league_state is None:
             raise HTTPException(status_code=409, detail="No league is loaded")
+        if state_id is not None and runtime.league_state.state_id != state_id:
+            raise HTTPException(409, "League context changed. Reopen owner history.")
         record = behavior_jobs.current(user_id, league_state=runtime.league_state)
         sleeper_ids = {ref.external_id for ref in runtime.league_state.league.provider_refs if ref.provider == "sleeper"}
         exact_state = record.league_state_id == runtime.league_state.state_id
@@ -1888,6 +1893,7 @@ def create_app(
         return {
             "status": record.status.value if exact_state else "updating",
             "league_family_id": record.result.league_family_id,
+            "stateId": runtime.league_state.state_id, "leagueId": runtime.league_state.league.league_id,
             "profiles": [
                 {
                     **profile.model_dump(mode="json"),

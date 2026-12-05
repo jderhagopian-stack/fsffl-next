@@ -1,3 +1,7 @@
+## December 5 · Intelligence exploration
+
+Private beta and main are at #645, `18853fad`. Chart Builder, personal collections, franchise discoveries and the five signature exhibits have a new implementation candidate on `feature/league-intelligence-exploration`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md) records the data coverage, private replay and outstanding release checks.
+
 ## December 4 · Product Experience 2.0 and Visual Intelligence
 
 Management adopted the integrated product roadmap. Implementation and acceptance are tracked in the [Product Experience and Visual Intelligence workstream](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md).
