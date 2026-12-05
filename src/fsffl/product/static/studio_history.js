@@ -365,10 +365,19 @@ window.fsfflStudioHistory = (() => {
     const leagueTable='<details><summary>All franchise ranks by season</summary>'+
       table(['Franchise',...panels.map(p=>p.year)],franchises.map(t=>[t.name,...rowsFor(t).map(({entry})=>
         Number.isFinite(rankOf(entry))?'#'+rankOf(entry):'—')]))+'</details>';
+    const current=panels.at(-1),prior=panels.at(-2);
+    const now=current.teams.find(t=>identity(t)===identity(selected)),then=prior?.teams.find(t=>identity(t)===identity(selected));
+    const connected=now&&then&&current.year===prior.year+1&&current.previous!=null&&String(current.previous)===String(prior.league);
+    const movement=connected&&Number.isFinite(rankOf(now))&&Number.isFinite(rankOf(then))?
+      `<p><b>${esc(now.name)}</b> · #${rankOf(then)} in ${prior.year} → #${rankOf(now)} in ${current.year} for ${esc(measure.toLowerCase())}.</p>`:'';
+    const peer=now&&window.fsfflStudioLibrary?.historicalPeer(current,prior,now.slot);
+    const comparable=peer?`<aside class="historical-comparison"><small>Across the archive</small><h4>A similar season for ${esc(now.name)}</h4>
+      <p>Among the ${peer.size-1} other franchises in ${prior.year}, only ${esc(peer.peer.name)} finished within one place on all three measures.</p>
+      ${table(['League rank',current.year+' · '+now.name,prior.year+' · '+peer.peer.name],[['Points scored','points'],['Wins','wins'],['Trade activity','deals']].map(([label,key])=>[label,'#'+now.ranks[key],'#'+peer.peer.ranks[key]]))}</aside>`:'';
     return `<figure class="rank-race"><figcaption><small>Regular season · ${esc(measure)}</small><h3>${headline}</h3></figcaption>
       <div class="atlas-controls">${controls}</div>${hasRank?plot(franchises.filter(t=>t!==selected).map(t=>paths(t,false)).join('')+paths(selected,true)):'<p>This edition has no verified ranks for this measure. Open the season scorecards below.</p>'}</figure>`+
       (changes.length?'<p>League settings changed entering '+esc(changes.join(', '))+'. Each point still shows the finish under that year’s rules.</p>':'')+
-      actions+'<p>Each rank is relative to that season’s league. #1 is the highest value. Ties share rank. A gap means the season, franchise link or measure is unverified.</p>'+leagueTable+
+      movement+comparable+actions+'<p>Each rank is relative to that season’s league. #1 is the highest value. Ties share rank. A gap means the season, franchise link or measure is unverified.</p>'+leagueTable+
       franchises.map(t=>'<details><summary>'+esc(t.name)+'</summary>'+plot(paths(t,true))+table(headers,yearRows(t))+'</details>').join('');
   }
   return {titles,source,endpoint,render};

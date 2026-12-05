@@ -110,3 +110,29 @@ def test_discovery_population_gaps_and_ties():
     """
     result = subprocess.run(["node", "-e", script], check=True, text=True, capture_output=True)
     assert json.loads(result.stdout) == [[1, 0, 0, 0, 0], -25]
+
+
+def test_archive_discoveries_require_complete_unique_population_matches():
+    if not shutil.which("node"):
+        pytest.skip("Node required for browser-side analytical contracts")
+    script = """
+    global.window={};require('./src/fsffl/product/static/studio_library.js');
+    const {historicalPeer,ownerShift}=window.fsfflStudioLibrary;
+    const panel=(year,id)=>({year,league:id,teams:Array.from({length:8},(_,i)=>({slot:i+1,
+      ranks:{points:i+1,wins:i+1,deals:i+1}}))});
+    const prior=panel(2024,'a'),current=panel(2025,'b');current.previous='a';
+    const peer=()=>historicalPeer(current,prior,1)?.peer.slot??null,first=peer();
+    prior.teams[3].ranks={...prior.teams[1].ranks};const tie=peer();
+    delete prior.teams[1].ranks.wins;const gap=peer();
+    const participants=Array.from({length:8},(_,i)=>({owner:String(i),franchise:'Club '+i}));
+    const season=(year,extra)=>({season:year,participants,trades:[
+      ...Array.from({length:16},(_,i)=>[i%8,(i+1)%8]),
+      ...Array.from({length:extra},(_,i)=>[0,1+i%7])].map(([a,b],id)=>({
+        id,completed:year+'-05-01',sides:[a,b].map(i=>({...participants[i],incoming:['player']}))}))});
+    const later=season(2025,7),earlier=season(2024,0);
+    const shift=ownerShift(later,earlier);
+    earlier.participants=earlier.participants.map((p,i)=>i===0?{...p,owner:null}:p);
+    console.log(JSON.stringify([first,tie,gap,shift.row.values.tradeChange,shift.count,ownerShift(later,earlier)]));
+    """
+    result = subprocess.run(["node", "-e", script], check=True, text=True, capture_output=True)
+    assert json.loads(result.stdout) == [2, None, None, 7, 8, None]

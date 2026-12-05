@@ -688,6 +688,16 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         <div>League median ${f.signed?'absolute gap ':''}${num(f.median)} ${esc(f.unit)} · ${f.count} franchises</div>
         <button data-discovery-team="${esc(f.team.id)}" data-exhibit="${esc(f.id)}">See the comparison →</button></article>`).join('')+'</div>';
     }
+    function ownerStory(){
+      const current=frames.get('receipts/'+q.archiveYear),prior=frames.get('receipts/'+(Number(q.archiveYear)-1));
+      const lead=Number(q.archiveYear)<data.season&&library.ownerShift(current,prior);
+      if(!lead)return '';
+      const n=lead.row.values.tradeChange;
+      return `<article class="discovery-story"><small>Trade activity · ${lead.priorYear}–${lead.year}</small>
+        <h3>${esc(lead.row.name)} changed pace</h3><strong>${Math.abs(n)} <em>${n>0?'more':'fewer'} trades</em></strong>
+        <p>${lead.row.values.deals-n} completed deals in ${lead.priorYear} and ${lead.row.values.deals} in ${lead.year}. The median absolute change among ${lead.count} returning owners was ${num(lead.median)}.</p>
+        <button data-owner-shift>Compare trading seasons →</button></article>`;
+    }
     function archiveGallery() {
       const covers=[
         ['genealogy','Trace an asset','M10 32H36Q42 32 45 22L52 12H90 M36 32H90 M36 32Q42 32 45 42L52 52H90'],
@@ -709,7 +719,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       const week=Number(q.week);
       const weeks=select('week','Through week',[...new Set([...data.weeks,data.cutoff])].map(w=>[String(w),String(w)]),q.week);
       if(q.tab==='Discover') {
-        body='<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+discoveryLead(week)+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
+        body='<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+discoveryLead(week)+ownerStory()+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
           '<div class="studio-cards">'+Object.entries(exhibits).filter(([id])=>!(id in history.titles)).map(([id,title])=>'<button data-exhibit="'+id+'">'+esc(title)+' <span aria-hidden="true">↗</span></button>').join('')+'</div></details>';
       } else if(q.tab==='Explore') {
         body=select('id','Exhibit',Object.entries(exhibits),q.id)+
@@ -806,6 +816,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       if(selectNetworkNode(e,root)||openEvidence(e,root))return;
       const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-owner-shift')){
+        Object.assign(q,{subject:'owner',compareOwner:true,tab:'Create',key:'tradeChange',type:'Bars',subset:'all',group:'all',order:'high'});
+        render();return;
+      }
       if(b.hasAttribute('data-builder-activity')){await readSubject(false,true);return;}
       if(b.hasAttribute('data-compare-owners')){await compareOwnerSeasons();return;}
       if(b.hasAttribute('data-read-subject')||b.hasAttribute('data-prior-season')){await readSubject(b.hasAttribute('data-prior-season'));return;}

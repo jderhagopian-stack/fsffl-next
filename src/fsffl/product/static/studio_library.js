@@ -106,6 +106,34 @@ window.fsfflStudioLibrary = (() => {
         partnerChange:difference(row.values.partners,prior?.partners)}};
     });
   }
+  // Compare closed fields on three separately observed dimensions. A match is
+  // descriptive: it has no predictive score or causal interpretation.
+  function historicalPeer(current,prior,slot){
+    if(!current||!prior||current.year!==prior.year+1||!current.previous||String(current.previous)!==String(prior.league)||
+       current.teams.length<8||current.teams.length!==prior.teams.length)return null;
+    const keys=['points','wins','deals'];
+    const covered=t=>keys.every(k=>Number.isInteger(t.ranks?.[k])&&t.ranks[k]>=1&&t.ranks[k]<=current.teams.length);
+    if(!current.teams.every(covered)||!prior.teams.every(covered))return null;
+    const team=current.teams.find(t=>t.slot===slot);
+    if(!team||!keys.some(k=>team.ranks[k]<=2||team.ranks[k]>=current.teams.length-1))return null;
+    const matches=prior.teams.filter(t=>t.slot!==slot&&keys.every(k=>Math.abs(team.ranks[k]-t.ranks[k])<=1));
+    if(matches.length!==1)return null;
+    return {team,peer:matches[0],year:current.year,priorYear:prior.year,size:current.teams.length,keys};
+  }
+  function ownerShift(current,previous){
+    if(!current||!previous||current.season!==previous.season+1||
+       !current.participants?.length||!previous.participants?.length)return null;
+    const complete=p=>p.participants.every(t=>t.owner)&&new Set(p.participants.map(t=>t.owner)).size===p.participants.length&&
+      p.trades.every(t=>t.sides.every(s=>p.participants.some(r=>r.owner===s.owner)));
+    if(!complete(current)||!complete(previous))return null;
+    const field=ownerComparison(current,previous).filter(r=>finite(r.values.tradeChange));
+    if(field.length<6||current.trades.length<12||previous.trades.length<12)return null;
+    field.sort((a,b)=>Math.abs(b.values.tradeChange)-Math.abs(a.values.tradeChange));
+    const distance=Math.abs(field[0].values.tradeChange),middle=Math.floor(field.length/2);
+    const median=(Math.abs(field[middle].values.tradeChange)+Math.abs(field[Math.floor((field.length-1)/2)].values.tradeChange))/2;
+    if(distance<4||distance-median<3||Math.abs(field[1].values.tradeChange)===distance)return null;
+    return {row:field[0],count:field.length,median,year:current.season,priorYear:previous.season};
+  }
   function discoveries(data,read,week){
     // Editorial thresholds are in football units. Each rule nominates at most
     // one outlier; ties or incomplete league comparisons produce no headline.
@@ -127,5 +155,5 @@ window.fsfflStudioLibrary = (() => {
     }
     return found.sort((a,b)=>b.priority-a.priority);
   }
-  return {subjects,catalog,frame,ownerComparison,discoveries,resumeSelections};
+  return {subjects,catalog,frame,ownerComparison,historicalPeer,ownerShift,discoveries,resumeSelections};
 })();
