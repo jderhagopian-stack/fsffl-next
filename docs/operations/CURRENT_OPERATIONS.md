@@ -1,3 +1,7 @@
+## December 5 · Transaction and research update live
+
+The existing Render private beta serves #650 at `fa48c9bff01e85dd03139c260f5420dff7b36fe5`. Legacy opens at the root and Experience 2.0 opens at `/?experience=2`. Management authorized this incremental release. [Release evidence and outstanding checks](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-650)
+
 ## December 5 · Consumer development after the private beta release
 
 Draft [#650](https://github.com/jderhagopian-stack/fsffl-next/pull/650) builds on the live #648 release. The development branch connects exact trade evaluation to negotiation, franchise-specific free agents to add/drop, and the league record book to its underlying exhibits. The workstream records the implementation, browser checks and remaining acceptance scope. [Development evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#post-release-consumer-development)
