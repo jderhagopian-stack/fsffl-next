@@ -163,9 +163,14 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   function lineupTiles(team,cohort,groups) {
     const positive=[...groups].filter(([,points])=>points>0);
-    const controls=positive.map(([position,points])=>
-      `<option value="${esc(position)}">${esc(position)} · ${num(100*points/cohort.total)}% of points</option>`).join('');
-    return '<div class="anatomy-canvas"><label>Position group<select data-anatomy-focus><option value="">All starters</option>'+controls+'</select></label>'+
+    const totalReading=cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points';
+    const controls=positive.map(([position,points])=>{
+      const contributors=cohort.rows.filter(row=>row.position===position);
+      const reading=contributors.length+' projected starter'+(contributors.length===1?'':'s')+' · '+num(points)+' points · '+num(100*points/cohort.total)+'% of lineup production';
+      return '<option value="'+esc(position)+'" data-reading="'+esc(reading)+'">'+esc(position)+' · '+num(100*points/cohort.total)+'% of points</option>';
+    }).join('');
+    return '<div class="anatomy-canvas"><label>Position group<select data-anatomy-focus><option value="" data-reading="'+esc(totalReading)+'">All starters</option>'+controls+'</select></label>'+
+      '<p class="ed-anatomy-reading" aria-live="polite">'+esc(totalReading)+'</p>'+
       '<div class="studio-treemap" aria-label="Projected full-season points grouped by position and starter">'+positive.map(([pos,n])=>{
         const tiles=cohort.rows.filter(p=>p.position===pos && p.points>0).map(p=>
           '<button type="button" data-player-intelligence-id="'+esc(p.id)+'" data-pi-owner-team-id="'+esc(team.id)+
@@ -176,7 +181,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   document.addEventListener('change',event=>{
     if(!event.target.matches('[data-anatomy-focus]'))return;
-    for(const room of event.target.closest('.anatomy-canvas').querySelectorAll('[data-anatomy-room]')){
+    const canvas=event.target.closest('.anatomy-canvas');
+    canvas.querySelector('.ed-anatomy-reading').textContent=event.target.selectedOptions[0].dataset.reading;
+    for(const room of canvas.querySelectorAll('[data-anatomy-room]')){
       room.hidden=Boolean(event.target.value && room.dataset.anatomyRoom!==event.target.value);
       room.classList.toggle('solo',room.dataset.anatomyRoom===event.target.value);
     }
@@ -197,7 +204,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
     const ageKnown=cohort.rows.every(p=>Number.isFinite(p.age));
     const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
-    return lineupTiles(team,cohort,groups)+'<p>'+esc(team.name)+' · '+cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points</p>'+
+    return lineupTiles(team,cohort,groups)+
       (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
       (bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
       (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
