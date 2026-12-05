@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261205-owner-partners';
+const fsfflBehaviorUiVersion='20261205-owner-season-receipts';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -241,7 +241,9 @@ function fsfflWireTradeResults() {
   input.oninput = clearSeason;
 
   button.onclick = async () => {
-    const year = select.value === 'other' ? input.value : select.value, league = state.context.league_id;
+    const year = select.value === 'other' ? input.value : select.value;
+    const archiveScope=()=>JSON.stringify([state.context?.user_id,state.context?.league_id,state.context?.team_id,state.context?.state_id,state.context?.publication_generation_id]);
+    const scope=archiveScope(),cutoff=state.context.state_id;
     if (!/^\d{4}$/.test(year) || (select.value === 'other' && !input.reportValidity())) {
       output.textContent = 'Enter a season within the available history window.'; return;
     }
@@ -249,8 +251,8 @@ function fsfflWireTradeResults() {
     clearSeason();
     findings.textContent = 'Reading the season archive…';
     try {
-      const data = await api('/api/behavioral/trade-results/'+year, {method:'POST'});
-      if (!panel.isConnected || state.context?.league_id !== league) return;
+      const data = await api('/api/behavioral/trade-results/'+year+'?state_id='+encodeURIComponent(cutoff), {method:'POST'});
+      if (!panel.isConnected || archiveScope()!==scope || data.season!==Number(year)) return;
       edition = data;
       window.fsfflAttachArchiveExhibits?.(panel.querySelector('[data-owner-exhibits]'),data,['trading','genealogy']);
       const reads = data.findings?.[owner] || [];
@@ -258,6 +260,23 @@ function fsfflWireTradeResults() {
         <h3>${escapeHtml(read.title)}</h3><p>${escapeHtml(read.text)}</p>
         <button class="secondary-button" type="button" data-owner-finding="${index}">Show the deals</button>
       </article>`).join('') : '<p>This season has no verified finding about playoff starts or first-round picks. The trade receipts are available below.</p>';
+      if(window.fsfflStudioEnabled){
+        const periods=new Map();
+        for(const trade of data.trades){
+          if(!trade.sides.some(s=>s.owner===owner)||!trade.completed)continue;
+          const month=trade.completed.slice(0,7);
+          if(!periods.has(month))periods.set(month,new Set());
+          periods.get(month).add(trade.id);
+        }
+        if(periods.size){
+          const peak=Math.max(...[...periods.values()].map(ids=>ids.size));
+          const activity=document.createElement('section');activity.className='ed-owner-season';
+          activity.innerHTML='<h3>When this owner traded</h3><div class="ed-trade-calendar">'+[...periods].sort(([a],[b])=>a.localeCompare(b)).map(([m,ids])=>
+            '<button type="button" data-period="'+escapeHtml(m)+'" aria-label="'+escapeHtml(m)+' · '+ids.size+' exchanges"><b>'+ids.size+'</b><i style="height:'+Math.round(42*ids.size/peak)+'px"></i><span>'+escapeHtml(m.slice(5))+'</span></button>').join('')+'</div>';
+          activity.querySelectorAll('button').forEach(button=>button.onclick=()=>showTrades([...periods.get(button.dataset.period)]));
+          findings.prepend(activity);
+        }
+      }
       all.hidden = false;
     } catch(error) { findings.textContent = String(error.message || error); }
     finally {button.disabled = select.disabled = input.disabled = false;}

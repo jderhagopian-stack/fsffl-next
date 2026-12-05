@@ -76,13 +76,19 @@ window.fsfflStudioHistory = (() => {
           <text text-anchor="middle" x="${n.x}" y="${n.y+4}">${esc(monogram)}</text><text class="franchise-map-name" x="${nameX}" y="${nameY}" text-anchor="${outside?(onLeft?'end':'start'):'middle'}">${esc(words.slice(0,2).join(' ').slice(0,16))}</text></a>`;
       }).join('');
       const partners=selected?links.filter(l=>l.a===highlighted||l.b===highlighted):links;
+      const personalDeals=selected?new Set(deals.filter(t=>t.sides.some(s=>identity(s)===highlighted)).map(t=>t.id)).size:0;
+      const leading=partners[0];
+      const partnerName=leading&&selected?nodes.get(leading.a===highlighted?leading.b:leading.a)?.name:null;
+      const concentration=personalDeals&&partnerName?'<p><b>'+esc(partnerName)+'</b> participated in '+
+        leading.trades.size+' of '+personalDeals+' recorded deals involving '+esc(selected[1].name)+' ('+
+        Math.round(100*leading.trades.size/personalDeals)+'%).</p>':'';
       const routes=partners.slice(0,4).map(l=>`<button data-studio-evidence="studio-deals-${nodes.get(l.a).index}-${l.index}"><span>${esc(l.label)}</span><b>${l.trades.size} deals</b></button>`).join('');
       const selector='<label>Highlight a franchise<select data-history-focus="partner"><option value="">League wide</option>'+
         [...nodes].map(([key,n])=>`<option value="${esc(key)}" ${key===highlighted?'selected':''}>${esc(n.name)}</option>`).join('')+'</select></label>';
       return `<div class="trade-atlas"><div class="atlas-heading"><small>${esc(payload.season)} · Trading ecosystem</small>
         <h3>${selected?esc(selected[1].name):'Who trades together?'}</h3></div>
         <div class="atlas-spread"><svg class="studio-network" viewBox="-80 -8 440 253" role="group" aria-label="Trading relationships by ${unit}">${lines}${marks}</svg>
-        <div class="partner-routes"><h4>${selected?'Trading partners':'Most active pairs'}</h4>${routes||'No recorded pair'}</div></div><h4>Completed trades by month</h4>${calendar}<div class="atlas-controls">${selector}${controls}${filters}</div>
+        <div class="partner-routes"><h4>${selected?'Trading partners':'Most active pairs'}</h4>${concentration}${routes||'No recorded pair'}</div></div><h4>Completed trades by month</h4>${calendar}<div class="atlas-controls">${selector}${controls}${filters}</div>
         <p>${deals.length} of ${payload.trades.length} completed receipts · Thicker links mean more shared deals. Select a pair for its receipts.</p></div>`+
         [...nodes].map(([owner,n])=>{
           const adjacent=links.filter(l=>l.a===owner||l.b===owner);
@@ -222,13 +228,16 @@ window.fsfflStudioHistory = (() => {
       function renderExchange({trade,side,item}){
         const id='studio-transfer-selected';
         const linked=item.package;
+        const subsequent=(item.successorTransfers||[]).map(key=>payload.successorReceipts?.[key])
+          .filter(row=>row && row.season===payload.season+1 && Array.isArray(row.sides));
+        const laterEvidence=subsequent.length?'<h4>Linked-season trade receipts</h4>'+subsequent.map(row=>receipt(row)).join(''):'';
         const trail=Number.isInteger(item.start)?(side.pickTrail||[]).slice(item.start+1,item.start+item.length):[];
         return `<article class="asset-tree"><p class="graph-caption">${esc(trade.completed.slice(0,10))} · ${esc(side.franchise)}</p>
           ${familyPath(trade,side)}${exchangeGraph(trade,side,item,id)}
           ${linked?`<details id="${id}-later"><summary>Later package evidence</summary><p>Transaction ${esc(linked.id)} · ${esc((linked.players||[]).join(' + ')||'No player return recorded')}.</p></details>`:''}
-          ${receipt(trade,id)}
+          ${receipt(trade,id)}${laterEvidence}
           ${kind==='picks'&&!trail.length?'<p>'+ (item.selected?'Draft selection verified.':item.reused?'Moved in a later deal.':'Further use unverified.')+'</p>':''}
-          ${trail.length?`<details><summary>Verified movements and draft outcome</summary><ul>${trail.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>`:''}
+          ${trail.length?`<section class="ed-custody-trail"><h4>Verified movements and draft outcome</h4><ol>${trail.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></section>`:''}
           </article>`;
       }
       const timeline=events.length>1?'<ol class="ed-custody-years" aria-label="Recorded acquisitions">'+events.map(e=>
@@ -296,7 +305,7 @@ window.fsfflStudioHistory = (() => {
       ];
       const finalPairs=finalistMeasures.filter(([, ,read])=>finalists.length===2&&finalists.every(t=>Number.isFinite(read(t))));
       const finalBrief=finalPairs.length?'<section class="final-match"><small>'+esc(anchor.year)+' final</small><h3>'+esc(finalists[0].name)+' vs '+esc(finalists[1].name)+'</h3>'+
-        finalPairs.map(([label,unit,read])=>'<div><h4>'+label+'</h4>'+bars(finalists.map(t=>[t.name,read(t)]),unit)+'</div>').join('')+
+        finalPairs.map(([label,unit,read])=>'<div><h4>'+label+'</h4>'+bars(finalists.map(t=>[t.name,read(t)]),unit)+'<small>Champion minus runner-up · '+num(read(finalists[0])-read(finalists[1]))+' '+(unit==='%'?'percentage points':unit)+'</small></div>').join('')+
         (finalPairs.some(pair=>pair[2]===finalistRate)&&finalists.some(t=>!Number.isFinite(t.allPlayRate)&&!(t===finalists[0]&&t.name===anchor.name&&Number.isFinite(anchor.allPlay)))?'<small>Historical finalist rates derived from rounded all-play wins are approximate.</small>':'')+'</section>':'';
       const finalistProfiles=anchor.year===issue.season && issue.finalists?.length===2?
         [['scoringSpread','Regular-season scoring variability','pts (SD)'],['scheduleGap','Head-to-head minus all-play','wins'],
@@ -409,10 +418,15 @@ window.fsfflStudioHistory = (() => {
       ${table(['League rank',current.year+' · '+now.name,prior.year+' · '+peer.peer.name],[['Points scored','points'],['Wins','wins'],['Trade activity','deals']].map(([label,key])=>[label,'#'+now.ranks[key],'#'+peer.peer.ranks[key]]))}</aside>`:'';
     const available=rowsFor(selected).filter(({entry})=>Number.isFinite(rankOf(entry)));
     const inspection=available.find(({panel})=>String(panel.year)===focus.inspectYear)||available.at(-1);
+    const preceding=inspection&&available.find(({panel})=>panel.year===inspection.panel.year-1 &&
+      panel.league!=null && String(panel.league)===String(inspection.panel.previous) &&
+      panel.basis && panel.basis===inspection.panel.basis && panel.teams.length===inspection.panel.teams.length);
+    const shift=preceding?rankOf(preceding.entry)-rankOf(inspection.entry):null;
+    const shiftReading=preceding?' · '+(shift===0?'Held rank':(shift>0?'Rose ':'Fell ')+Math.abs(shift)+' place'+(Math.abs(shift)===1?'':'s'))+' since '+preceding.panel.year:'';
     const seasonInspector=inspection?'<div class="ed-rank-inspector">'+
       selector('inspectYear','Inspect a season',available.map(({panel})=>[String(panel.year),String(panel.year)]),String(inspection.panel.year))+
       '<strong>#'+rankOf(inspection.entry)+'</strong><span>'+esc(inspection.entry.name)+' · '+
-      esc(measure)+' · '+num(valueOf(inspection.entry))+' '+esc(unit)+'</span></div>':'';
+      esc(measure)+' · '+num(valueOf(inspection.entry))+' '+esc(unit)+shiftReading+'</span></div>':'';
     return `<figure class="rank-race"><figcaption><small>Regular season · ${esc(measure)}</small><h3>${headline}</h3></figcaption>
       ${hasRank?plot(franchises.filter(t=>t!==selected).map(t=>paths(t,false)).join('')+paths(selected,true)):'<p>This edition has no verified ranks for this measure. Open the season scorecards below.</p>'}${seasonInspector}<div class="atlas-controls">${controls}</div></figure>`+
       (changes.length?'<p>League settings changed entering '+esc(changes.join(', '))+'. Each point still shows the finish under that year’s rules.</p>':'')+

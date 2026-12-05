@@ -136,3 +136,22 @@ def test_archive_discoveries_require_complete_unique_population_matches():
     """
     result = subprocess.run(["node", "-e", script], check=True, text=True, capture_output=True)
     assert json.loads(result.stdout) == [2, None, None, 7, 8, None]
+
+
+def test_frozen_chart_supports_old_bookmarks_and_validates_bounded_axes():
+    from pydantic import ValidationError
+    from fsffl.product.studio_collection import StudioBookmark
+
+    item = dict(key="expectedWins", type="Scatter", x="firstPlaceOdds", stateId="state",
+                week="10", archiveYear="2025", generation="generation")
+    assert StudioBookmark.model_validate(item).frozen is None
+    snapshot = dict(as_of="2026-11-01T12:00:00Z", labels=["Franchise", "Odds", "Wins"],
+                    rows=[["One", 65, 8], ["Two", 0, None]])
+    saved = StudioBookmark.model_validate({**item, "frozen": snapshot})
+    assert saved.frozen.rows[1] == ("Two", 0, None)
+    for changes in ({"rows": [["One", 8]]}, {"rows": [["One", 1, 1]]*33},
+                    {"rows": [["One", float("inf"), 1]]}):
+        with pytest.raises(ValidationError):
+            StudioBookmark.model_validate({**item, "frozen": {**snapshot, **changes}})
+    with pytest.raises(ValidationError):
+        StudioBookmark.model_validate({**item, "type": "Bars", "frozen": snapshot})

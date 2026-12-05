@@ -140,6 +140,7 @@ window.fsfflStudioLibrary = (() => {
     const rules=[
       {key:'ageGap',min:2,spread:1,id:'age',title:'Older starters carry a younger roster',unit:'years'},
       {key:'share',min:20,spread:4,id:'exposure',title:'One starter carries an outsized share',unit:'%'},
+      {key:'winsSpread',min:0,spread:.5,id:'outlook',title:'The widest range of simulated wins',unit:'wins (SD)'},
       {key:'scheduleGap',min:1.5,spread:1,id:'standings',title:'The record and scoring tell different stories',unit:'wins',signed:true}
     ];
     const found=[];
