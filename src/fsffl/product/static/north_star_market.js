@@ -543,10 +543,10 @@
           market_percentile:row.broad_market_percentile,intrinsic_percentile:row.intrinsic_percentile,value_gap:(finite(row.broad_market_percentile)&&finite(row.intrinsic_percentile)?100*(row.intrinsic_percentile-row.broad_market_percentile):null),overall_rank:null,position_rank:null
         };
       });
-      if(aligned&&freeStateIsCurrent){
+      if(window.fsfflStudioEnabled&&aligned&&freeStateIsCurrent){
         const depth=league.current_position_depth;
         const scoped=depth?.league_state_id===lenses.league_state_id&&depth.league_id===context().league_id;
-        attachFranchiseFits(market.playerRows,scoped?depth:null,context().team_id);
+        window.fsfflEdition.attachFranchiseFits(market.playerRows,scoped?depth:null,context().team_id);
       }
       deriveRanks(market.playerRows);market.playerLoaded=true;
       if(lenses?.fsffl_intrinsic?.status==="building"||lenses?.surface_readiness?.status==="building_optional"){
@@ -665,25 +665,6 @@
     rows=rows.filter(row=>(!query||(row.full_name+" "+row.position+" "+(row.nfl_team||"")).toLowerCase().includes(query))&&(!f.position||row.position===f.position)&&(!f.nfl||row.nfl_team===f.nfl));
     const sort=market.freeSort,key=sort.key,dir=sort.direction==="asc"?1:-1;rows.sort((a,b)=>{const av=a[key],bv=b[key];if(av==null&&bv==null)return String(a.full_name).localeCompare(String(b.full_name));if(av==null)return 1;if(bv==null)return-1;if(typeof av==="number"&&typeof bv==="number")return(av-bv)*dir;return String(av).localeCompare(String(bv))*dir});return rows;
   }
-  function attachFranchiseFits(rows,depth,teamId){
-    const rooms=new Map((depth?.strengths||[]).filter(s=>s.team_id===teamId&&s.status==='ready'&&
-      Number.isInteger(s.league_rank)&&s.league_rank>0&&s.league_rank<=s.team_count).map(s=>[s.slot,s]));
-    const reserves=new Map();
-    const key=r=>JSON.stringify([r.position,r.forecastModel,r.forecastDate]);
-    for(const r of rows){
-      if(r.owner_team_id!==teamId||r.role!=='reserve'||!r.confirmedReserve||r.slot==='IR'||r.slot==='TAXI'||
-          !r.forecastModel||!r.forecastDate||r.forecast_status!=='ready'||!finite(r.publishedProjection))continue;
-      const k=key(r),other=reserves.get(k);
-      if(!other||r.publishedProjection<other.publishedProjection)reserves.set(k,r);
-    }
-    for(const r of rows){
-      if(!r.free_identity||!['active','injured','pup'].includes(r.activity)||r.forecast_status!=='ready'||!finite(r.publishedProjection))continue;
-      const peer=reserves.get(key(r)),room=rooms.get(r.position);
-      if(!peer||r.publishedProjection<=peer.publishedProjection)continue;
-      r.franchiseFit={reserve:peer.full_name,gain:r.publishedProjection-peer.publishedProjection,rank:room?.league_rank,count:room?.team_count};
-    }
-  }
-
   function matchesCollection(row,collection){
     if(collection==='fit')return !!row.franchiseFit;
     if(collection==='forecast')return ['active','injured','pup'].includes(row.activity) && row.forecast_status==='ready' && finite(row.projection);
@@ -724,7 +705,7 @@
   function waiverEvaluator(){
     const add=market.waiverPlayer;if(!add)return"";
     const managed=market.playerRows.filter(row=>String(row.owner_team_id||"")===String(context().team_id) && (!window.fsfflStudioEnabled||!['TAXI','IR'].includes(row.slot))).sort((a,b)=>(a.projected_starter?1:0)-(b.projected_starter?1:0)||String(a.full_name).localeCompare(String(b.full_name)));
-    return"<section class='market-ns-waiver'><div class='market-ns-detail-top'><div><p class='eyebrow'>Add / Drop Detail</p><h3>Add "+esc(add.full_name)+"</h3><p>Choose a drop candidate. The governed evaluator runs only when you ask.</p></div><button type='button' class='text-button' data-waiver-close>Close</button></div><label><span>Drop from your roster</span><select data-waiver-drop><option value=''>Use open roster slot</option>"+managed.map(row=>"<option value='"+esc(row.player_id)+"'"+(market.waiverDrop===row.player_id?" selected":"")+">"+esc(row.full_name)+" · "+esc(row.position)+" · "+esc(row.role)+"</option>").join("")+"</select></label><button type='button' class='primary-button' data-waiver-run "+(market.waiverBusy?"disabled":"")+">"+(market.waiverBusy?"Running governed evaluation…":"Evaluate add/drop")+"</button>"+waiverResultMarkup(market.waiverResult)+"</section>";
+    return"<section class='market-ns-waiver'><div class='market-ns-detail-top'><div><p class='eyebrow'>Add / Drop Detail</p><h3>Add "+esc(add.full_name)+"</h3><p>"+(window.fsfflStudioEnabled&&add.franchiseFit?"The roster comparison starts with "+esc(add.franchiseFit.reserve)+". Choose any eligible drop or an open slot.":"Choose a drop candidate. The governed evaluator runs only when you ask.")+"</p></div><button type='button' class='text-button' data-waiver-close>Close</button></div><label><span>Drop from your roster</span><select data-waiver-drop><option value=''>Use open roster slot</option>"+managed.map(row=>"<option value='"+esc(row.player_id)+"'"+(market.waiverDrop===row.player_id?" selected":"")+">"+esc(row.full_name)+" · "+esc(row.position)+" · "+esc(row.role)+"</option>").join("")+"</select></label><button type='button' class='primary-button' data-waiver-run "+(market.waiverBusy?"disabled":"")+">"+(market.waiverBusy?"Running governed evaluation…":"Evaluate add/drop")+"</button>"+waiverResultMarkup(market.waiverResult)+"</section>";
   }
   function renderFreeAgents(body){
     if(!market.playerLoaded){body.innerHTML="<section class='market-ns-section-head'><div><p class='eyebrow'>Free Agents</p><h2>What can I add without a trade?</h2><p>Available-player discovery is immediate; add/drop evaluation is explicit.</p></div></section>"+(market.playerError?unavailable("Free Agents unavailable",market.playerError):loading("Loading available players","Reading current State, Forecast and separate Value lenses."));if(!market.playerLoading&&!market.playerError)void ensurePlayerUniverse();return}
@@ -776,7 +757,7 @@
       const next=body.querySelector('[data-free-filter="'+control.dataset.freeFilter+'"]');
       next.focus({preventScroll:true});if(control.type==='search')next.setSelectionRange(caret,caret)}));
     sort?.addEventListener("change",()=>{freePage=0;market.freeSort={key:sort.value,direction:["age","position_rank"].includes(sort.value)?"asc":"desc"};renderFreeAgents(body)});
-    body.querySelectorAll("[data-free-evaluate]").forEach(button=>button.addEventListener("click",()=>{market.waiverSeq++;market.waiverBusy=false;market.waiverPlayer=market.playerRows.find(row=>row.player_id===button.dataset.freeEvaluate)||null;market.waiverDrop="";market.waiverResult=null;renderFreeAgents(body);document.querySelector(".market-ns-waiver")?.scrollIntoView({behavior:"smooth",block:"nearest"})}));
+    body.querySelectorAll("[data-free-evaluate]").forEach(button=>button.addEventListener("click",()=>{market.waiverSeq++;market.waiverBusy=false;market.waiverPlayer=market.playerRows.find(row=>row.player_id===button.dataset.freeEvaluate)||null;market.waiverDrop=window.fsfflStudioEnabled?(market.waiverPlayer?.franchiseFit?.reserveId||""):"";market.waiverResult=null;renderFreeAgents(body);document.querySelector(".market-ns-waiver")?.scrollIntoView({behavior:"smooth",block:"nearest"})}));
     body.querySelector("[data-waiver-close]")?.addEventListener("click",()=>{market.waiverSeq++;market.waiverBusy=false;market.waiverPlayer=null;market.waiverResult=null;renderFreeAgents(body)});
     body.querySelector("[data-waiver-drop]")?.addEventListener("change",event=>{market.waiverDrop=event.target.value||"";market.waiverSeq++;market.waiverResult=null;market.waiverBusy=false;renderFreeAgents(body);body.querySelector("[data-waiver-drop]")?.focus({preventScroll:true})});
     body.querySelector("[data-waiver-run]")?.addEventListener("click",runWaiver);

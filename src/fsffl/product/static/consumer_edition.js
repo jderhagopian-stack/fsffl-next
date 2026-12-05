@@ -22,6 +22,25 @@ window.fsfflEdition = (() => {
       '<button type="button" data-'+attribute+'="'+esc(key)+'" aria-pressed="'+(key===selected)+'">'+esc(title)+'</button>').join('')+'</div>';
   }
 
+  function attachFranchiseFits(rows,depth,teamId){
+    const rooms=new Map((depth?.strengths||[]).filter(s=>s.team_id===teamId&&s.status==='ready'&&
+      Number.isInteger(s.league_rank)&&s.league_rank>0&&s.league_rank<=s.team_count).map(s=>[s.slot,s]));
+    const reserves=new Map();
+    const key=r=>JSON.stringify([r.position,r.forecastModel,r.forecastDate]);
+    for(const r of rows){
+      if(r.owner_team_id!==teamId||r.role!=='reserve'||!r.confirmedReserve||r.slot==='IR'||r.slot==='TAXI'||
+          !r.forecastModel||!r.forecastDate||r.forecast_status!=='ready'||!Number.isFinite(r.publishedProjection))continue;
+      const k=key(r),other=reserves.get(k);
+      if(!other||r.publishedProjection<other.publishedProjection)reserves.set(k,r);
+    }
+    for(const r of rows){
+      if(!r.free_identity||!['active','injured','pup'].includes(r.activity)||r.forecast_status!=='ready'||!Number.isFinite(r.publishedProjection))continue;
+      const peer=reserves.get(key(r)),room=rooms.get(r.position);
+      if(!peer||r.publishedProjection<=peer.publishedProjection)continue;
+      r.franchiseFit={reserveId:peer.player_id,reserve:peer.full_name,gain:r.publishedProjection-peer.publishedProjection,rank:room?.league_rank,count:room?.team_count};
+    }
+  }
+
   function positionRooms(rows) {
     const ready = rows.filter(row => row.status === 'ready' && Number.isInteger(row.league_rank) &&
       Number.isInteger(row.team_count) && row.league_rank > 0 && row.league_rank <= row.team_count);
@@ -184,5 +203,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
+  return {attachFranchiseFits, choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
 })();
