@@ -301,3 +301,110 @@
   .fsffl-experience #player-intelligence-root .ed-fit .pi-phase-label-svg {font:700 11px/1 system-ui;}
   .fsffl-experience #player-intelligence-root [data-pi-zoom] {min-height:40px;white-space:normal;}
 }
+
+@media screen {
+  .fsffl-experience {
+    --ed-ink:#132f40; --ed-muted:#465e6d; --ed-line:#d3e0e3;
+    --ed-paper:#fff; --ed-green:#096852; --ed-blue:#315e9f; --ed-tint:#edf5f0;
+  }
+  .fsffl-experience :is(.ed-free-discovery,.ed-free-list,.ed-vintages,.ed-career-horizons,.ed-result-chart,.ed-result-meaning) {
+    background:var(--ed-paper);border:1px solid var(--ed-line);border-radius:10px;padding:clamp(13px,2vw,24px);min-width:0;color:var(--ed-ink);
+  }
+  .fsffl-experience .ed-free-discovery {border-top:4px solid var(--ed-green);background:linear-gradient(115deg,#f0f7f2,#fff);}
+  .fsffl-experience :is(.ed-free-discovery h2,.ed-result-chart h3,.ed-result-meaning h3,.ed-vintages h3,.ed-career-horizons h3,.ed-free-list h3) {
+    margin:0 0 10px;font:700 clamp(21px,3vw,30px)/1.1 var(--sport-display);color:var(--ed-ink);
+  }
+  .ed-free-discovery header small,.ed-career-horizons>small {font:700 12px/1.5 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-green);}
+  .ed-collections {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .ed-collections button {min-width:0;min-height:56px;border:1px solid var(--ed-line);border-radius:6px;text-align:left;padding:6px 8px;color:var(--ed-ink);background:white;}
+  .ed-collections button[aria-pressed=true] {background:#103b39;color:#fff;border-color:#103b39;}
+  .ed-collections b,.ed-collections span {display:block;}
+  .ed-collections b {font:700 24px/1.15 var(--sport-display);}.ed-collections span {font:600 12px/1.3 system-ui;}
+  .ed-free-list>header,.ed-pagination,.ed-free-list .ed-free-row {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .ed-free-list>header small,.ed-source,.ed-vintages small {color:var(--ed-muted);font-size:12px;}
+  .fsffl-experience #market-ns-body .ed-free-list .ed-free-row {padding:2px 0;border:0;border-top:1px solid var(--ed-line);border-radius:0;}
+  .ed-free-list .ed-scout-row {flex:1;min-width:0;border:0;}
+  .ed-free-list .ed-add,.ed-pagination button {min-height:44px;font:700 12px system-ui;color:var(--ed-green);background:white;border:1px solid var(--ed-line);border-radius:6px;padding:5px 8px;}
+  .ed-pagination {margin-top:10px;font:600 13px system-ui;}.ed-pagination button:disabled {opacity:.48;}
+  .ed-result-chart,.ed-result-meaning,.ed-vintages,.ed-career-horizons {margin:12px 0;}
+  .ed-result-measure h4 {font-size:14px;margin:12px 0 4px;}
+  .ed-result-measure>div,.ed-career-horizons>div {display:grid;align-items:center;grid-template-columns:60px minmax(32px,1fr) 65px;gap:8px;font:500 13px/1.6 system-ui;}
+  .ed-result-measure b,.ed-career-horizons strong {text-align:right;font-variant-numeric:tabular-nums;}
+  .ed-result-measure i,.ed-career-horizons i {display:block;height:7px;background:#e7edef;border-radius:3px;overflow:hidden;}
+  .ed-result-measure em,.ed-career-horizons em {display:block;height:100%;background:var(--ed-blue);}
+  .ed-result-measure>div:last-child em,.ed-career-horizons em {background:var(--ed-green);}
+  .ed-vintages>div {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--ed-line);padding:8px 0;}
+  .ed-vintages b,.ed-vintages small {display:block;}.ed-vintages strong {white-space:nowrap;}
+  .ed-career-horizons footer,.ed-forecast-key summary {margin-top:12px;font-weight:700;}
+  .fsffl-experience .ed-field-room button {border-radius:6px;line-height:1.25;}
+  .fsffl-experience .right-grid summary {min-height:44px;}
+  .fsffl-experience .ed-field-room button strong {font-size:clamp(13px,1.15vw,17px);}
+  .fsffl-experience :is(.ed-collections,.ed-pagination,.ed-free-list) button:focus-visible {outline:3px solid #3874b2;outline-offset:1px;}
+  @media(min-width:960px){
+    .ed-free-discovery {display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);gap:8px 30px;align-items:center;}
+    .ed-free-discovery p {grid-column:1/-1;margin:0;}
+    .ed-free-list .ed-scout-row {grid-template-columns:42px minmax(0,1fr) 125px;}
+    .ed-result-chart {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px;}
+    .ed-result-chart h3 {grid-column:1/-1;}
+  }
+}
+@media screen {
+  .ed-career-horizons i {position:relative;}
+  .ed-career-horizons i em {position:absolute;}
+  .ed-career-horizons>div>small {grid-column:2/-1;color:#496076;margin-top:-5px;}
+  .ed-asset-core {padding:12px 0;}
+  .ed-asset-core h4 {margin:0 0 8px;font-family:var(--sport-display);}
+  .ed-asset-core>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .fsffl-experience .ed-asset-core button {display:grid;align-content:start;gap:5px;background:#eaf2f0;color:#102e40;border:0;border-top:3px solid #357963;padding:10px;text-align:left;overflow-wrap:anywhere;}
+  .ed-asset-core strong {font:700 clamp(1rem,3vw,2rem)/1 var(--sport-display);}
+}
+@media screen {
+  .fsffl-experience .ed-workspace {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:clamp(12px,2vw,24px);margin:16px 0;}
+  .ed-workspace>* {min-width:0;}
+  .fsffl-experience .ed-paper {padding:clamp(15px,2vw,26px);background:#fff;color:#152f41;border:1px solid #c7d5da;border-radius:8px;}
+  .fsffl-experience .ed-paper :is(h2,h3) {font:700 clamp(1.4rem,3vw,2.45rem)/1.05 var(--sport-display);color:#142f43;margin:.2em 0 .55em;}
+  .fsffl-experience :is(.ed-paper,.ed-race-reader)>small {color:#276656;font:700 12px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase;}
+  .ed-choice-set {display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 15px;}
+  .fsffl-experience .ed-choice-set button,.fsffl-experience .ed-select-label select {background:#f4f7f7;color:#234255;border:1px solid #acbfc6;border-radius:5px;min-height:42px;padding:7px 11px;font:650 14px/1.2 system-ui;}
+  .fsffl-experience .ed-choice-set button[aria-pressed=true] {background:#123850;color:white;border-color:#123850;}
+  .ed-select-label {display:grid;gap:6px;font:650 14px system-ui;margin:12px 0;}
+  .ed-trade-plan .search-instructions {margin:18px 0 0;}
+  .fsffl-experience :is(.ed-offer-brief,.ed-race-reader,.season-champion) button {color:#134d45;background:white;border:1px solid #93aea8;border-radius:5px;min-height:44px;padding:8px 13px;font-weight:700;}
+  .fsffl-experience button.ed-race-line {display:grid;width:100%;grid-template-columns:minmax(0,1.2fr) minmax(24px,1fr) 4.2em;align-items:center;gap:10px;text-align:left;margin:0;padding:8px 4px;border:0;border-bottom:1px solid #dbe3e6;border-radius:0;background:white;color:#182f42;font-size:14px;min-height:42px;}
+  .ed-race-line span {overflow-wrap:anywhere;font-weight:620;}
+  .ed-race-line strong {text-align:right;font-variant-numeric:tabular-nums;}
+  .ed-race-line i {background:#e4ebeb;height:7px;display:block;}
+  .ed-race-line em {display:block;height:100%;background:#608799;}
+  .fsffl-experience button.ed-race-line[aria-pressed=true] {background:#e7f3ed;color:#0f503d;}
+  .ed-race-line[aria-pressed=true] em {background:#1e785d;}
+  .ed-race-reader {padding:16px 0 0;}
+  .ed-history-desk .record-studies {display:block;}
+  .ed-final-score {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px;}
+  .ed-final-score>div {display:grid;align-content:start;gap:4px;padding:12px;background:#edf3f1;color:#143e35;border-top:3px solid #30715c;}
+  .ed-final-score>div+div {background:#f2f4f5;border-color:#7b8d9b;color:#243e50;}
+  .ed-final-score b {overflow-wrap:anywhere;}
+  .ed-final-score strong {font:700 clamp(1.4rem,3vw,2.4rem)/1.1 var(--sport-display);font-variant-numeric:tabular-nums;}
+  .ed-press-score {display:block;margin:12px 0 5px;font:650 14px/1.2 system-ui;}
+  .ed-press-score strong {font:700 clamp(1.9rem,4vw,3.2rem)/1 var(--sport-display);}
+  .fsffl-experience .press-shelf .book-spine>span {color:#3d5262;font-size:14px;}
+  .ed-study-board>div {display:grid;gap:7px;}
+  .fsffl-experience .ed-study-board button {display:grid;grid-template-rows:auto 1fr auto;gap:6px;text-align:left;background:#edf4f4;color:#13394a;padding:12px;border:0;border-left:3px solid #427e79;border-radius:3px;}
+  .ed-study-board b {font:650 1.25rem/1.1 var(--sport-display);}
+  .ed-study-board span {color:#176251;font-weight:650;}
+  .ed-study-board small {color:#385866;}
+  @media(min-width:750px) {
+    .fsffl-experience .ed-workspace {grid-template-columns:minmax(280px,.88fr) minmax(0,1.3fr);}
+    .fsffl-experience .ed-history-desk {grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);}
+    .ed-study-board>div {grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+  }
+}
+@media screen {
+  .fsffl-experience .record-library:has(.ed-history-desk) {display:block;}
+  .fsffl-experience .press-library>.ed-mast {margin-bottom:12px;}
+  .fsffl-experience .strategic-explore:has(.ed-trade-plan) {max-width:none;margin:0;}
+  .fsffl-experience .panel:has(.ed-trade-plan)>.fsffl-market-progress.ready {display:none;}
+  .ed-trade-rooms {display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin:14px 0;}
+  .fsffl-experience .ed-trade-rooms button {display:grid;gap:4px;align-content:center;padding:8px 4px;color:#244e59;background:#edf4f4;border:0;border-top:3px solid #5e8b8c;}
+  .fsffl-experience .ed-trade-rooms button[aria-pressed=true] {color:white;background:#174f47;}
+  .ed-trade-rooms strong {font:700 1.6rem/1 var(--sport-display);}
+}

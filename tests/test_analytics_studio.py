@@ -69,6 +69,8 @@ def test_age_family_preserves_complete_denominators_and_partial_projection():
     view.known_age_count = 2
     assert _lineup(view)["rosterAge"] is None
     assert _lineup(view)["starterAge"] == 25
+    players[0].season_fantasy_points_projection = 100
+    assert _lineup(view)["pointsAge"] == result["pointsAge"]
 
 
 def test_published_reader_admits_only_the_requested_vintage_and_in_scope_rows():

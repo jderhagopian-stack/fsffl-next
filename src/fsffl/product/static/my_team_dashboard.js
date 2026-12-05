@@ -536,7 +536,8 @@ function mobileFranchiseOverview(){
     m.section('The age of your points',m.stats([['Roster',m.fmt(rosterAge,1)],['Starters',m.fmt(starterAge,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected starting lineup')+
     '</div><aside class="ed-rail">'+
     m.section('Draft capital',capital||m.link('franchise-tab','assets','Inspect draft inventory'),'Owned rights by round')+
-    m.section('From the front office',m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If')+m.link('franchise-route','trade_center','Build a trade package'))+'</aside></div></div>';
+    m.section('From the front office',m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If')+m.link('franchise-route','trade_center','Build a trade package'))+
+    (state.context?.franchise_name_source?'<small class="ed-source">Franchise names · '+m.esc(state.context.franchise_name_source)+'</small>':'')+'</aside></div></div>';
 }
 function franchiseNSOverview(){
   const view=fsfflMyTeamState.view,outcome=franchiseNSOutcome(),expectedWinsRank=franchiseNSExpectedWinsRank();
@@ -608,7 +609,10 @@ function franchiseTalentBoard(view,assets){
       '<div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+
       window.fsfflEdition.lineupField(view,rows,key,metric,hasStarters,group)+'</section>';
   }
-  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div></header><div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+
+  const leaders=rows.filter(row=>Number.isFinite(row.value)).slice(0,3);
+  const podium=leaders.length?'<section class="ed-asset-core"><h4>Franchise core</h4><div>'+leaders.map(({p,value,overflow},i)=>
+    '<button type="button" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'"><small>#'+(i+1)+' · '+m.esc(p.position)+'</small><b>'+m.esc(p.full_name)+'</b><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+'</strong><small>'+m.esc(metric)+'</small></button>').join('')+'</div></section>':'';
+  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div></header><div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+podium+
     '<div class="field-caption"><span>Player</span><span>'+metric+'</span></div>'+
     rows.map(({p,value,overflow})=>'<button type="button" class="field-player" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'">'+window.fsfflEdition.positionTile(p.position)+'<span><b>'+m.esc(p.full_name)+'</b><small>'+m.esc(p.projected_lineup_slot||(p.projected_starter?'Starter':p.roster_slot||'Roster'))+' · Age '+myTeamAge(p.age_years)+'</small></span><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+(high>0&&Number.isFinite(value)&&value>=0?'<em class="value-stripe" aria-hidden="true"><i style="width:'+100*value/high+'%"></i></em>':'')+'</strong></button>').join('')+
     (!rows.length?'<p>No players in this group.</p>':'')+(!hasStarters&&!assets?'<small>Starter assignments unavailable; showing the roster.</small>':'')+'</section>';

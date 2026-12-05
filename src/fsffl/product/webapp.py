@@ -28,7 +28,7 @@ from fsffl.value.models import (
     ValueDistribution,
 )
 
-from .almanac_features import age_of_production
+from .almanac_features import with_projected_points_age
 from .reconciliation_intent import ReconciliationSyncIntent
 from .foreground_pressure import foreground_pressure
 from .background_jobs import (
@@ -657,8 +657,7 @@ def _team_view_payload(view, value_evidence, forecast_evidence=None) -> dict[str
         else None
     )
     return {
-        **enriched.model_dump(mode="json"),
-        "projected_points_age": (age_of_production(enriched) or {}).get("pointsAge"),
+        **with_projected_points_age(enriched.model_dump(mode="json")),
         "team_market_value": _team_market_value_payload(value_evidence, enriched.team_id),
         "forecast_authority": {
             "evidence_basis": (
@@ -1354,6 +1353,14 @@ def create_app(
     def index(_: str = Depends(require_beta_user)) -> FileResponse:
         return FileResponse(_STATIC_DIR / "index.html")
 
+    from functools import lru_cache
+    from time import monotonic
+    from .trade_report_names import opening_franchise_directory
+
+    @lru_cache(maxsize=16)
+    def saved_labels(user_id, league_id, season, period):
+        return opening_franchise_directory(persistence_store, user_id, league_id, season)
+
     @application.get("/api/franchise-names")
     def franchise_names(league_id: str, user_id: str = Depends(require_beta_user)) -> dict:
         from .trade_report_names import current_franchise_names
@@ -1362,8 +1369,12 @@ def create_app(
         if state is None or state.league.league_id != league_id:
             raise HTTPException(status_code=409, detail="Active league changed")
         try:
-            return {"league_id": league_id, "names": current_franchise_names(state)}
+            return {"league_id": league_id, "names": current_franchise_names(state), "source": "Current franchise directory"}
         except (OSError, ValueError, TypeError, KeyError) as exc:
+            labels = saved_labels(user_id, league_id, state.league.season, int(monotonic() // 600))
+            names = {team.team_id: labels[team.team_id] for team in state.teams if team.team_id in labels}
+            if names:
+                return {"league_id": league_id, "names": names, "source": f"{state.league.season} opening edition"}
             raise HTTPException(status_code=503, detail="Team names are temporarily unavailable") from exc
 
     @application.get("/api/product-context")
@@ -2777,7 +2788,7 @@ def create_app(
         if presentation_payload_loader is not None:
             stale = presentation_payload_loader(user_id, runtime, "franchise")
             if stale is not None:
-                return stale
+                return with_projected_points_age(stale)
         current_job = jobs.current(user_id)
         enrichment_running = bool(
             current_job is not None
@@ -2809,7 +2820,7 @@ def create_app(
                 "league_team_views",
             )
             if stale is not None:
-                return stale
+                return {**stale, "team_views": [with_projected_points_age(v) for v in stale.get("team_views", ())]}
 
         source_level: str
         if runtime.simulation_analytics is not None:
@@ -2879,7 +2890,7 @@ def create_app(
                 if runtime.value_evidence is not None
                 else []
             ),
-            "team_views": [view.model_dump(mode="json") for view in enriched],
+            "team_views": [with_projected_points_age(view.model_dump(mode="json")) for view in enriched],
         })
 
     @application.get("/api/league/atlas")

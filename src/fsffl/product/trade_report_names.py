@@ -4,6 +4,7 @@ from functools import lru_cache
 from threading import Lock
 from time import monotonic
 
+from fsffl.persistence.contracts import ArtifactKey, canonical_fingerprint
 from fsffl.providers.sleeper_live import SleeperLiveSource
 
 _lock = Lock()
@@ -62,3 +63,17 @@ def current_franchise_names(state):
         for team in state.teams for ref in team.provider_refs
         if ref.provider == "sleeper" and ref.external_id.isdecimal()
     }
+
+
+def opening_franchise_directory(persistence, user_id, league_id, season):
+    """Read franchise labels from the authenticated account's immutable opening edition."""
+    if persistence is None:
+        return {}
+    key = ArtifactKey("season_annual_preseason_opening", "account_league_season",
+                      canonical_fingerprint(user_id, league_id, season), "completed", "v8")
+    record = persistence.get_reusable_artifact(key)
+    if record is None or record.payload.get("season") != season:
+        return {}
+    return {t["id"]: t["name"].strip() for t in record.payload.get("teams", ())
+            if isinstance(t.get("id"), str) and t["id"].startswith(league_id + ":team:")
+            and isinstance(t.get("name"), str) and t["name"].strip()}

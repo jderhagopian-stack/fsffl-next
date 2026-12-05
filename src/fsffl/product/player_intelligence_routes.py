@@ -348,6 +348,11 @@ def install_player_intelligence_routes(
             "career_intrinsic_index": None, "raw_career_forward_reference": None,
             "career_status": "unavailable",
         }))
+        if career_summary["status"] == "ready" and player_id in career_rows:
+            from .career_presentation import career_value_horizons
+
+            estimate = next(row for row in career_record.contract.estimates if row.player_id == player_id)
+            value["career_horizons"] = career_value_horizons(estimate)
         value["career_presentation"] = career_summary
         value["intrinsic_label"] = "3-Year Intrinsic"
         lifecycle_status = intrinsic_record.status if intrinsic_record is not None else None

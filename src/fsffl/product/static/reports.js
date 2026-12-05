@@ -18,11 +18,12 @@ function reportRankText(rank){return rank?`#${rank} of ${reportLeagueViews().len
 const reportEditions=[['team','My Team'],['trades','Trade Annual'],['championship','Championship Magazine'],['weekly','The Weekly'],['league','League'],['power','Power Rankings'],['almanac','Preseason Preview'],['review','Year in Review'],['preseason','Current Scouting Guide'],['evidence','Evidence & Sources']];
 function reportLibrary(){
   const m=window.fsfflMobile,ctx=state.context||{};
-  const publications=[['championship','The Championship Magazine','The title game, its starters and how the champion was assembled.'],['trades','Trade Annual','Completed exchanges and the assets that changed hands.'],['almanac','Preseason Almanac','The opening roster and the forecast entering the season.'],['review','Year in Review','Revisit the season and its turning points.']];
-  return '<section class="edition-library press-library"><header class="library-mast"><small>'+m.esc(ctx.league_name||'FSFFL NEXT')+'</small><h2>The intelligence library</h2></header><div class="press-spread">'+
+  const publications=[['almanac','Preseason Almanac','The opening forecast and original rosters.','Opening edition'],['championship','Championship Magazine','The finalists, their lineups and the title game.','Season archive'],['trades','Trade Annual','Trace completed exchanges and the assets acquired.','Transaction archive'],['review','Year in Review','Follow the season from opening day to the final.','Season archive']];
+  return '<section class="edition-library press-library">'+window.fsfflEdition.masthead({section:'Publications · '+(ctx.season||'League editions'),title:'The intelligence library',context:ctx.league_name||'League publications'})+'<div class="press-spread">'+
     '<button type="button" class="edition-cover mf-weekly" data-report-kind="weekly"><small>Featured publication</small><strong>The Weekly</strong><span class="cover-form"></span><span>Read this edition →</span></button>'+
-    '<section class="research-desk"><small>Analytics Studio</small><h3>Investigate your league</h3><div data-weekly-discovery></div>'+m.link('report-kind','studio','Open Analytics Studio')+m.link('report-kind','history','Explore the record book')+'</section>'+
-    '<section class="press-shelf"><header><h3>Season publications</h3></header>'+publications.map(([id,name,desc])=>'<button data-report-kind="'+id+'" class="book-spine '+id+'"><b>'+name+'</b><small>'+desc+'</small></button>').join('')+'</section></div>'+
+    '<section class="research-desk"><small>From the scorebook</small><h3>Behind the standings</h3><div data-weekly-discovery></div>'+m.link('report-kind','studio','Investigate in Analytics Studio')+'</section>'+
+    '<section class="press-shelf"><header><h3>Season publications</h3></header>'+publications.map(([id,name,desc,vintage])=>'<button data-report-kind="'+id+'" class="book-spine '+id+'"><small>'+vintage+'</small><b>'+name+'</b><span>'+desc+'</span></button>').join('')+'</section></div>'+
+    m.link('report-kind','history','Open a season in the record book','Champions, finalists and the regular-season field')+
     '<details class="mf-details"><summary>Team reports, rankings and sources</summary>'+reportEditions.filter(([key])=>['team','league','power','preseason','evidence'].includes(key)).map(([key,name])=>m.link('report-kind',key,name)).join('')+'</details></section>';
 }
 function reportSwitcher(){
@@ -48,11 +49,12 @@ const mobileArchive=[
 function mobileRecordBook(){
   const m=window.fsfflMobile;
   const year=Number(state.context?.season);
-  return '<section class="record-library"><header class="library-mast"><small>'+m.esc(state.context?.league_name||'League archive')+'</small><h2>League record book</h2></header>'+
-    '<form class="season-reader" data-season-reader><header><small>Season archive</small><h3>Inside a championship season</h3></header>'+
-    '<label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button class="mf-action">Read season</button><div data-season-result aria-live="polite"></div></form>'+
-    '<div class="record-studies">'+mobileArchive.map(([id,title,desc])=>m.link('mf-exhibit',id,title,desc)).join('')+'</div>'+
-    m.link('report-kind','championship','Open the championship magazine')+m.link('report-kind','trades','Open the trade annual')+'</section>';
+  const mast=window.fsfflEdition.masthead({section:'League history',title:'League record book',context:state.context?.league_name||'Season archives'});
+  return '<section class="record-library">'+mast+'<div class="ed-workspace ed-history-desk">'+
+    '<form class="season-reader ed-paper" data-season-reader><header><small>Season archive</small><h3>Inside a championship season</h3></header>'+
+    '<label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button type="submit" class="mf-action">Read season</button><div data-season-result aria-live="polite"></div></form>'+
+    '<section class="ed-paper record-studies"><small>Research exhibits</small><h3>Across seasons</h3>'+mobileArchive.map(([id,title,desc])=>m.link('mf-exhibit',id,title,desc)).join('')+
+    m.link('report-kind','championship','Open the championship magazine')+m.link('report-kind','trades','Open the trade annual')+'</section></div></section>';
 }
 function wireSeasonReader(form){
   form.oninput=()=>{
@@ -64,7 +66,7 @@ function wireSeasonReader(form){
 }
 async function readLibrarySeason(form){
   const m=window.fsfflMobile,year=Number(form.elements.season.value),button=form.querySelector('button'),result=form.querySelector('[data-season-result]');
-  const c=state.context,scope=()=>JSON.stringify([state.context.user_id,state.context.league_id,state.context.state_id]);
+  const c=state.context,scope=()=>JSON.stringify([state.context?.user_id,state.context?.league_id,state.context?.team_id,state.context?.state_id,state.context?.capability_readiness?.publication?.generation_id||state.context?.publication_generation_id]);
   const before=scope(),request=String((Number(form.dataset.request)||0)+1);
   form.dataset.request=form.dataset.reading=request;
   const current=()=>form.isConnected&&scope()===before&&form.dataset.reading===request&&Number(form.elements.season.value)===year;
@@ -77,20 +79,25 @@ async function readLibrarySeason(form){
     const champion=issue.leagueChampions?.find(r=>r.year===year);
     const ranks=issue.scoringRanks?.find(r=>r.year===year);
     const field=(ranks?.teams||[]).filter(t=>Number.isFinite(t.points)&&Number.isInteger(t.rank)).sort((a,b)=>a.rank-b.rank);
-    result.innerHTML='<article class="season-champion"><small>'+year+' champion</small><h3>'+m.esc(issue.champion||champion?.name||'Champion unavailable')+'</h3>'+
-      m.stats([['Title-game points',m.fmt(issue.winningPoints??champion?.finalScore,1)],['Final margin',m.fmt(champion?.margin,1)],['Season record',champion?.record||'—']])+'</article>'+
+    const names=[issue.champion||champion?.name,issue.runnerUp],scores=[issue.winningPoints??champion?.finalScore,issue.losingPoints];
+    const final=names.every(Boolean)&&scores.every(Number.isFinite)?'<div class="ed-final-score">'+names.map((name,i)=>
+      '<div><small>'+(i?'Runner-up':'Champion')+'</small><b>'+m.esc(name)+'</b><strong>'+m.fmt(scores[i],2)+'</strong></div>').join('')+'</div>':'<h3>'+m.esc(names[0]||'Champion unavailable')+'</h3>';
+    result.innerHTML='<article class="season-champion"><small>'+year+' championship</small>'+final+
+      m.stats([['Final margin',m.fmt(issue.margin??champion?.margin,2)],['Season record',champion?.record||'—']])+
+      '<button type="button" data-ed-season-study>Study the championship fingerprint →</button></article>'+
       (field.length?'<h4>Regular-season scoring</h4>'+field.map(t=>'<div class="record-row"><b>#'+m.esc(t.rank)+'</b><span>'+m.esc(t.name)+'</span><strong>'+m.fmt(t.points,1)+' pts</strong></div>').join(''):'<p>No season scoring rows in this edition.</p>');
+    result.querySelector('[data-ed-season-study]').onclick=()=>{if(current())void openReportExhibit('fingerprint',null,payload);};
   }catch(error){if(current())result.textContent=error.message||'The season could not be opened.';}
   finally{if(current())button.disabled=false;}
 
 }
-async function openReportExhibit(id,right=null){
+async function openReportExhibit(id,right=null,seasonFile=null){
   if(!mobileArchive.some(entry=>entry[0]===id))return;
   fsfflReportState.kind='history';
   const panel=reportPanel();if(!panel)return;
   panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="League history">Reading league evidence…</article>';
   wireReportSwitcher();
-  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right);
+  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right,seasonFile);
 }
 function managedTeamId(){return state?.context?.team_id||null}
 

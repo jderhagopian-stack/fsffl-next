@@ -36,6 +36,21 @@ from .simulation_runtime import (
 SimulationLoader = Callable[[LeagueState, LiveForecastEvidence], LiveSimulationAnalyticsResult]
 
 
+def competitive_snapshots(baseline, scenario):
+    """Small display projection of the two evaluated Team Utility vectors."""
+    def measures(vector):
+        outcome = vector.competitive_outcome
+        if outcome is None:
+            return {}
+        return {
+            "expected_wins": outcome.expected_wins,
+            "playoff_probability": None if outcome.playoff_unavailability_reason else outcome.playoff_probability,
+            "championship_probability": None if outcome.championship_unavailability_reason else outcome.championship_probability,
+        }
+
+    return {"baseline": measures(baseline), "scenario": measures(scenario)}
+
+
 class ScenarioComputationStage(StrEnum):
     SCREENING = "screening"
     PROVISIONAL = "provisional"

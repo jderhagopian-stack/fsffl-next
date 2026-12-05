@@ -17,6 +17,11 @@ window.fsfflEdition = (() => {
       '</h1><p>' + esc(context) + '</p></div>' + mark + metrics + '</header>';
   }
 
+  function choices(label,attribute,items,selected) {
+    return '<div class="ed-choice-set" role="group" aria-label="'+esc(label)+'">'+items.map(([key,title])=>
+      '<button type="button" data-'+attribute+'="'+esc(key)+'" aria-pressed="'+(key===selected)+'">'+esc(title)+'</button>').join('')+'</div>';
+  }
+
   function positionRooms(rows) {
     const ready = rows.filter(row => row.status === 'ready' && Number.isInteger(row.league_rank) &&
       Number.isInteger(row.team_count) && row.league_rank > 0 && row.league_rank <= row.team_count);
@@ -115,6 +120,58 @@ window.fsfflEdition = (() => {
       players.map(name => '<th scope="col">' + esc(name) + '</th>').join('') + '</tr></thead><tbody>' + body +
       '</tbody></table><p>A dash marks a missing observation.</p>';
   }
+  function resultComparison(result) {
+    const pair=result.competitive_snapshots;
+    const fields=[['expected_wins','Expected wins',''],['playoff_probability','Playoffs','%'],['championship_probability','Title','%']];
+    const rows=fields.flatMap(([key,title,unit])=>{
+      const values=[pair?.baseline?.[key],pair?.scenario?.[key]];
+      if(!values.every(Number.isFinite))return [];
+      const ceiling=unit?1:Math.max(...values,1);
+      return '<div class="ed-result-measure"><h4>'+title+'</h4>'+values.map((v,i)=>
+        '<div><span>'+(i?'Scenario':'Baseline')+'</span><i aria-hidden="true"><em style="width:'+Math.min(100,100*v/ceiling)+'%"></em></i><b>'+
+        fmt(unit?100*v:v,2)+unit+'</b></div>').join('')+'</div>';
+    });
+    const delta=result.team_delta||{}, before=delta.calculated_state_before, after=delta.calculated_state_after;
+    const economics=delta.asset_portfolio?.mean_value,assessment=result.material_assessment?.asset_portfolio_mean;
+    let meaning='';
+    if(before && after)meaning='<p>Competitive window · <b>'+esc(before===after?before:before+' → '+after)+'</b></p>';
+    if(Number.isFinite(economics))meaning+='<p>Asset portfolio · <b>'+(economics>0?'+':'')+fmt(economics,1)+
+      ' Cardinal points</b>'+(assessment?' · '+esc(assessment):'')+'</p>';
+    else if(result.scenario_kind && !result.move)meaning+='<p>The same assets remain on this roster throughout the availability test.</p>';
+    return (rows.length?'<section class="ed-result-chart"><h3>Baseline and scenario</h3>'+rows.join('')+'</section>':'')+
+      (meaning?'<section class="ed-result-meaning"><h3>Dynasty implications</h3>'+meaning+'</section>':'');
+  }
+
+  function forecastVintages(profile) {
+    const f=profile.forecast||{}, c=profile.season_comparison||{}, y1=(f.rows||[]).find(r=>r.year_index===1);
+    const date=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v)?v.slice(0,10):'Date unavailable';
+    const lanes=[['Preseason opening',c.preseason_points,date(c.preseason_as_of)],
+      ['Current-season model',y1?.fantasy_points,(f.current_evidence_basis==='preseason_baseline'?'Preserved preseason inputs · ':'')+date(y1?.as_of||f.current_as_of)],
+      ['Updated outlook',c.outlook_points,'Earned + remaining'+(Number.isInteger(c.completed_through_week)?' · through W'+c.completed_through_week:'')+' · '+date(c.as_of)]];
+    return '<section class="ed-vintages"><h3>Which forecast am I reading?</h3>'+lanes.map(([label,value,note])=>
+      '<div><span><b>'+label+'</b><small>'+esc(note)+'</small></span><strong>'+fmt(value,1)+(Number.isFinite(value)?' pts':'')+'</strong></div>').join('')+'</section>';
+  }
+
+  function careerHorizon(value) {
+    const h=value?.career_horizons;
+    if(!h?.annual?.length)return '<p class="ed-source">Annual Career value contributions are unavailable for this publication.</p>';
+    const annual=h.annual.filter(r=>Number.isFinite(r.center));
+    if(!annual.length)return '';
+    const values=annual.flatMap(r=>[r.center,r.authority_low,r.authority_high]).filter(Number.isFinite);
+    const low=Math.min(0,...values),high=Math.max(0,...values);
+    const position=v=>100*(v-low)/(high-low||1);
+    const bars=annual.map(row=>{
+      const bounded=Number.isFinite(row.authority_low)&&Number.isFinite(row.authority_high);
+      const range=bounded?'<small>Policy range '+fmt(row.authority_low,1)+' to '+fmt(row.authority_high,1)+'</small>':'';
+      const start=Math.min(position(0),position(row.center)),end=Math.max(position(0),position(row.center));
+      return '<div><b>'+esc(row.year)+'</b><i aria-hidden="true"><em style="left:'+start+'%;width:'+(end-start)+'%"></em></i>'+
+        '<strong>'+fmt(row.center,1)+'</strong>'+range+'</div>';
+    });
+    return '<section class="ed-career-horizons"><small>Career Intrinsic</small><h3>Where the dynasty value falls</h3>'+
+      '<p>Marginal fantasy points contributed to dynasty value each season. The policy range shows how the valuation changes across supported policies.</p>'+
+      bars.join('')+(Number.isFinite(h.terminal)?'<footer>Year 8 onward · '+fmt(h.terminal,1)+' cumulative marginal points</footer>':'')+'</section>';
+  }
+
   function comparisonBasis(result) {
     const evidence=result?.simulation_counterfactual_delta;
     const names={common_random_numbers:'matched simulation draws',aggregate_difference:'difference between simulation averages'};
@@ -124,5 +181,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {seasonFraction, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
+  return {choices, seasonFraction, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
 })();
