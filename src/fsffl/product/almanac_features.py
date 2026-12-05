@@ -1,5 +1,6 @@
 """Scouting arguments supported by the same opening publication as the roster."""
 from collections import Counter
+from math import isfinite
 
 
 def scouting_feature(team, view):
@@ -143,6 +144,32 @@ def franchise_file(team, view, waves, *, receiver_profile=None):
     return dict(feature,breaking=breaking,path=path)
 
 
+def weighted_starter_age(ages_and_points):
+    """Use identical starter observations and weights from a single publication."""
+    total = moment = 0.0
+    for age, points in ages_and_points:
+        if not isinstance(points, (float, int)) or not isfinite(points) or points < 0:
+            return None
+        if points == 0:
+            continue
+        if not isinstance(age, (float, int)) or not isfinite(age) or age <= 0:
+            return None
+        moment += age * points
+        total += points
+    return moment / total if total else None
+
+
+def with_projected_points_age(view):
+    # Archived surfaces predate the summary but retain the same starter observations.
+    if view.get("projected_points_age") is not None:
+        return view
+    age = weighted_starter_age(
+        (row.get("age_years"), row.get("season_fantasy_points_projection"))
+        for row in view.get("players", ()) if row.get("projected_starter") is True
+    )
+    return {**view, "projected_points_age": age}
+
+
 def age_of_production(view):
     """Compare entire-roster age with the players supplying projected starter points."""
     roster = view.players
@@ -152,10 +179,9 @@ def age_of_production(view):
     profile = dict(rosterAge=sum(p.age_years for p in roster)/len(roster), starterCount=len(starters))
     missing = [p.full_name for p in starters if p.season_fantasy_points_projection is None]
     profile["missing"] = missing
-    if not missing:
-        total = sum(p.season_fantasy_points_projection for p in starters)
-        if total > 0 and all(p.season_fantasy_points_projection >= 0 for p in starters):
-            profile["pointsAge"] = sum(p.age_years*p.season_fantasy_points_projection for p in starters)/total
+    age = weighted_starter_age((p.age_years, p.season_fantasy_points_projection) for p in starters)
+    if age is not None:
+        profile["pointsAge"] = age
     receivers = [p for p in starters if p.position.value == "WR"]
     if receivers and all(p.season_fantasy_points_projection is not None and
                          p.season_fantasy_points_projection >= 0 for p in receivers):

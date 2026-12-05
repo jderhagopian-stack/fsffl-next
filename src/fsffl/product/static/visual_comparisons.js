@@ -45,7 +45,7 @@
         return '<button type="button" data-landscape-team="'+i+'" aria-label="'+name+' · '+points+' points scored · '+odds.toFixed(1)+'% playoffs" aria-pressed="'+(active===i)+'" style="left:'+100*(r.points_for-lo)/(hi-lo)+'%;bottom:'+odds+'%"></button>';
       }).join('')+'</div><div class="landscape-y">0%</div><div class="landscape-axis"><span>'+lo.toLocaleString()+'</span>Points scored<span>'+hi.toLocaleString()+'</span></div>'+
       '<label><select aria-label="Franchise in the playoff picture" data-landscape-select>'+rows.map((r,i)=>'<option value="'+i+'"'+(i===active?' selected':'')+'>'+escape(r.team_name)+'</option>').join('')+'</select></label>'+
-      '<div class="landscape-readout" aria-live="polite">'+rows.map((r,i)=>'<p data-landscape-readout'+(i===active?'':' hidden')+'><b>'+r.points_for.toLocaleString(undefined,{maximumFractionDigits:1})+'</b> points scored · <b>'+(outlook.get(r.team_id)*100).toFixed(1)+'%</b> playoff chance</p>').join('')+'</div></section>';
+      '<div class="landscape-readout" aria-live="polite">'+rows.map((r,i)=>'<p data-landscape-readout'+(i===active?'':' hidden')+'><b>'+r.points_for.toLocaleString(undefined,{maximumFractionDigits:1})+'</b> points scored · <b>'+(outlook.get(r.team_id)*100).toFixed(1)+'%</b> playoff chance <button type="button" class="mf-owner-link" data-mf-owner-team="'+escape(r.team_id)+'">Scout this owner ↗</button></p>').join('')+'</div></section>';
   }
   function highlight(root,index) {
     root.querySelector('[data-landscape-select]').value=index;

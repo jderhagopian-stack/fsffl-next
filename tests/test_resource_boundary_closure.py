@@ -1026,6 +1026,14 @@ def test_material_state_refresh_skips_stale_waiting_simulation_and_publishes_onc
     monkeypatch,
 ) -> None:
     """Reproduce cold partial restore -> State refresh while old Simulation waits."""
+    # Admission ordering is controlled by the threads below. A process-wide GC
+    # here also collects every preceding test's heap while holding the lane.
+    # The fixed-RSS fixture and the reclaim-order test cover these separately.
+    reclaimed = []
+    def record_reclaim(*, label):
+        reclaimed.append(label)
+        return {}
+    monkeypatch.setattr(resource_module, "release_unused_process_memory", record_reclaim)
     monkeypatch.setattr(resource_module, "current_rss_bytes", lambda: 300 * 1024 * 1024)
 
     monkeypatch.setenv("FSFFL_BETA_AUTH", "0")
@@ -1218,6 +1226,8 @@ def test_material_state_refresh_skips_stale_waiting_simulation_and_publishes_onc
     assert current_job is not None
     assert current_job.job_id == replacement_job_id
     assert current_job.status == IntelligenceJobStatus.COMPLETED
+    assert "heavy-admission:behavioral" in reclaimed
+    assert "heavy-completion:behavioral" in reclaimed
     assert simulation_calls == [refreshed.state_id]
     published = store.get("local-beta-user")
     assert published.league_state is not None

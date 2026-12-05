@@ -28,7 +28,7 @@
 
   async function load(context) {
     const league = context.league_id;
-    const key = JSON.stringify([context.user_id, league]);
+    const key = JSON.stringify([context.user_id, league, context.season]);
     if (directory?.key === key && Date.now() < directory.expires) return directory.promise;
     const entry = {key, expires: Date.now() + 600000};
     directory = entry;
@@ -38,7 +38,7 @@
       if (!response.ok) throw new Error();
       const result = await response.json();
       if (result.league_id !== league || !result.names) throw new Error();
-      return result.names;
+      return result;
     }).catch(() => {
       entry.expires = Date.now() + 30000;
       return {};
@@ -52,8 +52,9 @@
     if (isContext) context = payload;
     if (!/^sleeper:\d+$/.test(context?.league_id)) return payload;
     if (!isContext && !/^\/api\/(?:home$|my-team$|league\/|trade-center\/|opportunities\/|analytics\/studio$|behavioral\/profiles$|player-intelligence\/[^/]+$|players?\/)/.test(path)) return payload;
-    const names = await load(context);
-    const labels = {...names};
+    const directory = await load(context);
+    const labels = {...directory.names};
+    if (isContext && directory.source) payload.franchise_name_source = directory.source;
     for (const team of context.teams || []) {
       const id = String(team.team_id);
       const prefix = context.league_id + ':team:';

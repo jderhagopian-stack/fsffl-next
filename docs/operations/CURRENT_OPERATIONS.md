@@ -1,6 +1,18 @@
-## December 5 · Intelligence exploration
+## December 5 · Experimental consumer experience
 
-Private beta and main are at #645, `18853fad`. Chart Builder, personal collections, franchise discoveries and the five signature exhibits have a new implementation candidate on `feature/league-intelligence-exploration`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md) records the data coverage, private replay and outstanding release checks.
+Draft [PR #648](https://github.com/jderhagopian-stack/fsffl-next/pull/648) carries the two-phase consumer implementation at `fcb3df1729ced6a33df2e740b9e70c256fcd600e`. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-integrity-and-league-destinations) records the private league replay, completed transaction workflows, Career coverage and browser verification. Management retains product-wide acceptance and release approval.
+
+## December 5 · Independent flagship review
+
+Draft PR #648 carries the Franchise and Players experiment. The [flagship checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-decision-and-career-review) records the scoped 12-franchise replay, career and comparison coverage, two completed decision workflows and local verification. Management retains release approval.
+
+## December 5 · Mobile-first design reconciliation
+
+PR [#647](https://github.com/jderhagopian-stack/fsffl-next/pull/647) is a visual review candidate. Management reopened visual acceptance after the first comparison. The revised implementation at `42b0ccb7` replaces the core roster, asset and ranking screens, carries trade packages through pricing and evaluation, and opens the league and historical libraries on published evidence. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-comparison-follow-up) records the private replay and release gates. The beta remains on #646 at `e033728c`.
+
+## December 5 · Mobile-first consumer experience
+
+Private beta and main run #646 at `e033728ce6ffbf130af0c04c8daa97d0788f9fbb`. The new 29-page mobile-first reference governs the consumer presentation, including desktop adaptations. The implementation branch is `feature/mobile-first-experience`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-consumer-experience) records the changes, replay coverage and open acceptance gates.
 
 ## December 4 · Product Experience 2.0 and Visual Intelligence
 

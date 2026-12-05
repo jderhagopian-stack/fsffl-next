@@ -29,7 +29,7 @@
   const experiencePrimary=[
     PRIMARY[0],
     {route:'players_assets',label:'Players',short:'Players',question:'Search the Player Board.',icon:'owner'},
-    {...PRIMARY[2],label:'Trades',short:'Trades',question:'Find opportunities and evaluate an exchange.'},
+    {...PRIMARY[2],icon:'trade',label:'Trades',short:'Trades',question:'Find opportunities and evaluate an exchange.'},
     PRIMARY[1],
     {...ANALYSIS[0],short:'Reports'}
   ];
@@ -37,6 +37,7 @@
   function activeRoute(){
     if(!window.fsfflStudioEnabled)return state.route;
     if(state.route==='trade_center')return 'opportunities';
+    if(state.route==='behavioral_intelligence')return 'league_comparison';
     if(state.route!=='opportunities')return state.route;
     const tab=window.fsfflMarketNorthStar?.activeTab?.();
     return ['player_board','free_agents'].includes(tab)?'players_assets':'opportunities';
@@ -51,7 +52,7 @@
   function secondaryActive(){return !primary().some(item=>item.route===state?.route) && SECONDARY.some(item=>item.route===state?.route)}
   function icon(name){
     const paths={
-      franchise:'<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/>',
+      franchise:'<path d="M4 4l8-2 8 2v7c0 5-4 8-8 11-4-3-8-6-8-11z"/><path d="m8 10 3 3 5-6"/>',
       league:'<path d="M4 5h16v14H4z"/><path d="M4 10h16M9 5v14M15 5v14"/>',
       market:'<path d="M4 18V9m5 9V5m5 13v-6m5 6V3"/><path d="m3 8 5-3 5 5 7-7"/>',
       trade:'<path d="M4 8h13l-3-3m3 3-3 3M20 16H7l3-3m-3 3 3 3"/>',
@@ -117,11 +118,88 @@ if(typeof window.setRoute==='function')window.setRoute(route)}
     node.innerHTML=`<strong>${esc(meta.label)}</strong><span>${esc(meta.question||meta.description||'')}</span>`;
   }
   function renderAll(){document.body.classList.add('fsffl-product-architecture');renderDesktop();renderMobile();renderRouteContext()}
+  // Only an opaque entry number reaches browser history. Private selections expire with the page.
+  function installDestinationHistory(){
+    const entries=new Map();
+    let serial=0,active=null,restoring=false,scrollFrame=0;
+    const scope=()=>JSON.stringify(['user_id','league_id','team_id','state_id','publication_generation_id'].map(k=>state.context?.[k]));
+    const destination=route=>{
+      const intent=window.fsfflPeekDeepLinkIntent?.(route);
+      if(route==='players_assets')return {route:'opportunities',marketTab:'player_board'};
+      if(route==='opportunities')return {route,marketTab:intent?.marketTab||window.fsfflMarketNorthStar?.activeTab?.()||'for_you'};
+      return {route:route==='league'&&hasTeam()?'my_team':route};
+    };
+    function record(route){
+      if(restoring||!state.context?.league_id)return;
+      const currentScope=scope(),next=destination(route);
+      const pending=window.fsfflPeekDeepLinkIntent?.(route);
+      // Keep only passive navigation fields. Never restore an evaluation, write or search request.
+      const intent={...next};
+      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','position','exhibit','slot','right','publication']){
+        if(pending?.[key]!=null)intent[key]=pending[key];
+      }
+      if(active?.scope===currentScope&&JSON.stringify(active.destination)===JSON.stringify(next)){
+        if(pending)Object.assign(active.intent,intent);
+        return;
+      }
+      cancelAnimationFrame(scrollFrame);
+      const replace=!active||active.scope!==currentScope;
+      if(replace)entries.clear();
+      else active.scroll=window.scrollY;
+      const id=++serial;
+      try{history[replace?'replaceState':'pushState']({...history.state,fsfflVisit:id},'');}
+      catch{return;}
+      active={scope:currentScope,destination:next,intent,scroll:0};
+      entries.set(id,active);
+      if(entries.size>64)entries.delete(entries.keys().next().value);
+    }
+    window.addEventListener('fsffl:market-tab-rendered',event=>{
+      if(active?.scope!==scope()||state.route!=='opportunities'||active.destination.route!==state.route)return;
+      const {marketTab,scoutingPage}=event.detail||{};
+      if(!['for_you','player_board','free_agents','trade_finder'].includes(marketTab))return;
+      // Within-page tabs update this visit. Back and Forward restore passive navigation only.
+      if(active.destination.marketTab!==marketTab){
+        active.destination={route:'opportunities',marketTab};
+        active.intent={...active.destination};
+      }
+      if(marketTab==='player_board'&&['discover','rankings','compare'].includes(scoutingPage)){
+        active.intent.scoutingPage=scoutingPage;
+      }
+    });
+    function cancelScroll(){cancelAnimationFrame(scrollFrame);}
+    for(const event of ['pointerdown','keydown','wheel'])window.addEventListener(event,cancelScroll,{passive:true});
+    window.addEventListener('popstate',event=>{
+      const target=entries.get(event.state?.fsfflVisit);
+      if(!target||target.scope!==scope())return;
+      cancelScroll();
+      if(active)active.scroll=window.scrollY;
+      active=target;restoring=true;
+      try{
+        closeMore(false);
+        window.fsfflSetDeepLinkIntent?.({...target.intent});
+        window.setRoute(target.destination.route);
+      }finally{restoring=false;}
+      let frames=0;
+      function restoreScroll(){
+        if(active!==target||target.scope!==scope())return;
+        const limit=document.documentElement.scrollHeight-window.innerHeight;
+        if(limit>=target.scroll||++frames>=60)window.scrollTo(0,Math.min(target.scroll,Math.max(0,limit)));
+        else scrollFrame=requestAnimationFrame(restoreScroll);
+      }
+      scrollFrame=requestAnimationFrame(restoreScroll);
+    });
+    window.addEventListener('fsffl:product-context-updated',()=>{
+      if(!active||active.scope!==scope())record(state.route);
+    });
+    record(state.route);
+    return record;
+  }
   function install(){
     if(installed)return;installed=true;
     const previous=window.setRoute;
+    const remember=window.fsfflStudioEnabled&&window.history?.pushState?installDestinationHistory():null;
     if(typeof previous==='function'){
-      window.setRoute=function(route){const result=previous(route);renderAll();return result};
+      window.setRoute=function(route){remember?.(route);const result=previous(route);renderAll();return result};
       try{setRoute=window.setRoute}catch(_){ }
     }
     window.addEventListener('fsffl:product-context-updated',()=>setTimeout(renderAll,0));

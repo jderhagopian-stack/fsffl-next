@@ -3,7 +3,7 @@ from __future__ import annotations
 from .intrinsic_presentation import intrinsic_magnitude_coordinate
 from fsffl.analytics.dynasty_position_room import build_three_year_intrinsic_player_values
 from .value_lens_evidence import percentile_ranks
-from .career_presentation import career_lens_for_publication, career_reference_ids_from_current
+from .career_presentation import career_lens_for_publication, career_reference_ids_from_current, career_value_horizons
 
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -348,6 +348,10 @@ def install_player_intelligence_routes(
             "career_intrinsic_index": None, "raw_career_forward_reference": None,
             "career_status": "unavailable",
         }))
+        if career_summary["status"] == "ready" and player_id in career_rows:
+            estimate = next(row for row in career_record.contract.estimates if row.player_id == player_id)
+            if getattr(estimate, "uncertainty", None) is not None:
+                value["career_horizons"] = career_value_horizons(estimate)
         value["career_presentation"] = career_summary
         value["intrinsic_label"] = "3-Year Intrinsic"
         lifecycle_status = intrinsic_record.status if intrinsic_record is not None else None

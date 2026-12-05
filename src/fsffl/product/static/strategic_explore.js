@@ -181,6 +181,16 @@
           body+=`<p><b>Lower offer checked:</b> At ${esc(terms)}, you would give up more in market value than the price check supports. Consider keeping what you have.</p>`;
         }
 
+        if(window.fsfflStudioEnabled&&plan.fallback){
+          const fallback=result.points.find(p=>p.point_id===plan.fallback);
+          const changes=[opening,fallback].map(p=>p?.counter_review?.effects?.teams?.[result.focal_team_id]?.current);
+          if(changes.every(finite)&&opening.price_check.basis===fallback.price_check.basis){
+            const max=Math.max(1,...changes.map(Math.abs));
+            const unit=opening.price_check.basis==='remaining_regular_season_weekly_mean'?'pts/week':'projected pts';
+            body='<figure class="offer-comparison"><figcaption>Your lineup at each price</figcaption>'+changes.map((n,i)=>
+              '<div><b>'+(i?'Fallback':'Opening')+'</b><span class="offer-track"><i class="'+(n<0?'loss':'gain')+'" style="width:'+50*Math.abs(n)/max+'%"></i></span><strong>'+esc(signed(n))+' '+unit+'</strong></div>').join('')+'</figure>'+body;
+          }
+        }
       }else if(plan.reason==='missing_publication')body='<p>A matching forecast and long-term values are needed to compare prices.</p>';
       else body='<p>No opening price established. The checked packages need better terms or stronger evidence for both teams.</p>';
     }
@@ -252,19 +262,59 @@
     const tradeoffs=rows.filter(r=>r.display_context?.group==='priority_tradeoff'&&r.shortlist_quality?.status!=='strategic_tradeoff'&&r.shortlist_quality?.status!=='alternative');
     const concerns=rows.filter(r=>r.display_context?.group==='priority_concern');
     const others=rows.filter(r=>r.shortlist_quality?.status==='alternative'||(r.shortlist_quality?.status==='review'&&!['priority_tradeoff','priority_concern'].includes(r.display_context?.group))||!['preliminary_fit','priority_tradeoff','priority_concern','depth_conversion_hypothesis'].includes(r.display_context?.group));
-    return `${progressMarkup()}<section class="se-results"><p class="eyebrow">Opportunities to investigate</p><h2>See the upside. Know the cost.</h2>${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details></section>`;
+    const compact=window.fsfflStudioEnabled;
+    const heading=fits.length?'Packages worth a closer look':'Search results';
+    return `${compact?'':progressMarkup()}<section class="se-results"><h2>${compact?heading:'See the upside. Know the cost.'}</h2>${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details>${compact?progressMarkup():''}</section>`;
   }
 
+  function partnerInventory(partners){
+    const teams=view.partner?partners.filter(t=>t.team_id===view.partner):partners;
+    const rooms=new Map();
+    teams.forEach(team=>(team.assets||[]).filter(a=>a.available!==false&&a.asset_kind==='player'&&a.detail).forEach(a=>rooms.set(a.detail,(rooms.get(a.detail)||0)+1)));
+    const positions=[...rooms.keys()].sort();
+    const actions=positions.map(pos=>'<button data-ed-trade-room="'+esc(pos)+'" type="button" aria-pressed="'+(view.position===pos)+'"><b>'+esc(pos)+'</b><strong>'+rooms.get(pos)+'</strong></button>').join('');
+    return '<section class="ed-paper ed-offer-brief"><small>Partner inventory</small><h3>'+esc(view.partner?teams[0]?.display_name||'Selected franchise':'Around the league')+'</h3>'+
+      (actions?'<p>Players by position across '+teams.length+' '+(teams.length===1?'trade partner':'trade partners')+'. Choose a position to focus discovery.</p><div class="ed-trade-rooms">'+actions+'</div>':'<p>Open the package builder to inspect both rosters.</p>')+
+      '<button type="button" data-mf-build>Build an exchange →</button></section>';
+  }
   function paint(){
     if(!visibleHost())return;
-    const controls=`${direction()}${refinements()}<button type="button" class="primary-button se-search" data-se-run${view.busy?' disabled':''}>${view.busy?'Discovering…':'Find opportunities'}</button>`;
-    const compact=window.fsfflStudioEnabled && view.result && !view.dirty;
+    const controls=window.fsfflStudioEnabled?'':`${direction()}${refinements()}<button type="button" class="primary-button se-search" data-se-run${view.busy?' disabled':''}>${view.busy?'Discovering…':'Find opportunities'}</button>`;
+    const compact=window.fsfflStudioEnabled;
     const open=compact && host.querySelector('.search-instructions')?.open;
-    host.innerHTML=`<div class="strategic-explore">${compact?'<details class="search-instructions"'+(open?' open':'')+'><summary>Search priorities and filters</summary>'+controls+'</details>':controls}${results()}</div>`;
+    const action='<button type="button" class="mf-action" data-se-run'+(view.busy?' disabled':'')+'>'+(view.busy?'Finding packages…':'Find opportunities')+'</button>';
+    const active=compact&&typeof mobileTradePackage==='function'?mobileTradePackage():'';
+    let body=controls+results();
+    if(compact){
+      const selected=view.mode==='automatic'?'automatic':view.goals.length===1?view.goals[0]:'';
+      const priorities=window.fsfflEdition.choices('Discovery priority','ed-trade-goal',
+        [['automatic','Team outlook'],[ALL[0],'Win now'],[ALL[1],'Three years'],[ALL[2],'Career']],selected);
+      const partners=view.browser?.counterparties||[];
+      const partnerField=partners.length?'<label class="ed-select-label">Trade partner<select data-ed-partner>'+
+        option('','Entire league',view.partner)+partners.map(t=>option(t.team_id,t.display_name,view.partner)).join('')+'</select></label>':'';
+      const settings='<details class="search-instructions"'+(open||view.expanded?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>';
+      const search='<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+action+settings+'</section>';
+      const work=(view.started?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
+      body='<div class="ed-workspace">'+search+'<div>'+ (active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':'')+work+'</div></div>';
+    }
+    host.innerHTML='<div class="strategic-explore">'+body+'</div>';
+    host.querySelectorAll('[data-mf-build]').forEach(b=>b.onclick=()=>setRoute('trade_center'));
     wire();
   }
   function changed(){view.prices.clear();view.expanded=host?.querySelector('.se-refine')?.open??view.expanded;view.sequence+=1;view.dirty=true;paint();}
   function wire(){
+    host.querySelectorAll('[data-ed-trade-goal]').forEach(button=>button.onclick=()=>{
+      const key=button.dataset.edTradeGoal;
+      view.mode=key==='automatic'?'automatic':'custom';
+      if(ALL.includes(key))view.goals=[key];
+      changed();host.querySelector('[data-ed-trade-goal="'+key+'"]')?.focus({preventScroll:true});
+    });
+    host.querySelectorAll('[data-ed-trade-room]').forEach(button=>button.onclick=()=>{
+      const pos=button.dataset.edTradeRoom;view.position=view.position===pos?'':pos;view.target='';changed();
+      host.querySelectorAll('[data-ed-trade-room]').forEach(b=>{if(b.dataset.edTradeRoom===pos)b.focus({preventScroll:true});});
+    });
+    const partner=host.querySelector('[data-ed-partner]');
+    if(partner)partner.onchange=()=>{view.partner=partner.value;view.target='';changed();host.querySelector('[data-ed-partner]')?.focus({preventScroll:true});};
     host.querySelectorAll('[data-se-price]').forEach(b=>b.onclick=()=>comparePrices(Number(b.dataset.sePrice),b.dataset.side));
     host.querySelectorAll('[data-se-term]').forEach(b=>b.onclick=()=>{
       if(view.dirty||view.key!==contextKey())return;
@@ -368,7 +418,7 @@
     if(directed&&!view.directed)view.expanded=true;
     view.directed=directed;
     if(!ctx().league_id||!ctx().team_id||!ctx().state_id){host.innerHTML='<div class="se-empty"><b>Connect a league and choose your franchise to discover trades.</b></div>';return;}
-    paint();if(!view.started){void loadBrowser();if(!directed&&!view.dirty)void run();}
+    paint();if(!view.started){void loadBrowser();if(!window.fsfflStudioEnabled&&!directed&&!view.dirty)void run();}
   }
   window.fsfflStrategicExplore={render,run,priorities,applyIntent};
   window.addEventListener('fsffl:product-context-updated',()=>{reconcile();});

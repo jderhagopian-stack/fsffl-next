@@ -149,6 +149,66 @@ function laPressurePoint(){
   const suppliers=fsfflLeagueStructureState.views.map(view=>({view,strength:laCurrentStrength(view.team_id,weak.slot)})).filter(row=>row.view.team_id!==managed.team_id&&row.strength?.status==='ready'&&typeof row.strength.league_rank==='number').sort((a,b)=>a.strength.league_rank-b.strength.league_rank).slice(0,3);
   return '<section class="league-pressure"><div><p class="eyebrow">Your clearest pressure point</p><h3>'+laEsc(weak.slot)+' is '+laEsc(managed.display_name)+"'s weakest league-relative fixed slot</h3><p>#"+weak.league_rank+' of '+weak.team_count+' on completed-actuals + ROS optimized starter production. FLEX/SUPERFLEX contribution is ranked separately and does not move into this fixed slot. The teams at right show current supply; they are not trade recommendations.</p></div><div class="league-supply-list">'+suppliers.map(row=>'<span class="league-supply-team"><b>#'+row.strength.league_rank+' '+laEsc(weak.slot)+'</b><strong>'+laEsc(row.view.display_name)+'</strong><small>'+laNum(row.strength.strength_index,0)+' index</small></span>').join('')+'</div><button type="button" class="secondary-button" id="league-open-market">Investigate in Market</button></section>';
 }
+function laLandscapeRows(mode){
+  const atlas=laAtlas(),map=atlas?.pick_map,teams=fsfflLeagueStructureState.views;
+  const future=(map?.seasons||[]).filter(y=>y>Number(atlas.season)).slice(0,3);
+  const labels={capital:'Confirmed first-round rights',age:'Average roster age',points:'Points scored'};
+  // Older publications omitted the coverage flag. Count a known zero only when every
+  // franchise's original first can be located once in each displayed draft.
+  const originalFirsts=new Set();
+  let observed=0;
+  for(const team of map?.teams||[])for(const right of team.owned||[]){
+    if(right.round===1&&future.includes(right.season)&&right.owner_team_id===team.team_id){
+      originalFirsts.add(right.season+'/'+right.original_team_id);observed++;
+    }
+  }
+  const completeField=teams.length>0&&observed===teams.length*future.length&&
+    teams.every(t=>future.every(year=>originalFirsts.has(year+'/'+t.team_id)));
+  const capability=Boolean(future.length&&map?.rounds?.includes(1)&&
+    (map.complete_ownership===true||map.complete_ownership==null&&completeField));
+  if(!mode||mode==='capital'&&!capability)mode=capability?'capital':'points';
+  const sims=new Map((atlas?.simulation?.teams||[]).map(t=>[t.team_id,t]));
+  const picks=new Map((map?.teams||[]).map(t=>[t.team_id,t]));
+  const scores=new Map((atlas?.standings||[]).map(t=>[t.team_id,t.points_for]));
+  const rows=teams.flatMap(t=>{
+    const sim=sims.get(t.team_id),inventory=picks.get(t.team_id);
+    const count=Array.isArray(inventory?.owned)&&capability?inventory.owned.filter(r=>r.round===1&&future.includes(r.season)).length:null;
+    const age=t.players?.length&&t.known_age_count===t.players.length?t.roster_average_age:null;
+    const x=mode==='capital'?count:mode==='age'?age:scores.get(t.team_id);
+    return Number.isFinite(x)&&Number.isFinite(sim?.expected_wins)?[{id:t.team_id,name:t.display_name,x,wins:sim.expected_wins,playoffs:sim.playoff_probability,count}]:[];
+  });
+  return {mode,labels,rows,capability,future};
+}
+function laFranchisePlot(defaultMode){
+  const m=window.fsfflMobile,scope=String(laAtlas()?.league_state_id),saved=fsfflLeagueStructureState.plot;
+  const choice=saved?.scope===scope&&saved.page===defaultMode?saved:{};
+  const {mode,labels,rows,capability,future}=laLandscapeRows(choice.mode||defaultMode);
+  const selected=rows.find(r=>r.id===(choice.id||fsfflLeagueStructureState.managedTeamId))||rows[0];
+  const controls='<label class="field-role">Compare wins with<select data-map-mode>'+Object.entries(labels).filter(([key])=>key!=='capital'||capability).map(([key,label])=>'<option value="'+key+'" '+(key===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+  const title=defaultMode==='age'?'Franchise map':'Competitive landscape';
+  if(!rows.length)return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><h3>'+title+'</h3>'+controls+'<p>No franchises have both measures at this snapshot.</p></section>';
+  const extent=values=>{const low=Math.floor(Math.min(...values)),high=Math.ceil(Math.max(...values));return [Math.max(0,low-1),Math.max(low+1,high+1)];};
+  const [xmin,xmax]=extent(rows.map(r=>r.x)),[ymin,ymax]=extent(rows.map(r=>r.wins));
+  const x=n=>45+255*(n-xmin)/(xmax-xmin),y=n=>163-131*(n-ymin)/(ymax-ymin);
+  const ticks=(lo,hi)=>[lo,(lo+hi)/2,hi];
+  const chart='<svg class="club-plot" viewBox="0 0 325 211" role="img" aria-label="'+title+'"><rect x="45" y="32" width="255" height="131" fill="#edf5f3"/>'+
+    ticks(ymin,ymax).map(t=>'<path d="M45 '+y(t)+'h255"/><text x="40" y="'+(y(t)+3)+'" text-anchor="end">'+m.fmt(t,1)+'</text>').join('')+
+    ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 32v131"/><text x="'+x(t)+'" y="178" text-anchor="middle">'+m.fmt(t,1)+'</text>').join('')+
+    '<text x="45" y="17">Expected regular-season wins</text><text x="174" y="203" text-anchor="middle">'+labels[mode]+'</text>'+
+    [...rows.filter(r=>r!==selected),selected].map(r=>'<g data-map-team="'+m.esc(r.id)+'" class="'+(r===selected?'selected':'')+'"><title>'+m.esc(r.name)+' · '+m.fmt(r.wins,1)+' expected wins</title><circle cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="'+(r===selected?6:4)+'"/><circle class="hit" cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="11"/></g>').join('')+'</svg>';
+  return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+
+    '<label class="field-role">Franchise<select data-map-club>'+rows.map(r=>'<option value="'+m.esc(r.id)+'" '+(selected===r?'selected':'')+'>'+m.esc(r.name)+'</option>').join('')+'</select></label>'+
+    m.stats([['Expected wins',m.fmt(selected.wins,1)],[labels[mode],m.fmt(selected.x,1)],['Playoffs',laProb(selected.playoffs)]])+
+    m.link('mf-owner-team',selected.id,'Scout this owner')+'</section>';
+}
+function laGraphicCapital(){
+  const m=window.fsfflMobile,map=laAtlas()?.pick_map;
+  if(!map?.teams?.length||!map.seasons?.length)return m.section('Draft capital','<p>No season inventory was returned for this snapshot.</p>');
+  const year=Number(fsfflLeagueStructureState.pickYear)||map.seasons[0];
+  return '<section class="field-board capital-ledger"><header><div><small>Confirmed draft rights</small><h3>Who owns the draft?</h3></div><label class="field-role">Draft<select data-capital-year>'+map.seasons.map(v=>'<option '+(v===year?'selected':'')+'>'+m.esc(v)+'</option>').join('')+'</select></label></header>'+
+    '<p>Each token is one owned pick. Its number is the round. Select a franchise for origins and outgoing rights.</p>'+
+    map.teams.map(t=>{const owned=(t.owned||[]).filter(r=>r.season===year);return '<button class="rights-team" data-pick-team="'+m.esc(t.team_id)+'"><b>'+m.esc(t.team_name)+'</b><span>'+owned.map(r=>'<i class="round-'+m.esc(r.round)+'">'+m.esc(r.round)+'</i>').join('')+(owned.length?'':'—')+'</span><strong>'+owned.length+'</strong></button>';}).join('')+'</section>';
+}
 function laCompetitiveMap(){
   const groups=laStateGroups(),order=[['contender','Contenders'],['competitive','Competitive'],['developing','Developing'],['rebuilding','Rebuilding'],['unknown','Unclassified']];
   return '<section class="league-section"><div class="league-section-heading"><div><p class="eyebrow">Competitive shape</p><h3>Who sits in which part of the race?</h3></div><small>Calculated state comes from Team Utility and Simulation; owner strategic posture is separate.</small></div><div class="league-state-lanes">'+order.map(([key,label])=>'<article class="league-state-lane '+key+'"><div><span>'+label+'</span><b>'+groups[key].length+'</b></div><div class="league-team-chips">'+(groups[key].map(view=>{const outcome=laOutcome(view);return '<span class="league-team-chip '+(view.team_id===fsfflLeagueStructureState.managedTeamId?'managed':'')+'"><strong>'+laEsc(view.display_name)+'</strong>'+(typeof outcome?.expected_wins==='number'?'<small>'+laNum(outcome.expected_wins,1)+' wins</small>':'')+'</span>'}).join('')||'<small>None</small>')+'</div></article>').join('')+'</div></section>';
@@ -178,6 +238,11 @@ function laEvidenceDetail(){
 function laTabButton(id,label){return '<button type="button" data-atlas-tab="'+id+'" class="'+(fsfflLeagueStructureState.activeTab===id?'active':'')+'">'+laEsc(label)+'</button>'}
 function laAtlasHeader(){
   const asOf=laAtlas()?.as_of;
+  if(window.fsfflStudioEnabled){
+    const header=window.fsfflEdition.masthead({section:'League Atlas',title:state.context?.league_name||'League race',context:asOf?'League snapshot · '+String(asOf).slice(0,10):'Competitive landscape'});
+    return header+'<nav class="mf-tabs league-atlas-tabs" aria-label="League views">'+[['overview','Race'],['map','Map'],['positions','Positions'],['value','Values'],['picks','Capital']].map(([key,label])=>laTabButton(key,label)).join('')+
+      '<button data-mf-owners>Owners</button></nav>';
+  }
   return '<section class="league-atlas-header"><div><p class="eyebrow">League intelligence</p><h2>League Atlas</h2><p class="lead">'+(window.fsfflStudioEnabled?'The playoff race, position battles and future picks.':'See the whole league. Understand the landscape. Drill into governed evidence.')+'</p></div><span><small>STATE AS OF</small><b>'+(asOf?laEsc(new Date(asOf).toLocaleString()):'Unavailable')+'</b></span></section><nav class="league-atlas-tabs">'+laTabButton('overview','Overview')+laTabButton('positions','Position & Depth')+laTabButton('value','Value Map')+laTabButton('picks','Pick Map')+'</nav>';
 }
 function laRecord(row){if(!row)return'—';return row.ties?row.wins+'-'+row.losses+'-'+row.ties:row.wins+'-'+row.losses}
@@ -236,6 +301,33 @@ function laMove(row){const value=row?.movement_vs_current_rank;if(typeof value!=
 function laRankDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=pre-current;if(d===0)return'→';return(d>0?'↑ ':'↓ ')+Math.abs(d)}
 function laProbDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=Math.round((current-pre)*100);if(d===0)return'→';return(d>0?'+':'')+d+' pts'}
 
+const laRaceLenses=[['points_for','Scoring'],['expected_wins','Projected wins'],['playoff_probability','Playoffs'],['championship_probability','Title']];
+function laRaceBoard(standings){
+  const scope=JSON.stringify([state.context?.user_id,laAtlas().league_state_id,laAtlas().publication_generation_id]);
+  let selection=fsfflLeagueStructureState.raceBoard;
+  if(selection?.scope!==scope){
+    selection={scope,metric:'points_for',id:fsfflLeagueStructureState.managedTeamId};
+    fsfflLeagueStructureState.raceBoard=selection;
+  }
+  const key=selection.metric,prob=key.endsWith('_probability');
+  const rows=standings.map(row=>{
+    const outcome=laSimulation(row.team_id);
+    const reason=key==='championship_probability'?outcome?.championship_unavailability_reason:key==='playoff_probability'?outcome?.playoff_unavailability_reason:null;
+    const value=reason?null:laRaceSortValue(row,key);
+    return {row,value};
+  }).filter(x=>Number.isFinite(x.value)&&(!prob||x.value>=0&&x.value<=1)).sort((a,b)=>b.value-a.value||a.row.rank-b.row.rank);
+  const focus=rows.find(x=>x.row.team_id===selection.id)||rows[0];
+  const high=prob?1:Math.max(1,...rows.map(x=>x.value));
+  const format=v=>prob?laNum(v*100,1)+'%':laNum(v,1);
+  const lines=rows.map(({row,value})=>'<button type="button" class="ed-race-line" data-ed-race-team="'+laEsc(row.team_id)+'" aria-pressed="'+(row===focus?.row)+'"><span>'+laEsc(row.team_name)+'</span><i aria-hidden="true"><em style="width:'+Math.max(0,100*value/high)+'%"></em></i><strong>'+format(value)+'</strong></button>').join('');
+  const sim=focus&&laSimulation(focus.row.team_id);
+  const detail=focus?'<aside class="ed-race-reader"><small>Franchise in focus</small><h3>'+laEsc(focus.row.team_name)+'</h3>'+
+    window.fsfflMobile.stats([['Standing','#'+focus.row.rank],['Record',laRecord(focus.row)],['Expected finish',laNum(sim?.expected_finish,1)]])+
+    '<button type="button" data-ed-race-capital="'+laEsc(focus.row.team_id)+'">Inspect draft rights →</button></aside>':'';
+  return '<section class="ed-paper ed-race-board"><small>'+ (key==='points_for'?'Observed scoring':'Season simulation')+
+    '</small><h2>The league race</h2>'+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+
+    (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+detail+'</section>';
+}
 function laOverview(){
   const standings=laAtlas()?.standings||[],sim=laAtlas()?.simulation||{},managed=fsfflLeagueStructureState.managedTeamId,managedStanding=managed?laStanding(managed):null,managedSim=managed?laSimulation(managed):null,lastWeek=laAtlas()?.last_completed_week;
   const raceRows=laRaceSorted(standings).map(row=>{const s=laSimulation(row.team_id),view=fsfflLeagueStructureState.views.find(v=>v.team_id===row.team_id);return '<tr class="'+(row.team_id===managed?'managed':'')+'" data-race-team="'+laEsc(row.team_id)+'"><td class="atlas-race-rank-sticky"><b>#'+row.rank+'</b></td><td class="atlas-race-team-sticky"><span><strong>'+laEsc(row.team_name)+'</strong><small>'+laEsc(laState(view?.utility?.calculated_competitive_state))+'</small></span></td><td data-race-metric="record">'+laRecord(row)+'</td><td data-race-metric="points_for">'+laNum(row.points_for,1)+'</td><td data-race-metric="points_against">'+laNum(row.points_against,1)+'</td><td data-race-metric="max_points_for">'+laNum(row.max_points_for,1)+'</td><td data-race-metric="expected_finish">'+laNum(s?.expected_finish,1)+'</td><td data-race-metric="playoff_probability">'+laProb(s?.playoff_probability)+'</td><td data-race-metric="championship_probability">'+laProb(s?.championship_probability)+'</td><td data-race-metric="expected_wins">'+laNum(s?.expected_wins,1)+'</td><td data-race-metric="first_place_probability">'+laProb(s?.first_place_probability)+'</td></tr>'}).join('');
@@ -265,6 +357,16 @@ function laOverview(){
   const positionChart=window.fsfflStudioEnabled?window.fsfflVisuals.positionRace(fsfflLeagueStructureState.views,laCurrentContract()):'';
   const landscape=window.fsfflStudioEnabled?window.fsfflVisuals.leagueRace(standings,sim,managed):'';
   const lead=landscape && positionChart?landscape+'<details class="race-receipt"><summary>Compare position ranks</summary>'+positionChart+'</details>':landscape||positionChart;
+  if(window.fsfflStudioEnabled){
+    const m=window.fsfflMobile;
+    const roster=managedStanding?m.stats([['Standing','#'+managedStanding.rank],['Playoffs',laProb(managedSim?.playoff_probability)],['Title odds',laProb(managedSim?.championship_probability)]]):'';
+    const board=laRaceBoard(standings);
+    return '<div class="mf-grid league-spread"><div>'+board+'</div><div>'+roster+laFranchisePlot('capital')+
+      (positionChart?m.section('Positional landscape',positionChart):'')+
+      m.section('Explore the league',m.link('atlas-tab','map','Franchise map','Roster age and expected wins')+m.link('atlas-tab','picks','Future draft capital')+m.link('atlas-tab','value','Franchise value map')+m.link('mf-owners','','Owner dossiers','Trading relationships and verified exchanges'))+
+      '<details class="mf-details"><summary>Scoring and playoff chances</summary>'+landscape+'</details><details class="mf-details"><summary>Complete standings and outlook</summary>'+race+'</details><details class="mf-details"><summary>Preseason expectations</summary>'+preHtml+'</details>'+
+      '<details class="mf-details"><summary>Competitive groups</summary><div class="atlas-state-grid">'+shape+'</div></details>'+worldCopy+'</div></div>';
+  }
   return lead+'<section class="atlas-glance"><article><small>Teams</small><strong>'+(standings.length||fsfflLeagueStructureState.views.length||'—')+'</strong><span>canonical State</span></article><article><small>Last completed</small><strong>'+(lastWeek?'Week '+lastWeek:'Preseason')+'</strong><span>completed matchups only</span></article><article><small>Your rank</small><strong>'+(managedStanding?'#'+managedStanding.rank:'—')+'</strong><span>'+(managedStanding?laRecord(managedStanding):'team not selected')+'</span></article><article><small>Your playoff / champ</small><strong>'+laProb(managedSim?.playoff_probability)+' / '+laProb(managedSim?.championship_probability)+'</strong><span>'+(sim.status==='ready'?Number(sim.simulation_count||0).toLocaleString()+' simulations':'Simulation unavailable')+'</span></article></section><section class="league-section league-race-section"><div class="league-section-heading"><div><p class="eyebrow">Current Season + Outlook from Today</p><h3>League Race</h3></div><small>'+laEsc(simulationCopy)+'</small></div>'+race+'</section>'+worldCopy+'<section class="league-section"><div class="league-section-heading"><div><p class="eyebrow">Preseason expectation → now</p><h3>What changed since the frozen baseline?</h3></div><small>'+(pre.status==='ready'?(pre.as_of?laEsc(pre.as_of):'frozen baseline'):'governed unavailable state')+'</small></div>'+preHtml+'</section><section class="league-section"><div class="league-section-heading"><div><p class="eyebrow">Competitive shape</p><h3>Governed Team Utility interpretation</h3></div><small>Interpretation layer; factual standings and Simulation remain above.</small></div><div class="atlas-shape-grid">'+shape+'</div></section>'+laPressurePoint()+laAgeStructure();
 }
 function laPositionsTab(){return laPositionMatrix()+'<section class="league-section league-depth-section"><div class="league-section-heading"><div><p class="eyebrow">Depth / fragility</p><h3>Roster resilience stays in frame</h3></div><small>Team-level governed resilience; not a fabricated position depth score.</small></div>'+laDepthStructure()+'</section>'}
@@ -310,13 +412,39 @@ function laPickDrawer(){
   const renderPickRows=items=>items.map(row=>{const intel=pickIntel(row),status=row.status==='acquired'?'Acquired':row.status==='traded_away'?'Traded away':'Original pick';return '<article class="'+laEsc(row.status)+'"><span><strong>'+row.season+' · Round '+row.round+'</strong><small>'+laEsc(status)+'</small></span><b>'+laEsc(status)+'</b><p>'+(row.status==='acquired'?'Originally from '+laEsc(row.original_team_name||'another team'):row.status==='traded_away'?'Now owned by '+laEsc(row.owner_team_name||'another team'):'Originally owned by '+laEsc(team.team_name)+' · retained')+'</p>'+(intel?'<small class="atlas-pick-intel">'+intel+'</small>':'')+'</article>'}).join('');
   return '<aside class="atlas-drawer"><button type="button" data-atlas-close class="atlas-drawer-close" aria-label="Close">×</button><header><p class="eyebrow">Pick ownership + outlook</p><h3>'+laEsc(team.team_name)+'</h3><p>'+team.total_owned_picks+' picks currently owned · '+team.first_round_count+' first-round picks. Future slot outlook comes from governed Simulation; FSFFL pick value comes from Value.</p></header><section class="atlas-pick-group"><h4>Currently owned</h4><p>Original picks retained and picks acquired from other teams.</p><div class="atlas-pick-detail">'+(renderPickRows(ownedRows)||'<p>No future picks currently owned.</p>')+'</div></section>'+(tradedRows.length?'<section class="atlas-pick-group atlas-traded-picks"><h4>Traded away</h4><p>Original picks no longer owned by this team.</p><div class="atlas-pick-detail">'+renderPickRows(tradedRows)+'</div></section>':'')+'<p class="atlas-foot">Pick ownership and original team are shown separately. Slot probabilities come from Simulation. Team-of-origin 3-Year Intrinsic uses the pick’s original team outlook; generic class fallback is shown separately.</p></aside>';
 }
-function laActiveTab(){if(fsfflLeagueStructureState.activeTab==='positions')return laPositionsTab();if(fsfflLeagueStructureState.activeTab==='value')return laValueTab();if(fsfflLeagueStructureState.activeTab==='picks')return laPickTab();return laOverview()}
+function laActiveTab(){if(window.fsfflStudioEnabled&&fsfflLeagueStructureState.activeTab==='map')return '<div class="field-workspace">'+laFranchisePlot('age')+laCompetitiveMap()+'</div>';
+  if(window.fsfflStudioEnabled&&fsfflLeagueStructureState.activeTab==='picks')return laGraphicCapital()+'<details class="mf-details"><summary>Full pick map and valuation</summary>'+laPickTab()+'</details>';if(fsfflLeagueStructureState.activeTab==='positions')return laPositionsTab();if(fsfflLeagueStructureState.activeTab==='value')return laValueTab();if(fsfflLeagueStructureState.activeTab==='picks')return laPickTab();return laOverview()}
 function laEvidenceStrip(){return '<footer class="atlas-evidence-strip"><span>State '+laEsc(String(laAtlas()?.league_state_id||'unavailable').slice(0,12))+'…</span><span>Simulation '+(laAtlas()?.simulation?.status==='ready'?Number(laAtlas()?.simulation?.simulation_count||0).toLocaleString()+' runs':'unavailable')+'</span><span>Value '+laEsc(fsfflLeagueStructureState.valueLenses?.status||fsfflLeagueStructureState.valueStatus)+'</span><span>Cold '+(typeof fsfflLeagueStructureState.loadMs==='number'?Math.round(fsfflLeagueStructureState.loadMs)+' ms':'—')+'</span></footer>'}
 function bindLeagueActions(){
+  const board=leagueComparisonPanel()?.querySelector('.ed-race-board');
+  if(board)board.onclick=event=>{
+    const b=event.target.closest('button');if(!b)return;
+    if(b.dataset.edRaceCapital){
+      fsfflLeagueStructureState.activeTab='picks';fsfflLeagueStructureState.selectedPickTeamId=b.dataset.edRaceCapital;
+      renderLeagueComparison();return;
+    }
+    const selection=fsfflLeagueStructureState.raceBoard;
+    if(laRaceLenses.some(([id])=>id===b.dataset.edRaceLens))selection.metric=b.dataset.edRaceLens;
+    else if(b.dataset.edRaceTeam)selection.id=b.dataset.edRaceTeam;
+    else return;
+    const attr=b.dataset.edRaceLens?'data-ed-race-lens':'data-ed-race-team';
+    renderLeagueComparison();
+    leagueComparisonPanel()?.querySelector('['+attr+'="'+CSS.escape(b.getAttribute(attr))+'"]')?.focus({preventScroll:true});
+  };
+  const plot=document.querySelector('.club-map');
+  if(plot){const change=(mode,id)=>{fsfflLeagueStructureState.plot={scope:String(laAtlas()?.league_state_id),page:plot.dataset.mapPage,mode,id};renderLeagueComparison();};
+    const mode=plot.querySelector('[data-map-mode]'),club=plot.querySelector('[data-map-club]');
+    mode.onchange=()=>{change(mode.value,club?.value);document.querySelector('[data-map-mode]')?.focus({preventScroll:true});};
+    if(club)club.onchange=()=>{change(mode.value,club.value);document.querySelector('[data-map-club]')?.focus({preventScroll:true});};
+    plot.querySelectorAll('[data-map-team]').forEach(dot=>dot.onclick=()=>change(mode.value,dot.dataset.mapTeam));}
+  const year=document.querySelector('[data-capital-year]');if(year)year.onchange=()=>{fsfflLeagueStructureState.pickYear=Number(year.value);renderLeagueComparison();};
+
   document.querySelector('#league-open-market')?.addEventListener('click',()=>{if(typeof setRoute==='function')setRoute('opportunities')});
   document.querySelectorAll('[data-race-sort]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.raceSort||'rank';if(fsfflLeagueStructureState.raceSortKey===key){fsfflLeagueStructureState.raceSortDirection=fsfflLeagueStructureState.raceSortDirection==='asc'?'desc':'asc'}else{fsfflLeagueStructureState.raceSortKey=key;fsfflLeagueStructureState.raceSortDirection=(key==='rank'||key==='expected_finish')?'asc':'desc'}renderLeagueComparison()}));
   document.querySelectorAll('[data-position-lens]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.positionLensMode=button.dataset.positionLens==='strength'?'strength':'rank';renderLeagueComparison()}));
   document.querySelectorAll('[data-position-view]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.positionLens=['dynasty','three-year'].includes(button.dataset.positionView)?button.dataset.positionView:'current';fsfflLeagueStructureState.positionLensMode='rank';fsfflLeagueStructureState.selectedRoom=null;renderLeagueComparison();if(fsfflLeagueStructureState.positionLens==='three-year')void laLoadThreeYearRooms();if(fsfflLeagueStructureState.positionLens==='dynasty')void laLoadDynastyRooms()}));
+  document.querySelectorAll('[data-mf-owner-team]').forEach(button=>button.onclick=()=>window.fsfflNavigateTo({route:'behavioral_intelligence',ownerTeamId:button.dataset.mfOwnerTeam}));
+  document.querySelectorAll('[data-mf-owners]').forEach(button=>button.onclick=()=>setRoute('behavioral_intelligence'));
   document.querySelectorAll('[data-atlas-tab]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.activeTab=button.dataset.atlasTab||'overview';fsfflLeagueStructureState.selectedRoom=null;fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison()}));
   document.querySelectorAll('[data-room-team][data-room-position]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedRoom={teamId:button.dataset.roomTeam,position:button.dataset.roomPosition};fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison();if(fsfflLeagueStructureState.positionLens==='dynasty')void laLoadLongTermEvidence()}));
   document.querySelectorAll('[data-atlas-close]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedRoom=null;fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison()}));

@@ -11,6 +11,7 @@ from fsffl.team_utility import (
 from .runtime import LiveForecastEvidence
 from .scenario_cache import (
     ScenarioComputationStage,
+    competitive_snapshots,
     run_progressive_scenario_simulation,
 )
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -137,6 +138,7 @@ def build_players_unavailable_scenario(
         "scenario_computation": computation.model_dump(mode="json"),
         "simulation_counterfactual_delta": simulation_delta.model_dump(mode="json"),
         "team_delta": delta.model_dump(mode="json"),
+        "competitive_snapshots": competitive_snapshots(baseline_utility, changed_utility),
         "calculated_state_before": baseline_utility.calculated_competitive_state.value,
         "calculated_state_after": changed_utility.calculated_competitive_state.value,
         "authority": {

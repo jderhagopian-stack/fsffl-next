@@ -142,6 +142,23 @@ def career_lens_for_publication(record, *, served_state_id: str,
              for pid, value in raw.items()})
 
 
+def career_value_horizons(estimate):
+    """Annual marginal contributions from one published Career estimate, in its native unit."""
+    evidence = estimate.uncertainty
+    return {
+        "annual": [
+            {"year": row.target_season, "center": row.raw_shapley_contribution}
+            for row in evidence.current_y1_y3
+        ] + [
+            {"year": row.target_season, "center": row.reference_center,
+             "authority_low": row.authority_low, "authority_high": row.authority_high,
+             "authority_kind": row.authority_kind}
+            for row in evidence.long_horizon_y4_y7
+        ],
+        "terminal": estimate.terminal_raw_y8_plus_reference,
+    }
+
+
 def attach_career_player_lenses(payload: dict, *, record, current_state_id: str,
                                current_generation_id: str | None = None,
                                reference_ids: frozenset[str] | None = None,

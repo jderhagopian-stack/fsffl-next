@@ -57,7 +57,27 @@ function ensureTradeFilters(side){
   if(slot){slot.innerHTML='<option value="">All roster slots</option>'+filterOptions(side,'slot').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'slot').includes(currentSlot))slot.value=currentSlot}
 }
 
+function mobileTradePackage(editable=false){
+  const m=window.fsfflMobile;
+  const current=tradeUiState.browser?.state_id===state.context?.state_id&&tradeUiState.browser?.focal_team?.team_id===state.context?.team_id&&tradeUiState.browserContextKey===tradeContextKey();
+  if(!current)return '';
+  const sides=['counterparty','focal'].map(side=>{
+    const team=tradeSideTeam(side),assets=new Map((team?.assets||[]).filter(a=>a.available!==false).map(a=>[a.asset_ref,a]));
+    const terms=[...selectedRefs(side)].map(ref=>assets.get(ref));
+    if(terms.some(asset=>!asset?.label))return null;
+    return {side,team:team?.display_name,terms};
+  });
+  if(sides.some(s=>!s)||!editable&&!sides.some(s=>s.terms.length))return '';
+  return '<section class="deal-ticket"><header><small>Active package</small><b>'+m.esc(tradeSideTeam('focal')?.display_name)+' ⇄ '+m.esc(tradeSideTeam('counterparty')?.display_name||'Select a partner')+'</b></header><div class="mf-package">'+
+    sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.asset_kind==='pick'?'Draft right':a.detail||'Player')+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
+    (editable?'<button type="button" data-deal-edit="'+s.side+'">+ Add or edit</button>':'')+'</article>').join('')+'</div></section>';
+}
+function refreshMobilePackage(){
+  if(!window.fsfflStudioEnabled)return;
+  const slot=document.querySelector('#mf-active-package');if(slot)slot.innerHTML=mobileTradePackage(true);
+}
 function renderTradeDraftSide(side){
+  refreshMobilePackage();
   const container=qs(side==='focal'?'#focal-draft':'#counterparty-draft');
   const count=qs(side==='focal'?'#focal-count':'#counterparty-count');
   if(!container||!count)return;
@@ -89,7 +109,7 @@ function renderTradeAssetList(side){
 }
 
 function updateAnalyzeTradeState(){const button=qs('#analyze-trade');if(!button)return;button.textContent='Analyze Trade';button.disabled=!(tradeUiState.browser?.state_id===state?.context?.state_id&&tradeUiState.browser?.focal_team?.team_id===state?.context?.team_id&&(!tradeUiState.browserContextKey||tradeUiState.browserContextKey===tradeContextKey())&&tradeUiState.counterpartyTeamId&&tradeUiState.focalSelected.size&&tradeUiState.counterpartySelected.size)}
-function invalidateTradeScenario(){tradeUiState.draftRevision+=1;window.fsfflLastQuickFrontier=null;['#simulate-trade','#explore-price'].forEach(selector=>{const button=qs(selector);if(button){button.disabled=true;button.textContent=selector==='#simulate-trade'?'Simulate impact':'Explore price frontier'}});['#trade-simulation-result','#trade-frontier-result'].forEach(selector=>{const target=qs(selector);if(target)target.innerHTML=''})}
+function invalidateTradeScenario(){tradeUiState.draftRevision+=1;if(window.fsfflStudioEnabled)window.dispatchEvent(new Event('fsffl:trade-draft-invalidated'));window.fsfflLastQuickFrontier=null;['#simulate-trade','#explore-price'].forEach(selector=>{const button=qs(selector);if(button){button.disabled=true;button.textContent=selector==='#simulate-trade'?'Simulate impact':'Explore price frontier'}});['#trade-simulation-result','#trade-frontier-result'].forEach(selector=>{const target=qs(selector);if(target)target.innerHTML=''})}
 function toggleTradeAsset(side,assetRef){const selected=selectedRefs(side);selected.has(assetRef)?selected.delete(assetRef):selected.add(assetRef);invalidateTradeScenario();renderTradeDraftSide(side);renderTradeAssetList(side);updateAnalyzeTradeState();renderTradeAnalysisNotice()}
 
 function renderTradeCounterparties(){
@@ -101,6 +121,7 @@ function renderTradeCounterparties(){
 function renderTradeAnalysisNotice(message){
   const panel=qs('#trade-analysis-empty');if(!panel)return;if(message){panel.textContent=message;return}
   const ready=tradeUiState.counterpartyTeamId&&tradeUiState.focalSelected.size&&tradeUiState.counterpartySelected.size;
+  if(window.fsfflStudioEnabled){panel.textContent=ready?'Ready to evaluate both teams.':'Choose at least one asset on each side to evaluate the deal.';return;}
   panel.textContent=ready?'Draft ready. Analyze Trade submits these canonically owned assets to the authoritative Trade Decision endpoint. Broad Market percentiles shown above are market context only; Decision owns bilateral package economics and consequences.':'Select at least one asset from each side. Broad Market is market context only; it is not a trade grade, recommendation, acceptance probability, or package economics.';
 }
 

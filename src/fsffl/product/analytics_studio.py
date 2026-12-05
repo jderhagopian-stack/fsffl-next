@@ -3,7 +3,7 @@
 from pydantic import BaseModel, FiniteFloat, ValidationError
 
 from fsffl.state.models import Position
-from .almanac_features import age_of_production
+from .almanac_features import weighted_starter_age
 from .current_position_depth import CurrentPositionSlotStrength
 from .weekly_report import _complete_slates, completed_score_histories
 
@@ -90,11 +90,10 @@ def published_lineups(surface, state_id, generation, league_id):
 
 def _lineup(view):
     starters = [p for p in view.players if p.projected_starter]
-    profile = age_of_production(view) or {}
     return {
         "rosterAge": view.roster_average_age if view.known_age_count == len(view.players) else None,
         "starterAge": view.starter_average_age if view.known_starter_age_count == len(starters) else None,
-        "pointsAge": profile.get("pointsAge"),
+        "pointsAge": weighted_starter_age((p.age_years, p.season_fantasy_points_projection) for p in starters),
         "positions": {pos.value: sum(p.position == pos for p in view.players) for pos in {p.position for p in view.players}},
         "starters": [dict(id=p.player_id, name=p.full_name, position=p.position.value,
                           points=p.season_fantasy_points_projection, age=p.age_years) for p in starters],
