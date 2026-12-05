@@ -254,3 +254,30 @@ def test_successor_receipts_require_ordered_transfers_by_verified_participants()
             foxes, bears = receipt["sides"]
             assert foxes["outgoing"] == bears["incoming"] == ["Archived player q"]
             assert foxes["incoming"] == bears["outgoing"] == ["Bears · 2027 Round 2"]
+
+
+def test_drafted_player_original_stint_requires_complete_scores_and_ends_at_first_departure():
+    from fsffl.product.owner_trade_results import compile_season
+
+    source = Source()
+    dates = {w: (datetime(2025, 9, day).date(),) * 2 for w, day in enumerate([7, 14, 21, 28], 1)}
+    player = "sleeper:player:p"
+    draft = (datetime(2025, 8, 1, tzinfo=UTC), datetime(2025, 8, 2, tzinfo=UTC),
+             {"sleeper:pick:2025:1:1": (player, "1.01")})
+    boxes = {w: {r["roster_id"]: r for r in source.fetch_championship_evidence("10", f"matchups/{w}")}
+             for w in dates}
+
+    def selected(holders):
+        return compile_season(source.year, source.fetch_championship_evidence("10", "rosters"),
+                              source.fetch_championship_evidence("10", "users"), source.moves, boxes, dates,
+                              {"p": "Player P"}, draft, datetime(2025, 10, 1, tzinfo=UTC),
+                              regular_end=4, draft_holders=holders)["selections"][0]
+
+    first = selected({player: 1})
+    assert (first["draftingFranchise"], first["checkedWeeks"], first["originalStarts"], first["originalStarterPoints"]) == (
+        "Foxes", 1, 1, 10)
+    boxes[1][1].update(starters=["x"], starters_points=[4], players_points={"p": 0})
+    assert selected({player: 1})["originalStarterPoints"] == 0
+    boxes[1][1]["players_points"].clear()
+    assert "originalStarts" not in selected({player: 1})
+    assert "draftingFranchise" not in selected({})

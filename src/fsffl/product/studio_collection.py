@@ -13,6 +13,9 @@ class FrozenChart(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     as_of: datetime
+    # Optional for earlier chart snapshots, whose display names cannot identify a franchise.
+    entity_ids: Annotated[list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=32)] | None = None
+    comparison_basis: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")] | None = None
     labels: Annotated[list[Annotated[str, Field(max_length=140)]], Field(min_length=2, max_length=3)]
     rows: Annotated[list[tuple[Annotated[str, Field(max_length=160)], FiniteFloat | None]
                          | tuple[Annotated[str, Field(max_length=160)], FiniteFloat | None, FiniteFloat | None]],
@@ -22,6 +25,10 @@ class FrozenChart(BaseModel):
     def validate_axes(self):
         if any(len(row) != len(self.labels) for row in self.rows) or self.as_of.tzinfo is None:
             raise ValueError("Each observation must match its dated chart axes")
+        if self.entity_ids is not None and (len(self.rows) != len(self.entity_ids) or len(set(self.entity_ids)) != len(self.rows)):
+            raise ValueError("Each frozen observation needs one distinct entity ID")
+        if self.comparison_basis is not None and self.entity_ids is None:
+            raise ValueError("Comparing dated observations requires stable IDs")
         return self
 
 
@@ -49,9 +56,11 @@ class StudioBookmark(BaseModel):
     @model_validator(mode="after")
     def validate_frozen_view(self):
         if self.frozen is not None:
+            if self.frozen.comparison_basis is not None and self.subject != "franchise":
+                raise ValueError("Cross-date comparisons require an observed franchise study")
             axes = {"Bars": 2, "Scatter": 3}
-            if self.subject != "franchise" or axes.get(self.type) != len(self.frozen.labels):
-                raise ValueError("Frozen league charts require matching franchise axes")
+            if self.subject not in {"franchise", "player"} or axes.get(self.type) != len(self.frozen.labels):
+                raise ValueError("Frozen charts require compatible player or franchise axes")
         return self
 
 

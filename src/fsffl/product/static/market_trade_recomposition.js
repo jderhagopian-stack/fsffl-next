@@ -135,10 +135,17 @@
       const gross=matched?adjusted.raw_trade_intrinsic_delta:ledger.mean_delta;
       const cuts=matched?(adjusted.cut_player_ids||[]):[];
       const legs=[['Received',ledger.received_mean],['Sent',finite(ledger.sent_mean)?-ledger.sent_mean:null],['Before cuts',gross],['Mandatory cut cost',finite(cost)?-cost:null],['After cuts',net]];
-      const peak=Math.max(0,...legs.map(([,v])=>finite(v)?Math.abs(v):0));
-      return '<section class="ed-waterfall"><header><h5>'+label+'</h5><strong>'+signed(net,2)+'</strong></header>'+
-        '<dl>'+legs.map(([name,v])=>
-          '<div><dt>'+name+'</dt><dd><i class="ed-delta-axis" aria-hidden="true"><em class="'+(v<0?'negative':'positive')+'" style="width:'+(peak&&finite(v)?50*Math.abs(v)/peak:0)+'%"></em></i>'+signed(v,2)+'</dd></div>').join('')+'</dl>'+
+      // Waterfall endpoints stay on the native horizon scale, including a net loss.
+      const intervals=[[0,ledger.received_mean],[ledger.received_mean,gross],[0,gross],[gross,net],[0,net]];
+      const values=intervals.flat().filter(finite),lo=Math.min(0,...values),span=Math.max(0,...values)-lo||1;
+      const x=n=>100*(n-lo)/span;
+      const chart=legs.map(([name,v],i)=>{
+        const [from,to]=intervals[i];
+        const bar=finite(v)&&finite(from)&&finite(to)?'<em class="'+(v<0?'negative':'positive')+
+          '" style="left:'+x(Math.min(from,to))+'%;width:'+100*Math.abs(to-from)/span+'%"></em>':'';
+        return '<div><dt>'+name+'</dt><dd><i class="ed-delta-axis ed-step" aria-hidden="true" style="--zero:'+x(0)+'%">'+bar+'</i>'+signed(v,2)+'</dd></div>';
+      }).join('');
+      return '<section class="ed-waterfall"><header><h5>'+label+'</h5><strong>'+signed(net,2)+'</strong></header><dl>'+chart+'</dl>'+
         (cuts.length?'<small>Required cuts · '+cuts.map(pid=>esc(storyPlayerName(pid)||pid)).join(', ')+'</small>':'')+'</section>';
     }).join('');
     function objectiveReading(teamId){

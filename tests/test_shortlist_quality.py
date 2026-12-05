@@ -151,3 +151,15 @@ def test_small_current_gain_with_far_greater_future_sacrifice_loses_to_better_ch
     curate_shortlist([bad,useful])
     assert bad['shortlist_quality']['status']=='alternative'
     assert useful['shortlist_quality']['status']=='strategic_tradeoff'
+
+
+def test_comparable_packages_sample_different_player_targets_before_an_incidental_sweetener():
+    def offer(target, payment, sweetener, band="robust_or_ordinary"):
+        return {"counterparty_team_id": "other", "preliminary_economic_band": band,
+                "send": [{"asset_ref": "player:" + payment}],
+                "receive": [{"asset_ref": "player:" + target}, {"asset_ref": "pick:" + sweetener}],
+                "hypotheses": []}
+
+    rows = [offer("one", "a", "2027"), offer("one", "b", "2028"),
+            offer("high-cost", "c", "2028", "strained"), offer("two", "d", "2027")]
+    assert _representative_indices(rows, 2) == [0, 3]

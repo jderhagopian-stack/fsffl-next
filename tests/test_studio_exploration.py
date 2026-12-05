@@ -181,3 +181,66 @@ def test_trade_returns_require_covered_stints_and_player_horizons_keep_their_aut
     """
     output = subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True)
     assert json.loads(output.stdout) == [0, 1, None, None, 0, 350, None, None]
+
+
+def test_contextual_discoveries_and_cross_date_observations():
+    if not shutil.which("node"):
+        pytest.skip("Node required for browser-side analytical contracts")
+    subprocess.run(["node", "-e", """
+      const assert=require('node:assert/strict');
+      global.window={};
+      require('./src/fsffl/product/static/studio_library.js');
+      const {scoringMovement,selectFindings,rankRelationship,frozenChange,partnerConcentration}=window.fsfflStudioLibrary;
+      for(const size of [8,14]){
+        const teams=Array.from({length:size},(_,i)=>({id:'t'+i,name:'Team '+i,weeks:
+          Array.from({length:6},(_,j)=>({week:j+1,credit:j<3?i:i===0?size-1:i-1}))}));
+        const change=scoringMovement({teams},6);
+        assert.equal(change.subject,'t0'); assert.equal(change.after-change.before,100);
+        assert.equal(scoringMovement({teams,missingWeeks:[3]},6),null);
+        teams[1].weeks=teams[0].weeks;
+        assert.equal(scoringMovement({teams},6),null);
+      }
+      const rows=Array.from({length:8},(_,i)=>({id:'team'+i,x:Math.floor(i/2),y:-Math.floor(i/2)}));
+      assert.equal(rankRelationship(rows,'X','Y').rho,-1);
+      assert.equal(rankRelationship(rows.slice(1),'X','Y'),null);
+      assert.equal(rankRelationship([{...rows[0],y:null},...rows.slice(1)],'X','Y'),null);
+      assert.deepEqual(selectFindings([{family:'a',priority:2},{family:'a',priority:3},
+        {family:'b',subject:'mine',priority:1}], 'mine').map(f=>f.family),['b','a']);
+      const receipts=['A','A','A','B'].map((p,i)=>({id:'r'+i,sides:[{owner:'O'},{owner:p,franchise:p}]}));
+      assert.deepEqual(partnerConcentration([...receipts,receipts[0]],'O').ids,['r0','r1','r2']);
+      const base={subject:'franchise',type:'Bars',key:'wins',subset:'all',group:'all',week:'8',
+        frozen:{as_of:'2026-11-01T00:00:00Z',comparison_basis:'contract',labels:['Team','Wins'],
+        entity_ids:['a','b'],rows:[['First A',2],['B',4]]}};
+      const later={...base,week:'9',frozen:{...base.frozen,as_of:'2026-11-08T00:00:00Z',
+        entity_ids:['b','a'],rows:[['B',5],['Renamed A',2.5]]}};
+      assert.deepEqual(frozenChange(later,[later,base]).rows,[['B',1],['Renamed A',0.5]]);
+      assert.equal(frozenChange(later,[{...base,frozen:{...base.frozen,comparison_basis:'different rules'}}]),null);
+      assert.equal(frozenChange(later,[base,{...base}]),null);
+      assert.equal(frozenChange(later,[{...base,frozen:{...base.frozen,entity_ids:['x','b']}}]),null);
+    """], check=True)
+
+
+def test_free_agent_flexibility_requires_multiple_eligible_reserves_with_comparable_production_and_career():
+    if not shutil.which("node"):
+        pytest.skip("Node required for browser-side analytical contracts")
+    subprocess.run(["node", "-e", """
+      const assert=require('node:assert/strict');
+      global.window={fsfflMobile:{}};
+      require('./src/fsffl/product/static/consumer_edition.js');
+      const veteran={position:'WR',role:'reserve',confirmedReserve:true,owner_team_id:'team',slot:'BENCH',
+        forecast_status:'ready',forecastModel:'m',forecastDate:'2026-10-01',publishedProjection:100,
+        career_status:'ready',career_raw:40,age:30};
+      const reserve=(id,extra={})=>({...veteran,player_id:id,full_name:id,...extra});
+      const waiver={...veteran,owner_team_id:null,confirmedReserve:false,role:'available',free_identity:true,
+        activity:'active',age:25,player_id:'waiver',full_name:'Waiver',publishedProjection:105,career_raw:45};
+      const rows=[reserve('one'),reserve('two',{publishedProjection:101,career_raw:45}),
+        reserve('ir',{slot:'IR'}),reserve('stale',{forecastDate:'old'}),reserve('career loss',{career_raw:100}),
+        reserve('tied season',{publishedProjection:105}),reserve('other owner',{owner_team_id:'else'}),waiver];
+      window.fsfflEdition.attachFranchiseFits(rows,null,'team');
+      assert.deepEqual(waiver.reserveFits.flexibility.reserveOptions,['one','two']);
+      assert.equal(waiver.reserveFits.flexibility.reserveId,'one');
+      assert.equal(waiver.reserveFits.flexibility.gain,5);
+      const onePeer={...waiver,reserveFits:undefined,career_raw:42};
+      window.fsfflEdition.attachFranchiseFits([...rows.slice(0,-1),onePeer],null,'team');
+      assert.equal(onePeer.reserveFits?.flexibility,undefined);
+    """], check=True)

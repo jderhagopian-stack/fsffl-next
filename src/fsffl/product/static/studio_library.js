@@ -35,6 +35,8 @@ window.fsfflStudioLibrary = (() => {
     draft:metrics('Verified exercised draft rights',[
       ['round','Draft round','round','Round on the verified rookie draft board.'],
       ['slot','Slot within round','slot','Observed position within the round.'],
+      ['originalStarts','Starts for the drafting franchise','starts','Verified regular-season starts during the original post-draft stint. Requires every eligible week in the recorded window.'],
+      ['originalStarterPoints','Starter points for the drafting franchise','pts','Realized points in verified starts during that original stint, before any transfer.'],
       ['overall','Overall selection','pick','Overall selection on the verified complete linear board.']]),
     season:metrics('Finalized season scorecards',[
       ['points','Season scoring','pts','Verified regular-season fantasy points under that season’s rules.'],
@@ -170,5 +172,127 @@ window.fsfflStudioLibrary = (() => {
     }
     return found.sort((a,b)=>b.priority-a.priority);
   }
-  return {subjects,catalog,frame,ownerComparison,historicalPeer,ownerShift,discoveries,resumeSelections};
+  // Editorial comparisons use only complete observations from one source frame.
+  // The thresholds below govern publication prominence, never Decision or Value.
+  function selectFindings(rows, subject, limit=3){
+    const used=new Set(),chosen=[];
+    const ordered=rows.filter(Boolean).sort((a,b)=>
+      Number(Boolean(subject && b.subject===subject))-Number(Boolean(subject && a.subject===subject)) ||
+      b.priority-a.priority || a.family.localeCompare(b.family));
+    for(const row of ordered){
+      if(used.has(row.family))continue;
+      used.add(row.family);chosen.push(row);
+      if(chosen.length>=limit)break;
+    }
+    return chosen;
+  }
+
+  function scoringMovement(data, week){
+    const n=data.teams.length;
+    if(n<6 || week<6 || !Number.isInteger(week) || new Set(data.teams.map(t=>t.id)).size!==n ||
+      data.teams.some(t=>!t.id) || data.missingWeeks?.some(w=>w<=week && w>week-6))return null;
+    const first=week-5,periods=[];
+    for(const team of data.teams){
+      const games=(team.weeks||[]).filter(w=>w.week>=first && w.week<=week).sort((a,b)=>a.week-b.week);
+      if(games.length!==6 || games.some((g,i)=>g.week!==first+i || !finite(g.credit) || g.credit<0 || g.credit>n-1))return null;
+      const rate=games=>100*games.reduce((sum,g)=>sum+g.credit,0)/(3*(n-1));
+      const before=rate(games.slice(0,3)),after=rate(games.slice(3));
+      periods.push({team,before,after,change:after-before});
+    }
+    periods.sort((a,b)=>Math.abs(b.change)-Math.abs(a.change));
+    const lead=periods[0],distance=Math.abs(lead.change);
+    if(distance<25 || distance-Math.abs(periods[1].change)<1e-6)return null;
+    return {family:'recent-scoring',subject:lead.team.id,priority:distance/25,title:'A shift in weekly scoring',
+      text:lead.team.name+' outscored '+lead.before.toFixed(0)+'% of opponents in weeks '+first+'–'+(first+2)+
+        ' and '+lead.after.toFixed(0)+'% in weeks '+(week-2)+'–'+week+' (ties count half).',
+      basis:'Six complete weeks · '+n+' franchises',action:'trend',before:lead.before,after:lead.after};
+  }
+
+  function ranks(values){
+    const order=values.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
+    const result=Array(values.length);
+    for(let start=0;start<order.length;){
+      let end=start+1;
+      while(end<order.length && order[end].v===order[start].v)end++;
+      const midrank=(start+1+end)/2;
+      for(let j=start;j<end;j++)result[order[j].i]=midrank;
+      start=end;
+    }
+    return result;
+  }
+  function rankRelationship(rows,xLabel,yLabel){
+    if(rows.length<8 || rows.some(r=>!r.id || !finite(r.x) || !finite(r.y)) ||
+       new Set(rows.map(r=>r.id)).size!==rows.length)return null;
+    const xs=rows.map(r=>r.x),ys=rows.map(r=>r.y);
+    if(new Set(xs).size<4 || new Set(ys).size<4)return null;
+    const x=ranks(xs),y=ranks(ys),mid=(rows.length+1)/2;
+    let cross=0,xx=0,yy=0;
+    for(let i=0;i<rows.length;i++){cross+=(x[i]-mid)*(y[i]-mid);xx+=(x[i]-mid)**2;yy+=(y[i]-mid)**2;}
+    const rho=cross/Math.sqrt(xx*yy);
+    if(Math.abs(rho)<0.7)return null;
+    return {family:'rank-association',priority:Math.abs(rho),title:xLabel+' and '+yLabel.toLowerCase(),
+      text:'The two rankings '+(rho>0?'tend to move together':'tend to move in opposite directions')+
+        ' across all '+rows.length+' franchises (Spearman ρ '+rho.toFixed(2)+').',
+      basis:'Complete league comparison · tied ranks averaged',action:'relation',rho};
+  }
+  function valuationDivergence(market,intrinsic){
+    if(![market,intrinsic].every(n=>finite(n)&&n>=0&&n<=1))return null;
+    const gap=100*(intrinsic-market);
+    if(Math.abs(gap)<20)return null;
+    return {family:'valuation-divergence',priority:Math.abs(gap)/20,market:100*market,intrinsic:100*intrinsic,
+      text:'The 3-Year Intrinsic percentile is '+Math.abs(gap).toFixed(1)+' points '+(gap>0?'above':'below')+
+        ' Broad Market in their respective reference populations.'};
+  }
+  function productionConcentration(starters){
+    if(starters.length<3 || starters.some(p=>!finite(p.age)||p.age<=0||!finite(p.points)||p.points<0))return null;
+    const total=starters.reduce((s,p)=>s+p.points,0);
+    if(!total)return null;
+    for(const [label,include] of [['under age 25',age=>age<25],['age 29 or older',age=>age>=29]]){
+      const group=starters.filter(p=>include(p.age));
+      const share=group.reduce((s,p)=>s+p.points,0)/total;
+      if(group.length>=2 && share>=0.5)return {family:'age-concentration',priority:share,
+        text:group.length+' starters '+label+' supply '+Math.round(share*100)+'% of this lineup’s projected points.'};
+    }
+    return null;
+  }
+  function partnerConcentration(trades,owner){
+    if(!owner)return null;
+    const receipts=new Map(trades.filter(t=>t.id && t.sides.some(s=>s.owner===owner)).map(t=>[t.id,t]));
+    if(receipts.size<4)return null;
+    const partners=new Map();
+    for(const trade of receipts.values()){
+      if(trade.sides.some(s=>!s.owner))return null;
+      for(const side of trade.sides.filter(s=>s.owner!==owner)){
+        if(!partners.has(side.owner))partners.set(side.owner,{name:side.franchise,deals:new Set()});
+        partners.get(side.owner).deals.add(trade.id);
+      }
+    }
+    const sorted=[...partners.values()].sort((a,b)=>b.deals.size-a.deals.size),lead=sorted[0];
+    if(!lead || lead.deals.size===sorted[1]?.deals.size || lead.deals.size*2<receipts.size)return null;
+    return {family:'partner-concentration',priority:lead.deals.size/receipts.size,
+      text:lead.name+' took part in '+lead.deals.size+' of this owner’s '+receipts.size+' completed trades.',
+      ids:[...lead.deals]};
+  }
+  // Saved research compares original observations only. Match stable IDs,
+  // scoring rules, source family and cohort, including the observation window.
+  function frozenChange(later,items){
+    const f=later.frozen;
+    if(!f?.comparison_basis || !Array.isArray(f.entity_ids) || later.subject!=='franchise')return null;
+    const candidates=items.filter(old=>{
+      const prior=old.frozen;
+      return old!==later && prior?.comparison_basis===f.comparison_basis && old.subject===later.subject &&
+        old.type===later.type && old.key===later.key && (old.type!=='Scatter'||old.x===later.x) &&
+        old.subset===later.subset && old.group===later.group && Number(old.week)<=Number(later.week) &&
+        Date.parse(prior.as_of)<Date.parse(f.as_of) && JSON.stringify(prior.labels)===JSON.stringify(f.labels) &&
+        Array.isArray(prior.entity_ids) && prior.entity_ids.length===f.entity_ids.length &&
+        f.entity_ids.every(id=>prior.entity_ids.includes(id));
+    }).sort((a,b)=>Date.parse(b.frozen.as_of)-Date.parse(a.frozen.as_of));
+    if(!candidates.length)return null;
+    const prior=candidates[0];
+    // Multiple earlier studies at the same timestamp do not select a unique original.
+    if(candidates.length>1 && Date.parse(candidates[1].frozen.as_of)===Date.parse(prior.frozen.as_of))return null;
+    const previous=new Map(prior.frozen.entity_ids.map((id,i)=>[id,prior.frozen.rows[i]]));
+    return {prior,rows:f.rows.map(([name,...values],i)=>[name,...values.map((v,j)=>difference(v,previous.get(f.entity_ids[i])[j+1]))])};
+  }
+  return {valuationDivergence,frozenChange,selectFindings,scoringMovement,rankRelationship,productionConcentration,partnerConcentration,subjects,catalog,frame,ownerComparison,historicalPeer,ownerShift,discoveries,resumeSelections};
 })();

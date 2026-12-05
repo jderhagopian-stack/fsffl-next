@@ -298,7 +298,25 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                               priorRecord=_record(prior_games) if prior_games else None))
         weeks = sorted(w for w, (first, _) in dates.items() if first > when.date() and (regular_end is None or w <= regular_end))
         trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
-    return dict(season=year, successorReceipts=successor_receipts, selections=_draft_rows(draft, owners, names, cutoff), family=receipt_branches(ordered, draft, draft_holders or {}, names, cutoff), trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
+    selections = _draft_rows(draft, owners, names, cutoff)
+    for selection in selections:
+        player = selection["player"]
+        holder = (draft_holders or {}).get(player)
+        if holder not in labels or not player.startswith("sleeper:player:"):
+            continue
+        pid = player.removeprefix("sleeper:player:")
+        exits = departures.get((holder, pid), [])
+        departure = next((stamp.date() for stamp in exits if stamp >= draft[0]), None)
+        stint = [week for week, (first, last) in dates.items()
+                 if regular_end is not None and week <= regular_end and first > draft[1].date()
+                 and last < cutoff.date() and (departure is None or last < departure)]
+        observed = [_score(boxes.get(w, {}).get(holder), pid) for w in stint]
+        if not observed or any(score is None for score in observed):
+            continue
+        starts = [points for role, points in observed if role == "started"]
+        selection.update(draftingFranchise=labels[holder], checkedWeeks=len(stint), originalStarts=len(starts),
+                         originalStarterPoints=round(sum(starts), 2))
+    return dict(season=year, successorReceipts=successor_receipts, selections=selections, family=receipt_branches(ordered, draft, draft_holders or {}, names, cutoff), trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
                 participants=[dict(roster=rid, owner=owners.get(rid), franchise=labels[rid]) for rid in sorted(labels)],
                 priorStandingReason=prior_reason, findings=owner_trade_findings(
                     trades, dates, regular_end, cutoff, successor and successor["year"],
