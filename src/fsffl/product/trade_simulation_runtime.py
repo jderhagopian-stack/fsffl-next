@@ -35,6 +35,7 @@ from .behavioral_runtime import cached_behavior_profile_for_team
 from .runtime import LiveForecastEvidence
 from .scenario_cache import (
     ScenarioComputationStage,
+    competitive_snapshots,
     run_progressive_scenario_simulation,
 )
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -344,6 +345,10 @@ def build_post_trade_simulation_comparison(
         },
         "decision_dimensions": decision_dimensions,
         "team_deltas": comparisons,
+        "competitive_snapshots_by_team": {
+            side_a_id: competitive_snapshots(baseline_a, changed_a),
+            side_b_id: competitive_snapshots(baseline_b, changed_b),
+        },
         "positional_context": positional_context,
         "simulation_counterfactual_deltas": [
             simulation_delta_by_team[team_id].model_dump(mode="json")

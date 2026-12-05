@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261205-mobile-owner-reader';
+const fsfflBehaviorUiVersion='20261205-owner-partners';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -302,8 +302,25 @@ function fsfflOwnerMoveChart(profile) {
     <small>Recorded moves through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}</small></article>`;
 }
 
+function fsfflOwnerPartners(profile){
+  if(!window.fsfflStudioEnabled)return '';
+  const pairs=Object.entries(profile.counterparty_trade_counts||{}).filter(([id,n])=>id!==profile.owner_id&&Number.isInteger(n)&&n>0)
+    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  if(!pairs.length)return '';
+  const largest=pairs[0][1];
+  const rows=pairs.slice(0,6).map(([id,count])=>{
+    const partner=fsfflBehaviorProfiles.find(p=>p.owner_id===id);
+    const name=partner?fsfflBehaviorName(partner):'Historical owner';
+    return '<li><span>'+escapeHtml(name)+'</span><i aria-hidden="true"><em style="width:'+100*count/largest+'%"></em></i><b>'+count+'</b>'+
+      (partner?'<button type="button" data-ed-partner-owner="'+escapeHtml(id)+'" aria-label="Scout '+escapeHtml(name)+'">Scout</button>':'')+'</li>';
+  });
+  return '<section class="ed-partner-scout"><header><small>Completed exchanges</small><h3>Trading partners</h3></header>'+
+    '<ol>'+rows.join('')+'</ol><p>'+pairs.length+' observed partners · through '+escapeHtml(String(profile.as_of||'').slice(0,10))+'</p></section>';
+}
+
 function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;const moves=fsfflOwnerMoveChart(profile);return`<div class="behavior-dossier">
 ${moves}
+${fsfflOwnerPartners(profile)}
 ${moves || (profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
 ${fsfflTradeHistoryPanel(profile)}
 ${fsfflOwnerPositionComparison(profile)}
@@ -338,7 +355,12 @@ async function fsfflBehaviorRefreshSeason(button){
   }catch(error){button.textContent=String(error.message||error);button.disabled=false}
   finally{fsfflBehaviorSeasonRefreshPending=false}
 }
-function fsfflBehaviorWireTradeLink(){fsfflWireTradeResults();document.querySelectorAll('[data-behavior-refresh-season]').forEach(button=>button.addEventListener('click',()=>fsfflBehaviorRefreshSeason(button)));document.querySelectorAll('[data-behavior-open-trade]').forEach(button=>button.addEventListener('click',()=>{if(typeof setRoute==='function')setRoute('trade_center')}))}
+function fsfflBehaviorWireTradeLink(){
+  document.querySelectorAll('[data-ed-partner-owner]').forEach(button=>button.onclick=()=>{
+    const tab=[...document.querySelectorAll('[data-behavior-owner]')].find(row=>row.dataset.behaviorOwner===button.dataset.edPartnerOwner);
+    if(tab){tab.click();document.querySelector('#behavior-owner-dossier h2')?.scrollIntoView({block:'start'});}
+  });
+fsfflWireTradeResults();document.querySelectorAll('[data-behavior-refresh-season]').forEach(button=>button.addEventListener('click',()=>fsfflBehaviorRefreshSeason(button)));document.querySelectorAll('[data-behavior-open-trade]').forEach(button=>button.addEventListener('click',()=>{if(typeof setRoute==='function')setRoute('trade_center')}))}
 function fsfflBehaviorWire(profiles){
   const directory=document.querySelector('.mf-owner-directory');
   if(directory){

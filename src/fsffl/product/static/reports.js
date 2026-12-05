@@ -51,8 +51,8 @@ function mobileRecordBook(){
   const year=Number(state.context?.season);
   const mast=window.fsfflEdition.masthead({section:'League history',title:'League record book',context:state.context?.league_name||'Season archives'});
   return '<section class="record-library">'+mast+'<div class="ed-workspace ed-history-desk">'+
-    '<form class="season-reader ed-paper" data-season-reader><header><small>Season archive</small><h3>Inside a championship season</h3></header>'+
-    '<label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button type="submit" class="mf-action">Read season</button><div data-season-result aria-live="polite"></div></form>'+
+    '<form class="season-reader ed-paper" data-season-reader><header><small>Season archive</small><h3>Inside the season</h3></header>'+
+    '<label>Read<select name="chapter"><option value="championship">Championship &amp; standings</option><option value="transactions">Transactions &amp; draft</option></select></label><label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button type="submit" class="mf-action">Read season</button><div data-season-result aria-live="polite"></div></form>'+
     '<section class="ed-paper record-studies"><small>Research exhibits</small><h3>Across seasons</h3>'+mobileArchive.map(([id,title,desc])=>m.link('mf-exhibit',id,title,desc)).join('')+
     m.link('report-kind','championship','Open the championship magazine')+m.link('report-kind','trades','Open the trade annual')+'</section></div></section>';
 }
@@ -64,6 +64,18 @@ function wireSeasonReader(form){
   };
   form.onsubmit=e=>{e.preventDefault();void readLibrarySeason(form);};
 }
+function seasonTransactions(payload,year){
+  const m=window.fsfflMobile;
+  if(payload.season!==year||!Array.isArray(payload.trades))throw Error('The transaction archive did not match the selected season.');
+  const receipts=payload.trades.filter(t=>t.completed&&Array.isArray(t.sides)).slice().sort((a,b)=>b.completed.localeCompare(a.completed));
+  const selections=(payload.selections||[]).filter(p=>p.selection&&p.name).slice().sort((a,b)=>a.overall-b.overall);
+  const receipt=t=>'<details class="ed-receipt"><summary>'+m.esc(t.completed.slice(0,10))+' · '+t.sides.map(s=>m.esc(s.franchise)).join(' / ')+'</summary>'+
+    t.sides.map(side=>'<article><b>'+m.esc(side.franchise)+'</b><p>Received '+m.esc((side.incoming||[]).join(' + ')||'None recorded')+'</p><p>Sent '+m.esc((side.outgoing||[]).join(' + ')||'None recorded')+'</p></article>').join('')+'</details>';
+  return '<div class="ed-season-transactions"><small>'+year+' transaction archive</small><h3>'+receipts.length+' completed exchanges</h3>'+
+    '<div class="ed-season-actions"><button type="button" data-season-exhibit="trading">Explore trading partners →</button><button type="button" data-season-exhibit="genealogy">Trace an asset →</button></div>'+
+    receipts.slice(0,4).map(receipt).join('')+(receipts.length>4?'<details><summary>'+String(receipts.length-4)+' earlier exchanges</summary>'+receipts.slice(4).map(receipt).join('')+'</details>':'')+
+    '<h4>Draft outcomes</h4>'+(selections.length?'<ol class="ed-draft-class">'+selections.map(p=>'<li><b>'+m.esc(p.selection)+'</b> '+m.esc(p.name)+'</li>').join('')+'</ol>':'<p>This archive has no verified exercised selections for the season.</p>')+'</div>';
+}
 async function readLibrarySeason(form){
   const m=window.fsfflMobile,year=Number(form.elements.season.value),button=form.querySelector('button'),result=form.querySelector('[data-season-result]');
   const c=state.context,scope=()=>JSON.stringify([state.context?.user_id,state.context?.league_id,state.context?.team_id,state.context?.state_id,state.context?.capability_readiness?.publication?.generation_id||state.context?.publication_generation_id]);
@@ -72,6 +84,13 @@ async function readLibrarySeason(form){
   const current=()=>form.isConnected&&scope()===before&&form.dataset.reading===request&&Number(form.elements.season.value)===year;
   button.disabled=true;result.textContent='Reading the season archive…';
   try{
+    if(form.elements.chapter.value==='transactions'){
+      const payload=await api('/api/behavioral/trade-results/'+year+'?state_id='+encodeURIComponent(c.state_id),{method:'POST'});
+      if(!current())return;
+      result.innerHTML=seasonTransactions(payload,year);
+      result.querySelectorAll('[data-season-exhibit]').forEach(link=>link.onclick=()=>{if(current())void openReportExhibit(link.dataset.seasonExhibit,null,payload);});
+      return;
+    }
     const payload=await api('/api/reports/championship/'+year+'?state_id='+encodeURIComponent(c.state_id),{method:'POST'});
     if(!current())return;
     const issue=payload.edition;
@@ -91,13 +110,13 @@ async function readLibrarySeason(form){
   finally{if(current())button.disabled=false;}
 
 }
-async function openReportExhibit(id,right=null,seasonFile=null){
+async function openReportExhibit(id,right=null,seasonFile=null,archiveYear=null){
   if(!mobileArchive.some(entry=>entry[0]===id))return;
   fsfflReportState.kind='history';
   const panel=reportPanel();if(!panel)return;
   panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="League history">Reading league evidence…</article>';
   wireReportSwitcher();
-  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right,seasonFile);
+  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right,seasonFile,archiveYear);
 }
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -731,6 +750,13 @@ async function generateTradeEdition(archived=false){
     const issue=await api('/api/reports/trade-season'+(archived?'?archived=true':''),{method:'POST'});
     if(!active())return;
     panel.innerHTML=reportSwitcher()+annualMarkup(issue);
+    if(window.fsfflStudioEnabled&&Number.isInteger(Number(issue.season))){
+      const studies=document.createElement('aside');
+      studies.className='ed-publication-studies';
+      studies.innerHTML='<h3>Investigate the '+Number(issue.season)+' trade season</h3><button type="button" data-study="trading">Map trading partners →</button><button type="button" data-study="genealogy">Follow an asset →</button>';
+      panel.append(studies);
+      studies.querySelectorAll('button').forEach(button=>button.onclick=()=>void openReportExhibit(button.dataset.study,null,null,Number(issue.season)));
+    }
     wireReportSwitcher();
     wireAnnualScorecard(panel.querySelector('.scorecard'));
     panel.querySelectorAll('[data-feature-link]').forEach(link=>link.addEventListener('click',()=>{

@@ -798,7 +798,9 @@ def build_championship(seasons, names, bank, *, final_cutoff, bio_loader=None):
 
     comparison = [
         dict(name=labels[rid], record=_record(games), points=round(totals[rid], 2),
-             allPlay=round(sum(r["allPlay"] for r in games), 2), finalScore=score,
+             allPlay=round(sum(r["allPlay"] for r in games), 2),
+             allPlayRate=sum(r["allPlay"] for r in games)/len(games) if games else None,
+             regularGames=len(games), finalScore=score,
              profile=finalist_profile(final if rid==champion else opposing_lineup, games, score))
         for rid, games, score in ((champion, results, winning_points), (runner_up, opponent_results, losing_points))
     ]

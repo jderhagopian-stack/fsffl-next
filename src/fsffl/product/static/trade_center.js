@@ -184,6 +184,13 @@ function renderTradeAnalysis(result){
   </div>`;
 }
 
+async function readTradeFrontier(priceSide){
+  const payload=tradeDraftPayload();
+  if(priceSide)payload.price_side=priceSide;
+  const result=await api('/api/trade-center/frontier',{method:'POST',body:JSON.stringify(payload)});
+  tradeRequireCurrentEvidence(result);
+  return result;
+}
 function tradeDraftPayload(){const payload={counterparty_team_id:tradeUiState.counterpartyTeamId,focal_asset_refs:[...tradeUiState.focalSelected],counterparty_asset_refs:[...tradeUiState.counterpartySelected]};if(tradeUiState.searchInstructions&&tradeUiState.searchInstructionsContextKey===tradeContextKey())payload.search_instructions=tradeUiState.searchInstructions;return payload}
 function renderTradeSimulationResult(result){
   const target=qs('#trade-simulation-result');if(!target)return;
@@ -220,7 +227,7 @@ async function simulateTradeDraft(){
 async function exploreTradeFrontier(){
   const request=tradeBeginRequest('frontier');
   const button=qs('#explore-price');if(button){button.disabled=true;button.textContent='Exploring…'}const target=qs('#trade-frontier-result');if(target)target.innerHTML='<div class="chart-empty"><p>Walking the governed NEXT-6 negotiation frontier…</p></div>';
-  try{const result=await api('/api/trade-center/frontier',{method:'POST',body:JSON.stringify(tradeDraftPayload())});if(!tradeRequestIsCurrent(request))return;tradeRequireCurrentEvidence(result);renderTradeFrontierResult(result)}
+  try{const result=await readTradeFrontier();if(!tradeRequestIsCurrent(request))return;renderTradeFrontierResult(result)}
   catch(error){const node=qs('#trade-frontier-result');if(node&&tradeRequestIsCurrent(request))node.innerHTML=`<div class="chart-empty"><p>Price frontier is unavailable: ${escapeHtml(error.message)}</p></div>`}
   finally{if(button&&tradeRequestIsCurrent(request)){button.disabled=false;button.textContent='Explore price frontier'}}
 }

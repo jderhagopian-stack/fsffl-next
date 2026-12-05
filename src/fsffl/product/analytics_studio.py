@@ -3,6 +3,7 @@
 from pydantic import BaseModel, FiniteFloat, ValidationError
 
 from fsffl.state.models import Position
+from fsffl.team_utility.simulation import TeamCompetitiveOutcome
 from .almanac_features import weighted_starter_age
 from .current_position_depth import CurrentPositionSlotStrength
 from .weekly_report import _complete_slates, completed_score_histories
@@ -40,6 +41,13 @@ for key, label, unit, window, explanation in (
 ):
     METRICS[key] = dict(label=label, unit=unit, window=window, basis="Completed regular-season slates" if
                         window == "weekly" else "Roster and draft inventory at State cutoff", definition=explanation)
+for key, label, unit, definition in (
+    ("expectedWins", "Expected wins", "wins", "Mean season wins in the published Simulation."),
+    ("playoffOdds", "Playoff probability", "%", "Share of simulated seasons reaching the playoffs."),
+    ("titleOdds", "Title probability", "%", "Share of simulated seasons winning the championship."),
+    ("byeOdds", "Bye probability", "%", "Share of simulated seasons earning a postseason bye."),
+):
+    METRICS[key] = dict(label=label, unit=unit, window="snapshot", basis="Published season Simulation", definition=definition)
 for key, measure in METRICS.items():
     measure.setdefault("window", "weekly" if key in ("wins", "allPlay") else "snapshot")
 
@@ -54,6 +62,7 @@ class _PlayerEvidence(BaseModel):
 
 
 class _TeamEvidence(BaseModel):
+    outlook: TeamCompetitiveOutcome | None = None
     players: list[_PlayerEvidence]
     roster_average_age: FiniteFloat | None = None
     starter_average_age: FiniteFloat | None = None
@@ -72,9 +81,16 @@ def published_lineups(surface, state_id, generation, league_id):
         if not isinstance(context, dict) or context.get("league_state_id") != state_id or context.get("league_id") != league_id:
             continue
         try:
-            views[row["team_id"]] = _TeamEvidence.model_validate(row)
+            views[row["team_id"]] = _TeamEvidence.model_validate({**row, "outlook": None})
         except (ValidationError, KeyError):
             continue
+        utility = row.get("utility")
+        raw = utility.get("competitive_outcome") if isinstance(utility, dict) else None
+        if isinstance(raw, dict) and raw.get("team_id") == row["team_id"]:
+            try:
+                views[row["team_id"]].outlook = TeamCompetitiveOutcome.model_validate(raw)
+            except ValidationError:
+                pass
     depth = surface.get("current_position_depth") or {}
     slots = []
     if isinstance(depth, dict) and depth.get("league_state_id") == state_id and depth.get("league_id") == league_id:
@@ -100,6 +116,21 @@ def _lineup(view):
     }
 
 
+def _outlook(view, team_id):
+    outcome = view.outlook if isinstance(view, _TeamEvidence) else getattr(getattr(view, "utility", None), "competitive_outcome", None)
+    if outcome is None or outcome.team_id != team_id:
+        return {}
+    measures = {"expectedWins": outcome.expected_wins}
+    for key, probability, reason in (
+        ("playoffOdds", outcome.playoff_probability, outcome.playoff_unavailability_reason),
+        ("titleOdds", outcome.championship_probability, outcome.championship_unavailability_reason),
+        ("byeOdds", outcome.bye_probability, outcome.bye_unavailability_reason),
+    ):
+        if probability is not None and not reason:
+            measures[key] = 100 * probability
+    return measures
+
+
 def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
     state = runtime.league_state
     names = {team.team_id: team.display_name for team in state.teams}
@@ -110,12 +141,12 @@ def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
     views, slots = published_lineups(surface, state_id, runtime.publication_generation_id, state.league.league_id)
     if not published_reader and runtime.simulation_analytics and runtime.publication_generation_id:
         views = {v.team_id: v for v in runtime.simulation_analytics.team_views
-                 if v.context.league_state_id == state_id and v.team_id in names}
+                 if v.context.league_state_id == state_id and v.context.league_id == state.league.league_id and v.team_id in names}
     owners = {o.pick_id: o.owner_team_id for o in state.pick_ownership}
     teams = []
     for team_id, name in names.items():
         history = histories[team_id]
-        teams.append(dict(id=team_id, name=name, lineup=_lineup(views[team_id]) if team_id in views else None,
+        teams.append(dict(id=team_id, name=name, outlook=_outlook(views.get(team_id), team_id), lineup=_lineup(views[team_id]) if team_id in views else None,
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
     uncertain = state.unconfirmed_pick_ids()

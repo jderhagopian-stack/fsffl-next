@@ -47,7 +47,7 @@ window.fsfflEdition = (() => {
         ['IR','TAXI'].includes(p.roster_slot)?p.roster_slot:hasStarters?'Reserve':'Roster';
       const share=Number.isFinite(value)&&ceiling>0?Math.max(0,value)/ceiling*100:0;
       return '<button type="button" data-player-intelligence-id="'+esc(p.player_id)+'" data-pi-owner-team-id="'+esc(view.team_id)+'">'+
-        '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,key==='production'?1:0)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
+        '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
     const groups=[...rooms].sort(([a],[b])=>{
@@ -120,17 +120,20 @@ window.fsfflEdition = (() => {
       players.map(name => '<th scope="col">' + esc(name) + '</th>').join('') + '</tr></thead><tbody>' + body +
       '</tbody></table><p>A dash marks a missing observation.</p>';
   }
-  function resultComparison(result) {
-    const pair=result.competitive_snapshots;
+  function competitiveChart(pair,title,scenarioLabel) {
     const fields=[['expected_wins','Expected wins',''],['playoff_probability','Playoffs','%'],['championship_probability','Title','%']];
     const rows=fields.flatMap(([key,title,unit])=>{
       const values=[pair?.baseline?.[key],pair?.scenario?.[key]];
       if(!values.every(Number.isFinite))return [];
       const ceiling=unit?1:Math.max(...values,1);
       return '<div class="ed-result-measure"><h4>'+title+'</h4>'+values.map((v,i)=>
-        '<div><span>'+(i?'Scenario':'Baseline')+'</span><i aria-hidden="true"><em style="width:'+Math.min(100,100*v/ceiling)+'%"></em></i><b>'+
+        '<div><span>'+(i?esc(scenarioLabel):'Baseline')+'</span><i aria-hidden="true"><em style="width:'+Math.min(100,100*v/ceiling)+'%"></em></i><b>'+
         fmt(unit?100*v:v,2)+unit+'</b></div>').join('')+'</div>';
     });
+    return rows.length?'<section class="ed-result-chart"><h3>'+esc(title)+'</h3>'+rows.join('')+'</section>':'';
+  }
+
+  function resultComparison(result) {
     const delta=result.team_delta||{}, before=delta.calculated_state_before, after=delta.calculated_state_after;
     const economics=delta.asset_portfolio?.mean_value,assessment=result.material_assessment?.asset_portfolio_mean;
     let meaning='';
@@ -138,7 +141,7 @@ window.fsfflEdition = (() => {
     if(Number.isFinite(economics))meaning+='<p>Asset portfolio · <b>'+(economics>0?'+':'')+fmt(economics,1)+
       ' Cardinal points</b>'+(assessment?' · '+esc(assessment):'')+'</p>';
     else if(result.scenario_kind && !result.move)meaning+='<p>The same assets remain on this roster throughout the availability test.</p>';
-    return (rows.length?'<section class="ed-result-chart"><h3>Baseline and scenario</h3>'+rows.join('')+'</section>':'')+
+    return competitiveChart(result.competitive_snapshots,'Baseline and scenario','Scenario')+
       (meaning?'<section class="ed-result-meaning"><h3>Dynasty implications</h3>'+meaning+'</section>':'');
   }
 
@@ -147,7 +150,7 @@ window.fsfflEdition = (() => {
     const date=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v)?v.slice(0,10):'Date unavailable';
     const lanes=[['Preseason opening',c.preseason_points,date(c.preseason_as_of)],
       ['Current-season model',y1?.fantasy_points,(f.current_evidence_basis==='preseason_baseline'?'Preserved preseason inputs · ':'')+date(y1?.as_of||f.current_as_of)],
-      ['Updated outlook',c.outlook_points,'Earned + remaining'+(Number.isInteger(c.completed_through_week)?' · through W'+c.completed_through_week:'')+' · '+date(c.as_of)]];
+      ['Updated outlook',c.outlook_points,(Number.isFinite(c.actual_points)&&Number.isFinite(c.ros_points)?fmt(c.actual_points,1)+' earned + '+fmt(c.ros_points,1)+' remaining':'Earned + remaining')+(Number.isInteger(c.completed_through_week)?' · through W'+c.completed_through_week:'')+' · '+date(c.as_of)]];
     return '<section class="ed-vintages"><h3>Which forecast am I reading?</h3>'+lanes.map(([label,value,note])=>
       '<div><span><b>'+label+'</b><small>'+esc(note)+'</small></span><strong>'+fmt(value,1)+(Number.isFinite(value)?' pts':'')+'</strong></div>').join('')+'</section>';
   }
@@ -181,5 +184,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {choices, seasonFraction, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
+  return {choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
 })();

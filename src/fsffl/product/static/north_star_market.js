@@ -257,7 +257,7 @@
       Object.keys(market.boardFilters).forEach(k=>{market.boardFilters[k]='';});
     }
     if(pending.marketTab==='free_agents'&&pending.stateId===context().state_id&&pending.teamId===context().team_id&&['QB','RB','WR','TE'].includes(pending.position)){
-      Object.assign(market.freeFilters,{query:'',nfl:'',position:pending.position});freePage=0;freeCollection='forecast';
+      Object.assign(market.freeFilters,{query:'',nfl:'',position:pending.position});freePage=0;freeCollection='auto';
     }
     const pendingTab=pending.marketTab==="trade_finder"?"for_you":pending.marketTab;
     if(TABS.some(row=>row[0]===pendingTab))market.tab=pendingTab;
@@ -496,7 +496,7 @@
     positions.forEach(position=>ranked.filter(row=>row.position===position).forEach((row,index)=>row.position_rank=index+1));
   }
   const freePageSize=12;
-  let freePage=0, freeCollection='forecast', freeStateIsCurrent=false;
+  let freePage=0, freeCollection='auto', freeStateIsCurrent=false;
   let universeGeneration=0;
   async function ensurePlayerUniverse({refreshOptional=false}={}){
     if((market.playerLoaded&&!refreshOptional)||market.playerLoading)return;
@@ -528,6 +528,8 @@
           free_identity:typeof row.player_id==='string' && !!row.player_id.trim() && !!row.full_name?.trim() &&
             !!row.position && row.roster_status==='available' && !row.owner_team_id && !a &&
             identities.get(row.player_id)===1 && (!row.asset_ref || row.asset_ref==='player:'+row.player_id),
+          confirmedReserve:a?.projected_starter===false&&a.analytics_team_id===row.owner_team_id,
+          publishedProjection:serverProjection,forecastModel:row.season_forecast_model_version,forecastDate:row.season_forecast_as_of,
           activity:row.player_status||'unknown',slot:a?.roster_slot,career_status:row.career_status,
           player_id:String(row.player_id),full_name:row.full_name,position:row.position,nfl_team:row.nfl_team||a?.nfl_team||null,age:row.age_years,
           owner_team_id:row.owner_team_id||null,owner_team_name:row.owner_team_name||null,roster_status:row.roster_status|| (row.owner_team_id?"rostered":"available"),
@@ -541,6 +543,11 @@
           market_percentile:row.broad_market_percentile,intrinsic_percentile:row.intrinsic_percentile,value_gap:(finite(row.broad_market_percentile)&&finite(row.intrinsic_percentile)?100*(row.intrinsic_percentile-row.broad_market_percentile):null),overall_rank:null,position_rank:null
         };
       });
+      if(aligned&&freeStateIsCurrent){
+        const depth=league.current_position_depth;
+        const scoped=depth?.league_state_id===lenses.league_state_id&&depth.league_id===context().league_id;
+        attachFranchiseFits(market.playerRows,scoped?depth:null,context().team_id);
+      }
       deriveRanks(market.playerRows);market.playerLoaded=true;
       if(lenses?.fsffl_intrinsic?.status==="building"||lenses?.surface_readiness?.status==="building_optional"){
         clearTimeout(market.playerRefreshTimer);
@@ -658,7 +665,27 @@
     rows=rows.filter(row=>(!query||(row.full_name+" "+row.position+" "+(row.nfl_team||"")).toLowerCase().includes(query))&&(!f.position||row.position===f.position)&&(!f.nfl||row.nfl_team===f.nfl));
     const sort=market.freeSort,key=sort.key,dir=sort.direction==="asc"?1:-1;rows.sort((a,b)=>{const av=a[key],bv=b[key];if(av==null&&bv==null)return String(a.full_name).localeCompare(String(b.full_name));if(av==null)return 1;if(bv==null)return-1;if(typeof av==="number"&&typeof bv==="number")return(av-bv)*dir;return String(av).localeCompare(String(bv))*dir});return rows;
   }
+  function attachFranchiseFits(rows,depth,teamId){
+    const rooms=new Map((depth?.strengths||[]).filter(s=>s.team_id===teamId&&s.status==='ready'&&
+      Number.isInteger(s.league_rank)&&s.league_rank>0&&s.league_rank<=s.team_count).map(s=>[s.slot,s]));
+    const reserves=new Map();
+    const key=r=>JSON.stringify([r.position,r.forecastModel,r.forecastDate]);
+    for(const r of rows){
+      if(r.owner_team_id!==teamId||r.role!=='reserve'||!r.confirmedReserve||r.slot==='IR'||r.slot==='TAXI'||
+          !r.forecastModel||!r.forecastDate||r.forecast_status!=='ready'||!finite(r.publishedProjection))continue;
+      const k=key(r),other=reserves.get(k);
+      if(!other||r.publishedProjection<other.publishedProjection)reserves.set(k,r);
+    }
+    for(const r of rows){
+      if(!r.free_identity||!['active','injured','pup'].includes(r.activity)||r.forecast_status!=='ready'||!finite(r.publishedProjection))continue;
+      const peer=reserves.get(key(r)),room=rooms.get(r.position);
+      if(!peer||r.publishedProjection<=peer.publishedProjection)continue;
+      r.franchiseFit={reserve:peer.full_name,gain:r.publishedProjection-peer.publishedProjection,rank:room?.league_rank,count:room?.team_count};
+    }
+  }
+
   function matchesCollection(row,collection){
+    if(collection==='fit')return !!row.franchiseFit;
     if(collection==='forecast')return ['active','injured','pup'].includes(row.activity) && row.forecast_status==='ready' && finite(row.projection);
     if(collection==='intrinsic')return (row.intrinsic_status==='ready' && finite(row.intrinsic_index)) ||
       (row.career_status==='ready' && finite(row.career_index));
@@ -670,9 +697,12 @@
     const status=String(row.activity).replaceAll('_',' ');
     const projection=row.forecast_status==='ready' && finite(row.projection)?num(row.projection,1)+' projected pts':'Season projection unavailable';
     const canEvaluate=freeStateIsCurrent && !!context().team_id;
+    const fit=row.franchiseFit;
+    const contextLine=fit?'<small class="ed-roster-fit">+'+num(fit.gain,1)+' season pts vs '+esc(fit.reserve)+
+      (fit.rank?' · '+esc(row.position)+' #'+fit.rank+' of '+fit.count:'')+'</small>':'';
     return '<article class="ed-free-row"><button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+
       playerActionContext(row)+'>'+window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+
-      esc([row.nfl_team,status,projection].filter(Boolean).join(' · '))+'</small></span><strong>'+
+      esc([row.nfl_team,status,projection].filter(Boolean).join(' · '))+'</small>'+contextLine+'</span><strong>'+
       window.fsfflMobile.fmt(row[key],1)+(overflow && finite(row[key])?'+':'')+'</strong></button>'+
       (canEvaluate?'<button type="button" class="ed-add" aria-label="Evaluate add/drop for '+esc(row.full_name)+'" data-free-evaluate="'+esc(row.player_id)+'">Add/drop</button>':'')+'</article>';
   }
@@ -705,6 +735,7 @@
     }
     if(window.fsfflStudioEnabled){
       const pool=market.playerRows.filter(r=>r.free_identity && r.activity!=='retired');
+      if(freeCollection==='auto')freeCollection=rows.some(r=>r.franchiseFit)?'fit':'forecast';
       const eligible=rows.filter(r=>r.free_identity && r.activity!=='retired' && matchesCollection(r,freeCollection));
       const pages=Math.max(1,Math.ceil(eligible.length/freePageSize));
       freePage=Math.min(freePage,pages-1);
@@ -712,10 +743,10 @@
       const controls=freeControls.replace("<option value='projection'>","<option value='career_index'>Career Intrinsic</option><option value='projection'>");
       body.innerHTML='<section class="ed-free-discovery"><header><small>Waiver scouting</small><h2>Who can help this roster?</h2></header>'+
         '<nav class="ed-collections" aria-label="Discovery group">'+
-        [['forecast','Projected'],['intrinsic','Dynasty coverage'],['all','All available']].map(([id,label])=>
+        [['fit','Roster fits'],['forecast','Projected'],['intrinsic','Dynasty coverage'],['all','All available']].map(([id,label])=>
           '<button type="button" data-ed-collection="'+id+'" aria-pressed="'+(freeCollection===id)+'"><b>'+
           pool.filter(r=>matchesCollection(r,id)).length+'</b><span>'+label+'</span></button>').join('')+
-        '</nav><p>'+({forecast:'Active or injured-list players with a published full-season projection.',
+        '</nav><p>'+({fit:'These players project above a reserve at the same position on your roster. Both projections use the same model and vintage.',forecast:'Active or injured-list players with a published full-season projection.',
         intrinsic:'Available players with a published 3-Year or Career Intrinsic observation.',
         all:'Unrostered player identities in this league. Check activity and coverage before evaluating a move.'})[freeCollection]+'</p></section>'+
         waiverEvaluator()+controls+'<section class="ed-free-list"><header><h3>'+eligible.length+' matching '+(eligible.length===1?'player':'players')+
@@ -790,7 +821,7 @@
   function reset(){
     universeGeneration++;
     const c=context(),scope=JSON.stringify([c.user_id,c.league_id,c.team_id,c.state_id,c.publication_generation_id]);
-    if(scoutingScope!==scope){freePage=0;freeCollection='forecast';freeStateIsCurrent=false;scoutingPage='discover';inspectedPlayer='';comparedPlayers=[];scoutingScope=scope;
+    if(scoutingScope!==scope){freePage=0;freeCollection='auto';freeStateIsCurrent=false;scoutingPage='discover';inspectedPlayer='';comparedPlayers=[];scoutingScope=scope;
       for(const filters of [market.boardFilters,market.freeFilters])Object.keys(filters).forEach(key=>{filters[key]='';});}
     clearTimeout(market.playerRefreshTimer);market.playerRefreshTimer=null;market.playerRows=[];market.playerLoaded=false;market.playerLoading=false;market.playerError=null;market.playerReadiness=null;market.playerForecastSummary=null;market.playerIntrinsicSummary=null;market.detailKey="";market.pathKey="";market.waiverPlayer=null;market.waiverResult=null;market.waiverSeq+=1;market.waiverBusy=false;
   }

@@ -134,3 +134,13 @@ def test_fingerprint_uses_games_for_finalist_wins_and_preserves_champion_rate():
     assert percentages()[0] == [["Home", 75], ["Away", 50]]
     edition["finalists"][1]["allPlay"] = 15
     assert percentages() == [[["2025 · Home", 75]]]
+
+
+def test_old_finalist_rounding_preserves_the_published_champion_rate():
+    edition = dict(season=2025, leagueName="League",
+                   leagueChampions=[dict(year=2025, name="Home", regularGames=14, allPlay=125/154)],
+                   finalists=[dict(name="Home", allPlay=11.36),
+                              dict(name="Away", allPlay=6.91, allPlayRate=76/154)])
+    charts = render(edition, "allPlay", 2025)["charts"]
+    rates = next(chart["rows"] for chart in charts if chart["rows"][0][0] == "Home")
+    assert [value for _, value in rates] == pytest.approx([100*125/154, 100*76/154])
