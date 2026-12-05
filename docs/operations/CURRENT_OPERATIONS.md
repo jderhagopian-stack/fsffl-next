@@ -1,3 +1,7 @@
+## December 5 · Decision workflows and saved research in private beta
+
+The private beta serves #652 at `48b485e8affdc4b3b0571e72eca481c08e360517`. The root opens the legacy experience and `/?experience=2` opens the redesigned product. Signed-in Render account continuity, an independently populated second league and physical Safari remain open acceptance items. [Deployment and verification](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-652)
+
 ## December 5 · Consumer research and decision workflows
 
 Private beta runs #650 at `fa48c9bff01e85dd03139c260f5420dff7b36fe5`. The release record merged through #651. Draft [#652](https://github.com/jderhagopian-stack/fsffl-next/pull/652) contains subsequent trade, owner, archive and saved-chart improvements. Populated local acceptance covers two states of one league. Hosted account continuity, independent league and physical-device acceptance remain open. [Consumer workstream](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#post-650-decision-and-research-workflows)
