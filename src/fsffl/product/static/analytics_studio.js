@@ -681,9 +681,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const x=scatterplot?4+152*xs(row[1]):4+152*(i+.5)/observations.length,y=38-34*ys(row.at(-1));
         return scatterplot?'<circle cx="'+x+'" cy="'+y+'" r="2.3"/>':'<line x1="'+x+'" y1="'+(38-34*ys(0))+'" x2="'+x+'" y2="'+y+'" stroke="currentColor" stroke-width="3"/>';
       }).join('');
-      const graphic='<svg viewBox="0 0 160 42" class="ed-saved-preview" role="img" aria-label="'+esc(f.labels.slice(1).join(' and ')+' · '+observations.length+' observations')+'">'+marks+'</svg>';
-      const details=opened?'<div>'+table(f.labels,f.rows.map(([name,...ns])=>[name,...ns.map(num)]))+
-        '<p>State '+esc(item.stateId)+' · Publication '+esc(item.generation||'Unavailable')+'</p></div>':'';
+      const guide='<path d="M4 3V38H156" fill="none" stroke="#99b4a7" stroke-width=".6"/>';
+      const legend=scatterplot?'Horizontal · '+esc(f.labels[1])+'<br>Vertical · '+esc(f.labels[2]):esc(f.labels[1]);
+      const graphic='<figure><svg viewBox="0 0 160 42" class="ed-saved-preview" role="img" aria-label="'+esc(f.labels.slice(1).join(' and ')+' · '+observations.length+' observations')+'">'+guide+marks+'</svg><figcaption>'+legend+'</figcaption></figure>';
+      const details=opened?'<div>'+table(f.labels,f.rows.map(([name,...ns])=>[name,...ns.map(n=>n==null?'—':String(n))]))+
+        '<details><summary>Source identifiers</summary><p>State '+esc(item.stateId)+' · Publication '+esc(item.generation||'Unavailable')+'</p></details></div>':'';
       return '<section class="ed-frozen"><small>Saved observations · '+esc(f.as_of.slice(0,10))+'</small>'+graphic+
         '<button data-inspect-frozen="'+index+'" aria-expanded="'+opened+'">Original values and source</button>'+details+'</section>';
     }

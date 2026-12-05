@@ -489,3 +489,10 @@
 .ed-delta-axis em{height:.4rem;position:absolute;top:.1rem;border-radius:2px}.ed-delta-axis .negative{right:50%;background:#9a604d}.ed-delta-axis .positive{left:50%;background:#187954}
 
 .ed-saved-preview{width:min(100%,21rem);height:5rem;display:block;color:#18765b;fill:#18765b;background:#f1f6f2}
+
+.fsffl-experience .ed-frozen figure {margin:.6rem 0}
+.fsffl-experience .ed-frozen figcaption {font-size:.78rem;line-height:1.4;color:#345345}
+.fsffl-experience #generic-screen .ed-frozen table {width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+.fsffl-experience .ed-frozen th,.fsffl-experience .ed-frozen td {white-space:normal;overflow-wrap:anywhere;padding:.45rem .3rem}
+.fsffl-experience .ed-frozen th:first-child {width:40%}
+.fsffl-experience .ed-frozen th:not(:first-child),.fsffl-experience .ed-frozen td:not(:first-child) {text-align:end}

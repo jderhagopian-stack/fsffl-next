@@ -155,3 +155,29 @@ def test_frozen_chart_supports_old_bookmarks_and_validates_bounded_axes():
             StudioBookmark.model_validate({**item, "frozen": {**snapshot, **changes}})
     with pytest.raises(ValidationError):
         StudioBookmark.model_validate({**item, "type": "Bars", "frozen": snapshot})
+
+
+def test_trade_returns_require_covered_stints_and_player_horizons_keep_their_authority():
+    if not shutil.which("node"):
+        pytest.skip("Node required for browser-side analytical contracts")
+    script = """
+    global.window={};
+    require('./src/fsffl/product/static/studio_library.js');
+    const {frame}=window.fsfflStudioLibrary;
+    const player={checked:3,missing:0,starts:0,points:0};
+    const side={franchise:'A',incoming:[],rights:[],players:[player]};
+    const trades=[{id:'r',completed:'2025-09-10',sides:[side,{...side,players:[],rights:[{}]}]}];
+    const trade=()=>frame('trade',{trades})[0].values;
+    const result=[trade().acquiredPoints,trade().draftRights];
+    player.missing=1;result.push(trade().acquiredStarts);
+    delete side.rights;result.push(trade().draftRights);
+    const subject={intrinsic_status:'ready',three_year_source:'career_current_y1_y3_components',
+      three_year_raw_intrinsic_value:0,career_status:'ready',raw_career_forward_reference:350};
+    const row=()=>frame('player',{players:[subject]})[0].values;
+    result.push(row().threeYearContribution,row().careerContribution);
+    subject.three_year_source='current_only';subject.career_status='unavailable';
+    result.push(row().threeYearContribution,row().careerContribution);
+    console.log(JSON.stringify(result));
+    """
+    output = subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True)
+    assert json.loads(output.stdout) == [0, 1, None, None, 0, 350, None, None]
