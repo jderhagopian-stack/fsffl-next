@@ -48,9 +48,7 @@ def _score(row):
     return pts
 
 
-def _regular_season(season, roster, end):
-    results = []
-    point_totals = defaultdict(float)
+def _regular_scorecards(season, end):
     expected = {row["roster_id"] for row in season["rosters"]}
     for week in range(1, end + 1):
         rows = season["weeks"].get(str(week), ())
@@ -64,13 +62,22 @@ def _regular_season(season, roster, end):
         if any(len(pair) != 2 for pair in fixtures.values()):
             raise ValueError(f"Week {week} does not have complete head-to-head results.")
         scores = dict(item for pair in fixtures.values() for item in pair)
+        opponents = {}
+        for left, right in fixtures.values():
+            opponents[left[0]] = right[0]
+            opponents[right[0]] = left[0]
+        yield week, scores, opponents
+
+
+def _regular_season(season, roster, end):
+    results = []
+    point_totals = defaultdict(float)
+    for week, scores, opponents in _regular_scorecards(season, end):
         for rid, score in scores.items():
             point_totals[rid] += score
         points = scores[roster]
-        opponent, opposing_points = next(
-            (right if left[0] == roster else left) for left, right in fixtures.values()
-            if roster in (left[0], right[0])
-        )
+        opponent = opponents[roster]
+        opposing_points = scores[opponent]
         all_play = sum((points > score) + .5 * (points == score) for rid, score in scores.items()
                        if rid != roster) / (len(scores) - 1)
         results.append(dict(week=week, opponent=opponent, points=points, opposingPoints=opposing_points,
@@ -585,34 +592,69 @@ def _runway(starters, box, names, bios, at, final_score):
                 veteranShare=older_points/final_score if scoring_matches and final_score > 0 else None)
 
 
+def regular_end_week(league):
+    settings = league.get("settings") or {}
+    start = settings.get("playoff_week_start")
+    if league.get("status") != "complete" or type(start) is not int or not 2 <= start <= 18:
+        raise ValueError("A completed regular-season boundary is required.")
+    if settings.get("start_week", 1) != 1:
+        raise ValueError("The first regular-season week could not be verified.")
+    return start - 1
+
+
+def regular_rank_panel(season, labels, current_totals=None):
+    """Rank complete regular-season scorecards within their own league and year."""
+    league = season["league"]
+    if len(labels) < 2 or len(labels) != len(season["rosters"]) or set(labels) != {r["roster_id"] for r in season["rosters"]}:
+        raise ValueError("The full franchise field could not be verified.")
+    end = regular_end_week(league)
+    stats = {slot: dict(points=0, against=0, wins=0, ties=0, allPlay=0, peak=None, floor=None)
+             for slot in labels}
+    for _, scores, opponents in _regular_scorecards(season, end):
+        for slot, score in scores.items():
+            row = stats[slot]
+            opponent = scores[opponents[slot]]
+            row["points"] += score
+            row["against"] += opponent
+            row["wins"] += score > opponent
+            row["ties"] += score == opponent
+            row["allPlay"] += sum((score > other) + 0.5 * (score == other)
+                                  for rival, other in scores.items() if rival != slot)
+            row["peak"] = score if row["peak"] is None else max(row["peak"], score)
+            row["floor"] = score if row["floor"] is None else min(row["floor"], score)
+    if current_totals is not None and any(round(current_totals[slot], 2) != round(row["points"], 2)
+                                           for slot, row in stats.items()):
+        raise ValueError("Archived points disagree with the finalized scorecards.")
+    for row in stats.values():
+        row["points"] = round(row["points"], 2)
+        row["against"] = round(row["against"], 2)
+        row["winPct"] = 100 * (row["wins"] + 0.5 * row.pop("ties")) / end
+        row["allPlay"] *= 100 / (end * (len(labels) - 1))
+        row["ppg"] = row["points"] / end
+        row["margin"] = round(row["points"] - row["against"], 2) / end
+    fields = next(iter(stats.values()))
+    ranks = {}
+    for field in fields:
+        scores = sorted((row[field] for row in stats.values()), reverse=True)
+        ranks[field] = {score: index for index, score in reversed(list(enumerate(scores, 1)))}
+    owners = _owners(season)
+    scoring, lineup = league.get("scoring_settings"), league.get("roster_positions")
+    basis = canonical_fingerprint(scoring, lineup, end, len(labels)) if scoring and lineup else None
+    return dict(year=int(league["season"]), league=str(league["league_id"]), previous=league.get("previous_league_id"),
+                basis=basis, weeks=end, teams=[dict(slot=slot, owner=owners.get(slot), name=labels[slot],
+                points=stats[slot]["points"], rank=ranks["points"][stats[slot]["points"]],
+                values={k: round(v, 2) for k, v in stats[slot].items()},
+                ranks={field: ranks[field][stats[slot][field]] for field in fields}) for slot in sorted(labels)])
+
+
 def _scoring_ranks(seasons, labels_by_league, current_totals):
-    """One within-season scoring rank per franchise on complete regular-season slates."""
     panels = []
     for index, season in enumerate(seasons):
-        league = season["league"]
-        league_id = str(league["league_id"])
-        labels = labels_by_league[league_id]
-        if len(labels) < 2 or len(labels) != len(season["rosters"]):
-            continue
         try:
-            end = playoff_rules(league).round_weeks[0] - 1
-            totals = current_totals if index == 0 else _regular_season(season, next(iter(labels)), end)[1]
+            panels.append(regular_rank_panel(season, labels_by_league[str(season["league"]["league_id"])],
+                                            current_totals if index == 0 else None))
         except (KeyError, ValueError, TypeError):
             continue
-        if set(totals) != set(labels):
-            continue
-        # The provider scorecards represent fantasy points to two decimal places.
-        # Compare totals at the same resolution printed in the archived edition.
-        points = {slot: round(total, 2) for slot, total in totals.items()}
-        sorted_scores = sorted(points.values(), reverse=True)
-        rank = {score: order for order, score in reversed(list(enumerate(sorted_scores, 1)))}
-        owners = _owners(season)
-        scoring = league.get("scoring_settings")
-        lineup = league.get("roster_positions")
-        basis = canonical_fingerprint(scoring, lineup, end, len(labels)) if scoring and lineup else None
-        panels.append(dict(year=int(league["season"]), league=league_id, previous=league.get("previous_league_id"),
-                           basis=basis, weeks=end, teams=[dict(slot=slot, owner=owners.get(slot),
-                           name=labels[slot], points=points[slot], rank=rank[points[slot]]) for slot in sorted(labels)]))
     return sorted(panels, key=lambda panel: panel["year"])
 
 

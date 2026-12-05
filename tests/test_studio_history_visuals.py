@@ -38,3 +38,54 @@ def test_champion_cohort_respects_point_basis_and_missing_legacy_fields():
     assert render(edition, "ppg", 2025)["plotted"] == []
     del edition["scoringRanks"]
     assert render(edition, "final", 2021)["plotted"] == [["2021 · Red", 120]]
+
+
+def test_branching_graph_uses_only_the_canonical_rights_return_package():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required to exercise the browser reader")
+    script = """
+      global.window = {};
+      require('./src/fsffl/product/static/studio_history.js');
+      const side = {franchise:'North', incoming:['2027 first'], outgoing:['A receiver'],
+        rights:[{right:'r1',label:'Own first'}, {right:'r2',label:'Other first'}],
+        firsts:[{right:'r1', package:{id:'linked', players:['Back A','End B']}}]};
+      const payload={season:2025,trades:[{id:'start',completed:'2025-10-01',sides:[side]}]};
+      const draw=asset=>window.fsfflStudioHistory.render('genealogy',payload,{
+        esc:String,num:String,focus:{asset},assetType:'picks'});
+      const assert=require('node:assert/strict');
+      assert.match(draw('r1'),/flow-edges/);
+      assert.match(draw('r1'),/Package return/);
+      assert.match(draw('r1'),/Back A/);
+      assert.doesNotMatch(draw('r2'),/Back A|Package return|Transaction linked/);
+    """
+    subprocess.run([node, "-e", script], check=True)
+
+
+def test_within_season_ranks_follow_linked_slots_across_rule_changes_and_allow_owner_view():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required to exercise the browser reader")
+    script = """
+      global.window = {};
+      require('./src/fsffl/product/static/studio_history.js');
+      const assert=require('node:assert/strict');
+      const first={year:2023, league:'a', basis:'SF', teams:[
+        {slot:1,owner:'mgr',name:'North',rank:1,points:150}]};
+      function chart(change={},teamChange={},focus={}) {
+        const next={...first,year:2024,league:'b',previous:'a',...change,
+          teams:[{...first.teams[0],rank:2,...teamChange}]};
+        return window.fsfflStudioHistory.render('rise',{edition:{scoringRanks:[first,next]}},
+          {esc:String,num:String,table:()=>'',focus}).split('</figure>')[0];
+      }
+      assert.match(chart(),/<line /);
+      assert.match(chart({basis:'PPR'}),/<line /);
+      assert.match(chart({},{owner:'new'}),/<line /);
+      assert.ok(chart().includes('Regular season (year)'));
+      assert.match(chart(),/League rank/);
+      for(const change of [{previous:'other'},{year:2025}]) {
+        assert.doesNotMatch(chart(change),/<line /);
+      }
+      assert.doesNotMatch(chart({},{owner:'new'},{track:'owner'}),/<line /);
+    """
+    subprocess.run([node, "-e", script], check=True)

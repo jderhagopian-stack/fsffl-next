@@ -294,8 +294,12 @@ def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() 
     assert "overviewCards()" in overview
     assert "valueComparison()" in overview
     assert "Why this value?" in overview
-    assert "chart(true)" in overview
-    assert "Open detail" in overview
+    preview = source.split("const preview=`", 1)[1].split("</section>`", 1)[0]
+    assert "chart(true)" in preview
+    assert "Open detail" in preview
+    assert "valuationBoard(v)" in overview
+    assert "fsfflStudioEnabled?preview" in overview
+    assert 'fsfflStudioEnabled?"":preview' in overview
 
 
 def test_career_forecast_is_trajectory_only_and_connects_actual_to_y1() -> None:

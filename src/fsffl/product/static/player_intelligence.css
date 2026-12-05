@@ -163,3 +163,15 @@ body.pi-open{overflow:hidden}#player-intelligence-root{position:fixed;inset:0;z-
 .pi-career-continuation .pi-forecast-list{grid-template-columns:repeat(3,minmax(126px,1fr));gap:8px;overflow-x:auto;padding:0 0 4px}
 .pi-career-continuation .pi-forecast-list article{min-width:126px;padding:11px;border-radius:14px;border:1px solid var(--experience-line, rgba(93,183,221,.25));background:var(--experience-paper, rgba(7,25,39,.55))}
 @media(max-width:640px){.pi-career-continuation .pi-career-plot{--pi-career-chart-height:240px}}
+.pi-valuation-board {margin:0;padding:16px;border-radius:9px;background:var(--experience-navy);color:white}
+.pi-valuation-board figcaption {font:800 1.6rem/1.1 var(--sport-display);margin-bottom:12px}
+.pi-valuation-board div {display:grid;grid-template-columns:1fr auto;gap:3px;margin:8px 0;font-variant-numeric:tabular-nums}
+.pi-valuation-board i {grid-column:1/-1;height:7px;background:#344766;border-radius:4px;overflow:hidden}
+.pi-valuation-board em {display:block;height:100%;background:#45d9a3}.pi-valuation-board div:nth-of-type(2) em {background:#bba5ff}.pi-valuation-board div:nth-of-type(3) em {background:#81b3ff}
+.pi-value-details {margin:10px 0}
+.pi-inspect-season {display:inline-grid;gap:4px;font-weight:600}.pi-inspect-season select {max-width:100%;min-height:44px}
+.pi-trajectory-frame g.selected circle {stroke:#0e5e40;stroke-width:4;fill:#65e2a4}
+.fsffl-experience .pi-trajectory-frame.preview .pi-trajectory-svg {min-width:100%!important;width:100%;height:auto}
+.pi-valuation-board .lens-ranks {border-top:1px solid #405c75;margin-top:.8rem;padding:.4rem 0}.lens-ranks h4,.lens-ranks p {color:white;margin:.3rem 0}.pi-valuation-board .rank-ruler {display:block;position:relative;margin:12px 6px;height:3px;background:#7692aa}.pi-valuation-board .rank-ruler i {position:absolute;top:50%;transform:translate(-50%,-50%);height:10px;width:10px;background:#81b3ff;border-radius:50%}.pi-valuation-board .rank-ruler i+i {background:#45d9a3;outline:1px solid #0f2840}
+
+.pi-plot-unit,.pi-plot-period {display:block;font-weight:650;font-size:.78rem}.pi-plot-period {text-align:center}

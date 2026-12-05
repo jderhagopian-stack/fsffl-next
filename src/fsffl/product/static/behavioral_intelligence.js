@@ -16,13 +16,13 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261204-concept-five-owner-positions';
+const fsfflBehaviorUiVersion='20261204-owner-scouting-exhibits';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
 let fsfflBehaviorSeasonRefreshPending=false;
 
-function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}&c=git-48fb75e190ae`;document.head.appendChild(link)}
+function fsfflBehaviorInstallStyles(){if(document.querySelector('link[data-fsffl-behavior-css]'))return;const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflBehaviorCss='true';link.href=`/static/behavioral_intelligence.css?v=${fsfflBehaviorUiVersion}&c=git-0770358e7648`;document.head.appendChild(link)}
 function fsfflBehaviorNum(value){const parsed=Number(value);return Number.isFinite(parsed)?parsed:0}
 function fsfflBehaviorPct(value,total){return total>0?`${Math.round((value/total)*100)}%`:'—'}
 function fsfflBehaviorDate(value){if(!value)return'—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString()}
@@ -95,7 +95,7 @@ function fsfflBehaviorCurrentSeason(profile){
 }
 
 function fsfflTradeHistoryPanel(profile) {
-  const year = profile.current_season?.season || Math.max(...(profile.historical_trade_cases || []).map(c => c.season));
+  const year = profile.current_season?.season || Math.max(...(profile.historical_trade_cases || []).map(c => c.season), ...(profile.seasons_observed || []));
   if (!Number.isInteger(year)) return '';
   const reported = [profile, ...fsfflBehaviorProfiles].flatMap(p => [
     ...(p.seasons_observed || []), ...(p.franchise_resume?.seasons || []).map(s => s.season),
@@ -109,7 +109,7 @@ function fsfflTradeHistoryPanel(profile) {
     <button type="button" class="secondary-button" data-trade-results>Review season</button>
     <div class="owner-decision-findings" aria-live="polite"></div>
     <button type="button" class="secondary-button" data-show-all-trades hidden>Browse all trades</button>
-    <div class="trade-result-list" aria-live="polite"></div></section>`;
+    <div data-owner-exhibits></div><div class="trade-result-list" aria-live="polite"></div></section>`;
 }
 
 function fsfflTradeResultCard(trade, primaryOwner, priorReason) {
@@ -233,6 +233,7 @@ function fsfflWireTradeResults() {
   const lookup = panel.querySelector('[data-year-lookup]'), input = lookup.querySelector('input');
   function clearSeason() {
     edition = undefined;
+    panel.querySelector("[data-owner-exhibits]")?.replaceChildren();
     findings.textContent = output.textContent = '';
     all.hidden = true;
   }
@@ -251,6 +252,7 @@ function fsfflWireTradeResults() {
       const data = await api('/api/behavioral/trade-results/'+year, {method:'POST'});
       if (!panel.isConnected || state.context?.league_id !== league) return;
       edition = data;
+      window.fsfflAttachArchiveExhibits?.(panel.querySelector('[data-owner-exhibits]'),data,['trading','genealogy']);
       const reads = data.findings?.[owner] || [];
       findings.innerHTML = reads.length ? reads.map((read,index)=>`<article class="trade-result-side">
         <h3>${escapeHtml(read.title)}</h3><p>${escapeHtml(read.text)}</p>
@@ -283,8 +285,22 @@ function fsfflOwnerPositionComparison(profile) {
     <tbody>${rows.map(row => `<tr><th scope="row">${escapeHtml(row.position)}</th><td>${bar(row.acquired,'acquired')}</td><td>${bar(row.sent,'sent')}</td></tr>`).join('')}</tbody></table></figure>`;
 }
 
-function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;return`<div class="behavior-dossier">
-${(profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
+function fsfflOwnerMoveChart(profile) {
+  if (!window.fsfflStudioEnabled) return '';
+  const counts=[['Trades',profile.trade_count],['Waiver claims',profile.waiver_count],['Free-agent moves',profile.free_agent_count]]
+    .filter(([,count])=>Number.isSafeInteger(count) && count>=0);
+  const largest=Math.max(0,...counts.map(([,count])=>count));
+  if (!largest) return '';
+  return `<article class="scout-card"><p class="eyebrow">Scouting dossier · ${escapeHtml(fsfflBehaviorSpan(profile))}</p>
+    <h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><h3>How this owner builds</h3>
+    ${Number.isInteger(profile.completed_trade_activity?.trades_acquiring_picks)&&Number.isInteger(profile.completed_trade_activity?.trades_sending_picks)?`<div class="pick-scout"><span>Deals acquiring picks<b>${profile.completed_trade_activity.trades_acquiring_picks}</b></span><span>Deals sending picks<b>${profile.completed_trade_activity.trades_sending_picks}</b></span></div>`:''}
+    ${counts.map(([label,count])=>`<div class="scout-row"><span>${label}</span><i><b style="width:${100*count/largest}%"></b></i><strong>${count}</strong></div>`).join('')}
+    <small>Recorded moves through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}</small></article>`;
+}
+
+function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;const moves=fsfflOwnerMoveChart(profile);return`<div class="behavior-dossier">
+${moves}
+${moves || (profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
 ${fsfflTradeHistoryPanel(profile)}
 ${fsfflOwnerPositionComparison(profile)}
 ${fsfflBehaviorResume(profile)}

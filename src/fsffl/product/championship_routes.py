@@ -11,7 +11,8 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.providers.trade_report_results import weekly_player_bios
 
 from .report_storylines import narrative_bank as _narratives
-from .championship_edition import build_championship, playoff_rules
+from .championship_edition import _owners, build_championship, playoff_rules, regular_end_week, regular_rank_panel
+from .trade_report_names import franchise_labels
 
 _admission = BoundedSemaphore(1)
 
@@ -41,12 +42,13 @@ def _linked_league(source, active_id, year):
 
 def _read_season(source, league, *, scoreboard, transactions=True):
     league_id = str(league["league_id"])
-    rules = playoff_rules(league)
-    final_week = rules.round_weeks[-1]
+    final_week = regular_end_week(league) if scoreboard == "regular" else playoff_rules(league).round_weeks[-1]
     season = dict(league=league, weeks={}, transactions=None)
     edition = scoreboard == "full"
     paths = ["users", "rosters"]
-    if edition:
+    if scoreboard == "regular":
+        paths += [f"matchups/{i}" for i in range(1, final_week + 1)]
+    elif edition:
         paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
     elif (league.get("metadata") or {}).get("latest_league_winner_roster_id"):
         paths += ["winners_bracket", *(f"matchups/{i}" for i in range(1, final_week+1))]
@@ -126,11 +128,15 @@ class ChampionshipArchive:
             return dict(row.payload)
         return None
 
-    def read_link(self, user, active, year):
+    def linked_id(self, user, active, year):
         key = self._key(user, active, year, "link")
         row = self.store.get_reusable_artifact(key) if self.store else None
         league = row.payload.get("leagueId") if row else None
-        return self.read(user, league, year) if isinstance(league, str) and league.isdecimal() else None
+        return league if isinstance(league, str) and league.isdecimal() else None
+
+    def read_link(self, user, active, year):
+        league = self.linked_id(user, active, year)
+        return self.read(user, league, year) if league else None
 
     def link(self, user, active, year, league_id):
         if self.store and active != league_id:
@@ -150,7 +156,7 @@ def install_championship_routes(application, store, persistence, require_user, *
     archive = ChampionshipArchive(persistence)
 
     @application.post("/api/reports/championship/{year}")
-    def championship(year: int, state_id: str | None = None, user_id: str = Depends(require_user)) -> dict:
+    def championship(year: int, state_id: str | None = None, rank_panel: bool = False, user_id: str = Depends(require_user)) -> dict:
         state = store.get(user_id).league_state
         if state_id is not None and (state is None or state.state_id != state_id):
             raise HTTPException(409, "League context changed. Reopen this season.")
@@ -160,15 +166,44 @@ def install_championship_routes(application, store, persistence, require_user, *
         if len(league_ids) != 1 or year > state.league.season or year < state.league.season-11:
             raise HTTPException(status_code=404, detail="Choose a season in the connected Sleeper league.")
         active = league_ids[0]
-        saved = archive.read(user_id, active, year) or archive.read_link(user_id, active, year)
+        def rank_key(league_id):
+            return ArtifactKey("regular_season_scorecard_ranks", "provider_league_season",
+                               canonical_fingerprint("sleeper", league_id, year), "final_scorecards", "v1")
+
+        verified_id = (active if year == state.league.season else archive.linked_id(user_id, active, year)) if rank_panel else None
+        if rank_panel and verified_id and persistence:
+            cached = persistence.get_reusable_artifact(rank_key(verified_id))
+            if cached and cached.payload.get("league") == verified_id and cached.payload.get("year") == year:
+                return {"panel": cached.payload}
+        saved = archive.read(user_id, verified_id or active, year)
+        if not rank_panel and not saved:
+            saved = archive.read_link(user_id, active, year)
         if saved:
-            return {"edition": saved, "archived": True}
+            if not rank_panel:
+                return {"edition": saved, "archived": True}
+            panel = next((p for p in saved.get("scoringRanks", ()) if p["year"] == year), None)
+            if panel and panel["teams"] and all(t.get("ranks") for t in panel["teams"]):
+                return {"panel": panel}
         if not _admission.acquire(blocking=False):
             raise HTTPException(status_code=429, detail="An edition is being checked. Try again shortly.")
         try:
             source = source_factory(timeout_seconds=5)
             league = _linked_league(source, active, year)
             league_id = str(league["league_id"])
+            if rank_panel:
+                if persistence and verified_id != league_id:
+                    cached = persistence.get_reusable_artifact(rank_key(league_id))
+                    if cached and cached.payload.get("league") == league_id and cached.payload.get("year") == year:
+                        archive.link(user_id, active, year, league_id)
+                        return {"panel": cached.payload}
+                season = _read_season(source, league, scoreboard="regular", transactions=False)
+                labels = franchise_labels(season["users"], _owners(season), [r["roster_id"] for r in season["rosters"]])
+                panel = regular_rank_panel(season, labels)
+                if persistence:
+                    row = persistence.put_immutable_artifact(ReusableArtifactRecord(rank_key(league_id), panel, datetime.now(UTC)))
+                    archive.link(user_id, active, year, league_id)
+                    panel = dict(row.payload)
+                return {"panel": panel}
             saved = archive.read(user_id, league_id, year)
             if saved:
                 archive.link(user_id, active, year, league_id)
