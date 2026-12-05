@@ -1,3 +1,7 @@
+## December 5 · Consumer private beta is live
+
+The private beta serves merge `0c48b9a1e70a0350962b123075b546502b4b5e02`. The protected merge of #648 includes #647. The legacy entry remains at the root and Experience 2.0 opens with `/?experience=2`. The new development branch is `feature/consumer-intelligence-continuation`. Signed-in hosted workflows, physical Safari and broader league acceptance remain open. Subsequent promotion requires separate approval. [Release evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#interim-private-beta-release)
+
 ## December 5 · Experimental consumer experience
 
 Draft [PR #648](https://github.com/jderhagopian-stack/fsffl-next/pull/648) carries the two-phase consumer implementation at `fcb3df1729ced6a33df2e740b9e70c256fcd600e`. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-integrity-and-league-destinations) records the private league replay, completed transaction workflows, Career coverage and browser verification. Management retains product-wide acceptance and release approval.
