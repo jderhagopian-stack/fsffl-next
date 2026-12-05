@@ -91,6 +91,15 @@ function myTeamRankText(rank){return rank?`#${rank.rank} of ${rank.count}`:'—'
 function myTeamLeagueOutcomeRank(metric){const rows=fsfflMyTeamState.leagueViews.map(view=>({team_id:view.team_id,value:view.utility?.competitive_outcome?.[metric]})).filter(row=>typeof row.value==='number').sort((a,b)=>b.value-a.value);const index=rows.findIndex(row=>row.team_id===state?.context?.team_id);return index<0?null:{rank:index+1,count:rows.length}}
 function myTeamTeamName(teamId){if(!teamId)return'';if(teamId===state?.context?.team_id)return'own';return(state?.context?.teams||[]).find(team=>team.team_id===teamId)?.display_name||'original team'}
 function myTeamOrdinalRound(round){const n=Number(round);if(n===1)return'1st';if(n===2)return'2nd';if(n===3)return'3rd';return`${n}th`}
+function myTeamArchiveRight(pick){
+  const id=pick.pick_id;
+  const match=/^(sleeper:[0-9]+):pick:([0-9]{4}):([1-9][0-9]*):([1-9][0-9]*)$/.exec(id);
+  if(!match)return id;
+  const [,league,season,round,origin]=match;
+  if(league!==pick.league_id||Number(season)!==pick.season||Number(round)!==pick.round||
+      pick.original_team_id!==league+':team:'+origin)return id;
+  return 'sleeper:pick:'+season+':'+round+':'+origin;
+}
 function myTeamPickLabel(row){const pick=row.pick||{};const season=pick.season??'Future';const round=pick.round!=null?myTeamOrdinalRound(pick.round):'pick';const owner=myTeamTeamName(pick.original_team_id);return `${season} ${round}${owner?` (${owner})`:''}`}
 function myTeamStateLabel(value){return value&&value!=='unknown'?String(value).replaceAll('_',' '):'Not classified'}
 function myTeamStrengths(view){return(view?.position_strengths||[]).filter(row=>typeof row?.strength_index==='number'&&Number.isFinite(row.strength_index)).sort((a,b)=>b.strength_index-a.strength_index)}
@@ -696,7 +705,7 @@ function renderFranchiseNorthStar(){
     const row=view.draft_picks.find(item=>item.pick?.pick_id===button.dataset.edRight);
     if(!row)return;
     window.fsfflNavigateTo({route:'reports',exhibit:'genealogy',stateId:state.context.state_id,teamId:view.team_id,
-      publication:view.publication_generation_id,right:{id:row.pick.pick_id,label:myTeamPickLabel(row)}});
+      publication:view.publication_generation_id,right:{id:myTeamArchiveRight(row.pick),label:myTeamPickLabel(row)}});
   });
   panel.querySelector('[data-ed-exposure]')?.addEventListener('click',event=>window.fsfflNavigateTo({route:'what_if',stateId:state.context.state_id,teamId:view.team_id,playerId:event.currentTarget.dataset.edExposure}));
   panel.querySelector('[data-ed-depth-room]')?.addEventListener('click',event=>{

@@ -59,6 +59,22 @@ def test_branching_graph_uses_only_the_canonical_rights_return_package():
       });
       assert.match(unavailable,/No acquisition receipt for Third-round right/);
       assert.doesNotMatch(unavailable,/Package return/);
+      global.document={querySelector:()=>({})};
+      require('node:vm').runInThisContext(require('node:fs').readFileSync(
+        './src/fsffl/product/static/my_team_dashboard.js','utf8'));
+      const pick={pick_id:'sleeper:123:pick:2027:2:4',league_id:'sleeper:123',season:2027,
+        round:2,original_team_id:'sleeper:123:team:4'};
+      const right=myTeamArchiveRight(pick);
+      assert.equal(right,'sleeper:pick:2027:2:4');
+      assert.equal(myTeamArchiveRight({...pick,league_id:'sleeper:999'}),pick.pick_id);
+      assert.equal(myTeamArchiveRight({...pick,original_team_id:'sleeper:123:team:2'}),pick.pick_id);
+      assert.equal(myTeamArchiveRight({...pick,pick_id:'historical:right:5'}),'historical:right:5');
+      side.rights.push({right,label:'Acquired second'});
+      const linked=window.fsfflStudioHistory.render('genealogy',payload,{
+        esc:String,num:String,assetType:'picks',focus:{asset:right,requestedRight:{id:right,label:'Acquired second'}}
+      });
+      assert.match(linked,/value="sleeper:pick:2027:2:4" selected/);
+      assert.doesNotMatch(linked,/No acquisition receipt/);
       assert.match(draw('r1'),/flow-edges/);
       assert.match(draw('r1'),/Package return/);
       assert.match(draw('r1'),/Back A/);
