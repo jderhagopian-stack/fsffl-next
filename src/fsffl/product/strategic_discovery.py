@@ -316,6 +316,11 @@ def _representative_indices(rows,budget,*,visited_families=()):
         else:
             native_compatible=[i for i in eligible if rows[i].get('requested_native_compatibility') is True]
             eligible=native_compatible or eligible
+        # Alternate payment exploration with another incoming player group.
+        # A pick sweetener alone does not create a new player target.
+        if len(chosen) % 2:
+            new_targets = [i for i in eligible if target_groups[i] not in seen_targets]
+            eligible = new_targets or eligible
         varied=[i for i in eligible if rows[i].get('focal_package_family',i) not in families]
         eligible=varied or eligible
         if axis is not None:
@@ -334,11 +339,6 @@ def _representative_indices(rows,budget,*,visited_families=()):
         eligible=different_path or eligible
         diverse=[i for i in eligible if rows[i]['counterparty_team_id'] not in teams]
         eligible=diverse or eligible
-        # Alternate payment exploration with another incoming player group.
-        # A pick sweetener alone does not create a new player target.
-        if len(chosen) % 2:
-            new_targets = [i for i in eligible if target_groups[i] not in seen_targets]
-            eligible = new_targets or eligible
         diverse=[i for i in eligible if not ({a['asset_ref'] for a in rows[i]['send']} & sent)]
         eligible=diverse or eligible
         if axis is not None:

@@ -163,3 +163,7 @@ def test_comparable_packages_sample_different_player_targets_before_an_incidenta
     rows = [offer("one", "a", "2027"), offer("one", "b", "2028"),
             offer("high-cost", "c", "2028", "strained"), offer("two", "d", "2027")]
     assert _representative_indices(rows, 2) == [0, 3]
+    # A new payment shape for the same target cannot crowd out another credible target.
+    rows[0]["focal_package_family"] = rows[3]["focal_package_family"] = "same payment"
+    rows[1]["focal_package_family"] = "different payment"
+    assert _representative_indices(rows, 2) == [0, 3]
