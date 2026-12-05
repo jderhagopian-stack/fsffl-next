@@ -1,3 +1,7 @@
+## December 5 · Mobile-first design reconciliation
+
+PR [#647](https://github.com/jderhagopian-stack/fsffl-next/pull/647) is a visual review candidate. Management reopened visual acceptance after the first comparison. The revised implementation at `42b0ccb7` replaces the core roster, asset and ranking screens, carries trade packages through pricing and evaluation, and opens the league and historical libraries on published evidence. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-comparison-follow-up) records the private replay and release gates. The beta remains on #646 at `e033728c`.
+
 ## December 5 · Mobile-first consumer experience
 
 Private beta and main run #646 at `e033728ce6ffbf130af0c04c8daa97d0788f9fbb`. The new 29-page mobile-first reference governs the consumer presentation, including desktop adaptations. The implementation branch is `feature/mobile-first-experience`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-consumer-experience) records the changes, replay coverage and open acceptance gates.
