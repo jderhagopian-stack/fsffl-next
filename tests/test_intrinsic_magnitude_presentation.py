@@ -159,5 +159,13 @@ def test_player_card_uses_career_owned_three_year_raw_and_same_career_reference(
     assert result["value"]["intrinsic_value_index"] == 1000
     assert result["value"]["career_intrinsic_index"] == 1000
     assert result["value"]["three_year_raw_intrinsic_value"] == 75
+    assert "career_horizons" not in result["value"]
     assert result["value"]["raw_career_forward_reference"] == 220
     assert result["value"]["intrinsic_presentation"]["version"] == INTRINSIC_MAGNITUDE_VERSION
+
+    player = career.contract.estimates[0]
+    player.uncertainty = N(current_y1_y3=[N(target_season=2026, raw_shapley_contribution=75.)],
+                           long_horizon_y4_y7=[])
+    player.terminal_raw_y8_plus_reference = 5.
+    annual = endpoint(player_id="a", user_id="u")["value"]["career_horizons"]
+    assert annual == {"annual": [{"year": 2026, "center": 75.}], "terminal": 5.}
