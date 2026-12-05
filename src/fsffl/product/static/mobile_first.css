@@ -83,3 +83,112 @@
 }
 
 @media screen { .mf-section .mf-stats {color:var(--mf-navy);} .mf-section .mf-stats dt {color:var(--mf-quiet);} }
+@media screen {
+  .fsffl-experience :is(.field-board,.research-desk,.season-reader,.record-studies,.press-shelf) {background:white;color:#102840;border:1px solid #d3dfe5;border-radius:9px;padding:14px;min-width:0;}
+  .field-workspace,.press-spread,.record-library {display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:12px;}
+  .field-board>header,.deal-heading,.ranking-controls,.deal-ticket>header {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .field-board h3,.field-board h4,.research-desk h3,.season-reader h3,.deal-heading h2,.press-shelf h3 {margin:3px 0 8px;font:800 1.45rem/1.1 var(--sport-display),system-ui;}
+  .field-board small,.deal-heading small,.library-mast small,.research-desk>small,.season-reader header small,.deal-ticket header small {color:#45687a;font:650 .72rem/1.25 system-ui;}
+  .field-lenses,.deal-sides {display:flex;gap:4px;background:#edf3f6;padding:3px;border-radius:7px;margin:7px 0;}
+  .field-lenses button,.deal-sides button {min-height:44px;flex:1;background:transparent;color:#334d62;border:0;font-weight:700;}
+  :is(.field-lenses,.deal-sides) button[aria-pressed=true] {background:#fff;border-radius:4px;color:#00674e;box-shadow:0 1px 4px #13354c20;}
+  .field-role,.ranking-controls label,.season-reader label,.deal-partner {display:grid;gap:2px;font:650 .73rem/1.25 system-ui;color:#476276;}
+  .fsffl-experience :is(.field-role,.ranking-controls,.season-reader,.deal-partner) :is(select,input),.ranking-controls button {min-width:0;max-width:100%;min-height:44px;color:#18364d;background:#f4f8fa;border:1px solid #c9d7df;border-radius:5px;padding:5px 9px;}
+  .field-caption {display:flex;justify-content:space-between;margin:11px 0 2px;color:#436377;font:650 .7rem/1.3 system-ui;}
+  .fsffl-experience button.field-player {width:100%;display:grid;grid-template-columns:2.3rem minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;min-height:48px;padding:8px 1px;border:0;border-top:1px solid #e0e8ec;border-radius:0;background:white;color:#122e46;}
+  .field-player i,.right-grid b,.rights-team i {font:750 .76rem/1.15 system-ui;text-align:center;background:#e7eff7;color:#164c74;border-radius:4px;padding:6px 3px;}
+  .field-player span {display:grid;gap:2px;} .field-player small {font-weight:450;} .field-player strong,.rights-team strong,.record-row strong {font-variant-numeric:tabular-nums;}
+  .ranking-controls {margin:6px 0;} .ranking-controls label {flex:1;max-width:24rem;} .ranking-controls button {align-self:end;}
+  .right-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;}
+  .right-grid summary {display:flex;gap:5px;align-items:center;font-size:.8rem;min-height:44px;cursor:pointer;}
+  .right-season {border-top:1px solid #dbe4e8;padding:8px 0;}
+  .club-plot {width:100%;height:auto;max-height:360px;display:block;} .club-plot path,.studio-scatter .scatter-grid {fill:none;stroke:#cbdcd8;stroke-width:.7;}
+  .club-plot text {font:10px system-ui;fill:#365467;} .club-plot circle {fill:#337a98;stroke:white;stroke-width:1.4;} .club-plot .selected circle {fill:#007953;stroke:#17384f;stroke-width:2;}
+  .club-plot circle.hit {fill:transparent;stroke:none;cursor:pointer;} .club-map .mf-stats {color:#15364d;} .club-map .mf-stats dd {font-size:1.25rem;}
+  .fsffl-experience .rights-team {display:grid;width:100%;align-items:center;grid-template-columns: minmax(5rem,1fr) minmax(0,1.5fr) 1.5rem;gap:6px;min-height:48px;padding:6px 0;text-align:left;border:0;border-top:1px solid #dee6eb;background:white;color:#14354c;}
+  .rights-team span {display:flex;flex-wrap:wrap;gap:3px;} .rights-team i {font-style:normal;min-width:19px;} .rights-team .round-1 {background:#104d77;color:white;} .rights-team .round-2 {background:#137255;color:white;}
+  .deal-heading {padding:4px 0;flex-wrap:wrap;} .deal-heading h2 {margin-right:auto;}.deal-heading>small {display:none;}
+  .deal-ticket {border:1px solid #cbd9df;border-radius:7px;background:#fff;padding:10px;}
+  .deal-ticket>header {padding-bottom:8px;flex-wrap:wrap;color:#17344c;} .deal-ticket article {border-radius:4px;} .deal-ticket li {position:relative;min-height:44px;padding:5px 40px 5px 0;overflow-wrap:anywhere;} .deal-ticket li small {display:block;}
+  .deal-ticket li button {position:absolute;right:-3px;top:0;min-height:44px;width:44px;font-size:18px;background:transparent;color:#365060;border:0;}
+  .deal-ticket [data-deal-edit] {border:0;background:transparent;color:#005c47;padding:4px 0;min-height:44px;text-align:left;font-weight:700;}
+  .deal-sides {margin:4px 12px;}.deal-partner {max-width:53%;}
+  .fsffl-experience #trade-center-screen .trade-builder-grid .trade-draft {display:none;}
+  .fsffl-experience #trade-center-screen .trade-builder-grid .trade-side {background:white;color:#132f48;min-width:0;}
+  .fsffl-experience #trade-center-screen .tc-builder .trade-counterparty-row:has(.evidence-pill:only-child){display:none;}
+  .fsffl-experience #ns2-trade-room {scroll-margin-top:65px;}
+  .fsffl-experience .library-mast {border-bottom:3px solid #0e7057;margin-bottom:12px;padding:6px 0;}
+  .library-mast h2 {color:#102e46;font:700 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;margin:3px 0;}
+  .fsffl-experience .press-spread>.mf-weekly {min-height:185px;text-align:left;background:repeating-linear-gradient(118deg,transparent 0 25px,#ffffff09 25px 26px),#104337;color:white;border:0;padding:18px;border-radius:8px;}
+  .press-spread>.mf-weekly>strong {font:italic 750 2.8rem/1 Georgia,serif;} .press-library .mf-details {margin-top:12px;}
+  .press-shelf {display:grid;gap:7px;}.fsffl-experience .book-spine {display:grid;gap:3px;text-align:left;border:0;border-left:6px solid #a76528;border-radius:3px;padding:11px;color:#392d22;background:#f5eee0;}
+  .book-spine b {font:700 1.08rem Georgia,serif;}.book-spine small {line-height:1.4;}.fsffl-experience .book-spine.trades {background:#e8eef6;border-color:#385a8f;color:#1b3354;}
+  .fsffl-experience .book-spine.review {background:#e6f1ef;border-color:#3e736a;color:#234842;}.weekly-ribbon {margin:10px 0;} .weekly-ribbon div {display:flex;align-items:end;gap:4px;height:68px;} .weekly-ribbon i {flex:1;background:#387daa;min-width:1px;} .weekly-ribbon span {position:absolute;clip-path:inset(100%);}
+  .season-reader label {display:inline-grid;margin-right:8px;}.season-reader input {width:7em;}.season-champion {background:#133f3d;border-top:4px solid #bb9c5c;color:white;padding:14px;margin-top:12px;}
+  .record-row {display:grid;grid-template-columns:2.5em 1fr auto;gap:6px;border-top:1px solid #dbe5e9;padding:8px 0;}
+  .fsffl-experience .scatter-reading:not(:empty){display:block;background:#e1f2e9;border-left:3px solid #197653;padding:8px;color:#17394b;font-weight:650;}
+  .fsffl-experience .chart-settings .builder-palette{display:grid;gap:7px;margin:6px 0 12px;}
+  .fsffl-experience .chart-settings select{max-width:100%;}
+  .fsffl-experience .chart-workbench .studio-scatter svg {width:100%;max-height:420px;}.fsffl-experience .builder-result .studio-scatter>figcaption {display:none;}
+  .fsffl-experience .studio .atlas-controls {gap:6px;}.fsffl-experience .rank-race svg,.fsffl-experience .studio-network {max-width:100%;}
+}
+@media screen and (max-width:799px){
+  .fsffl-experience .trade-builder-grid[data-side=focal] .trade-side:has(#counterparty-assets),.fsffl-experience .trade-builder-grid[data-side=counterparty] .trade-side:has(#focal-assets){display:none;}
+  .fsffl-experience .trade-builder-grid[data-side] {display:block;}
+  .fsffl-experience .chart-workbench,.fsffl-experience .builder-result,.fsffl-experience .studio>section {min-width:0;max-width:100%;}
+  .fsffl-experience .studio .builder-palette {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .fsffl-experience .builder-palette select {width:100%;min-width:0;min-height:44px;}
+}
+@media screen and (min-width:800px){
+  .field-workspace {grid-template-columns:minmax(0,1.25fr) minmax(15rem,.85fr);}
+  .press-spread {grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:stretch;}
+  .press-shelf {grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));}.press-shelf>header {grid-column:1/-1;}
+  .record-library {grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);}.record-library .library-mast {grid-column:1/-1;}
+  .fsffl-experience #trade-center-screen:not([hidden]) {display:grid;grid-template-columns:minmax(17rem,.85fr) minmax(0,1.55fr);align-items:start;gap:12px;}
+  .fsffl-experience #trade-center-screen>.mf-trade-intro {grid-column:1;grid-row:1;}
+  .fsffl-experience #trade-center-screen>.mf-package-actions {grid-column:1;grid-row:2;align-self:start;}
+  .fsffl-experience #trade-center-screen>.tc-builder {grid-column:2;grid-row:1/span 3;}
+  .fsffl-experience #trade-center-screen>.trade-analysis-panel {grid-column:1/-1;}
+  .fsffl-experience #trade-center-screen:is([data-deal-stage=evaluate],[data-deal-stage=negotiate])>.trade-analysis-panel {grid-column:2;grid-row:1/span 4;}
+  .fsffl-experience #trade-center-screen:is([data-deal-stage=evaluate],[data-deal-stage=negotiate])>.tc-builder {grid-column:1;grid-row:3;}
+  .fsffl-experience .deal-sides {display:none;}
+  .fsffl-experience .chart-workbench {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(14rem,.75fr);align-items:start;}
+}
+@media screen{
+  .fsffl-experience .rank-value {fill:#07583f;paint-order:stroke;stroke:white;stroke-width:2;stroke-linejoin:round;font:700 8px system-ui;}
+  .fsffl-experience .final-match {background:#f0f6f4;border-top:4px solid #126b50;color:#132f44;padding:14px;min-width:0;}
+  .fsffl-experience .final-match h4 {margin-bottom:4px;}
+  .fsffl-experience .final-match .studio-bars {margin-top:2px;}
+  .fsffl-experience .cohort-strips {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .fsffl-experience .club-map .field-role select {width:100%;}
+  .fsffl-experience .studio-scatter svg circle {cursor:pointer;}
+}
+
+@media screen{
+  .fsffl-experience #trade-workflow-handoff:has(.deal-source){display:block;background:#f0f5f3;color:#193c40;padding:0 10px;border:1px solid #c9d9d4;box-shadow:none;}
+  .fsffl-experience .deal-source>summary{min-height:44px;align-content:center;cursor:pointer;font-size:.85rem;font-weight:650;}
+  .fsffl-experience .deal-source :is(h3,p,small,details){color:#193c40;}
+}
+
+@media screen{
+  .fsffl-experience .offer-comparison{margin:10px 0;padding:12px;background:#eaf2f0;border-top:3px solid #176950;color:#123744;}
+  .offer-comparison figcaption{font-weight:750;margin-bottom:7px;}
+  .offer-comparison>div{display:grid;grid-template-columns:4.4em 1fr auto;align-items:center;gap:5px;padding:4px 0;font-size:.8rem;}
+  .offer-track{position:relative;min-width:30px;height:12px;background:linear-gradient(to right,transparent 49.5%,#4c6574 49.5% 50.5%,transparent 50.5%);}
+  .offer-track i{height:8px;position:absolute;top:2px;display:block;}
+  .offer-track .loss{right:50%;background:#a54835;}.offer-track .gain{left:50%;background:#148165;}
+  .fsffl-experience .se-negotiation:has(.offer-comparison)>section{background:#fff;color:#132d42;padding:12px;border-left:3px solid #237b63;}
+}
+@media screen and (min-width:800px){
+  .fsffl-experience .se-negotiation:has(.offer-comparison){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .se-negotiation .offer-comparison{grid-column:1/-1;}
+}
+
+@media screen{
+  .field-player .value-stripe{display:block;width:3.5rem;height:3px;margin:4px 0 0 auto;background:#e2eae8;}
+  .field-player .value-stripe i{display:block;height:3px;background:#258062;padding:0;min-width:0;border-radius:0;}
+}
+@media screen and (min-width:1000px){
+  .fsffl-experience .ranking-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem;}
+  .ranking-list .field-caption,.ranking-list [data-more-ranks]{grid-column:1/-1;}
+}

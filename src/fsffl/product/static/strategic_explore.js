@@ -181,6 +181,16 @@
           body+=`<p><b>Lower offer checked:</b> At ${esc(terms)}, you would give up more in market value than the price check supports. Consider keeping what you have.</p>`;
         }
 
+        if(window.fsfflStudioEnabled&&plan.fallback){
+          const fallback=result.points.find(p=>p.point_id===plan.fallback);
+          const changes=[opening,fallback].map(p=>p?.counter_review?.effects?.teams?.[result.focal_team_id]?.current);
+          if(changes.every(finite)&&opening.price_check.basis===fallback.price_check.basis){
+            const max=Math.max(1,...changes.map(Math.abs));
+            const unit=opening.price_check.basis==='remaining_regular_season_weekly_mean'?'pts/week':'projected pts';
+            body='<figure class="offer-comparison"><figcaption>Your lineup at each price</figcaption>'+changes.map((n,i)=>
+              '<div><b>'+(i?'Fallback':'Opening')+'</b><span class="offer-track"><i class="'+(n<0?'loss':'gain')+'" style="width:'+50*Math.abs(n)/max+'%"></i></span><strong>'+esc(signed(n))+' '+unit+'</strong></div>').join('')+'</figure>'+body;
+          }
+        }
       }else if(plan.reason==='missing_publication')body='<p>A matching forecast and long-term values are needed to compare prices.</p>';
       else body='<p>No opening price established. The checked packages need better terms or stronger evidence for both teams.</p>';
     }
@@ -252,7 +262,9 @@
     const tradeoffs=rows.filter(r=>r.display_context?.group==='priority_tradeoff'&&r.shortlist_quality?.status!=='strategic_tradeoff'&&r.shortlist_quality?.status!=='alternative');
     const concerns=rows.filter(r=>r.display_context?.group==='priority_concern');
     const others=rows.filter(r=>r.shortlist_quality?.status==='alternative'||(r.shortlist_quality?.status==='review'&&!['priority_tradeoff','priority_concern'].includes(r.display_context?.group))||!['preliminary_fit','priority_tradeoff','priority_concern','depth_conversion_hypothesis'].includes(r.display_context?.group));
-    return `${progressMarkup()}<section class="se-results"><p class="eyebrow">Opportunities to investigate</p><h2>See the upside. Know the cost.</h2>${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details></section>`;
+    const compact=window.fsfflStudioEnabled;
+    const heading=fits.length?'Packages worth a closer look':'Search results';
+    return `${compact?'':progressMarkup()}<section class="se-results"><h2>${compact?heading:'See the upside. Know the cost.'}</h2>${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details>${compact?progressMarkup():''}</section>`;
   }
 
   function paint(){
@@ -263,9 +275,10 @@
     const action='<button type="button" class="mf-action" data-se-run'+(view.busy?' disabled':'')+'>'+(view.busy?'Finding packages…':'Find opportunities')+'</button>';
     const goal=view.mode==='custom'?view.goals.map(g=>GOALS[g]).join(' / '):postureNames[view.result?.competitive_context?.default_search_posture];
     const brief=window.fsfflMobile?.section('Which package fits your team?',action,goal||'League-wide search')||'';
-    const settings=compact?'<details class="search-instructions"'+(open?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>':'';
+    const settings=compact?'<details class="search-instructions"'+(open?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+((view.result&&!view.dirty)?action:'')+'</details>':'';
+    const hasResult=compact&&view.result&&!view.dirty;
     const active=window.fsfflStudioEnabled&&typeof mobileTradePackage==='function'?mobileTradePackage():'';
-    host.innerHTML=`<div class="strategic-explore">${active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':''}${compact?brief+settings+results():controls+results()}</div>`;
+    host.innerHTML=`<div class="strategic-explore">${active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':''}${compact?(hasResult?results()+settings:brief+settings+results()):controls+results()}</div>`;
     const resume=host.querySelector('[data-mf-build]');if(resume)resume.onclick=()=>setRoute('trade_center');
     wire();
   }

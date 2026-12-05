@@ -33,3 +33,28 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.doesNotMatch(compare,/NaN|undefined|null/);
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_landscape_pairs_only_verified_rights_and_complete_roster_ages():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is unavailable")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = """
+    const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+    global.window={addEventListener(){}};
+    vm.runInThisContext(fs.readFileSync('league_comparison.js','utf8'));
+    const field=fsfflLeagueStructureState;
+    field.views=['a','b'].map((id,index)=>({team_id:id,display_name:id,players:[{}],
+      known_age_count:index,roster_average_age:25}));
+    const rights=['a','b'].map(id=>({season:2027,round:1,original_team_id:id,owner_team_id:'a'}));
+    const inventory={seasons:[2027],rounds:[1],teams:[{team_id:'a',owned:rights},{team_id:'b',owned:[]}]};
+    field.atlas={season:2026,pick_map:inventory,standings:[],
+      simulation:{teams:[{team_id:'a',expected_wins:5},{team_id:'b',expected_wins:0}]}};
+    assert.deepEqual(laLandscapeRows('capital').rows.map(t=>[t.x,t.wins]),[[2,5],[0,0]]);
+    assert.deepEqual(laLandscapeRows('age').rows.map(t=>t.id),['b']);
+    rights.pop();
+    assert.equal(laLandscapeRows('capital').capability,false);
+    assert.equal(laLandscapeRows('capital').mode,'points');
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)

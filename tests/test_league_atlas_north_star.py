@@ -189,6 +189,7 @@ def test_pick_map_preserves_true_owner_original_team_and_round_identity() -> Non
     pick_map = payload["pick_map"]
     teams = {row["team_id"]: row for row in pick_map["teams"]}
 
+    assert pick_map["complete_ownership"] is True
     assert pick_map["seasons"] == [2027, 2028]
     assert pick_map["rounds"] == [1, 2, 3]
 
@@ -208,6 +209,13 @@ def test_pick_map_preserves_true_owner_original_team_and_round_identity() -> Non
     alpha_2028 = next(row for row in teams["a"]["by_year"] if row["season"] == 2028)
     assert alpha_2028["round_counts"] == {"1": 0, "2": 1, "3": 1}
     assert alpha_2028["total_picks"] == 2
+
+
+def test_unassigned_draft_right_prevents_comparing_franchises_as_complete() -> None:
+    state = _state()
+    partial = state.model_copy(update={"pick_ownership": state.pick_ownership[1:]})
+    assert _pick_map(partial)["complete_ownership"] is False
+    assert _pick_map(state.model_copy(update={"draft_picks": ()}))["complete_ownership"] is False
 
 
 def test_pick_map_keeps_broad_market_variant_and_origin_aware_intrinsic_separate() -> None:

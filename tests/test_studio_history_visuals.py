@@ -89,3 +89,13 @@ def test_within_season_ranks_follow_linked_slots_across_rule_changes_and_allow_o
       assert.doesNotMatch(chart({},{owner:'new'},{track:'owner'}),/<line /);
     """
     subprocess.run([node, "-e", script], check=True)
+
+
+def test_title_game_comparison_requires_two_finalists_from_selected_season():
+    edition = dict(season=2025, leagueName="League", leagueChampions=[
+        dict(year=2024, name="Old champion"), dict(year=2025, name="Home")],
+        finalists=[dict(name="Home", finalScore=120), dict(name="Away", finalScore=95)])
+    assert "Home vs Away" in render(edition, "final", 2025)["html"]
+    assert "Home vs Away" not in render(edition, "final", 2024)["html"]
+    edition["finalists"].pop()
+    assert 'class="final-match"' not in render(edition, "final", 2025)["html"]

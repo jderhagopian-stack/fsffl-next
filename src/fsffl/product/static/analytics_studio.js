@@ -188,9 +188,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
     const ageKnown=cohort.rows.every(p=>Number.isFinite(p.age));
     const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
-    return '<p>'+esc(team.name)+' · '+cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points</p>'+
+    return lineupTiles(team,cohort,groups)+'<p>'+esc(team.name)+' · '+cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points</p>'+
       (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
-      lineupTiles(team,cohort,groups)+(bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
+      (bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
       (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
       bars([...groups],'pts')+'<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
   }
@@ -240,7 +240,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   function scatter(rows,xLabel,yLabel,subject='franchises',equality=true,overlay=false) {
     const points=rows.filter(([,x,y])=>Number.isFinite(x)&&Number.isFinite(y));
     if(!points.length)return '<p>No matched '+esc(subject)+' at this cutoff.</p>';
-    const domain=values=>[Math.min(0,...values),Math.max(1,...values)];
+    const domain=values=>{
+      const lo=Math.min(...values),hi=Math.max(...values),pad=hi===lo?Math.max(1,Math.abs(lo)*.05):(hi-lo)*.08;
+      return [lo>=0?Math.max(0,lo-pad):lo-pad,hi+pad];
+    };
     const [xmin,xmax]=domain(equality?points.flatMap(r=>r.slice(1)):points.map(r=>r[1]));
     const [ymin,ymax]=equality?[xmin,xmax]:domain(points.map(r=>r[2]));
     const x=n=>45+244*(n-xmin)/(xmax-xmin),y=n=>174-147*(n-ymin)/(ymax-ymin);
@@ -248,12 +251,12 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const guides=overlay&&points.length>=3?`<path d="M${x(median(points.map(r=>r[1])))} 27V174 M45 ${y(median(points.map(r=>r[2])))}H289" stroke="#ad5d20" fill="none" stroke-dasharray="2 3"/>`:'';
     return '<figure class="studio-scatter"><figcaption>'+esc(yLabel)+' by '+esc(xLabel)+'</figcaption>'+
       '<svg viewBox="0 0 320 216" role="img" aria-label="'+esc(yLabel+' by '+xLabel)+'">'+
-      '<path d="M44 24V174H294" fill="none" stroke="#52657b"/>'+(equality?'<path d="M45 174L289 27" stroke="#92a4bd" stroke-dasharray="4 4"/>':'')+
-      '<text x="44" y="191">'+num(xmin)+'</text><text x="40" y="174" text-anchor="end">'+num(ymin)+'</text><text x="40" y="27" text-anchor="end">'+num(ymax)+'</text><text x="292" y="191" text-anchor="end">'+num(xmax)+'</text>'+axisNames(xLabel,yLabel)+guides+
+      '<path class="scatter-grid" d="M45 63H289 M45 100H289 M45 137H289 M106 27V174 M167 27V174 M228 27V174"/><path d="M44 24V174H294" fill="none" stroke="#52657b"/>'+(equality?'<path d="M45 174L289 27" stroke="#92a4bd" stroke-dasharray="4 4"/>':'')+
+      '<text x="44" y="191">'+num(xmin)+'</text><text x="40" y="174" text-anchor="end">'+num(ymin)+'</text><text x="40" y="27" text-anchor="end">'+num(ymax)+'</text><text x="292" y="191" text-anchor="end">'+num(xmax)+'</text><text x="167" y="191" text-anchor="middle">'+num((xmin+xmax)/2)+'</text><text x="40" y="103" text-anchor="end">'+num((ymin+ymax)/2)+'</text>'+axisNames(xLabel,yLabel)+guides+
       points.map(([name,a,b],index)=>'<circle data-scatter-point="'+index+'" r="4" cx="'+x(a)+'" cy="'+y(b)+'" fill="#225bd5"><title>'+esc(name)+' · '+num(a)+' / '+num(b)+'</title></circle>').join('')+
       '</svg><label>Inspect '+esc(subject)+'<select data-scatter-select><option value="">Choose one</option>'+
-      points.map(([name,a,b],index)=>'<option value="'+index+'">'+esc(name)+' · '+num(a)+' / '+num(b)+'</option>').join('')+
-      '</select></label><small>'+(equality?'Dashed line: equal values. ':'Independent axis scales. ')+(guides?'Copper lines show the matched cohort medians. ':'')+points.length+' of '+rows.length+' '+esc(subject)+' have both measures.</small></figure>';
+      points.map(([name,a,b],index)=>'<option value="'+index+'" data-reading="'+esc(name+' · '+xLabel+' '+num(a)+' · '+yLabel+' '+num(b))+'">'+esc(name)+' · '+num(a)+' / '+num(b)+'</option>').join('')+
+      '</select></label><output class="scatter-reading" aria-live="polite"></output><small>'+(equality?'Dashed line: equal values. ':'Independent axis scales. ')+(guides?'Copper lines show the matched cohort medians. ':'')+points.length+' of '+rows.length+' '+esc(subject)+' have both measures.</small></figure>';
   }
   function distribution(rows,label){
     const seen=rows.filter(r=>Number.isFinite(r[1])).sort((a,b)=>a[1]-b[1]);
@@ -373,6 +376,13 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const weeks=team?.weeks;
     if(!weeks?.length || weeks.length!==data.weeks.length || weeks.some(w=>!['W','L','T'].includes(w.result)))return;
     const finding=window.fsfflStudioLibrary.discoveries(data,value,data.cutoff).find(f=>f.key==='scheduleGap');
+    const desk=root.closest('.press-spread')?.querySelector('[data-weekly-discovery]');
+    if(desk){
+      const valid=weeks.filter(w=>Number.isFinite(w.points));
+      const bars=valid.length===weeks.length&&valid.every(w=>w.points>=0)&&Math.max(...valid.map(w=>w.points))>0;
+      desk.innerHTML=(finding?'<b>'+esc(finding.team.name)+'</b><p>'+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+esc(data.cutoff)+'.</p>':'<b>'+esc(team.name)+'</b>')+
+        (bars?'<figure class="weekly-ribbon"><figcaption>Weekly points · '+esc(team.name)+'</figcaption><div>'+valid.map(w=>'<i style="height:'+100*w.points/Math.max(...valid.map(w=>w.points))+'%"><span>Week '+esc(w.week)+' · '+num(w.points)+' pts</span></i>').join('')+'</div></figure>':'');
+    }
     const counts=key=>weeks.filter(w=>w.result===key).length;
     const record=counts('W')+'–'+counts('L')+(counts('T')?'–'+counts('T'):'');
     root.innerHTML='<b>'+esc(team.name)+' · '+record+'</b><span>Through Week '+esc(weeks.at(-1).week)+'</span><span class="week-form">'+
@@ -756,8 +766,8 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const drill=inspected?.receipt?inspected.receipt.sides.map(side=>'<article><b>'+esc(side.franchise)+'</b><p>Received '+esc(side.incoming.join(' + '))+'</p><p>Sent '+esc(side.outgoing.join(' + '))+'</p></article>').join(''):
           inspected?.team?'<button data-player-intelligence-id="'+esc(inspected.id)+'" data-pi-owner-team-id="'+esc(inspected.team)+'">Open player dossier</button>':'';
         body=`<div class="chart-workbench"><figure class="builder-result" tabindex="-1"><small>Chart Builder · ${esc(q.subject==='owner'&&q.compareOwner?(Number(q.archiveYear)-1)+'–'+q.archiveYear:isArchive()?q.archiveYear:data.season)}</small><figcaption>${esc(title)}</figcaption>
-          <p>${esc(subject)} · ${esc(unit)}${weekly()?' · Through Week '+esc(q.week):''}</p>${q.subset==='all'?'':'<button class="builder-reset" data-builder-all>Show all ↗</button>'}${needs?'':graphic}${drill}<div class="builder-palette">${primary}${readControl}</div></figure>
-          <aside class="chart-settings"><h4>Chart options</h4>${advanced}</div></details>
+          <p>${esc(subject)} · ${esc(unit)}${weekly()?' · Through Week '+esc(q.week):''}</p>${q.subset==='all'?'':'<button class="builder-reset" data-builder-all>Show all ↗</button>'}${needs?'':graphic}${drill}</figure>
+          <aside class="chart-settings"><h4>Refine this chart</h4><div class="builder-palette">${primary}${q.type==='Scatter'?'<button type="button" data-swap-axes>Swap axes ⇄</button>':''}${readControl}</div>${advanced}</div></details>
           <details><summary>Measure and coverage</summary><p>${esc(metrics[q.key].definition)}</p>${weekly()?coverage(data,week):''}</details>
           <div class="builder-actions"><button data-save>Save to collection</button><button data-export>Download CSV</button><button data-graphic>Download chart</button></div></aside></div>`;
       } else {
@@ -782,7 +792,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         focus[key]=e.target.value;render();root.querySelector('[data-history-focus="'+key+'"]')?.focus();return;
       }
       if(e.target.matches('[data-scatter-select]')){
-        for(const dot of e.target.closest('figure').querySelectorAll('[data-scatter-point]')){
+        const figure=e.target.closest('figure');
+        figure.querySelector('.scatter-reading').textContent=e.target.selectedOptions[0]?.dataset.reading||'';
+        for(const dot of figure.querySelectorAll('[data-scatter-point]')){
           const selected=dot.dataset.scatterPoint===e.target.value;
           dot.setAttribute('r',selected?'7':'4');
           dot.setAttribute('fill',selected?'#007950':'#225bd5');
@@ -823,6 +835,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       if(selectNetworkNode(e,root)||openEvidence(e,root))return;
       const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-swap-axes')&&q.type==='Scatter'&&axes().includes(q.x)){
+        [q.key,q.x]=[q.x,q.key];
+        align();render();root.querySelector('[data-swap-axes]')?.focus();return;
+      }
       if(b.hasAttribute('data-owner-shift')){
         Object.assign(q,{subject:'owner',compareOwner:true,tab:'Create',key:'tradeChange',type:'Bars',subset:'all',group:'all',order:'high'});
         render();return;

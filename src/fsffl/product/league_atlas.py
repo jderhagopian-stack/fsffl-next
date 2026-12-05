@@ -463,6 +463,7 @@ def _pick_map(
             }
         )
     return {
+        "complete_ownership": bool(picks) and all(owner_by_pick.get(key) in names for key in picks),
         "seasons": seasons,
         "rounds": rounds,
         "teams": teams,
