@@ -85,10 +85,24 @@ async function readLibrarySeason(form){
   button.disabled=true;result.textContent='Reading the season archive…';
   try{
     if(form.elements.chapter.value==='transactions'){
-      const payload=await api('/api/behavioral/trade-results/'+year+'?state_id='+encodeURIComponent(c.state_id),{method:'POST'});
-      if(!current())return;
-      result.innerHTML=seasonTransactions(payload,year);
-      result.querySelectorAll('[data-season-exhibit]').forEach(link=>link.onclick=()=>{if(current())void openReportExhibit(link.dataset.seasonExhibit,null,payload);});
+      const route='/api/behavioral/trade-results/'+year+'?state_id='+encodeURIComponent(c.state_id);
+      function display(payload,expanded=false){
+        result.innerHTML=seasonTransactions(payload,year);
+        result.querySelectorAll('[data-season-exhibit]').forEach(link=>link.onclick=()=>{if(current())void openReportExhibit(link.dataset.seasonExhibit,null,payload);});
+        if(expanded||Array.isArray(payload.selections)&&payload.family)return;
+        const more=document.createElement('button'),status=document.createElement('p');
+        more.type='button';more.textContent='Read linked draft and transfer evidence';status.setAttribute('role','status');
+        result.append(more,status);
+        more.onclick=async()=>{
+          more.disabled=true;status.textContent='Reading the season’s draft and transfer records…';
+          try{
+            const enriched=await api(route+'&include_family=true',{method:'POST'});
+            if(current())display(enriched,true);
+          }catch(error){if(current()){more.disabled=false;status.textContent=error.message||'Additional records are unavailable.';}}
+        };
+      }
+      const payload=await api(route,{method:'POST'});
+      if(current())display(payload);
       return;
     }
     const payload=await api('/api/reports/championship/'+year+'?state_id='+encodeURIComponent(c.state_id),{method:'POST'});
