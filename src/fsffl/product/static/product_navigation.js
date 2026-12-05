@@ -135,7 +135,7 @@ if(typeof window.setRoute==='function')window.setRoute(route)}
       const pending=window.fsfflPeekDeepLinkIntent?.(route);
       // Keep only passive navigation fields. Never restore an evaluation, write or search request.
       const intent={...next};
-      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','exhibit','slot','right','publication']){
+      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','position','exhibit','slot','right','publication']){
         if(pending?.[key]!=null)intent[key]=pending[key];
       }
       if(active?.scope===currentScope&&JSON.stringify(active.destination)===JSON.stringify(next)){

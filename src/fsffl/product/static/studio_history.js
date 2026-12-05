@@ -268,9 +268,15 @@ window.fsfflStudioHistory = (() => {
         table(['Lineup slot',issue.champion,issue.runnerUp,'Point margin'],issue.finalComparison.map(r=>[
           r.slot||'Starter',r.left.name+' · '+num(r.left.points),r.right.name+' · '+num(r.right.points),num(r.left.points-r.right.points)])):'';
       const finalists=anchor.year===issue.season&&issue.finalists?.length===2?issue.finalists:[];
-      const finalPairs=[['finalScore','Title-game points','pts'],['allPlay','Regular-season all-play','%']].filter(([key])=>finalists.length===2&&finalists.every(t=>Number.isFinite(t[key])));
+      // Finalist rows carry equivalent wins. Champion-cohort rows already carry a rate.
+      const games=anchor.regularGames ?? issue.weekly?.length;
+      const finalistMeasures=[
+        ['Title-game points','pts',t=>t.finalScore],
+        ['Regular-season all-play','%',t=>Number.isInteger(games)&&games>0&&Number.isFinite(t.allPlay)&&t.allPlay>=0&&t.allPlay<=games?100*t.allPlay/games:null]
+      ];
+      const finalPairs=finalistMeasures.filter(([, ,read])=>finalists.length===2&&finalists.every(t=>Number.isFinite(read(t))));
       const finalBrief=finalPairs.length?'<section class="final-match"><small>'+esc(anchor.year)+' final</small><h3>'+esc(finalists[0].name)+' vs '+esc(finalists[1].name)+'</h3>'+
-        finalPairs.map(([key,label,unit])=>'<div><h4>'+label+'</h4>'+bars(finalists.map(t=>[t.name,t[key]*(key==='allPlay'?100:1)]),unit)+'</div>').join('')+'</section>':'';
+        finalPairs.map(([label,unit,read])=>'<div><h4>'+label+'</h4>'+bars(finalists.map(t=>[t.name,read(t)]),unit)+'</div>').join('')+'</section>':'';
       const finalistProfiles=anchor.year===issue.season && issue.finalists?.length===2?
         [['scoringSpread','Regular-season scoring variability','pts (SD)'],['scheduleGap','Head-to-head minus all-play','wins'],
          ['topShare','Largest title-lineup contribution','%'],['pointsAge','Age of title-game points','years']].filter(([key])=>issue.finalists.every(t=>Number.isFinite(t.profile?.[key]))):[];

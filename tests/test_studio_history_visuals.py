@@ -14,11 +14,11 @@ def render(edition, dimension, year):
         global.window = {};
         require('./src/fsffl/product/static/studio_history.js');
         const [edition,dimension,championYear]=JSON.parse(process.argv[1]);
-        let plotted;
+        let plotted;const charts=[];
         const html=window.fsfflStudioHistory.render('fingerprint',{edition},{
-          esc:String,num:String,table:()=>'',bars:rows=>{plotted=rows;return '';},dimension,championYear
+          esc:String,num:String,table:()=>'',bars:(rows,unit)=>{plotted=rows;charts.push({rows,unit});return '';},dimension,championYear
         });
-        console.log(JSON.stringify({html,plotted}));
+        console.log(JSON.stringify({html,plotted,charts}));
     """
     result = subprocess.run([node, "-e", script, json.dumps([edition, dimension, year])],
                             check=True, capture_output=True, text=True)
@@ -104,3 +104,17 @@ def test_title_game_comparison_requires_two_finalists_from_selected_season():
     assert "Home vs Away" not in render(edition, "final", 2024)["html"]
     edition["finalists"].pop()
     assert 'class="final-match"' not in render(edition, "final", 2025)["html"]
+
+def test_fingerprint_uses_games_for_finalist_wins_and_preserves_champion_rate():
+    edition = dict(season=2025, leagueName="League",
+                   leagueChampions=[dict(year=2025, name="Home", regularGames=14, allPlay=.75)],
+                   finalists=[dict(name="Home", allPlay=10.5), dict(name="Away", allPlay=7)])
+    def percentages():
+        return [c["rows"] for c in render(edition, "allPlay", 2025)["charts"] if c["unit"] == "%"]
+    assert percentages() == [[["Home", 75], ["Away", 50]], [["2025 · Home", 75]]]
+    del edition["leagueChampions"][0]["regularGames"]
+    assert percentages() == [[["2025 · Home", 75]]]
+    edition["weekly"] = [dict(week=i + 1) for i in range(14)]
+    assert percentages()[0] == [["Home", 75], ["Away", 50]]
+    edition["finalists"][1]["allPlay"] = 15
+    assert percentages() == [[["2025 · Home", 75]]]

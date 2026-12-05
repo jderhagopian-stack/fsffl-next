@@ -42,6 +42,17 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.match(production,/<td>0<i/);
     assert.match(production,/<td>—<\/td>/);
     assert.doesNotMatch(production,/2027|NaN/);
+    const {productionChart}=window.fsfflEdition;
+    const observations=[[{year:2023,basis:'Actual',points:12},{year:2025,basis:'Actual',points:0},
+      {year:2027,basis:'Forecast median',points:20},{year:2028,basis:'Forecast expected',points:999}],
+      [{year:2025,basis:'Actual',points:-1}]];
+    const chart=productionChart(['A','B'],observations,'Forecast median');
+    assert.match(chart,/class="actual" d="M[^"]+M/);
+    assert.match(chart,/A · 2025 · Actual · 0 pts/);
+    assert.match(chart,/B · 2025 · Actual · -1 pts/);
+    assert.match(chart,/A · 2027 · Forecast median · 20 pts/);
+    assert.doesNotMatch(chart,/NaN|999|2028/);
+
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
 
