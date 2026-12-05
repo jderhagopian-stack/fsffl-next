@@ -37,15 +37,6 @@ function reportSwitcher(){
     '</nav>'+(area==='library' && kind!=='library'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
 }
 function wireReportSwitcher(){
-  const form=reportPanel()?.querySelector('[data-season-reader]');
-  if(form){
-    form.oninput=()=>{
-      delete form.dataset.reading;
-      form.querySelector('button').disabled=false;
-      form.querySelector('[data-season-result]').replaceChildren();
-    };
-    form.onsubmit=e=>{e.preventDefault();void readLibrarySeason(form);};
-  }
   document.querySelectorAll('[data-mf-exhibit]').forEach(button=>button.onclick=()=>openReportExhibit(button.dataset.mfExhibit));
   document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 const mobileArchive=[
@@ -62,6 +53,14 @@ function mobileRecordBook(){
     '<label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button class="mf-action">Read season</button><div data-season-result aria-live="polite"></div></form>'+
     '<div class="record-studies">'+mobileArchive.map(([id,title,desc])=>m.link('mf-exhibit',id,title,desc)).join('')+'</div>'+
     m.link('report-kind','championship','Open the championship magazine')+m.link('report-kind','trades','Open the trade annual')+'</section>';
+}
+function wireSeasonReader(form){
+  form.oninput=()=>{
+    delete form.dataset.reading;
+    form.querySelector('button').disabled=false;
+    form.querySelector('[data-season-result]').replaceChildren();
+  };
+  form.onsubmit=e=>{e.preventDefault();void readLibrarySeason(form);};
 }
 async function readLibrarySeason(form){
   const m=window.fsfflMobile,year=Number(form.elements.season.value),button=form.querySelector('button'),result=form.querySelector('[data-season-result]');
@@ -410,7 +409,13 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
     return;
   }
   if(window.fsfflStudioEnabled&&requested==='history'){
-    const panel=reportPanel();if(panel){panel.innerHTML=reportSwitcher()+mobileRecordBook();wireReportSwitcher();}return;
+    const panel=reportPanel();
+    if(panel){
+      panel.innerHTML=reportSwitcher()+mobileRecordBook();
+      wireReportSwitcher();
+      wireSeasonReader(panel.querySelector('[data-season-reader]'));
+    }
+    return;
   }
   if (window.fsfflStudioEnabled && requested==='studio') {
     const panel=reportPanel();
