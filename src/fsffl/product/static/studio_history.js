@@ -96,6 +96,8 @@ window.fsfflStudioHistory = (() => {
           }
         }
       }
+      if(focus.requestedRight&&!inventories.picks.has(focus.requestedRight.id))return '<p>No acquisition receipt for '+
+        esc(focus.requestedRight.label)+' in this archive season. Choose another season to continue the trace.</p>';
       const kind=inventories[assetType]?.size?assetType:(inventories.picks.size?'picks':'players');
       const assets=inventories[kind];
       if(!assets.size)return '<p>No verified acquisitions in this archive.</p>';

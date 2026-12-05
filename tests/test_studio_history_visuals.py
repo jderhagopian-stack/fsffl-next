@@ -54,6 +54,11 @@ def test_branching_graph_uses_only_the_canonical_rights_return_package():
       const draw=asset=>window.fsfflStudioHistory.render('genealogy',payload,{
         esc:String,num:String,focus:{asset},assetType:'picks'});
       const assert=require('node:assert/strict');
+      const unavailable=window.fsfflStudioHistory.render('genealogy',payload,{
+        esc:String,num:String,assetType:'picks',focus:{requestedRight:{id:'missing',label:'Third-round right'}}
+      });
+      assert.match(unavailable,/No acquisition receipt for Third-round right/);
+      assert.doesNotMatch(unavailable,/Package return/);
       assert.match(draw('r1'),/flow-edges/);
       assert.match(draw('r1'),/Package return/);
       assert.match(draw('r1'),/Back A/);

@@ -14,34 +14,68 @@ window.fsfflMobile = (() => {
   function section(question,body,meta='') {
     return `<section class="mf-section"><header><h3>${esc(question)}</h3>${meta?'<small>'+esc(meta)+'</small>':''}</header>${body}</section>`;
   }
-  const pairEligible=r=>[r.market_percentile,r.intrinsic_percentile].every(n=>Number.isFinite(n)&&n>=0&&n<=1);
-  function playerPlot(rows,selected){
-    const field=rows.filter(pairEligible);
-    if(!field.length)return section('Where do valuations disagree?','<p>Paired market and three-year valuations are unavailable for these filters.</p>');
-    const gap=r=>r.intrinsic_percentile-r.market_percentile;
-    const focus=field.find(r=>r.player_id===selected)||field.reduce((a,b)=>Math.abs(gap(b))>Math.abs(gap(a))?b:a);
-    const x=r=>42+246*r.market_percentile, y=r=>155-130*r.intrinsic_percentile;
-    const circles=field.map(r=>`<circle cx="${x(r)}" cy="${y(r)}" r="3.2" data-mf-point="${esc(r.player_id)}"><title>${esc(r.full_name)}</title></circle>`).join('');
-    const pp=Math.abs(100*gap(focus));
-    const delta=pp<.05?'Both percentiles align.':fmt(pp,1)+' percentile points '+(gap(focus)>0?'higher':'lower')+' on three-year Intrinsic.';
-    return section('Where do valuations disagree?',`<figure class="mf-plane"><svg viewBox="0 0 320 191" role="img" aria-label="Broad Market and three-year Intrinsic percentiles for ${field.length} players">
-      <path d="M42 25V155H288" class="axis"/><path d="M42 90H288 M165 25V155" class="grid"/><path d="M42 155L288 25" class="equal"/>
-      <text x="36" y="30" text-anchor="end">100</text><text x="36" y="158" text-anchor="end">0</text><text x="42" y="170">0</text><text x="288" y="170" text-anchor="end">100</text>
-      <text x="165" y="186" text-anchor="middle">Broad Market percentile</text><text transform="translate(12 92) rotate(-90)" text-anchor="middle">3-Year Intrinsic percentile</text>
-      ${circles}<circle class="selected" cx="${x(focus)}" cy="${y(focus)}" r="6"/></svg><figcaption>${field.length} of ${rows.length} matched · diagonal marks equal percentiles</figcaption></figure>
-      <label class="mf-field">Inspect player<select data-mf-inspect>${field.map(r=>`<option value="${esc(r.player_id)}" ${r===focus?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></label>
-      <button class="mf-link mf-insight" data-player-intelligence-id="${esc(focus.player_id)}" data-pi-owner-team-id="${esc(focus.owner_team_id)}"><span><b>${esc(focus.full_name)}</b><small>${esc(delta)}</small></span><i>↗</i></button>`,'Published valuations');
+  function playerPlot(rows, selected, contextAttrs = () => '') {
+    const field = rows.filter(row => [row.market_percentile, row.intrinsic_percentile].every(
+      value => Number.isFinite(value) && value >= 0 && value <= 1));
+    if (!field.length) return '<section class="ed-chart"><h3>Where the market disagrees</h3>' +
+      '<p>Paired percentiles are unavailable for this selection.</p></section>';
+    const gap = row => row.intrinsic_percentile - row.market_percentile;
+    const focus = field.find(row => row.player_id === selected) ||
+      field.reduce((a, b) => Math.abs(gap(a)) >= Math.abs(gap(b)) ? a : b);
+    const x = row => 32 + 250 * row.market_percentile;
+    const y = row => 157 - 136 * row.intrinsic_percentile;
+    const ticks = [0, 25, 50, 75, 100].map(tick => {
+      const col = 32 + 2.5 * tick, line = 157 - 1.36 * tick;
+      return '<path d="M32 ' + line + ' H282 M' + col + ' 21 V157"/><text x="25" y="' +
+        (line + 3) + '" text-anchor="end">' + tick + '</text><text x="' + col +
+        '" y="173" text-anchor="middle">' + tick + '</text>';
+    }).join('');
+    const point = row => '<circle data-mf-point="' + esc(row.player_id) + '" cx="' + x(row) +
+      '" cy="' + y(row) + '" r="3"><title>' + esc(row.full_name) + '</title></circle>';
+    const percent = value => fmt(value * 100, 1);
+    const anchor = focus.market_percentile > .52 ? 'end' : 'start';
+    const tagX = x(focus) + (anchor === 'end' ? -6 : 6);
+    const tagY = y(focus) + (focus.intrinsic_percentile > .83 ? 14 : -9);
+    const focusTag = '<text class="ed-point-label" text-anchor="' + anchor + '" x="' + tagX + '" y="' +
+      tagY + '">' + esc(focus.full_name) + '</text>';
+    const evidence = '<dl class="ed-pair"><div><dt>Market percentile</dt><dd>' +
+      percent(focus.market_percentile) + '</dd></div><div><dt>3-Year percentile</dt><dd>' +
+      percent(focus.intrinsic_percentile) + '</dd></div></dl>';
+    const delta = gap(focus);
+    return '<div class="ed-map-reader"><section class="ed-chart"><header><small>Valuation map</small><h3>Where the market disagrees</h3></header>' +
+      '<figure><figcaption>3-Year Intrinsic percentile</figcaption><svg viewBox="0 0 304 180" role="img" aria-label="Market and three-year Intrinsic percentiles">' +
+      ticks + '<path class="ed-equality" d="M32 157L282 21"/>' + field.map(point).join('') +
+      focusTag + '<circle class="ed-focus" cx="' + x(focus) + '" cy="' + y(focus) + '" r="5"/></svg>' +
+      '<figcaption>Broad Market percentile</figcaption></figure><p class="ed-chart-note">' +
+      field.length + ' of ' + rows.length + ' matched · Diagonal marks equal percentiles</p></section>' +
+      '<section class="ed-inspection"><header><small>Selected player</small><h3>'+esc(focus.full_name)+'</h3><p>'+
+      esc([focus.position,focus.owner_team_name||focus.roster_status].filter(Boolean).join(' · '))+'</p></header><label>Inspect a player<select data-mf-inspect>' + field.map(row =>
+        '<option value="' + esc(row.player_id) + '"' + (row === focus ? ' selected' : '') + '>' +
+        esc(row.full_name) + '</option>').join('') + '</select></label>' + evidence +
+      '<p>' + (delta === 0 ? 'The two percentiles align.' : 'Three-year Intrinsic is ' +
+        percent(Math.abs(delta)) + ' percentile points ' + (delta > 0 ? 'higher.' : 'lower.')) +
+      '</p><button type="button" data-player-intelligence-id="' + esc(focus.player_id) + '" ' + contextAttrs(focus) + '>Open player dossier ↗</button></section></div>';
   }
   const playerMeasures=[['market_index','Broad Market index'],['intrinsic_index','3-Year Intrinsic index'],['career_index','Career Intrinsic index'],['projection','Season forecast · pts'],['age','Age · years']];
-  function comparePlayers(rows,ids){
+  function comparePlayers(rows,ids,contextAttrs=()=> ''){
     if(rows.length<2)return section('Compare players','<p>Two players are needed for a comparison. Broaden your search or filters.</p>');
     const a=rows.find(r=>r.player_id===ids[0])||rows[0];
     const b=rows.find(r=>r.player_id===ids[1]&&r!==a)||rows.find(r=>r!==a);
     const select=(row,index)=>`<label class="mf-field">Player ${index+1}<select data-mf-compare="${index}">${rows.map(r=>`<option value="${esc(r.player_id)}" ${r===row?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></label>`;
-    return section('How do they compare?',`<div class="mf-match">${select(a,0)}${select(b,1)}</div><div class="mf-compare">${playerMeasures.map(([key,label])=>{
+    function reading(player,key){
+      const overflow=key==='intrinsic_index'&&player.intrinsic_overflow||key==='career_index'&&player.career_overflow;
+      return fmt(player[key],1)+(Number.isFinite(player[key])&&overflow?'+':'');
+    }
+    function profile(player){
+      return '<button class="ed-profile-link" data-player-intelligence-id="'+esc(player.player_id)+'" '+contextAttrs(player)+
+        '>Open '+esc(player.full_name)+' ↗</button>';
+    }
+    return section('Head-to-head measures','<div class="mf-match">'+select(a,0)+select(b,1)+'</div><div class="mf-compare">'+playerMeasures.map(([key,label])=>{
       const av=a[key],bv=b[key],max=Math.max(av||0,bv||0,1);
-      return `<div><span>${esc(label)}</span><div class="mf-duel"><b>${fmt(av,1)}</b><i style="--fill:${Number.isFinite(av)?100*av/max:0}%"></i><i style="--fill:${Number.isFinite(bv)?100*bv/max:0}%"></i><b>${fmt(bv,1)}</b></div></div>`;
-    }).join('')}</div><p>Each row compares the same measure. A dash means that player has no published value.</p>`, 'Same league snapshot');
+      const both=[av,bv].every(n=>Number.isFinite(n)&&n>=0);
+      const fill=value=>both?'<i style="--fill:'+100*value/max+'%"></i>':'<i class="ed-no-bar"></i>';
+      return '<div><span>'+esc(label)+'</span><div class="mf-duel"><b>'+reading(a,key)+'</b>'+fill(av)+fill(bv)+'<b>'+reading(b,key)+'</b></div></div>';
+    }).join('')+'</div><p>Each row has its own unit. A dash marks a missing observation.</p><div class="mf-match">'+profile(a)+profile(b)+'</div>', 'Same league snapshot');
   }
   return {esc,fmt,cover,section,stats,link,playerPlot,comparePlayers};
 })();

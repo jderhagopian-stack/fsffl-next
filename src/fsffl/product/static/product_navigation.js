@@ -52,7 +52,7 @@
   function secondaryActive(){return !primary().some(item=>item.route===state?.route) && SECONDARY.some(item=>item.route===state?.route)}
   function icon(name){
     const paths={
-      franchise:'<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/>',
+      franchise:'<path d="M4 4l8-2 8 2v7c0 5-4 8-8 11-4-3-8-6-8-11z"/><path d="m8 10 3 3 5-6"/>',
       league:'<path d="M4 5h16v14H4z"/><path d="M4 10h16M9 5v14M15 5v14"/>',
       market:'<path d="M4 18V9m5 9V5m5 13v-6m5 6V3"/><path d="m3 8 5-3 5 5 7-7"/>',
       trade:'<path d="M4 8h13l-3-3m3 3-3 3M20 16H7l3-3m-3 3 3 3"/>',
@@ -135,7 +135,7 @@ if(typeof window.setRoute==='function')window.setRoute(route)}
       const pending=window.fsfflPeekDeepLinkIntent?.(route);
       // Keep only passive navigation fields. Never restore an evaluation, write or search request.
       const intent={...next};
-      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','exhibit','slot']){
+      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','exhibit','slot','right','publication']){
         if(pending?.[key]!=null)intent[key]=pending[key];
       }
       if(active?.scope===currentScope&&JSON.stringify(active.destination)===JSON.stringify(next)){

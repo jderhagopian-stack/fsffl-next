@@ -84,13 +84,13 @@ async function readLibrarySeason(form){
   finally{if(current())button.disabled=false;}
 
 }
-async function openReportExhibit(id){
+async function openReportExhibit(id,right=null){
   if(!mobileArchive.some(entry=>entry[0]===id))return;
   fsfflReportState.kind='history';
   const panel=reportPanel();if(!panel)return;
   panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="League history">Reading league evidence…</article>';
   wireReportSwitcher();
-  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id);
+  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right);
 }
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -758,7 +758,7 @@ window.renderFsfflReports=()=>{
   if(window.fsfflStudioEnabled && !reportLandingOpened && fsfflReportState.kind==='team')fsfflReportState.kind='library';
   reportLandingOpened=true;
   const intent=window.fsfflConsumeDeepLinkIntent?.('reports');
-  if(window.fsfflStudioEnabled&&intent?.stateId===state.context?.state_id&&mobileArchive.some(r=>r[0]===intent.exhibit))return openReportExhibit(intent.exhibit);
+  if(window.fsfflStudioEnabled&&intent?.stateId===state.context?.state_id&&mobileArchive.some(r=>r[0]===intent.exhibit))return openReportExhibit(intent.exhibit,intent.publication===state.context.publication_generation_id&&intent.teamId===state.context.team_id?intent.right:null);
   if(window.fsfflStudioEnabled && window.fsfflStudioRequested){
     window.fsfflStudioRequested=false;
     fsfflReportState.kind='studio';

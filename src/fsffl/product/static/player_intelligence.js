@@ -124,7 +124,7 @@
     const dots=indexed.map(item=>{const row=item.row,px=x(item.index),py=y(row.expected),title=`${row.season} · ${row.kind==='actual'?'Actual':'Expected'} ${num(row.expected,1)} pts${finite(row.median)?` · Median ${num(row.median,1)}`:''}${finite(row.p25)&&finite(row.p75)?` · IQR ${num(row.p25,1)}–${num(row.p75,1)}`:''}`;return `<g data-pi-point="${item.index}"><title>${esc(title)}</title>${finite(row.expected)?`<circle class="pi-chart-point ${row.kind}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4"></circle>`:''}${finite(row.median)&&(!finite(row.expected)||Math.abs(row.median-row.expected)>.01)?`<circle class="pi-chart-point median" cx="${px.toFixed(1)}" cy="${y(row.median).toFixed(1)}" r="3"></circle>`:''}<text class="pi-season-label" x="${px.toFixed(1)}" y="${height-14}" text-anchor="middle">${esc(row.season)}</text></g>`}).join('');
     const inspect=window.fsfflStudioEnabled?'<label class="pi-inspect-season">Inspect a season<select data-pi-season><option value="">Choose a season</option>'+
       rows.map((row,index)=>'<option value="'+index+'">'+esc(row.season)+' · '+(row.kind==='actual'?'Actual':'Forecast')+' · '+num(row.expected,1)+' pts</option>').join('')+
-      '</select></label>':'';
+      '</select></label><output class="ed-season-readout" aria-live="polite"></output>':'';
     const mode=preview?'preview':'full';
     const pointScale=preview?'':`<div class="pi-career-point-scale"><svg viewBox="0 0 44 ${height}" preserveAspectRatio="none" role="img" aria-label="Fantasy points scale">${[0,.25,.5,.75,1].map(f=>`<text class="pi-career-axis-label" x="36" y="${(pad.top+plotH-f*plotH+4).toFixed(1)}" text-anchor="end">${num(minimum+range*f,0)}</text>`).join('')}</svg></div>`;
     return `<div class="pi-trajectory-frame ${preview?'preview':''}"><small class="pi-plot-unit">Season fantasy points</small><div class="pi-career-plot">${pointScale}<div class="pi-trajectory-scroll" data-pi-trajectory="${mode}"><svg class="pi-trajectory-svg" viewBox="0 0 ${width} ${height}" style="min-width:${width}px" role="img" aria-label="Continuous career trajectory from historical actuals into current-season forecast, Year 2, and Year 3">${grid}${band('p10','p90','pi-outer-band')}${band('p25','p75','pi-iqr-band')}${boundary!==null?`<line class="pi-boundary" x1="${boundary.toFixed(1)}" x2="${boundary.toFixed(1)}" y1="${pad.top}" y2="${pad.top+plotH}"></line><text class="pi-phase-label-svg" x="${(boundary+8).toFixed(1)}" y="${pad.top+10}">FORECAST</text><text class="pi-phase-label-svg actual" x="${(boundary-8).toFixed(1)}" y="${pad.top+10}" text-anchor="end">ACTUAL</text>`:''}${actualLine}${expectedLine}${medianLine}${dots}</svg></div></div><small class="pi-plot-period">NFL season (year)</small>${inspect}<div class="pi-chart-key"><span><i class="actual-line"></i>Actual</span><span><i class="expected-line"></i>Expected</span><span><i class="median-line"></i>Median (P50)</span><span><i class="iqr"></i>IQR (P25–P75)</span><span><i class="outer"></i>P10–P90</span></div></div>`;
@@ -203,21 +203,16 @@
       ['Career Intrinsic',v.career_intrinsic_index,v.career_index_overflow],
       ['Broad Market',v.broad_market_value_index,false]
     ];
-    return '<figure class="pi-valuation-board"><figcaption>Intrinsic &amp; market value</figcaption>'+
-      lenses.map(([label,index,overflow])=>'<div><span>'+label+'</span><b>'+ (finite(index)?idx(index)+(overflow?'+':''):'Unavailable')+
-        '</b><i><em style="width:'+(finite(index)?Math.max(0,Math.min(100,index/100)):0)+'%"></em></i></div>').join('')+
-      '<small>0–10,000 index · Each lens uses its own reference.</small>'+
-      (finite(v.intrinsic_percentile)&&finite(v.broad_market_percentile)?`<section class="lens-ranks"><h4>Where the ranks diverge</h4>
-        <p>Broad Market <b>${num(100*v.broad_market_percentile,0)}%</b> · 3-Year Intrinsic <b>${num(100*v.intrinsic_percentile,0)}%</b></p>
-        <div class="rank-ruler"><i style="left:${100*v.broad_market_percentile}%"></i><i style="left:${100*v.intrinsic_percentile}%"></i></div>
-        <small>Percentile within each lens</small></section>`:'')+'</figure>';
+    return '<section class="ed-dossier-values"><h3>Player valuations</h3><dl>'+
+      lenses.map(([label,index,overflow])=>'<div><dt>'+label+'</dt><dd>'+(finite(index)?idx(index)+(overflow?'+':''):'—')+'</dd></div>').join('')+
+      '</dl><small>Independent indexes · 0–10,000 reference scale</small></section>';
   }
   function valueComparison(){
     const v=overview?.value||{},market=v.broad_market_percentile,intrinsic=v.intrinsic_percentile;
     if(!finite(market)||!finite(intrinsic))return `<div class="pi-compare-card unavailable"><span class="pi-compare-icon">!</span><div><strong>Value comparison unavailable</strong><p>${esc(intrinsicReason(v)||'Both governed lenses must be ready before comparison.')}</p></div></div>`;
     const gap=intrinsic-market,relative=Math.abs(gap),aligned=relative<.025,up=gap>0;
     const headline=aligned?'Broad Market and 3-Year Intrinsic are closely aligned.':`3-Year Intrinsic ${up?'above':'below'} Broad Market.`;
-    return `<div class="pi-compare-card"><span class="pi-compare-icon">${aligned?'↔':up?'↑':'↓'}</span><div><strong>${esc(headline)}</strong><p>Comparison uses percentile ranks. The 0–10,000 scores have separate references; their difference is not trade value.</p></div></div>`;
+    return `<div class="pi-compare-card"><span class="pi-compare-icon">${aligned?'↔':up?'↑':'↓'}</span><div><strong>${esc(headline)}</strong><p>Comparison uses percentile ranks. Broad Market ${num(100*market,1)} · 3-Year Intrinsic ${num(100*intrinsic,1)}. The indexes have separate references; their difference is not trade value.</p></div></div>`;
   }
   function projectionCard(){
     const row=y1();
@@ -295,7 +290,7 @@
     if(!overview)return;captureViewState();const p=overview.player,v=overview.value||{},projected=overview.forecast?.current_projected_stats||{};
     const preview=`<section class="pi-section pi-trajectory-section"><div class="pi-section-head"><div><small>Trajectory preview</small><h3>Recent actuals → Forecast</h3></div><button type="button" class="pi-drill-button" data-pi-jump="career">Open detail</button></div>${chart(true)}</section>`;
     sheet().innerHTML=`<button class="pi-close" data-pi-close aria-label="Close Player Intelligence">×</button>
-      <header class="pi-player-head"><div class="pi-avatar">${window.fsfflStudioEnabled?esc(p.position||'') : esc((p.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div class="pi-player-identity"><p class="eyebrow">Player Intelligence</p><h2>${esc(p.full_name)}</h2><span>${esc(p.position)} · ${esc(p.nfl_team||'FA')} · age ${esc(p.age_years??'—')}</span></div></header>
+      <header class="pi-player-head"><div class="pi-avatar">${window.fsfflStudioEnabled?esc(p.position||'') : esc((p.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div class="pi-player-identity"><p class="eyebrow">Player Intelligence</p><h2>${esc(p.full_name)}</h2><span>${esc(p.position)} · ${esc(p.nfl_team||'NFL team unlisted')} · age ${esc(p.age_years??'—')}</span></div></header>
       <nav class="pi-tabs" role="tablist"><button data-pi-tab="overview" class="${tabClass('overview')}">Overview</button><button data-pi-tab="career" class="${tabClass('career')}">Career & Forecast</button><button data-pi-tab="stats" class="${tabClass('stats')}">Stats</button><button data-pi-tab="methods" class="${tabClass('methods')}">Methods / Evidence</button></nav>
       <div class="pi-tab ${tabClass('overview')}" data-pi-panel="overview">
         ${window.fsfflStudioEnabled?valuationBoard(v):overviewCards()}
@@ -317,6 +312,11 @@
     for(const control of host.querySelectorAll('[data-pi-season]')){
       const frame=control.closest('.pi-trajectory-frame');
       control.onchange=()=>{
+        const row=control.value===''?null:trajectoryRows()[Number(control.value)];
+        const output=frame.querySelector('.ed-season-readout');
+        if(output)output.textContent=!row?'':row.kind==='actual'?row.season+' actual · '+num(row.expected,1)+' pts':
+          row.season+' forecast · Expected '+num(row.expected,1)+' pts'+(finite(row.median)?' · Median '+num(row.median,1)+' pts':'')+
+          (finite(row.p25)&&finite(row.p75)?' · Middle 50% '+num(row.p25,1)+'–'+num(row.p75,1)+' pts':'');
         for(const dot of frame.querySelectorAll('[data-pi-point]')){
           const selected=dot.dataset.piPoint===control.value;
           dot.classList.toggle('selected',selected);

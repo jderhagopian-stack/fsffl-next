@@ -506,20 +506,23 @@ function franchiseNSPositionDetail(){
 function mobileFranchiseOverview(){
   const m=window.fsfflMobile,view=fsfflMyTeamState.view;
   const rows=franchiseNSPositionRows().filter(r=>r.status==='ready'&&Number.isInteger(r.league_rank));
-  const {weakest}=franchiseNSStrongWeak();
-  const signal=weakest&&rows.includes(weakest)?weakest:rows.find(r=>r.position===weakest?.position);
-  const summary=signal?m.link('franchise-current-slot',signal.position,signal.position+' is your lowest-rated room',
-    'Rank '+signal.league_rank+' of '+signal.team_count+' · inspect lineup depth'):m.link('franchise-tab','roster','Review your starting lineup','Inspect players and depth');
-  const slots=rows.map(r=>'<button type="button" data-franchise-current-slot="'+myTeamEsc(r.position)+'"><small>'+myTeamEsc(r.position)+'</small><b>#'+r.league_rank+'</b></button>').join('');
+  const signal=rows.filter(r=>Number.isFinite(r.strength_index)&&Number.isInteger(r.team_count)&&r.league_rank>0&&r.league_rank<=r.team_count).sort((a,b)=>a.strength_index-b.strength_index)[0];
+  const summary=signal?m.link('franchise-current-slot',signal.position,'Inspect the '+signal.position+' room',
+    'Rank '+signal.league_rank+' of '+signal.team_count+' · lowest available strength index'):m.link('franchise-tab','roster','Review your starting lineup','Inspect players and depth');
+  const slots=window.fsfflEdition.positionRooms(rows);
   const years=franchiseNSPickSeasons();
   const capital=years.map(([year,rights])=>'<button type="button" class="rights-team" data-mf-pick-year="'+myTeamEsc(year)+'" aria-label="'+myTeamEsc(year)+' draft, '+rights.length+' owned picks"><b>'+myTeamEsc(year)+'</b><span>'+rights.map(r=>'<i class="round-'+myTeamEsc(r.pick?.round)+'">'+myTeamEsc(r.pick?.round??'—')+'</i>').join('')+'</span><strong>'+rights.length+'</strong></button>').join('');
-  return '<div class="mf-grid" data-franchise-view="overview"><div>'+m.section('What matters right now?',summary)+
-    (window.fsfflLineupBrief(view)||m.section('Where will the points come from?','<p>Complete starting projections are unavailable.</p>'))+
-    m.link('franchise-tab','anatomy','Explore Franchise Anatomy')+'</div><div>'+
-    (slots?m.section('Strength by position','<div class="mf-slots">'+slots+'</div>','Current league ranks'):'')+
-    (Number.isFinite(view.projected_points_age)?m.section('The age of your points',m.stats([['Roster',m.fmt(view.roster_average_age,1)],['Starters',m.fmt(view.starter_average_age,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected starting lineup'):'')+
-    m.section('Your future flexibility',capital||m.link('franchise-tab','assets','Open assets and picks','Inspect the draft inventory'))+
-    m.section('Your next move',m.link('franchise-route','what_if','Stress-test a starter')+m.link('franchise-route','trade_center','Build a trade package'))+'</div></div>';
+  const starters=(view.players||[]).filter(franchiseNSProjectedStarter);
+  const rosterAge=view.known_age_count===(view.players||[]).length?view.roster_average_age:null;
+  const starterAge=view.known_starter_age_count===starters.length?view.starter_average_age:null;
+  return '<div class="ed-spread" data-franchise-view="overview"><div class="ed-main">'+
+    (window.fsfflLineupBrief(view)||m.section('Projected starter contribution','<p>A complete starting forecast is needed to show each position’s share.</p>'))+
+    m.link('franchise-tab','anatomy','Inspect Franchise Anatomy','See each starter’s share of the lineup')+
+    m.section('Strength by position',slots,'Current lineup slots · rank 1 is strongest')+
+    m.section('The age of your points',m.stats([['Roster',m.fmt(rosterAge,1)],['Starters',m.fmt(starterAge,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected starting lineup')+
+    '</div><aside class="ed-rail">'+m.section('The roster briefing',summary)+
+    m.section('Draft capital',capital||m.link('franchise-tab','assets','Inspect draft inventory'),'Owned rights by round')+
+    m.section('From the front office',m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If')+m.link('franchise-route','trade_center','Build a trade package'))+'</aside></div>';
 }
 function franchiseNSOverview(){
   const view=fsfflMyTeamState.view,outcome=franchiseNSOutcome(),expectedWinsRank=franchiseNSExpectedWinsRank();
@@ -573,7 +576,11 @@ function franchiseTalentBoard(view,assets){
   const members=view.players||[],hasStarters=members.some(franchiseNSProjectedStarter);
   const selected=assets||group==='all'||!hasStarters?members:members.filter(p=>franchiseNSProjectedStarter(p)===(group==='starters'));
   const careers=new Map((myTeamCareerMatchesView(fsfflMyTeamState.careerIntrinsic)?fsfflMyTeamState.careerIntrinsic.estimates||[]:[]).map(v=>[v.player_id,v]));
-  const rows=myTeamRosterRows(selected).map(p=>{
+  const position=assets?'':fsfflMyTeamState.rosterPosition||'';
+  const rooms=[...new Set(members.map(p=>p.position).filter(Boolean))].sort();
+  const roomFilter=assets?'':'<label class="field-role">Position<select data-ed-room><option value="">All rooms</option>'+
+    rooms.map(room=>'<option '+(position===room?'selected':'')+'>'+m.esc(room)+'</option>').join('')+'</select></label>';
+  const rows=myTeamRosterRows(selected).filter(p=>!position||p.position===position).map(p=>{
     const v=lenses.get(p.player_id),c=v?.career_status==='ready'&&Number.isFinite(v.career_intrinsic_index)?v:careers.get(p.player_id);
     const value=key==='production'?(franchiseNSSeasonProjection(p)??p.season_fantasy_points_projection):key==='market'?v?.broad_market_value_index:key==='intrinsic'?v?.intrinsic_value_index:c?.career_intrinsic_index;
     return {p,value,overflow:key==='career'?c?.career_index_overflow:key==='intrinsic'&&v?.intrinsic_index_overflow};
@@ -582,16 +589,18 @@ function franchiseTalentBoard(view,assets){
   const high=rows.reduce((max,r)=>Number.isFinite(r.value)?Math.max(max,r.value):max,0);
   const lensNav='<div class="field-lenses" role="group" aria-label="Player measure">'+options.map(([id,label])=>'<button data-'+(assets?'franchise-asset-lens':'roster-lens')+'="'+id+'" aria-pressed="'+(id===key)+'">'+label+'</button>').join('')+'</div>';
   const role=assets?'':'<label class="field-role">Lineup<select data-roster-group>'+[['starters','Starters'],['bench','Bench'],['all','All players']].map(([k,l])=>'<option value="'+k+'" '+(k===group?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
-  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div>'+role+'</header>'+lensNav+
+  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div></header><div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+
     '<div class="field-caption"><span>Player</span><span>'+metric+'</span></div>'+
-    rows.map(({p,value,overflow})=>'<button type="button" class="field-player" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'"><i>'+m.esc(p.position||'—')+'</i><span><b>'+m.esc(p.full_name)+'</b><small>'+m.esc(p.projected_lineup_slot||(p.projected_starter?'Starter':p.roster_slot||'Roster'))+' · Age '+myTeamAge(p.age_years)+'</small></span><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+(high>0&&Number.isFinite(value)&&value>=0?'<em class="value-stripe" aria-hidden="true"><i style="width:'+100*value/high+'%"></i></em>':'')+'</strong></button>').join('')+
+    rows.map(({p,value,overflow})=>'<button type="button" class="field-player" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'">'+window.fsfflEdition.positionTile(p.position)+'<span><b>'+m.esc(p.full_name)+'</b><small>'+m.esc(p.projected_lineup_slot||(p.projected_starter?'Starter':p.roster_slot||'Roster'))+' · Age '+myTeamAge(p.age_years)+'</small></span><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+(high>0&&Number.isFinite(value)&&value>=0?'<em class="value-stripe" aria-hidden="true"><i style="width:'+100*value/high+'%"></i></em>':'')+'</strong></button>').join('')+
     (!rows.length?'<p>No players in this group.</p>':'')+(!hasStarters&&!assets?'<small>Starter assignments unavailable; showing the roster.</small>':'')+'</section>';
 }
 function franchiseCapitalBoard(){
   const m=window.fsfflMobile;
   return '<section class="field-board franchise-ns-draft"><header><div><small>Owned rights</small><h3>Draft capital</h3></div></header>'+
     (franchiseNSPickSeasons().map(([year,rows])=>'<section class="right-season" data-right-year="'+m.esc(year)+'" tabindex="-1"><h4>'+m.esc(year)+'</h4><div class="right-grid">'+rows.map(row=>
-      '<details><summary><b>R'+m.esc(row.pick.round)+'</b><span>'+m.esc(myTeamTeamName(row.pick.original_team_id))+'</span></summary><p>'+m.esc(myTeamPickLabel(row))+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small></details>').join('')+'</div></section>').join('')||'<p>No owned rights were returned in this team view.</p>')+'</section>';
+      '<details><summary><b>R'+m.esc(row.pick.round)+'</b><span>'+m.esc(myTeamTeamName(row.pick.original_team_id))+'</span></summary><p>'+m.esc(myTeamPickLabel(row))+
+      '</p><p>Held by '+m.esc(fsfflMyTeamState.view.display_name)+(Number.isInteger(row.pick.verified_slot)?' · Slot '+row.pick.verified_slot:'')+'</p><small>Broad Market · '+
+      m.esc(franchiseNSPickValueLabel(row))+'</small>'+(row.pick.pick_id?'<button type="button" class="ed-trace" data-ed-right="'+m.esc(row.pick.pick_id)+'">Trace this right ↗</button>':'')+'</details>').join('')+'</div></section>').join('')||'<p>No owned rights were returned in this team view.</p>')+'</section>';
 }
 function franchiseNSRoster(){
   const roster=myTeamRosterRows(fsfflMyTeamState.view?.players||[]);
@@ -627,11 +636,13 @@ function mobileFranchiseHeader(view,stateLabel){
   const m=window.fsfflMobile,tab=fsfflMyTeamState.franchiseTab;
   const nav='<nav class="mf-tabs franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
     [['overview','Overview'],['roster','Roster'],['assets','Assets'],['anatomy','Anatomy']].map(([id,label])=>myTeamTabButton(id,label,id===tab)).join('')+'</nav>';
-  if(tab!=='overview')return nav;
   const outlook=franchiseNSSimulationPresentation(),outcome=franchiseNSOutcome();
   const metrics=outlook.ready&&tab==='overview'?m.stats([['Expected wins',myTeamNum(outcome.expected_wins,1)],['Playoffs',myTeamPct(outcome.playoff_probability,0)],['Title odds',myTeamPct(outcome.championship_probability,0)]]):'';
-  return nav+m.cover('Franchise HQ · '+(state.context?.season||'Current season'),view.display_name,
-    [stateLabel,tab==='overview'?outlook.label:null].filter(Boolean).join(' · '),metrics);
+  const titles={roster:'Roster & depth',assets:'Assets & picks',anatomy:'Franchise Anatomy'};
+  const title=tab==='overview'?view.display_name:titles[tab];
+  const context=tab==='overview'?[stateLabel,outlook.label].filter(Boolean).join(' · '):view.display_name;
+  return window.fsfflEdition.masthead({section:'Franchise HQ · '+(state.context?.season||'Current season'),
+    title,context,metrics,team:tab==='overview'})+nav;
 }
 function renderFranchiseNorthStar(){
   if(state?.route!=='my_team')return;
@@ -649,12 +660,27 @@ function renderFranchiseNorthStar(){
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
     '</nav>'))+
     (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly && window.fsfflStudioEnabled?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster current</strong><span>Team forecast classification unavailable.'+(franchiseNSSimulationPresentation().ready?' Season odds use the latest available simulation.':'')+'</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
-    (window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='anatomy'?window.fsfflFranchiseAnatomy(view)+window.fsfflStudioFranchise(view):fsfflMyTeamState.franchiseTab==='overview'?(window.fsfflStudioEnabled?mobileFranchiseOverview():franchiseNSOverview()):fsfflMyTeamState.franchiseTab==='roster'?(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="roster">'+franchiseTalentBoard(view,false)+'</section>':franchiseNSRoster()):(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="assets">'+franchiseTalentBoard(view,true)+franchiseCapitalBoard()+'</section>':franchiseNSAssets()))+
+    (window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='anatomy'?window.fsfflFranchiseAnatomy(view)+window.fsfflStudioFranchise(view):fsfflMyTeamState.franchiseTab==='overview'?(window.fsfflStudioEnabled?mobileFranchiseOverview():franchiseNSOverview()):fsfflMyTeamState.franchiseTab==='roster'?(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="roster">'+window.fsfflEdition.lineupField(view)+franchiseTalentBoard(view,false)+'</section>':franchiseNSRoster()):(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="assets">'+franchiseTalentBoard(view,true)+franchiseCapitalBoard()+'</section>':franchiseNSAssets()))+
   '</div>';
+  panel.querySelectorAll('[data-ed-anatomy]').forEach(button=>button.onclick=()=>{
+    fsfflMyTeamState.franchiseTab='anatomy';renderFranchiseNorthStar();
+    const select=panel.querySelector('[data-anatomy-focus]');
+    if(select&&[...select.options].some(option=>option.value===button.dataset.edAnatomy)){
+      select.value=button.dataset.edAnatomy;select.dispatchEvent(new Event('change',{bubbles:true}));select.focus();
+    }
+  });
+  panel.querySelectorAll('[data-ed-right]').forEach(button=>button.onclick=()=>{
+    const row=view.draft_picks.find(item=>item.pick?.pick_id===button.dataset.edRight);
+    if(!row)return;
+    window.fsfflNavigateTo({route:'reports',exhibit:'genealogy',stateId:state.context.state_id,teamId:view.team_id,
+      publication:view.publication_generation_id,right:{id:row.pick.pick_id,label:myTeamPickLabel(row)}});
+  });
   panel.querySelectorAll('[data-roster-lens]').forEach(b=>b.onclick=()=>{fsfflMyTeamState.rosterLens=b.dataset.rosterLens;renderFranchiseNorthStar();});
+  const room=panel.querySelector('[data-ed-room]');
+  if(room)room.onchange=()=>{fsfflMyTeamState.rosterPosition=room.value;renderFranchiseNorthStar();panel.querySelector('[data-ed-room]').focus({preventScroll:true});};
   const group=panel.querySelector('[data-roster-group]');if(group)group.onchange=()=>{fsfflMyTeamState.franchiseRosterFilter=group.value;renderFranchiseNorthStar();};
   if(window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='roster'){
-    const players=(view.players||[]).filter(p=>p.projected_starter&&!['IR','TAXI'].includes(String(p.roster_slot||'').toUpperCase()));
+    const players=(view.players||[]).filter(p=>p.projected_starter&&(!fsfflMyTeamState.rosterPosition||p.position===fsfflMyTeamState.rosterPosition)&&!['IR','TAXI'].includes(String(p.roster_slot||'').toUpperCase()));
     if(players.length){
       const scenario=document.createElement('section');scenario.className='mf-section';
       scenario.innerHTML='<h3>What if a starter misses time?</h3><label class="mf-field">Starting player<select>'+players.map(p=>'<option value="'+myTeamEsc(p.player_id)+'">'+myTeamEsc(p.full_name)+'</option>').join('')+'</select></label><button type="button" class="mf-action">Open scenario</button>';
@@ -727,6 +753,7 @@ async function loadFranchiseNorthStar(){
   try{
     const results=await franchiseNSLoadAlignedPair(expectedStateId);
     if(!results||state?.route!=='my_team'||state?.context?.state_id!==expectedStateId)return;
+    if(fsfflMyTeamState.view?.team_id!==results[0]?.team_id||fsfflMyTeamState.view?.context?.league_state_id!==results[0]?.context?.league_state_id)fsfflMyTeamState.rosterPosition='';
     fsfflMyTeamState.view=results[0];
     fsfflMyTeamState.franchisePublicationGenerationId=results[0]?.publication_generation_id??null;
     if(!results[0]?.forecast_authority?.evidence_basis){

@@ -113,6 +113,14 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const positionClass=position=>['QB','RB','WR','TE'].includes(position)?position:'other';
     const headline=rooms.length>1 && rooms[0][1]===rooms[1][1]?'Where your points come from':
       rooms[0][0]+' supplies '+num(share(rooms[0][1]))+'% of your starting points';
+    if(window.fsfflStudioEnabled){
+      const segments=rooms.map(([position,points])=>'<i class="ed-share pos-'+positionClass(position)+'" style="width:'+share(points)+'%"></i>').join('');
+      const keys=rooms.map(([position,points])=>'<button type="button" data-ed-anatomy="'+esc(position)+'"><i class="ed-share pos-'+positionClass(position)+'"></i>'+
+        '<b>'+esc(position)+'</b><span>'+num(share(points))+'%</span></button>').join('');
+      return '<section class="lineup-brief ed-contribution"><p class="figure-unit">Projected starter contribution</p><h3>'+esc(headline)+'</h3>'+
+        '<div class="ed-production-strip" aria-hidden="true">'+segments+'</div><div class="ed-share-key">'+keys+'</div>'+
+        '<small>'+cohort.rows.length+' starters · '+num(cohort.total)+' projected season points</small></section>';
+    }
     return '<section class="lineup-brief"><p class="figure-unit">Projected starters · Season points</p><h3>'+esc(headline)+'</h3>'+
       '<div class="production-band" aria-hidden="true">'+rooms.map(([pos,total])=>'<i class="pos-'+positionClass(pos)+'" style="width:'+share(total)+'%"></i>').join('')+'</div>'+
       '<div class="production-key">'+rooms.map(([pos,total])=>'<span><i class="pos-'+positionClass(pos)+'"></i>'+esc(pos)+' <b>'+num(share(total))+'%</b></span>').join('')+'</div>'+
@@ -496,7 +504,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     }
     return true;
   }
-  window.fsfflOpenStudio = async function(root,context,historyLanding=false,initialExhibit='rise') {
+  window.fsfflOpenStudio = async function(root,context,historyLanding=false,initialExhibit='rise',initialRight=null) {
     const stateId=context.state_id, league=context.league_id, managed=context.team_id;
     const account=context.user_id;
     const openToken=Symbol();root.studioOpenToken=openToken;
@@ -651,7 +659,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const history=window.fsfflStudioHistory;
     let archive=null, pending=false, historyError='';
     let year=data.season-1, networkMode='owner', assetType='picks', championYear=null, dimension='allPlay';
-    let focus={minRankYear:data.season-11,activeSeason:data.season};
+    let focus={minRankYear:data.season-11,activeSeason:data.season,requestedRight:initialRight,asset:initialRight?.id};
     const lenses = {};
     function lensView(){
       if(q.id==='positions'){
@@ -801,6 +809,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     root.onchange=e=>{
       if(e.target.dataset.historyFocus){
         const key=e.target.dataset.historyFocus;
+        if(key==='asset')delete focus.requestedRight;
         focus[key]=e.target.value;render();root.querySelector('[data-history-focus="'+key+'"]')?.focus();return;
       }
       if(e.target.matches('[data-scatter-select]')){
@@ -821,7 +830,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const control=e.target.hasAttribute('data-champion-year')?'[data-champion-year]':'[data-dimension]';
         render();root.querySelector(control)?.focus();return;
       }
-      if(e.target.hasAttribute('data-asset-type')){assetType=e.target.value;render();root.querySelector('[data-asset-type]')?.focus();return;}
+      if(e.target.hasAttribute('data-asset-type')){delete focus.requestedRight;assetType=e.target.value;render();root.querySelector('[data-asset-type]')?.focus();return;}
       if(e.target.hasAttribute('data-network-mode')){networkMode=e.target.value;delete focus.partner;render();root.querySelector('[data-network-mode]')?.focus();return;}
       if(e.target.hasAttribute('data-name')){
         const i=Number(e.target.dataset.name),name=e.target.value.trim().slice(0,80);void editShelf(items=>{items[i].name=name;});return;
@@ -891,7 +900,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
               const panel=payload.edition.scoringRanks.find(p=>p.year===selected);
               if(panel?.teams.every(t=>t.ranks))frames.set('season/'+selected,{panels:[panel]});
             }
-            archive={key:history.source(id)+'/'+selected,payload,ranksOnly};focus={minRankYear:data.season-11,activeSeason:data.season};}
+            archive={key:history.source(id)+'/'+selected,payload,ranksOnly};focus={minRankYear:data.season-11,activeSeason:data.season,requestedRight:focus.requestedRight,asset:focus.requestedRight?.id};}
         }catch(error){if(active() && q.id===id && year===selected)historyError=error.message;}
         finally{pending=false;render();}
         return;

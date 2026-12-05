@@ -12,7 +12,7 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     if not node:
         pytest.skip("Node is unavailable")
     static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
-    script = """
+    script = r"""
     const assert=require('node:assert/strict');
     global.window={};
     require('./mobile_first.js');
@@ -31,6 +31,17 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.deepEqual([...compare.matchAll(/value="([^"]+)" selected/g)].map(m=>m[1]),['second','first']);
     assert.match(compare,/—/);
     assert.doesNotMatch(compare,/NaN|undefined|null/);
+    require('./consumer_edition.js');
+    const {annualComparison}=window.fsfflEdition;
+    const production=annualComparison(['A','B'],[
+      [{year:2026,basis:'Actual',points:0},{year:2027,basis:'Forecast median',points:null}],
+      [{year:2026,basis:'Forecast median',points:125}]
+    ]);
+    assert.match(production,/2026<small>Actual/);
+    assert.match(production,/2026<small>Forecast median/);
+    assert.match(production,/<td>0<i/);
+    assert.match(production,/<td>—<\/td>/);
+    assert.doesNotMatch(production,/2027|NaN/);
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
 
