@@ -285,7 +285,7 @@ window.fsfflStudioHistory = (() => {
       function finalistRate(team){
         const valid=rate=>Number.isFinite(rate)&&rate>=0&&rate<=1;
         if(valid(team.allPlayRate))return 100*team.allPlayRate;
-        if(team.name===anchor.name&&valid(anchor.allPlay))return 100*anchor.allPlay;
+        if(team===finalists[0]&&team.name===anchor.name&&valid(anchor.allPlay))return 100*anchor.allPlay;
         const count=team.regularGames??games;
         return Number.isInteger(count)&&count>0&&Number.isFinite(team.allPlay)&&team.allPlay>=0&&team.allPlay<=count
           ?100*team.allPlay/count:null;
@@ -297,7 +297,7 @@ window.fsfflStudioHistory = (() => {
       const finalPairs=finalistMeasures.filter(([, ,read])=>finalists.length===2&&finalists.every(t=>Number.isFinite(read(t))));
       const finalBrief=finalPairs.length?'<section class="final-match"><small>'+esc(anchor.year)+' final</small><h3>'+esc(finalists[0].name)+' vs '+esc(finalists[1].name)+'</h3>'+
         finalPairs.map(([label,unit,read])=>'<div><h4>'+label+'</h4>'+bars(finalists.map(t=>[t.name,read(t)]),unit)+'</div>').join('')+
-        (finalPairs.some(pair=>pair[2]===finalistRate)&&finalists.some(t=>!Number.isFinite(t.allPlayRate)&&!(t.name===anchor.name&&Number.isFinite(anchor.allPlay)))?'<small>Historical finalist rates derived from rounded all-play wins are approximate.</small>':'')+'</section>':'';
+        (finalPairs.some(pair=>pair[2]===finalistRate)&&finalists.some(t=>!Number.isFinite(t.allPlayRate)&&!(t===finalists[0]&&t.name===anchor.name&&Number.isFinite(anchor.allPlay)))?'<small>Historical finalist rates derived from rounded all-play wins are approximate.</small>':'')+'</section>':'';
       const finalistProfiles=anchor.year===issue.season && issue.finalists?.length===2?
         [['scoringSpread','Regular-season scoring variability','pts (SD)'],['scheduleGap','Head-to-head minus all-play','wins'],
          ['topShare','Largest title-lineup contribution','%'],['pointsAge','Age of title-game points','years']].filter(([key])=>issue.finalists.every(t=>Number.isFinite(t.profile?.[key]))):[];

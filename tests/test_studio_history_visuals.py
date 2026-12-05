@@ -144,3 +144,9 @@ def test_old_finalist_rounding_preserves_the_published_champion_rate():
     charts = render(edition, "allPlay", 2025)["charts"]
     rates = next(chart["rows"] for chart in charts if chart["rows"][0][0] == "Home")
     assert [value for _, value in rates] == pytest.approx([100*125/154, 100*76/154])
+
+    # Archived finalist order is champion, then runner-up. Franchise names can repeat.
+    edition["finalists"][1] = dict(name="Home", allPlay=7)
+    charts = render(edition, "allPlay", 2025)["charts"]
+    rates = next(chart["rows"] for chart in charts if chart["rows"][0][0] == "Home")
+    assert [value for _, value in rates] == pytest.approx([100*125/154, 50])
