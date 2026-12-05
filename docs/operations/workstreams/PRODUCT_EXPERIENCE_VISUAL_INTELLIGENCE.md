@@ -297,3 +297,11 @@ Draft [#650](https://github.com/jderhagopian-stack/fsffl-next/pull/650) builds o
 Focused development validation passed 187 tests with one skip. Live browser review used 390- and 1440-pixel workspaces plus 320- and 430-pixel fit and chart checks. The tests exercised independently published player, Career and draft-right inputs. They also exercised retained 2025 and 2026 historical receipts. Screenshots and private fixture material were kept outside version control.
 
 The two populated States belong to one dynasty league. Signed-in validation against the hosted account and saved artifacts, physical Safari, a second independently authorized populated league, and product-wide acceptance remain open. Existing release governance applies to any later promotion.
+
+### Private beta release of 650
+
+Management authorized [PR #650](https://github.com/jderhagopian-stack/fsffl-next/pull/650) for the existing private beta. Code and security review completed at `9985f2ff612cb65dc02f37d99036b14cf17c90e7`. The exact-head [stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/47570965078), required CI and focused checks passed. The merge tree matches the reviewed head. The previous beta ran `0c48b9a1e70a0350962b123075b546502b4b5e02`.
+
+Render deployment `dep-dca87v68bjmc7398hkp0` serves `fa48c9bff01e85dd03139c260f5420dff7b36fe5`. Health returned 200. The original entry, Experience 2.0 and the protected product APIs challenged anonymous access. Static files matched the Git objects. The change retained the existing scoped collection and historical artifact storage. Focused analytical and regression checks passed for regular and superflex formats. Browser checks used two separately dated publications of one populated dynasty league.
+
+Signed-in account and saved-work continuity on Render, physical Safari, independently authorized second-league coverage and final product acceptance remain outstanding. Further development runs on `feature/consumer-intelligence-maturity` and requires fresh release approval before deployment.
