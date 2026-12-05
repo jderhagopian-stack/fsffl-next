@@ -394,10 +394,13 @@ def test_rank_supplement_upgrades_frozen_editions_and_reuses_only_verified_leagu
                 return dict(league_id=league, season="2026", previous_league_id="10" if league=="20" else None)
             if part in ("users", "rosters"):
                 return finished[part]
+            if part.startswith("transactions/"):
+                return [dict(transaction_id="verified", type="trade", status="complete", roster_ids=[1, 2],
+                             status_updated=1738368000000, draft_picks=[dict(round=1, previous_owner_id=1, owner_id=2)])]
             return finished["weeks"][part.split("/")[1]]
 
     user = ["first"]
-    state = Ns(state_id="state", league=Ns(season=2026, provider_refs=[Ns(provider="sleeper", external_id="20")]))
+    state = Ns(state_id="state", as_of=datetime(2026, 1, 20, tzinfo=UTC), league=Ns(season=2026, provider_refs=[Ns(provider="sleeper", external_id="20")]))
     store = Ns(get=lambda _: Ns(league_state=state))
     app = FastAPI()
     install_championship_routes(app, store, repository, lambda:user[0], source_factory=lambda **_:Source())
@@ -411,6 +414,17 @@ def test_rank_supplement_upgrades_frozen_editions_and_reuses_only_verified_leagu
     assert client.post(url).json() == response.json()
     assert not calls
     assert "ranks" not in client.post("/api/reports/championship/2025").json()["edition"]["scoringRanks"][0]["teams"][0]
+    extra = client.post(url+"&activity=true")
+    assert extra.status_code == 200
+    assert extra.json()["panel"]["teams"][0]["values"]["firstsOut"] == 1
+    assert sum(part.startswith("transactions/") for _, part in calls) == 18
+    assert not any(part.startswith("matchups/") for _, part in calls)
+    calls.clear()
+    assert client.post(url+"&activity=true").json() == extra.json()
+    assert not calls
+    state.as_of = datetime(2025, 1, 1, tzinfo=UTC)
+    assert client.post(url+"&activity=true").status_code == 409
+    assert "deals" not in client.post(url).json()["panel"]["teams"][0]["values"]
     user[0] = "second"
     assert client.post(url).json() == response.json()
     assert calls == [("20", ""), ("10", "")]

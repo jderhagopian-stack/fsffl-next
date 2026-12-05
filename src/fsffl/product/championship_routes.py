@@ -11,7 +11,7 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from fsffl.providers.trade_report_results import weekly_player_bios
 
 from .report_storylines import narrative_bank as _narratives
-from .championship_edition import _owners, build_championship, playoff_rules, regular_end_week, regular_rank_panel
+from .championship_edition import _transaction_time, _with_archived_activity, _owners, build_championship, playoff_rules, regular_end_week, regular_rank_panel
 from .trade_report_names import franchise_labels
 
 _admission = BoundedSemaphore(1)
@@ -38,6 +38,16 @@ def _linked_league(source, active_id, year):
         immediately_newer = season
         external_id = str(league["previous_league_id"])
     raise ValueError("That season could not be verified in the connected league’s history.")
+
+
+def _transaction_archive(source, pool, league_id):
+    receipts = []
+    for rows in pool.map(lambda week: source.fetch_championship_evidence(league_id, f"transactions/{week}"),
+                         range(1, 19)):
+        if not isinstance(rows, list):
+            raise ValueError("Incomplete league transaction archive.")
+        receipts.extend(rows)
+    return receipts
 
 
 def _read_season(source, league, *, scoreboard, transactions=True):
@@ -71,13 +81,7 @@ def _read_season(source, league, *, scoreboard, transactions=True):
                 season["bracket" if path == "winners_bracket" else path] = data
         if transactions:
             try:
-                receipts = []
-                for rows in pool.map(lambda week: source.fetch_championship_evidence(league_id, f"transactions/{week}"),
-                                     range(1, 19)):
-                    if not isinstance(rows, list):
-                        raise ValueError("Incomplete league transaction archive.")
-                    receipts.extend(rows)
-                season["transactions"] = receipts
+                season["transactions"] = _transaction_archive(source, pool, league_id)
             except (OSError, ValueError):
                 pass
     if not season["rosters"] or not season["users"]:
@@ -156,7 +160,7 @@ def install_championship_routes(application, store, persistence, require_user, *
     archive = ChampionshipArchive(persistence)
 
     @application.post("/api/reports/championship/{year}")
-    def championship(year: int, state_id: str | None = None, rank_panel: bool = False, user_id: str = Depends(require_user)) -> dict:
+    def championship(year: int, state_id: str | None = None, rank_panel: bool = False, user_id: str = Depends(require_user), activity: bool = False) -> dict:
         state = store.get(user_id).league_state
         if state_id is not None and (state is None or state.state_id != state_id):
             raise HTTPException(409, "League context changed. Reopen this season.")
@@ -166,14 +170,25 @@ def install_championship_routes(application, store, persistence, require_user, *
         if len(league_ids) != 1 or year > state.league.season or year < state.league.season-11:
             raise HTTPException(status_code=404, detail="Choose a season in the connected Sleeper league.")
         active = league_ids[0]
-        def rank_key(league_id):
-            return ArtifactKey("regular_season_scorecard_ranks", "provider_league_season",
-                               canonical_fingerprint("sleeper", league_id, year), "final_scorecards", "v1")
+        if activity and (not rank_panel or year >= state.league.season):
+            raise HTTPException(409, "Trade activity comparisons require a preceding league season.")
 
+        def rank_key(league_id, with_activity=activity):
+            return ArtifactKey("regular_season_scorecard_ranks", "provider_league_season",
+                               canonical_fingerprint("sleeper", league_id, year), "scorecards_and_trade_receipts" if with_activity else "final_scorecards", "v1")
+
+        def checked_panel(row, league_id):
+            if not row or row.payload.get("league") != league_id or row.payload.get("year") != year:
+                return None
+            if activity and row.payload.get("latestTrade") and datetime.fromisoformat(row.payload["latestTrade"]) > state.as_of:
+                raise HTTPException(409, "The trade archive extends beyond this league snapshot.")
+            return row.payload
+
+        panel = None
         verified_id = (active if year == state.league.season else archive.linked_id(user_id, active, year)) if rank_panel else None
         if rank_panel and verified_id and persistence:
             cached = persistence.get_reusable_artifact(rank_key(verified_id))
-            if cached and cached.payload.get("league") == verified_id and cached.payload.get("year") == year:
+            if checked_panel(cached, verified_id):
                 return {"panel": cached.payload}
         saved = archive.read(user_id, verified_id or active, year)
         if not rank_panel and not saved:
@@ -182,7 +197,7 @@ def install_championship_routes(application, store, persistence, require_user, *
             if not rank_panel:
                 return {"edition": saved, "archived": True}
             panel = next((p for p in saved.get("scoringRanks", ()) if p["year"] == year), None)
-            if panel and panel["teams"] and all(t.get("ranks") for t in panel["teams"]):
+            if not activity and panel and panel["teams"] and all(t.get("ranks") for t in panel["teams"]):
                 return {"panel": panel}
         if not _admission.acquire(blocking=False):
             raise HTTPException(status_code=429, detail="An edition is being checked. Try again shortly.")
@@ -193,12 +208,29 @@ def install_championship_routes(application, store, persistence, require_user, *
             if rank_panel:
                 if persistence and verified_id != league_id:
                     cached = persistence.get_reusable_artifact(rank_key(league_id))
-                    if cached and cached.payload.get("league") == league_id and cached.payload.get("year") == year:
+                    if checked_panel(cached, league_id):
                         archive.link(user_id, active, year, league_id)
                         return {"panel": cached.payload}
-                season = _read_season(source, league, scoreboard="regular", transactions=False)
-                labels = franchise_labels(season["users"], _owners(season), [r["roster_id"] for r in season["rosters"]])
-                panel = regular_rank_panel(season, labels)
+                if activity and persistence:
+                    scores = persistence.get_reusable_artifact(rank_key(league_id, False))
+                    if scores and scores.payload.get("league") == league_id and scores.payload.get("year") == year:
+                        panel = scores.payload
+                if not panel or panel.get("league") != league_id or not all(t.get("ranks") for t in panel["teams"]):
+                    season = _read_season(source, league, scoreboard="regular", transactions=False)
+                    labels = franchise_labels(season["users"], _owners(season), [r["roster_id"] for r in season["rosters"]])
+                    panel = regular_rank_panel(season, labels)
+                if activity:
+                    with ThreadPoolExecutor(max_workers=3) as pool:
+                        moves = _transaction_archive(source, pool, league_id)
+                    dates = [_transaction_time(t) for t in moves if t.get("status") == "complete" and t.get("type") == "trade"]
+                    if any(d is None or d > state.as_of for d in dates):
+                        raise ValueError("The completed trades could not be placed before this snapshot.")
+                    # Preserve a retained scorecard even when an in-memory adapter returns it by reference.
+                    panel = {**panel, "teams": [{**t, "values": dict(t["values"]), "ranks": dict(t["ranks"])} for t in panel["teams"]]}
+                    _with_archived_activity(panel, moves)
+                    if not all("deals" in t["ranks"] for t in panel["teams"]):
+                        raise ValueError("The full transaction field could not be verified.")
+                    panel["latestTrade"] = max(dates).isoformat() if dates else None
                 if persistence:
                     row = persistence.put_immutable_artifact(ReusableArtifactRecord(rank_key(league_id), panel, datetime.now(UTC)))
                     archive.link(user_id, active, year, league_id)

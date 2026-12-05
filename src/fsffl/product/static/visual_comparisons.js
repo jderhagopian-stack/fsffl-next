@@ -34,7 +34,11 @@
     if(rows.length<2 || rows.every(r=>r.points_for===rows[0].points_for))return '';
     const lo=Math.floor(Math.min(...rows.map(r=>r.points_for))),hi=Math.ceil(Math.max(...rows.map(r=>r.points_for)));
     const active=Math.max(0,rows.findIndex(r=>r.team_id===managed));
-    return '<section class="league-landscape"><p class="figure-unit">Season to date · Simulated playoff chances</p><h3>The playoff picture</h3>'+
+    const leaders=[...rows].sort((a,b)=>b.points_for-a.points_for);
+    const leader=leaders[0],chance=outlook.get(leader.team_id);
+    const finding=rows.length>=6 && rows.length===standings.length && leader.points_for>leaders[1].points_for && chance<.5?
+      '<p class="comparison-discovery"><b>'+escape(leader.team_name)+'</b> leads '+rows.length+' franchises in points scored, with a '+(100*chance).toFixed(1)+'% simulated playoff chance.</p>':'';
+    return finding+'<section class="league-landscape"><p class="figure-unit">Season to date · Simulated playoff chances</p><h3>The playoff picture</h3>'+
       '<div class="landscape-y">Playoffs · 100%</div><div class="landscape-plot">'+rows.map((r,i)=>{
         const odds=outlook.get(r.team_id)*100,points=r.points_for.toLocaleString(undefined,{maximumFractionDigits:1});
         const name=escape(r.team_name);
@@ -84,7 +88,10 @@
       }).join('');
       return {label,body:'<p class="figure-unit">Percentile · <b class="market-key">Market</b> / <b class="intrinsic-key">3-Year</b></p>'+body};
     }).filter(Boolean);
-    return choices('Where opinions split',charts);
+    const widest=paired.slice().sort((a,b)=>Math.abs(b.intrinsic_percentile-b.market_percentile)-Math.abs(a.intrinsic_percentile-a.market_percentile))[0];
+    const gap=100*(widest.intrinsic_percentile-widest.market_percentile);
+    const lead=paired.length>=12&&Math.abs(gap)>=20?'<p class="comparison-discovery"><b>'+escape(widest.full_name)+'</b> · '+Math.abs(gap).toFixed(1)+' percentile points '+(gap>0?'higher':'lower')+' on 3-Year Intrinsic than Market. '+paired.length+' matched players in this view.</p>':'';
+    return lead+choices('Where opinions split',charts);
   }
   window.fsfflVisuals={bilateral,leagueRace,positionRace,playerComparison};
 })();

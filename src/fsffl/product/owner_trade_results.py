@@ -15,6 +15,7 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from .championship_edition import _asset_price, _owners, _path, _record, _regular_season, _transaction_time, playoff_rules
 from .championship_routes import _linked_league
 from .trade_report_draft import exercised_picks
+from .trade_receipt_branches import receipt_branches
 from .owner_trade_findings import owner_trade_findings
 from .trade_report_names import franchise_labels
 
@@ -98,8 +99,18 @@ def _prior_standings(source, league, rosters):
         return {}, reason, False
 
 
+def _draft_rows(draft, owners, names, cutoff):
+    selections = []
+    if draft[0] and draft[1] and draft[1] <= cutoff:
+        for right, (player, selection) in draft[2].items():
+            rnd, slot = (int(part) for part in selection.split("."))
+            selections.append(dict(right=right, player=player, name=names.get(player.split(":")[-1], player),
+                                   selection=selection, round=rnd, slot=slot, overall=(rnd-1)*len(owners)+slot))
+    return selections
+
+
 def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cutoff,
-                   *, prior_standings=None, prior_reason=None, playoffs=None, successor=None, regular_end=None):
+                   *, prior_standings=None, prior_reason=None, playoffs=None, successor=None, regular_end=None, draft_holders=None):
     owners = _owners({"rosters": rosters})
     labels = franchise_labels(users, owners, [r["roster_id"] for r in rosters])
     year = int(league["season"])
@@ -267,7 +278,7 @@ def compile_season(league, rosters, users, moves, boxes, dates, names, draft, cu
                               priorRecord=_record(prior_games) if prior_games else None))
         weeks = sorted(w for w, (first, _) in dates.items() if first > when.date() and (regular_end is None or w <= regular_end))
         trades.append(dict(id=str(row["transaction_id"]), completed=when.isoformat(), sides=sides, weeks=weeks))
-    return dict(season=year, trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
+    return dict(season=year, selections=_draft_rows(draft, owners, names, cutoff), family=receipt_branches(ordered, draft, draft_holders or {}, names, cutoff), trades=trades[::-1], weeks=sorted(dates), leagueId=str(league["league_id"]),
                 participants=[dict(roster=rid, owner=owners.get(rid), franchise=labels[rid]) for rid in sorted(labels)],
                 priorStandingReason=prior_reason, findings=owner_trade_findings(
                     trades, dates, regular_end, cutoff, successor and successor["year"],
@@ -373,25 +384,62 @@ def load_results(source, active, state, year):
             playoff_ready = False
     successor, successor_ready = _successor_picks(source, active, league, state, year, moves)
     names = {r.external_id:p.full_name for p in state.players for r in p.provider_refs if r.provider=="sleeper"}
+    draft_holders = {}
     draft = (None, None, {})
     try:
         raw = source.fetch_rookie_draft_report(lid, year)
         if raw:
             draft = exercised_picks(raw, _owners(result))
+            if draft[2]:
+                draft_holders = {f"sleeper:player:{p['player_id']}": p["roster_id"] for p in raw[2]}
     except (OSError, ValueError, TypeError, KeyError):
         pass
     prior, reason, stable = _prior_standings(source, league, result["rosters"])
     data = compile_season(league,result["rosters"],result["users"],moves,boxes,dates,names,draft,state.as_of,
                           prior_standings=prior, prior_reason=reason, playoffs=playoffs,
-                          successor=successor, regular_end=end)
+                          successor=successor, regular_end=end, draft_holders=draft_holders)
     data["priorArchiveReady"] = stable and successor_ready and playoff_ready
     data["assumptions"] = assumptions
     return data
 
 
+def _family_supplement(source, active, state, year, saved):
+    league = _linked_league(source, active, year)
+    lid = str(league["league_id"])
+    if str(saved.get("leagueId")) != lid or saved.get("season") != year:
+        raise ValueError("The retained season does not have a matching league identity.")
+    rosters = source.fetch_championship_evidence(lid, "rosters")
+    owners = _owners({"rosters": rosters})
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        weeks = list(pool.map(lambda w: source.fetch_championship_evidence(lid, f"transactions/{w}"), range(1, 19)))
+    if not all(isinstance(rows, list) for rows in weeks):
+        raise ValueError("The archived transaction coverage is incomplete.")
+    ordered = _transactions((r for rows in weeks for r in rows), state.as_of)
+    names = {r.external_id:p.full_name for p in state.players for r in p.provider_refs if r.provider=="sleeper"}
+    labels = {p["roster"]:p["franchise"] for p in saved.get("participants", []) if p.get("roster") is not None}
+    receipts = {str(t["id"]):t for t in saved["trades"]}
+    raw_trades = [(when,r) for when,r in ordered if r.get("type")=="trade"]
+    if {str(r["transaction_id"]) for _,r in raw_trades} != set(receipts):
+        raise ValueError("The transaction archive has changed since these receipts were published.")
+    for when, raw in raw_trades:
+        receipt = receipts[str(raw["transaction_id"])]
+        sides = {s.get("roster"):s for s in receipt["sides"]}
+        if set(raw.get("roster_ids") or []) != set(sides) or receipt["completed"] != when.isoformat():
+            raise ValueError("The retained trade parties or dates could not be matched.")
+        for slot, side in sides.items():
+            terms = _asset_price((when,lid,raw["transaction_id"],slot,labels,raw),names,labels)
+            if any(sorted(terms[k]) != sorted(side[k]) for k in ("incoming","outgoing")):
+                raise ValueError("The transaction terms differ from the retained receipt.")
+    raw = source.fetch_rookie_draft_report(lid,year)
+    draft = exercised_picks(raw, owners) if raw else (None,None,{})
+    holders = {f"sleeper:player:{p['player_id']}":p["roster_id"] for p in raw[2]} if draft[2] else {}
+    return dict(family=receipt_branches(ordered,draft,holders,names,state.as_of),
+                selections=_draft_rows(draft, owners, names, state.as_of))
+
+
 def install_owner_trade_results(app, store, persistence, require_user, *, source_factory=SleeperLiveSource):
     @app.post("/api/behavioral/trade-results/{year}")
-    def trade_results(year: int, state_id: str | None = None, user: str = Depends(require_user)):
+    def trade_results(year: int, state_id: str | None = None, user: str = Depends(require_user), include_family: bool = False):
         state = store.get(user).league_state
         if state_id is not None and (state is None or state.state_id != state_id):
             raise HTTPException(409, "League context changed. Reopen this season.")
@@ -403,12 +451,25 @@ def install_owner_trade_results(app, store, persistence, require_user, *, source
         key = ArtifactKey("observed_trade_results","account_league_season",
                           canonical_fingerprint(user, ids[0], year),state.state_id,"v3")
         saved = persistence.get_reusable_artifact(key) if persistence is not None else None
-        if saved:
+        if saved and (not include_family or "family" in saved.payload):
             return saved.payload
+        if saved:
+            supplement_key = ArtifactKey("observed_trade_family",key.scope_kind,key.scope_id,key.input_fingerprint,"v1")
+            extra = persistence.get_reusable_artifact(supplement_key)
+            if extra:
+                return {**saved.payload, **extra.payload}
         if not _admission.acquire(blocking=False):
             raise HTTPException(429, "Another season is loading. Try again in a moment.")
         try:
-            data = load_results(source_factory(timeout_seconds=5), ids[0], state, year)
+            source = source_factory(timeout_seconds=5)
+            if saved:
+                try:
+                    extra = _family_supplement(source, ids[0], state, year, saved.payload)
+                except (KeyError, OSError, TypeError, ValueError):
+                    return {**saved.payload, "familyUnavailable": "The full exchange family could not be verified. Showing the retained receipts."}
+                extra = persistence.put_immutable_artifact(ReusableArtifactRecord(supplement_key,extra,datetime.now(UTC)))
+                return {**saved.payload, **extra.payload}
+            data = load_results(source, ids[0], state, year)
             if persistence is not None and data["priorArchiveReady"]:
                 saved = persistence.put_immutable_artifact(ReusableArtifactRecord(key, data, datetime.now(UTC)))
                 return saved.payload

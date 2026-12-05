@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261204-owner-scouting-exhibits';
+const fsfflBehaviorUiVersion='20261205-owner-season-exploration';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -291,8 +291,12 @@ function fsfflOwnerMoveChart(profile) {
     .filter(([,count])=>Number.isSafeInteger(count) && count>=0);
   const largest=Math.max(0,...counts.map(([,count])=>count));
   if (!largest) return '';
+  const activity=profile.completed_trade_activity;
+  const imbalance=(activity?.trades_acquiring_picks??NaN)-(activity?.trades_sending_picks??NaN);
+  const pickFinding=profile.trade_count>=8 && Math.abs(imbalance)>=3 && Math.abs(imbalance)/profile.trade_count>=.2?
+    '<p class="comparison-discovery">Across '+profile.trade_count+' recorded trades, this owner '+(imbalance>0?'acquired':'sent')+' picks in '+Math.abs(imbalance)+' more deals than they '+(imbalance>0?'sent':'acquired')+' them.</p>':'';
   return `<article class="scout-card"><p class="eyebrow">Scouting dossier · ${escapeHtml(fsfflBehaviorSpan(profile))}</p>
-    <h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><h3>How this owner builds</h3>
+    <h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><h3>How this owner builds</h3>${pickFinding}
     ${Number.isInteger(profile.completed_trade_activity?.trades_acquiring_picks)&&Number.isInteger(profile.completed_trade_activity?.trades_sending_picks)?`<div class="pick-scout"><span>Deals acquiring picks<b>${profile.completed_trade_activity.trades_acquiring_picks}</b></span><span>Deals sending picks<b>${profile.completed_trade_activity.trades_sending_picks}</b></span></div>`:''}
     ${counts.map(([label,count])=>`<div class="scout-row"><span>${label}</span><i><b style="width:${100*count/largest}%"></b></i><strong>${count}</strong></div>`).join('')}
     <small>Recorded moves through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}</small></article>`;

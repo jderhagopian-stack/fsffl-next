@@ -12,10 +12,20 @@ window.fsfflStudioHistory = (() => {
       const identity=side=>bySlot?side.roster:side.owner;
       const unit=bySlot?'franchise':'owner';
       const controls=hasSlots?'<label>Group deals by<select data-network-mode><option value="owner" '+(!bySlot?'selected':'')+'>Owner</option><option value="franchise" '+(bySlot?'selected':'')+'>Franchise slot</option></select></label>':'';
+      const months=[...new Set(payload.trades.map(t=>t.completed.slice(0,7)))].sort();
+      const month=months.includes(focus.month)?focus.month:'';
+      const allTyped=payload.trades.every(t=>t.sides.every(s=>Array.isArray(s.rights)&&Array.isArray(s.players)));
+      const category=allTyped?focus.assetClass:'';
+      const deals=payload.trades.filter(t=>(!month||t.completed.startsWith(month))&&
+        (!category||t.sides.some(s=>s[category]?.length)));
+      const filters='<label>Trade month<select data-history-focus="month"><option value="">Entire season</option>'+
+        months.map(m=>`<option ${m===month?'selected':''}>${esc(m)}</option>`).join('')+'</select></label>'+
+        (allTyped?'<label>Package includes<select data-history-focus="assetClass"><option value="">All packages</option>'+
+          [['rights','Draft rights'],['players','Players']].map(([k,l])=>`<option value="${k}" ${category===k?'selected':''}>${l}</option>`).join('')+'</select></label>':'');
       const pairs=new Map(), owners=new Map();
       const remember=side=>{if(identity(side)!=null)owners.set(identity(side),side.franchise);};
       (payload.participants||[]).forEach(remember);
-      for(const trade of payload.trades){
+      for(const trade of deals){
         const sides=trade.sides.filter(s=>identity(s)!=null);
         sides.forEach(remember);
         for(let i=0;i<sides.length;i++)for(const b of sides.slice(i+1)){
@@ -61,10 +71,10 @@ window.fsfflStudioHistory = (() => {
       const selector='<label>Highlight a franchise<select data-history-focus="partner"><option value="">League wide</option>'+
         [...nodes].map(([key,n])=>`<option value="${esc(key)}" ${key===highlighted?'selected':''}>${esc(n.name)}</option>`).join('')+'</select></label>';
       return `<div class="trade-atlas"><div class="atlas-heading"><small>${esc(payload.season)} · Trading ecosystem</small>
-        <h3>${selected?esc(selected[1].name):'Who trades together?'}</h3></div><div class="atlas-controls">${selector}${controls}</div>
+        <h3>${selected?esc(selected[1].name):'Who trades together?'}</h3></div><div class="atlas-controls">${selector}${controls}${filters}</div>
         <div class="atlas-spread"><svg class="studio-network" viewBox="-80 -8 440 253" role="group" aria-label="Trading relationships by ${unit}">${lines}${marks}</svg>
         <div class="partner-routes"><h4>${selected?'Trading partners':'Most active pairs'}</h4>${routes||'No recorded pair'}</div></div>
-        <p>${payload.trades.length} completed receipts · Thicker links mean more shared deals. Select a pair for its receipts.</p></div>`+
+        <p>${deals.length} of ${payload.trades.length} completed receipts · Thicker links mean more shared deals. Select a pair for its receipts.</p></div>`+
         [...nodes].map(([owner,n])=>{
           const adjacent=links.filter(l=>l.a===owner||l.b===owner);
           return '<details id="studio-partner-'+n.index+'"><summary>'+n.index+' · '+esc(n.name)+' · '+adjacent.length+' partners</summary>'+
@@ -160,12 +170,50 @@ window.fsfflStudioHistory = (() => {
       }
       const selectedEvent=events.find(e=>String(e.trade.id)===focus.deal)||events.find(e=>e.item.package)||events[0];
       const deals=events.length>1?`<label>Acquisition<select data-history-focus="deal">${events.map(e=>`<option value="${esc(e.trade.id)}" ${e===selectedEvent?'selected':''}>${esc(e.trade.completed.slice(0,10)+' · '+e.side.franchise)}</option>`).join('')}</select></label>`:'';
+      function familyPath(trade,side){
+        const graph=payload.family;
+        if(!graph?.branches?.length||side.roster==null)return '';
+        const receipts=new Map(payload.trades.map(t=>[t.id,t]));
+        const byAsset=new Map([...inventories.players,...inventories.picks]);
+        const description=asset=>byAsset.has(asset)?label(asset,byAsset.get(asset)):asset;
+        const root=String(trade.id);
+        const path=[{id:root,slot:side.roster}];
+        const branches=(id,slot)=>graph.branches.filter(e=>e.source===id&&e.roster===slot&&(receipts.has(e.target)||graph.drafts[e.target]));
+        let trail;
+        try{trail=JSON.parse(focus.branch||'[]');}catch{trail=[];}
+        if(Array.isArray(trail)&&trail[0]?.id===root&&trail[0]?.slot===side.roster){
+          for(const next of trail.slice(1)){
+            const last=path.at(-1);
+            if(!next||path.some(s=>s.id===next.id)||!branches(last.id,last.slot).some(e=>e.target===next.id&&
+              (next.slot===last.slot||e.receivedBy!=null&&e.receivedBy===next.slot)))break;
+            path.push(next);
+          }
+        }
+        const {id:cursor,slot}=path.at(-1),links=branches(cursor,slot);
+        if(!links.length&&path.length===1)return '';
+        const selected=receipts.get(cursor),draft=graph.drafts[cursor];
+        const branchesOut=links.flatMap(e=>{
+          const draft=graph.drafts[e.target], asset=description(e.asset);
+          const step=(roster,action)=>({value:JSON.stringify([...path,{id:e.target,slot:roster}]),asset,action});
+          const options=[step(slot,draft?'Drafted '+draft.name:'Inspect return package')];
+          const buyer=receipts.get(e.target)?.sides.find(s=>s.roster===e.receivedBy);
+          if(buyer)options.push(step(e.receivedBy,'Follow to '+buyer.franchise));
+          return options;
+        });
+        const caption=({id,slot})=>graph.drafts[id]?'Drafted '+graph.drafts[id].name:
+          receipts.get(id).completed.slice(0,10)+' · '+(receipts.get(id).sides.find(s=>s.roster===slot)?.franchise||'trade');
+        return `<section class="family-path"><small>Exchange family · ${esc(side.franchise)}</small><h4>Where did the return go?</h4>
+          <input type="hidden" data-history-focus="branch"><ol class="custody-path">${path.map((step,i)=>`<li><button data-family-step="${esc(JSON.stringify(path.slice(0,i+1)))}" ${i===path.length-1?'aria-current="step"':''}>${esc(caption(step))}</button></li>`).join('')}</ol>
+          ${draft?'<p>Selected '+esc(draft.name)+' at '+esc(draft.slot)+'</p>':path.length>1?receipt(selected):''}
+          ${branchesOut.length?`<ul class="custody-branches">${branchesOut.map(b=>`<li><button data-family-step="${esc(b.value)}"><small>${esc(b.asset)}</small>${esc(b.action)} ↗</button></li>`).join('')}</ul>`:'<small>No later verified exchange in this archive.</small>'}
+          </section>`;
+      }
       function renderExchange({trade,side,item}){
         const id='studio-transfer-selected';
         const linked=item.package;
         const trail=Number.isInteger(item.start)?(side.pickTrail||[]).slice(item.start+1,item.start+item.length):[];
         return `<article class="asset-tree"><p class="graph-caption">${esc(trade.completed.slice(0,10))} · ${esc(side.franchise)}</p>
-          ${exchangeGraph(trade,side,item,id)}
+          ${exchangeGraph(trade,side,item,id)}${familyPath(trade,side)}
           ${linked?`<details id="${id}-later"><summary>Later package evidence</summary><p>Transaction ${esc(linked.id)} · ${esc((linked.players||[]).join(' + ')||'No player return recorded')}.</p></details>`:''}
           ${receipt(trade,id)}
           ${kind==='picks'&&!trail.length?'<p>'+ (item.selected?'Draft selection verified.':item.reused?'Moved in a later deal.':'Further use unverified.')+'</p>':''}
@@ -210,8 +258,30 @@ window.fsfflStudioHistory = (() => {
           ${peer?`<small class="fingerprint-peer">${esc(peer.year+' · '+peer.name)} · ${Number.isFinite(comparison)?num(comparison)+' '+esc(m.unit):'No comparable observation'}</small>`:''}
           <span>${num(lo)} — ${num(hi)} ${esc(m.unit)} · ${values.length} observed</span></article>`;
       }).join('');
+      const peers=issue.scoringRanks?.find(p=>p.year===anchor.year);
+      const obs=peers?.teams?.filter(t=>Number.isFinite(t.points))||[];
+      const field=obs.length && Number.isFinite(anchor.points)?'<h4>Against the whole '+esc(anchor.year)+' field</h4>'+
+        bars([...obs].sort((a,b)=>b.points-a.points).map(t=>[t.name,t.points]),'regular-season pts'):'';
+      const titleGame=anchor.year===issue.season && issue.finalComparison?.length&&issue.finalComparison.every(r=>Number.isFinite(r.left?.points)&&Number.isFinite(r.right?.points))?'<h4>Where the final was won</h4>'+
+        table(['Lineup slot',issue.champion,issue.runnerUp,'Point margin'],issue.finalComparison.map(r=>[
+          r.slot||'Starter',r.left.name+' · '+num(r.left.points),r.right.name+' · '+num(r.right.points),num(r.left.points-r.right.points)])):'';
+      const finalistProfiles=anchor.year===issue.season && issue.finalists?.length===2?
+        [['scoringSpread','Regular-season scoring variability','pts (SD)'],['scheduleGap','Head-to-head minus all-play','wins'],
+         ['topShare','Largest title-lineup contribution','%'],['pointsAge','Age of title-game points','years']].filter(([key])=>issue.finalists.every(t=>Number.isFinite(t.profile?.[key]))):[];
+      const finalistChart=finalistProfiles.length?'<h4>Champion and challenger</h4>'+finalistProfiles.map(([key,label,unit])=>'<h5>'+esc(label)+'</h5>'+
+        bars(issue.finalists.map(t=>[t.name,t.profile[key]]),unit)).join(''):'';
+      const routes=anchor.year===issue.season?(issue.starters||[]).filter(p=>p.route&&Number.isFinite(p.points)):[];
+      const channels=new Map();
+      routes.forEach(p=>channels.set(p.route,(channels.get(p.route)||0)+p.points));
+      const construction=channels.size?'<h4>How the title lineup was acquired</h4>'+bars([...channels],'final pts')+
+        '<p>'+routes.length+' of '+issue.starters.length+' starters have a verified arrival route.</p>':'';
+      const prices=anchor.year===issue.season?(issue.investments||[]).filter(r=>Number.isFinite(r.firsts)):[];
+      const spend=prices.length?'<h4>Draft capital in the title lineup</h4>'+
+        bars(prices.map(r=>[r.name+' deal · '+r.year,r.firsts]),'firsts sent')+
+        '<p>First-round rights sent in each recorded exchange for a final starter. Each figure covers the whole deal.</p>'+
+        prices.map(r=>'<details><summary>'+esc(r.name)+' · full exchange</summary><p>Sent '+esc(r.sent.join(' + '))+'</p><p>Received '+esc(r.received.join(' + '))+'</p></details>').join(''):'';
       return '<div class="atlas-controls">'+controls+versus+'</div><div class="champion-profile"><small>Championship Fingerprint · '+esc(anchor.year)+'</small><h3>'+esc(anchor.name)+'</h3><p>Highlighted marker shows the selected champion in each eligible cohort.</p><div class="cohort-strips">'+strips+'</div></div><p>'+esc(issue.leagueName)+' · Championship Magazine through '+esc(issue.season)+'. '+
-        (key==='allPlay'?'Regular-season all-play compares each weekly score to the other teams in that season.':'Point comparisons require the selected season or verified matching scoring rules, lineup format, season length and league size.')+'</p>'+
+        (key==='allPlay'?'Regular-season all-play compares each weekly score to the other teams in that season.':'Point comparisons require the selected season or verified matching scoring rules, lineup format, season length and league size.')+'</p>'+field+finalistChart+titleGame+construction+spend+
         '<h4>'+esc(anchor.name)+' · '+num(measure.read(anchor))+(Number.isFinite(measure.read(anchor))?' '+esc(measure.unit):'')+'</h4><p>'+eligible.length+' of '+cohort.length+' eligible seasons have this measure.</p>'+
         bars(eligible.map(r=>[r.year+' · '+r.name,measure.read(r)]),measure.unit)+
         table(['Year','Champion','Record','Regular-season points per game','Title-game pts','Final margin (pts)'],rows.map(r=>[
@@ -225,6 +295,9 @@ window.fsfflStudioHistory = (() => {
     const metrics={points:['Points scored','pts'],wins:['Head-to-head wins','wins'],winPct:['Head-to-head win rate','%'],
       allPlay:['All-play win rate','%'],ppg:['Points per game','pts/game'],against:['Points against','pts'],
       margin:['Average scoring margin','pts/game'],peak:['Highest weekly score','pts'],floor:['Lowest weekly score','pts']};
+    for(const [key,label,unit] of [['deals','Completed trades','deals'],['firstsIn','Firsts acquired in trades','rights'],['firstsOut','Firsts sent in trades','rights']]){
+      if(panels.some(p=>p.teams.some(t=>Number.isFinite(t.values?.[key]))))metrics[key]=[label,unit];
+    }
     const metric=Object.hasOwn(metrics,focus.metric)?focus.metric:'points';
     const [measure,unit]=metrics[metric];
     // All franchises in a verified regular-season panel played the same number of weeks.
@@ -250,7 +323,9 @@ window.fsfflStudioHistory = (() => {
     const earliest=panels[0];
     const more=earliest?.previous && earliest.year>Number(focus.minRankYear||0);
     const load=(years,caption)=>`<button type="button" data-rank-years="${years.join(',')}" ${focus.rankPending?'disabled':''}>${esc(caption)}</button>`;
-    const actions=(missing.length?load(missing,'Load all scorecard metrics · '+missing.join(', ')):'')+
+    const activityYears=panels.filter(p=>p.year<focus.activeSeason&&!p.teams.every(t=>Number.isFinite(t.ranks?.deals))).map(p=>p.year);
+    const activityButton=activityYears.length?`<button data-rank-years="${activityYears[activityYears.length-1]}" data-activity="true" ${focus.rankPending?'disabled':''}>Add ${activityYears[activityYears.length-1]} trade and draft-capital ranks</button>`:'';
+    const actions=activityButton+(missing.length?load(missing,'Load all scorecard metrics · '+missing.join(', ')):'')+
       (more?load([earliest.year-1],'Add '+(earliest.year-1)+' season'):'')+
       (focus.rankStatus?'<p role="status">'+esc(focus.rankStatus)+'</p>':'');
     if(!selected)return actions+'<p>No verified franchise rank in this edition.</p>'+
@@ -290,10 +365,19 @@ window.fsfflStudioHistory = (() => {
     const leagueTable='<details><summary>All franchise ranks by season</summary>'+
       table(['Franchise',...panels.map(p=>p.year)],franchises.map(t=>[t.name,...rowsFor(t).map(({entry})=>
         Number.isFinite(rankOf(entry))?'#'+rankOf(entry):'—')]))+'</details>';
+    const current=panels.at(-1),prior=panels.at(-2);
+    const now=current.teams.find(t=>identity(t)===identity(selected)),then=prior?.teams.find(t=>identity(t)===identity(selected));
+    const connected=now&&then&&current.year===prior.year+1&&current.previous!=null&&String(current.previous)===String(prior.league);
+    const movement=connected&&Number.isFinite(rankOf(now))&&Number.isFinite(rankOf(then))?
+      `<p><b>${esc(now.name)}</b> · #${rankOf(then)} in ${prior.year} → #${rankOf(now)} in ${current.year} for ${esc(measure.toLowerCase())}.</p>`:'';
+    const peer=now&&window.fsfflStudioLibrary?.historicalPeer(current,prior,now.slot);
+    const comparable=peer?`<aside class="historical-comparison"><small>Across the archive</small><h4>A similar season for ${esc(now.name)}</h4>
+      <p>Among the ${peer.size-1} other franchises in ${prior.year}, only ${esc(peer.peer.name)} finished within one place on all three measures.</p>
+      ${table(['League rank',current.year+' · '+now.name,prior.year+' · '+peer.peer.name],[['Points scored','points'],['Wins','wins'],['Trade activity','deals']].map(([label,key])=>[label,'#'+now.ranks[key],'#'+peer.peer.ranks[key]]))}</aside>`:'';
     return `<figure class="rank-race"><figcaption><small>Regular season · ${esc(measure)}</small><h3>${headline}</h3></figcaption>
       <div class="atlas-controls">${controls}</div>${hasRank?plot(franchises.filter(t=>t!==selected).map(t=>paths(t,false)).join('')+paths(selected,true)):'<p>This edition has no verified ranks for this measure. Open the season scorecards below.</p>'}</figure>`+
       (changes.length?'<p>League settings changed entering '+esc(changes.join(', '))+'. Each point still shows the finish under that year’s rules.</p>':'')+
-      actions+'<p>Each rank is relative to that season’s league. #1 is the highest value. Ties share rank. A gap means the season, franchise link or measure is unverified.</p>'+leagueTable+
+      movement+comparable+actions+'<p>Each rank is relative to that season’s league. #1 is the highest value. Ties share rank. A gap means the season, franchise link or measure is unverified.</p>'+leagueTable+
       franchises.map(t=>'<details><summary>'+esc(t.name)+'</summary>'+plot(paths(t,true))+table(headers,yearRows(t))+'</details>').join('');
   }
   return {titles,source,endpoint,render};

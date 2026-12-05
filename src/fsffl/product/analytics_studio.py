@@ -26,6 +26,24 @@ METRICS = {
 }
 
 
+# Snapshot and completed-week measures can share a franchise, but not an axis window.
+for key, label, unit, window, explanation in (
+    ("starterPoints", "Starting lineup projection", "pts", "snapshot", "Sum of complete nonnegative full-season starter projections."),
+    ("topThree", "Top-three starter share", "%", "snapshot", "Share of starting points from the three highest projections. Requires at least three starters."),
+    ("ageGap", "Production age minus roster age", "years", "snapshot", "Production-weighted starter age minus the complete roster mean at this cutoff."),
+    ("firsts", "Confirmed first-round rights", "rights", "snapshot", "First-round rights held in the recorded draft inventory. Requires complete confirmed first-round ownership."),
+    ("pointsFor", "Points scored", "pts", "weekly", "Total fantasy points on covered regular-season scorecards."),
+    ("perGame", "Scoring average", "pts/game", "weekly", "Points per game across the complete weekly slates included."),
+    ("ceiling", "Best weekly score", "pts", "weekly", "Highest observed score through the selected week."),
+    ("floor", "Lowest weekly score", "pts", "weekly", "Lowest observed score through the selected week."),
+    ("scheduleGap", "Head-to-head minus all-play wins", "wins", "weekly", "Head-to-head win credit less all-play win credit on exactly the same slates."),
+):
+    METRICS[key] = dict(label=label, unit=unit, window=window, basis="Completed regular-season slates" if
+                        window == "weekly" else "Roster and draft inventory at State cutoff", definition=explanation)
+for key, measure in METRICS.items():
+    measure.setdefault("window", "weekly" if key in ("wins", "allPlay") else "snapshot")
+
+
 class _PlayerEvidence(BaseModel):
     player_id: str
     full_name: str
@@ -77,8 +95,9 @@ def _lineup(view):
         "rosterAge": view.roster_average_age if view.known_age_count == len(view.players) else None,
         "starterAge": view.starter_average_age if view.known_starter_age_count == len(starters) else None,
         "pointsAge": profile.get("pointsAge"),
+        "positions": {pos.value: sum(p.position == pos for p in view.players) for pos in {p.position for p in view.players}},
         "starters": [dict(id=p.player_id, name=p.full_name, position=p.position.value,
-                          points=p.season_fantasy_points_projection) for p in starters],
+                          points=p.season_fantasy_points_projection, age=p.age_years) for p in starters],
     }
 
 
@@ -101,7 +120,7 @@ def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
     uncertain = state.unconfirmed_pick_ids()
-    return dict(version=1, metrics=METRICS, league=state.league.name, leagueId=state.league.league_id,
+    return dict(version=2, metrics=METRICS, league=state.league.name, leagueId=state.league.league_id,
                 season=state.league.season, asOf=state.as_of.isoformat(), stateId=state_id,
                 generation=runtime.publication_generation_id, cutoff=cutoff, slots=slots, weeks=sorted(slates),
                 missingWeeks=sorted(set(range(1, cutoff + 1)) - slates.keys()), teams=teams,
