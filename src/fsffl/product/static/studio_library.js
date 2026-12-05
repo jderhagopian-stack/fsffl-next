@@ -15,6 +15,8 @@ window.fsfflStudioLibrary = (() => {
       ['spread','Season projection uncertainty','pts (SD)','Published full-season Forecast standard deviation.'],
       ['marketIndex','Broad Market index','index','Published Broad Market reference scale.'],
       ['intrinsicIndex','3-Year Intrinsic index','index','Published three-year Intrinsic reference scale.'],
+      ['threeYearContribution','3-Year marginal contribution','marginal pts','Published Y1–Y3 marginal contribution from the matched Career components. Read on the three-year scale.'],
+      ['careerContribution','Career marginal contribution','marginal pts','Published forward Career reference including the terminal component. Read on the Career scale.'],
       ['careerIndex','Career Intrinsic index','index','Published career-horizon reference scale.']]),
     owner:metrics('Completed season receipts',[
       ['deals','Completed trades','deals','Distinct completed trades on receipts attributed to this owner.'],
@@ -26,6 +28,9 @@ window.fsfflStudioLibrary = (() => {
     trade:metrics('Completed season receipts',[
       ['sides','Participating franchises','franchises','Number of sides on the completed receipt.'],
       ['size','Received package entries','entries','Total entries received across all sides.'],
+      ['draftRights','Draft rights exchanged','rights','Count of received, identified draft rights across all sides of the receipt.'],
+      ['acquiredStarts','Starts by acquired players','starts','Regular-season starts while acquired players remained on the receiving roster. Requires complete observed weeks for every acquired player.'],
+      ['acquiredPoints','Starter points from acquired players','pts','Regular-season points in those verified starts, across both sides or all sides of a multi-team deal.'],
       ['biggest','Largest single-side return','entries','Most incoming entries on any single side.']]),
     draft:metrics('Verified exercised draft rights',[
       ['round','Draft round','round','Round on the verified rookie draft board.'],
@@ -73,6 +78,8 @@ window.fsfflStudioLibrary = (() => {
     if(subject==='player')return (input.players||[]).map(p=>{
       const market=pct(p.broad_market_percentile),intrinsic=pct(p.intrinsic_percentile);
       return {id:p.player_id,name:p.full_name,group:p.position,team:p.owner_team_id,values:{market,intrinsic,gap:difference(intrinsic,market),age:p.age_years,forecast:p.season_fantasy_points_projection,spread:p.season_forecast_stddev,
+        threeYearContribution:p.three_year_source==='career_current_y1_y3_components'&&p.intrinsic_status==='ready'?p.three_year_raw_intrinsic_value:null,
+        careerContribution:p.career_status==='ready'?p.raw_career_forward_reference:null,
         marketIndex:p.broad_market_value_index,intrinsicIndex:p.intrinsic_value_index,careerIndex:p.career_intrinsic_index}};
     });
     if(subject==='season')return (input.panels||[]).flatMap(panel=>panel.teams.map(t=>({
@@ -81,9 +88,16 @@ window.fsfflStudioLibrary = (() => {
     })));
     if(subject==='draft')return (input.selections||[]).map(p=>({id:p.right,name:p.name+' · '+p.selection,group:p.kind||'Round '+p.round,values:p}));
     const trades=input.trades||[];
-    if(subject==='trade')return trades.map(t=>({id:t.id,name:t.completed.slice(0,10)+' · '+t.sides.map(s=>s.franchise).join(' / '),
-      group:t.completed.slice(0,7),receipt:t,values:{sides:t.sides.length,size:t.sides.reduce((n,s)=>n+s.incoming.length,0),
-        biggest:Math.max(...t.sides.map(s=>s.incoming.length))}}));
+    if(subject==='trade')return trades.map(t=>{
+      const sides=t.sides,typed=sides.every(s=>Array.isArray(s.players)),players=typed?sides.flatMap(s=>s.players):[];
+      const observed=players.length>0&&players.every(p=>Number.isInteger(p.checked)&&p.checked>0&&p.missing===0&&
+        Number.isInteger(p.starts)&&p.starts>=0&&p.starts<=p.checked&&finite(p.points));
+      return {id:t.id,name:t.completed.slice(0,10)+' · '+sides.map(s=>s.franchise).join(' / '),
+        group:t.completed.slice(0,7),receipt:t,values:{sides:sides.length,size:sides.reduce((n,s)=>n+s.incoming.length,0),
+          biggest:Math.max(...sides.map(s=>s.incoming.length)),draftRights:sides.every(s=>Array.isArray(s.rights))?
+            sides.reduce((n,s)=>n+s.rights.length,0):null,acquiredStarts:observed?players.reduce((n,p)=>n+p.starts,0):null,
+          acquiredPoints:observed?players.reduce((n,p)=>n+p.points,0):null}};
+    });
     const owners=new Map();
     function remember(s){
       if(!s.owner)return;
@@ -140,6 +154,7 @@ window.fsfflStudioLibrary = (() => {
     const rules=[
       {key:'ageGap',min:2,spread:1,id:'age',title:'Older starters carry a younger roster',unit:'years'},
       {key:'share',min:20,spread:4,id:'exposure',title:'One starter carries an outsized share',unit:'%'},
+      {key:'winsSpread',min:0,spread:.5,id:'outlook',title:'The widest range of simulated wins',unit:'wins (SD)'},
       {key:'scheduleGap',min:1.5,spread:1,id:'standings',title:'The record and scoring tell different stories',unit:'wins',signed:true}
     ];
     const found=[];

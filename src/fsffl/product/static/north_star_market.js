@@ -261,7 +261,8 @@
     }
     const pendingTab=pending.marketTab==="trade_finder"?"for_you":pending.marketTab;
     if(TABS.some(row=>row[0]===pendingTab))market.tab=pendingTab;
-    if(pending.marketIntent&&window.fsfflMarketIntent?.set)window.fsfflMarketIntent.set(pending.marketIntent,pending.marketValue||"");
+    if(pending.marketIntent&&pending.teamId&&(pending.stateId!==context().state_id||pending.teamId!==context().team_id))return;
+    if(pending.marketIntent!=='goal'&&pending.marketIntent&&window.fsfflMarketIntent?.set)window.fsfflMarketIntent.set(pending.marketIntent,pending.marketValue||"");
     if(pending.marketIntent)window.fsfflStrategicExplore?.applyIntent?.(pending.marketIntent,pending.marketValue||"");
     return pending;
   }

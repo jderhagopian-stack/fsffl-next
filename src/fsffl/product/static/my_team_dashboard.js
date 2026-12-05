@@ -531,7 +531,11 @@ function mobileFranchiseOverview(){
     (evidence?'<p>'+m.esc(evidence)+'</p>':'')+'<div class="ed-decision-links">'+
     (starter?m.link('ed-exposure',starter.player_id,'Stress-test the lineup','Open the player-unavailable scenario'):'')+
     (signal?((view.players||[]).some(p=>p.position===signal.position)?m.link('ed-depth-room',signal.position,'Inspect the '+signal.position+' depth','Compare starters and reserves'):m.link('franchise-current-slot',signal.position,'Inspect the '+signal.position+' slot','Open the league comparison')):m.link('franchise-tab','roster','Inspect roster depth'))+
-    (signal&&['QB','RB','WR','TE'].includes(signal.position)?m.link('ed-find-depth',signal.position,'Scout available '+signal.position+'s','Inspect free agents and evaluate an add/drop'):'')+'</div>'+reserveRead+'</section>';
+    (signal&&['QB','RB','WR','TE'].includes(signal.position)?m.link('ed-find-depth',signal.position,'Scout available '+signal.position+'s','Inspect free agents and evaluate an add/drop'):'')+'</div>'+reserveRead+
+    '<details class="ed-goal-search"><summary>Explore trade opportunities for this franchise</summary><div>'+
+    [['current_competitiveness','Current season'],['three_year_contribution','3-Year contribution'],['career_contribution','Career contribution']].map(([goal,label])=>
+      '<button type="button" data-hq-objective="'+goal+'">'+label+'</button>').join('')+
+    (reserve?'<button type="button" data-hq-reserve="'+m.esc(reserve.player_id)+'">Explore returns for '+m.esc(reserve.full_name)+'</button>':'')+'</div></details></section>';
   const slots=window.fsfflEdition.positionRooms(rows);
   const years=franchiseNSPickSeasons();
   const capital=years.map(([year,rights])=>'<button type="button" class="rights-team" data-mf-pick-year="'+myTeamEsc(year)+'" aria-label="'+myTeamEsc(year)+' draft, '+rights.length+' owned picks"><b>'+myTeamEsc(year)+'</b><span>'+rights.map(r=>'<i class="round-'+myTeamEsc(r.pick?.round)+'">'+myTeamEsc(r.pick?.round??'—')+'</i>').join('')+'</span><strong>'+rights.length+'</strong></button>').join('');
@@ -712,6 +716,11 @@ function renderFranchiseNorthStar(){
     const room=event.currentTarget.dataset.edDepthRoom;
     fsfflMyTeamState.rosterPosition=(view.players||[]).some(p=>p.position===room)?room:'';
     fsfflMyTeamState.franchiseRosterFilter='all';fsfflMyTeamState.franchiseTab='roster';renderFranchiseNorthStar();
+  });
+  panel.querySelectorAll('[data-hq-objective],[data-hq-reserve]').forEach(button=>button.onclick=()=>{
+    const reserve=button.dataset.hqReserve;
+    window.fsfflNavigateTo({route:'opportunities',marketTab:'trade_finder',marketIntent:reserve?'shop':'goal',
+      marketValue:reserve?'player:'+reserve:button.dataset.hqObjective,stateId:state.context.state_id,teamId:state.context.team_id});
   });
   panel.querySelector('[data-ed-find-depth]')?.addEventListener('click',event=>window.fsfflNavigateTo({route:'opportunities',marketTab:'free_agents',position:event.currentTarget.dataset.edFindDepth,stateId:state.context.state_id,teamId:view.team_id}));
   panel.querySelectorAll('[data-roster-lens]').forEach(b=>b.onclick=()=>{fsfflMyTeamState.rosterLens=b.dataset.rosterLens;renderFranchiseNorthStar();});

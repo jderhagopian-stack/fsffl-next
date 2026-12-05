@@ -219,3 +219,38 @@ def test_indexed_pick_path_reuses_trade_evidence_and_rejects_old_context():
                 for trade in payload["trades"] for side in trade["sides"] for player in side["players"]]
     labels = {row["roster"]: row["franchise"] for row in payload["participants"]}
     assert sorted(acquired) == [(1, "sleeper:player:p", labels[2]), (2, "sleeper:player:p", labels[1])]
+
+
+def test_successor_receipts_require_ordered_transfers_by_verified_participants():
+    for ambiguous, unknown_party in ((False, False), (True, False), (False, True)):
+        client, current, state, source = harness()
+        current["state"] = state
+        original = source.fetch_championship_evidence
+        transfer = dict(transaction_id="next", type="trade", status="complete",
+                        status_updated=int(datetime(2026, 1, 2, tzinfo=UTC).timestamp() * 1000),
+                        roster_ids=[1, 3] if unknown_party else [1, 2], adds={"q": 2}, drops={"q": 1},
+                        draft_picks=[dict(season="2027", round=2, roster_id=2, owner_id=1, previous_owner_id=2)])
+        reverse = deepcopy(transfer)
+        reverse.update(transaction_id="tied", draft_picks=[dict(transfer["draft_picks"][0], owner_id=2, previous_owner_id=1)])
+
+        def evidence(lid, part=""):
+            if lid == "11" and part == "transactions/1":
+                return [transfer, reverse] if ambiguous else [transfer]
+            return original(lid, part)
+
+        source.fetch_championship_evidence = evidence
+        result = client.post("/api/behavioral/trade-results/2025")
+        assert result.status_code == 200, result.text
+        data = result.json()
+        rights = [right for trade in data["trades"] for side in trade["sides"] for right in side["rights"]]
+        if ambiguous or unknown_party:
+            assert data["successorReceipts"] == {}
+            assert all(right["successorTransfers"] == [] for right in rights)
+        else:
+            assert all(right["successorTransfers"] == ["next"] for right in rights)
+            assert list(data["successorReceipts"]) == ["next"]
+            receipt = data["successorReceipts"]["next"]
+            assert receipt["season"] == 2026
+            foxes, bears = receipt["sides"]
+            assert foxes["outgoing"] == bears["incoming"] == ["Archived player q"]
+            assert foxes["incoming"] == bears["outgoing"] == ["Bears · 2027 Round 2"]

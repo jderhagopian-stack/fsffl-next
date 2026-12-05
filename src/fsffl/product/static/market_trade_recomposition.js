@@ -87,8 +87,16 @@
         if(!point)return [];
         offerRows.set(key,point);
         const terms=side=>(point[side]||[]).map(t=>t.label).filter(Boolean).join(' + ');
+        const effects=point.counter_review?.effects;
+        const comparison=[['current','Weekly points'],['three_year','3-Year'],['career','Career']].map(([key,name])=>{
+          if(key==='current'&&effects?.basis!=='remaining_regular_season_weekly_mean')return '';
+          const a=effects?.teams?.[result.focal_team_id]?.[key],b=effects?.teams?.[result.counterparty_team_id]?.[key];
+          if(!finite(a)||!finite(b))return '';
+          return '<tr><th>'+name+'</th><td>'+signed(a,2)+'</td><td>'+signed(b,2)+'</td></tr>';
+        }).join('');
+        const chart=comparison?'<table class="ed-terms-comparison"><caption>Screened change by franchise</caption><thead><tr><th>Measure</th><th>Managed</th><th>Partner</th></tr></thead><tbody>'+comparison+'</tbody></table>':'';
         return ['<article><small>'+title+'</small><h4>'+esc(terms('counterparty_assets'))+'</h4><p>Send '+esc(terms('focal_assets'))+
-          '</p><button type="button" class="secondary-button" data-ed-load-offer="'+key+'">Load '+title.toLowerCase()+'</button></article>'];
+          '</p>'+chart+'<button type="button" class="secondary-button" data-ed-load-offer="'+key+'">Load '+title.toLowerCase()+'</button></article>'];
       });
       panel.innerHTML=cards.length?'<p>'+Number(plan.eligible_count)+' eligible terms in this search.</p><div class="ed-offer-grid">'+cards.join('')+'</div>':
         '<p>No supported opening offer emerged from these evaluated terms. Adjust the package to explore another exchange.</p>';
@@ -119,11 +127,19 @@
     const number=v=>finite(v)?v.toLocaleString(undefined,{maximumFractionDigits:1}):'Unavailable';
     const ledgers=id=>[['three_year','3-Year'],['career','Career']].map(([key,label])=>{
       const side=evidence?.side_a_team_id===id?'side_a':evidence?.side_b_team_id===id?'side_b':null;
-      const ledger=side&&evidence?.[key]?.[side];
-      if(ledger?.status!=='complete')return '<tr><th>'+label+'</th><td colspan="3">Published terms incomplete</td></tr>';
-      const net=nativeDelta(result,key,id);
-      return '<tr><th>'+label+'</th><td>'+number(ledger.sent_mean)+'</td><td>'+number(ledger.received_mean)+'</td><td>'+
-        (finite(net)?signed(net,1):'Unavailable')+'</td></tr>';
+      const horizon=evidence?.[key],ledger=side&&horizon?.[side],adjusted=side&&horizon?.roster_adjusted?.[side];
+      if(ledger?.status!=='complete')return '<section><h5>'+label+'</h5><p>Published terms incomplete.</p></section>';
+      const matched=adjusted?.team_id===id&&ledger.scale?.scale_id&&adjusted.scale?.scale_id===ledger.scale.scale_id&&adjusted.scale.version===ledger.scale.version;
+      const net=matched?nativeDelta(result,key,id):null;
+      const cost=matched?adjusted.mandatory_cut_intrinsic_cost:null;
+      const gross=matched?adjusted.raw_trade_intrinsic_delta:ledger.mean_delta;
+      const cuts=matched?(adjusted.cut_player_ids||[]):[];
+      const legs=[['Received',ledger.received_mean],['Sent',finite(ledger.sent_mean)?-ledger.sent_mean:null],['Before cuts',gross],['Mandatory cut cost',finite(cost)?-cost:null],['After cuts',net]];
+      const peak=Math.max(0,...legs.map(([,v])=>finite(v)?Math.abs(v):0));
+      return '<section class="ed-waterfall"><header><h5>'+label+'</h5><strong>'+signed(net,2)+'</strong></header>'+
+        '<dl>'+legs.map(([name,v])=>
+          '<div><dt>'+name+'</dt><dd><i class="ed-delta-axis" aria-hidden="true"><em class="'+(v<0?'negative':'positive')+'" style="width:'+(peak&&finite(v)?50*Math.abs(v)/peak:0)+'%"></em></i>'+signed(v,2)+'</dd></div>').join('')+'</dl>'+
+        (cuts.length?'<small>Required cuts · '+cuts.map(pid=>esc(storyPlayerName(pid)||pid)).join(', ')+'</small>':'')+'</section>';
     }).join('');
     function objectiveReading(teamId){
       const assessment=result.objective_assessment;
@@ -143,8 +159,8 @@
       const terms=selectedLabels(index?'counterparty':'focal');
       return '<article class="ed-deal-side"><header><small>'+(index?'Counterparty':'Managed franchise')+'</small><h3>'+
         esc(label)+'</h3><p>Would send <b>'+esc(terms.join(' + ')||'No assets selected')+'</b></p></header>'+
-        outlook+'<div class="ed-ledger"><h4>Dynasty contribution</h4><table><thead><tr><th>Horizon</th><th>Sent</th><th>Received</th><th>After cuts Δ</th></tr></thead><tbody>'+
-        ledgers(id)+'</tbody></table><small>Raw Shapley contribution in each horizon</small></div>'+objectiveReading(id)+'</article>';
+        outlook+'<div class="ed-ledger"><h4>Dynasty contribution after required cuts</h4>'+
+        ledgers(id)+'<small>Raw Shapley contribution in each horizon</small></div>'+objectiveReading(id)+'</article>';
     }).join('');
     const proofs=result.simulation_counterfactual_deltas||[];
     const paired=proofs.length===2&&proofs.every(p=>p.regular_season_common_worlds&&p.postseason_common_worlds);

@@ -67,7 +67,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return total > 0 ? {rows,total} : null;
   }
   function value(team,key,data,through) {
-    if(['expectedWins','playoffOdds','titleOdds','byeOdds'].includes(key))return team.outlook?.[key];
+    if(['expectedWins','playoffOdds','titleOdds','byeOdds','firstPlaceOdds','remainingWins','winsSpread'].includes(key))return team.outlook?.[key];
     if (['rosterAge','starterAge','pointsAge'].includes(key)) return team.lineup?.[key];
     if(key==='ageGap')return Number.isFinite(team.lineup?.pointsAge)&&Number.isFinite(team.lineup?.rosterAge)?team.lineup.pointsAge-team.lineup.rosterAge:null;
     if(key==='firsts'){
@@ -166,7 +166,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const totalReading=cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points';
     const controls=positive.map(([position,points])=>{
       const contributors=cohort.rows.filter(row=>row.position===position);
-      const reading=contributors.length+' projected starter'+(contributors.length===1?'':'s')+' · '+num(points)+' points · '+num(100*points/cohort.total)+'% of lineup production';
+      const leader=contributors.reduce((best,p)=>p.points>best.points?p:best);
+      const leadShare=num(100*leader.points/points);
+      const reading=contributors.length+' projected starter'+(contributors.length===1?'':'s')+' · '+num(points)+' points · '+num(100*points/cohort.total)+'% of lineup production. '+leader.name+' supplies '+leadShare+'% of this position’s points.';
       return '<option value="'+esc(position)+'" data-reading="'+esc(reading)+'">'+esc(position)+' · '+num(100*points/cohort.total)+'% of points</option>';
     }).join('');
     return '<div class="anatomy-canvas"><label>Position group<select data-anatomy-focus><option value="" data-reading="'+esc(totalReading)+'">All starters</option>'+controls+'</select></label>'+
@@ -365,8 +367,8 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       note='Showing '+displayed.length+' of '+rows.length+' observations in the selected order';
     }
     content+=text(30,height-19,note,14);
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><title>'+esc(title)+'</title><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#0b1f44">'+content+'</g></svg>';
-    download('fsffl-chart.svg',new Blob([svg],{type:'image/svg+xml'}));
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><title>'+esc(title)+'</title><desc>'+esc(basis+' · '+labels.join(' / '))+'</desc><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#0b1f44">'+content+'</g></svg>';
+    download('fsffl-'+encoding.toLowerCase()+'-'+title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,64)+'.svg',new Blob([svg],{type:'image/svg+xml'}));
   }
   function exportRows(headers,rows) {
     const cell=v=>{
@@ -377,13 +379,33 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const csv=[headers,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
     download('fsffl-studio.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   }
+  let datasetRead;
+  function publishedStudio(context){
+    const {user_id,league_id,team_id,state_id}=context;
+    const publication_generation_id=context.capability_readiness?.publication?.generation_id||context.publication_generation_id;
+    const url='/api/analytics/studio?state_id='+encodeURIComponent(state_id);
+    if(!user_id||!league_id||!team_id||!publication_generation_id)return api(url);
+    const key=JSON.stringify([user_id,league_id,team_id,state_id,publication_generation_id]);
+    if(datasetRead?.key===key&&Date.now()<datasetRead.expires)return datasetRead.request;
+    const entry={key,expires:Date.now()+20000};
+    entry.request=api(url).catch(error=>{
+      if(datasetRead===entry)datasetRead=null;
+      throw error;
+    });
+    datasetRead=entry;
+    entry.request.then(data=>{
+      if(datasetRead===entry&&(data.generation!==publication_generation_id||data.stateId!==state_id||data.leagueId!==league_id||
+        !data.teams?.length||data.teams.some(team=>!team.lineup)))datasetRead=null;
+    },()=>{});
+    return entry.request;
+  }
   window.fsfflWeeklyCover = async function(root,context) {
     if(!root || !context?.team_id || !context.state_id)return;
     const {state_id,league_id,team_id,user_id}=context;
     const generationOf=scope=>scope?.capability_readiness?.publication?.generation_id || scope?.publication_generation_id;
     const generation=generationOf(context);
     let data;
-    try{data=await api('/api/analytics/studio?state_id='+encodeURIComponent(state_id));}catch{return;}
+    try{data=await publishedStudio(context);}catch{return;}
     if(!root.isConnected || state.route!=='reports' || state.context?.user_id!==user_id ||
         state.context?.state_id!==state_id || state.context?.league_id!==league_id || state.context?.team_id!==team_id ||
         data?.stateId!==state_id || data.leagueId!==league_id || generationOf(state.context)!==generation ||
@@ -391,13 +413,16 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const team=data.teams.find(t=>t.id===team_id);
     const weeks=team?.weeks;
     if(!weeks?.length || weeks.length!==data.weeks.length || weeks.some(w=>!['W','L','T'].includes(w.result)))return;
-    const finding=window.fsfflStudioLibrary.discoveries(data,value,data.cutoff).find(f=>f.key==='scheduleGap');
+    const leads=window.fsfflStudioLibrary.discoveries(data,value,data.cutoff);
+    const spread=leads.find(f=>f.key==='winsSpread');
+    const finding=leads.find(f=>f.key==='scheduleGap');
     const desk=root.closest('.press-spread')?.querySelector('[data-weekly-discovery]');
     if(desk){
       const subject=finding?.team||team,series=subject.weeks||[];
       const peak=series.reduce((max,w)=>Math.max(max,w.points??0),0);
       const covered=series.length===data.weeks.length&&series.every((w,i)=>w.week===data.weeks[i]&&Number.isFinite(w.points)&&w.points>=0);
       desk.innerHTML=(finding?'<b>'+esc(subject.name)+'</b><p>'+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+esc(data.cutoff)+'.</p>':'')+
+        (spread?'<p><b>'+esc(spread.team.name)+'</b> has the widest simulated wins spread, '+num(spread.amount)+' wins (SD), against a league median of '+num(spread.median)+'.</p>':'')+
         (covered&&peak>0?'<figure class="weekly-ribbon"><figcaption>Weekly scoring · '+esc(subject.name)+'</figcaption><div aria-hidden="true">'+series.map(w=>'<i style="height:'+100*w.points/peak+'%"></i>').join('')+'</div>'+
           '<label>Week <select data-ribbon-week>'+series.map((w,i)=>'<option value="'+i+'">'+esc(w.week)+'</option>').join('')+'</select></label> <output aria-live="polite"></output></figure>':'');
       const select=desk.querySelector('[data-ribbon-week]');
@@ -534,7 +559,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const openToken=Symbol();root.studioOpenToken=openToken;
     const active=()=>root.studioOpenToken===openToken && state.context?.publication_generation_id===context.publication_generation_id && state.context?.user_id===account && root.isConnected && state.route==='reports' && state.context?.state_id===stateId && state.context?.league_id===league && state.context?.team_id===managed;
     let data;
-    try {data=await api('/api/analytics/studio?state_id='+encodeURIComponent(stateId));}
+    try {data=await publishedStudio(context);}
     catch(error){if(active())root.textContent=error.message;return;}
     if (!active() || data.stateId!==stateId || data.leagueId!==league || (context.publication_generation_id && data.generation!==context.publication_generation_id)) return;
     const initialKey=data.teams.some(t=>Number.isFinite(t.lineup?.pointsAge))?'pointsAge':data.weeks.length?'wins':'pointsAge';
@@ -581,9 +606,18 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }catch(err){libraryMessage=err.message;shelf.loaded=false;}
       finally{saving=false;if(active()){q.tab='Collect';render();}}
     }
-    function saveView(exhibit=''){
+    function saveView(exhibit='',freeze=false){
       const item=bookmark(exhibit);
-      const identical=old=>Object.keys(item).every(k=>['name','pinned'].includes(k)||item[k]===old[k]);
+      if(freeze){
+        const chart=chartData();
+        if(!canFreeze(chart))return;
+        item.frozen={as_of:data.asOf,labels:chart.labels,rows:chart.rows};
+      }
+      const sameObservations=(a,b)=>!a||!b ? a==null&&b==null :
+        Date.parse(a.as_of)===Date.parse(b.as_of)&&JSON.stringify(a.labels)===JSON.stringify(b.labels)&&
+        JSON.stringify(a.rows)===JSON.stringify(b.rows);
+      const identical=old=>sameObservations(old.frozen,item.frozen)&&
+        Object.keys(item).every(k=>['name','pinned','frozen'].includes(k)||item[k]===old[k]);
       return editShelf(items=>{if(!items.some(identical))items.push(item);});
     }
     const library=window.fsfflStudioLibrary;
@@ -627,6 +661,33 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         return q.order==='low'?a.at(-1)-b.at(-1):b.at(-1)-a.at(-1);
       });
       return {rows:series.map(t=>t.row),teamIds:series.map(t=>t.id),labels:[library.subjects[q.subject],...(pair?[label(pair)]:[]),label(q.key)]};
+    }
+    function canFreeze(chart){
+      return q.subject==='franchise'&&['Bars','Scatter'].includes(q.type)&&chart.rows.length>0&&chart.rows.length<=32&&
+        chart.labels.every(l=>l.length<=140)&&chart.rows.every(r=>typeof r[0]==='string'&&r[0].length<=160)&&chart.rows.some(r=>r.slice(1).every(Number.isFinite));
+    }
+    let inspectedFreeze=-1;
+    function frozenReading(item,index){
+      const f=item.frozen;
+      if(!f)return '';
+      const observations=f.rows.filter(r=>r.slice(1).every(Number.isFinite));
+      const scatterplot=item.type==='Scatter',opened=inspectedFreeze===index;
+      const scale=values=>{
+        const low=Math.min(0,...values),high=Math.max(0,...values);
+        return n=>high === low ? 0.5 : (n-low)/(high-low);
+      };
+      const xs=scale(observations.map(row=>row[1])),ys=scale(observations.map(row=>row.at(-1)));
+      const marks=observations.map((row,i)=>{
+        const x=scatterplot?4+152*xs(row[1]):4+152*(i+.5)/observations.length,y=38-34*ys(row.at(-1));
+        return scatterplot?'<circle cx="'+x+'" cy="'+y+'" r="2.3"/>':'<line x1="'+x+'" y1="'+(38-34*ys(0))+'" x2="'+x+'" y2="'+y+'" stroke="currentColor" stroke-width="3"/>';
+      }).join('');
+      const guide='<path d="M4 3V38H156" fill="none" stroke="#99b4a7" stroke-width=".6"/>';
+      const legend=scatterplot?'Horizontal · '+esc(f.labels[1])+'<br>Vertical · '+esc(f.labels[2]):esc(f.labels[1]);
+      const graphic='<figure><svg viewBox="0 0 160 42" class="ed-saved-preview" role="img" aria-label="'+esc(f.labels.slice(1).join(' and ')+' · '+observations.length+' observations')+'">'+guide+marks+'</svg><figcaption>'+legend+'</figcaption></figure>';
+      const details=opened?'<div>'+table(f.labels,f.rows.map(([name,...ns])=>[name,...ns.map(n=>n==null?'—':String(n))]))+
+        '<details><summary>Source identifiers</summary><p>State '+esc(item.stateId)+' · Publication '+esc(item.generation||'Unavailable')+'</p></details></div>':'';
+      return '<section class="ed-frozen"><small>Saved observations · '+esc(f.as_of.slice(0,10))+'</small>'+graphic+
+        '<button data-inspect-frozen="'+index+'" aria-expanded="'+opened+'">Original values and source</button>'+details+'</section>';
     }
     async function readSubject(earlier=false,activity=false){
       const key=frameKey(),subject=q.subject,current=frames.get(key),oldest=current?.panels?.[0];
@@ -748,10 +809,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     function discoveryLead(week){
       const findings=library.discoveries(data,value,week);
       if(!findings.length)return '';
-      const copy=f=>f.key==='ageGap'?'older than the roster average':f.key==='share'?'of starting points from one player':
+      const copy=f=>f.key==='winsSpread'?'standard deviation in final wins across simulated seasons':f.key==='ageGap'?'older than the roster average':f.key==='share'?'of starting points from one player':
         f.amount>=0?'more head-to-head wins than all-play wins':'fewer head-to-head wins than all-play wins';
       return '<div class="discovery-leads">'+findings.slice(0,3).map((f,i)=>
-        `<article class="discovery-story"><small>${esc(f.team.name)} · ${f.signed?'Through Week '+week:'Projected lineup'}</small>
+        `<article class="discovery-story"><small>${esc(f.team.name)} · ${f.signed?'Through Week '+week:f.key==='winsSpread'?'Season simulation':'Projected lineup'}</small>
         <h3>${esc(f.title)}</h3><strong>${num(Math.abs(f.amount))}<em>${esc(f.unit)}</em></strong><p>${copy(f)}.</p>
         <div>League median ${f.signed?'absolute gap ':''}${num(f.median)} ${esc(f.unit)} · ${f.count} franchises</div>
         <button data-discovery-team="${esc(f.team.id)}" data-exhibit="${esc(f.id)}">See the comparison →</button></article>`).join('')+'</div>';
@@ -782,6 +843,8 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       {title:'How old is each scoring core?',key:'pointsAge',x:'rosterAge',type:'Scatter'},
       {title:'Who controls future firsts?',key:'firsts',type:'Bars'},
       {title:'Who has both draft capital and a title shot?',key:'titleOdds',x:'firsts',type:'Scatter'},
+      {title:'Which contenders have the widest range of finishes?',key:'winsSpread',x:'expectedWins',type:'Scatter'},
+      {title:'Who can finish first in the regular season?',key:'firstPlaceOdds',x:'remainingWins',type:'Scatter'},
       {title:'How tight is the playoff race?',key:'playoffOdds',x:'expectedWins',type:'Scatter'}
     ];
     function researchBoard(week){
@@ -837,7 +900,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
           <p>${esc(subject)} · ${esc(unit)}${weekly()?' · Through Week '+esc(q.week):''}</p>${q.subset==='all'?'':'<button class="builder-reset" data-builder-all>Show all ↗</button>'}${needs?'':graphic}${drill}</figure>
           <aside class="chart-settings"><h4>Refine this chart</h4><div class="builder-palette">${primary}${q.type==='Scatter'?'<button type="button" data-swap-axes>Swap axes ⇄</button>':''}${readControl}</div>${advanced}</div></details>
           <details><summary>Measure and coverage</summary><p>${esc(metrics[q.key].definition)}</p>${weekly()?coverage(data,week):''}</details>
-          <div class="builder-actions"><button data-save>Save to collection</button><button data-export>Download CSV</button><button data-graphic>Download chart</button></div></aside></div>`;
+          <div class="builder-actions"><button data-save>Save to collection</button>${canFreeze({rows,labels})?'<button data-freeze>Save frozen chart</button>':''}<button data-export>Download CSV</button><button data-graphic>Download chart</button></div></aside></div>`;
       } else {
         const status=libraryMessage||(!shelf.loaded?'Opening collection…':shelf.durable?'Private to your account and this league.':'Saved for this session. Account storage is unavailable.');
         body='<h3>Your collection</h3><p role="status">'+esc(status)+'</p>'+(libraryMessage?'<button data-reload-library>Reload collection</button>':'')+
@@ -847,7 +910,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
             const vintage=item.stateId===stateId&&item.generation===(data.generation||null);
             return '<article class="studio-saved"><small>'+esc(item.type==='Exhibit'?'Exhibit':library.subjects[item.subject])+' · '+esc(item.type)+'</small>'+
               '<p>'+esc(item.type==='Exhibit'?(exhibits[item.exhibit]||'Exhibit'):axes.join(' × '))+' · '+(vintage?'Current publication':'Earlier publication')+'</p>'+
-              '<button data-open="'+i+'">'+esc(item.name||item.key)+(vintage?'':' · Apply to current data')+'</button> '+
+              frozenReading(item,i)+'<button data-open="'+i+'">'+esc(item.name||item.key)+(vintage?'':' · Apply to current data')+'</button> '+
               '<button aria-pressed="'+item.pinned+'" data-pin="'+i+'">'+(item.pinned?'Unpin':'Pin')+'</button> <button data-remove="'+i+'">Remove</button>'+
               '<label>Name<input data-name="'+i+'" maxlength="80" value="'+esc(item.name)+'"></label></article>';
           }).join('')+(!saved.length&&shelf.loaded?'<p>Save a chart or exhibit to start your collection.</p>':'');
@@ -965,6 +1028,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       if(b.hasAttribute('data-pin')){
         const i=Number(b.dataset.pin);await editShelf(items=>{items[i].pinned=!items[i].pinned;items.sort((a,b)=>Number(b.pinned)-Number(a.pinned));});return;
       }
+      if(b.hasAttribute('data-inspect-frozen')){
+        inspectedFreeze=inspectedFreeze===Number(b.dataset.inspectFrozen)?-1:Number(b.dataset.inspectFrozen);
+        render();root.querySelector('[data-inspect-frozen="'+b.dataset.inspectFrozen+'"]')?.focus();return;
+      }
       if(b.hasAttribute('data-save-exhibit')){await saveView(q.id);return;}
       if(b.hasAttribute('data-reload-library')||b.dataset.tab==='Collect'){
         q.tab='Collect';libraryMessage='';render();
@@ -996,7 +1063,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       if(b.hasAttribute('data-weekly-chart'))Object.assign(q,{tab:'Create',subject:'franchise',group:'all',subset:q.team,key:'wins',type:'Trend'});
       else if(b.dataset.tab)q.tab=b.dataset.tab;
+      else if(b.dataset.exhibit==='outlook'&&b.dataset.discoveryTeam){q.tab='Create';q.subject='franchise';q.key='winsSpread';q.type='Bars';q.subset='all';q.group='all';q.order='high';}
       else if(b.dataset.exhibit){if(b.dataset.discoveryTeam)q.team=b.dataset.discoveryTeam;q.id=b.dataset.exhibit;q.tab='Explore';}
+      else if(b.hasAttribute('data-freeze')){await saveView('',true);return;}
       else if(b.hasAttribute('data-save')){await saveView();return;}
       else if(b.hasAttribute('data-open')){
         const s=saved[Number(b.dataset.open)];

@@ -476,3 +476,23 @@
 .ed-publication-studies{margin-top:1.25rem;padding:1rem 1.25rem;border-block:1px solid #b9c9bf}.ed-publication-studies button{margin:0 .5rem .5rem 0;min-height:44px}
 
 .ed-objective-reading{margin-top:.75rem;border-top:1px solid #d7e2db;padding-top:.6rem}.ed-objective-reading p{margin:.25rem 0;line-height:1.4}
+
+.fsffl-experience .ed-frozen{margin:.8rem 0;padding:.8rem;background:#f3f7f3;overflow-wrap:anywhere}.ed-waterfall{border-top:1px solid #cedad1;padding:.7rem 0}.ed-waterfall header,.ed-waterfall dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:.45rem}.ed-waterfall h5,.ed-waterfall dl,.ed-waterfall dd{margin:0}.ed-waterfall header strong{font-size:1.4rem;color:#17503f}.ed-waterfall dl>div{padding:.22rem 0}.ed-waterfall dd{font-variant-numeric:tabular-nums}
+
+.fsffl-experience #generic-screen .ed-terms-comparison,.fsffl-experience .ed-terms-comparison{width:100%;min-width:0;table-layout:fixed;font-size:.85rem;font-variant-numeric:tabular-nums}.ed-terms-comparison :is(td,th){padding:.28rem;overflow-wrap:anywhere}.ed-custody-trail ol{border-inline-start:3px solid #34866a;padding-inline-start:1.5rem}.ed-custody-trail li{padding:.4rem 0}.ed-owner-season{margin-block:1rem}
+
+.ed-goal-search{margin-top:.6rem}.ed-goal-search>div{display:flex;flex-wrap:wrap;gap:.4rem;padding:.5rem 0}.ed-goal-search button{min-height:44px}
+
+.ed-waterfall dl>div{display:grid;grid-template-columns:minmax(5.2rem,.9fr) minmax(0,1.5fr)}
+.ed-waterfall dd{display:grid;grid-template-columns:minmax(1rem,1fr) minmax(4rem,auto);gap:.4rem;text-align:right;align-items:center}
+.ed-delta-axis{height:.6rem;display:block;position:relative;background:linear-gradient(to right,transparent 49%,#aebbb6 49%,#aebbb6 51%,transparent 51%)}
+.ed-delta-axis em{height:.4rem;position:absolute;top:.1rem;border-radius:2px}.ed-delta-axis .negative{right:50%;background:#9a604d}.ed-delta-axis .positive{left:50%;background:#187954}
+
+.ed-saved-preview{width:min(100%,21rem);height:5rem;display:block;color:#18765b;fill:#18765b;background:#f1f6f2}
+
+.fsffl-experience .ed-frozen figure {margin:.6rem 0}
+.fsffl-experience .ed-frozen figcaption {font-size:.78rem;line-height:1.4;color:#345345}
+.fsffl-experience #generic-screen .ed-frozen table {width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+.fsffl-experience .ed-frozen th,.fsffl-experience .ed-frozen td {white-space:normal;overflow-wrap:anywhere;padding:.45rem .3rem}
+.fsffl-experience .ed-frozen th:first-child {width:40%}
+.fsffl-experience .ed-frozen th:not(:first-child),.fsffl-experience .ed-frozen td:not(:first-child) {text-align:end}

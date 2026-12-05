@@ -102,7 +102,7 @@ def test_studio_outlook_requires_matching_team_publication_and_available_event()
     def projected():
         views, _ = published_lineups(surface, "state", "gen", "league")
         return _outlook(views["team"], "team")
-    assert projected() == {"expectedWins": 7.25, "playoffOdds": 75, "titleOdds": 20}
+    assert projected() == {"expectedWins": 7.25, "playoffOdds": 75, "titleOdds": 20, "winsSpread": 1, "firstPlaceOdds": 10}
     row["outlook"] = outcome.copy()
     outcome["team_id"] = "neighbor"
     assert projected() == {}

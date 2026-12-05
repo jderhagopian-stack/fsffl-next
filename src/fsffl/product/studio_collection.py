@@ -3,9 +3,26 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_validator
 
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
+
+
+class FrozenChart(BaseModel):
+    """Private copy of a bounded consumer chart, retained at the owner's request."""
+
+    model_config = ConfigDict(extra="forbid")
+    as_of: datetime
+    labels: Annotated[list[Annotated[str, Field(max_length=140)]], Field(min_length=2, max_length=3)]
+    rows: Annotated[list[tuple[Annotated[str, Field(max_length=160)], FiniteFloat | None]
+                         | tuple[Annotated[str, Field(max_length=160)], FiniteFloat | None, FiniteFloat | None]],
+                    Field(min_length=1, max_length=32)]
+
+    @model_validator(mode="after")
+    def validate_axes(self):
+        if any(len(row) != len(self.labels) for row in self.rows) or self.as_of.tzinfo is None:
+            raise ValueError("Each observation must match its dated chart axes")
+        return self
 
 
 class StudioBookmark(BaseModel):
@@ -24,9 +41,18 @@ class StudioBookmark(BaseModel):
     subset: Annotated[str, Field(max_length=240)] = "all"
     group: Annotated[str, Field(max_length=100)] = "all"
     name: Annotated[str, Field(max_length=80)] = ""
+    frozen: FrozenChart | None = None
     pinned: bool = False
     stateId: Annotated[str, Field(min_length=1, max_length=240)]
     generation: Annotated[str | None, Field(max_length=240)] = None
+
+    @model_validator(mode="after")
+    def validate_frozen_view(self):
+        if self.frozen is not None:
+            axes = {"Bars": 2, "Scatter": 3}
+            if self.subject != "franchise" or axes.get(self.type) != len(self.frozen.labels):
+                raise ValueError("Frozen league charts require matching franchise axes")
+        return self
 
 
 class CollectionEdit(BaseModel):

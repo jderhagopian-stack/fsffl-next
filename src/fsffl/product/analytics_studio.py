@@ -45,6 +45,9 @@ for key, label, unit, definition in (
     ("expectedWins", "Expected wins", "wins", "Mean season wins in the published Simulation."),
     ("playoffOdds", "Playoff probability", "%", "Share of simulated seasons reaching the playoffs."),
     ("titleOdds", "Title probability", "%", "Share of simulated seasons winning the championship."),
+    ("firstPlaceOdds", "Regular-season first-place probability", "%", "Share of simulated seasons finishing first before the playoffs."),
+    ("remainingWins", "Expected remaining wins", "wins", "Published mean wins in remaining regular-season games."),
+    ("winsSpread", "Season wins variability", "wins (SD)", "Standard deviation of simulated final regular-season wins."),
     ("byeOdds", "Bye probability", "%", "Share of simulated seasons earning a postseason bye."),
 ):
     METRICS[key] = dict(label=label, unit=unit, window="snapshot", basis="Published season Simulation", definition=definition)
@@ -120,7 +123,10 @@ def _outlook(view, team_id):
     outcome = view.outlook if isinstance(view, _TeamEvidence) else getattr(getattr(view, "utility", None), "competitive_outcome", None)
     if outcome is None or outcome.team_id != team_id:
         return {}
-    measures = {"expectedWins": outcome.expected_wins}
+    measures = {"expectedWins": outcome.expected_wins, "winsSpread": outcome.wins_stddev,
+                "firstPlaceOdds": 100 * outcome.first_place_probability}
+    if outcome.expected_remaining_wins is not None:
+        measures["remainingWins"] = outcome.expected_remaining_wins
     for key, probability, reason in (
         ("playoffOdds", outcome.playoff_probability, outcome.playoff_unavailability_reason),
         ("titleOdds", outcome.championship_probability, outcome.championship_unavailability_reason),
