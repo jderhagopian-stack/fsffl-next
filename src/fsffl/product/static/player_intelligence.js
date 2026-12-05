@@ -97,7 +97,10 @@
     const minimum=Math.min(...values,0),maximum=Math.max(...values,1),range=maximum-minimum;
     const fitted=window.fsfflStudioEnabled&&(preview||!expandYears);
     const width=fitted?(window.innerWidth<620?390:660):Math.max(preview?500:620,100+rows.length*(preview?58:72)),height=fitted?225:260,pad={left:preview||fitted?44:12,right:20,top:24,bottom:40},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom,step=rows.length>1?plotW/(rows.length-1):0;
-    const x=index=>pad.left+(rows.length>1?index*step:plotW/2),y=value=>pad.top+plotH-((value-minimum)/range)*plotH;
+    const firstYear=rows[0].season,lastYear=rows.at(-1).season;
+    const x=index=>pad.left+(window.fsfflStudioEnabled?plotW*window.fsfflEdition.seasonFraction(rows[index].season,firstYear,lastYear):
+      rows.length>1?index*step:plotW/2);
+    const y=value=>pad.top+plotH-((value-minimum)/range)*plotH;
     const indexed=rows.map((row,index)=>({row,index})),actual=indexed.filter(item=>item.row.kind==='actual'),forecast=indexed.filter(item=>item.row.kind==='forecast');
     const bridge=forecast.length&&actual.length?[actual[actual.length-1],...forecast]:forecast;
     function segments(items,hasEvidence){
@@ -119,7 +122,8 @@
         `<line class="${cls} pi-single-band" x1="${x(group[0].index)}" x2="${x(group[0].index)}" y1="${y(group[0].row[lower])}" y2="${y(group[0].row[upper])}"></line>`:
         `<polygon class="${cls}" points="${points(group,upper)} ${points([...group].reverse(),lower)}"></polygon>`).join('');
     }
-    const firstForecast=forecast[0],boundary=firstForecast&&firstForecast.index>0?x(firstForecast.index)-step/2:null;
+    const seasonStep=window.fsfflStudioEnabled&&lastYear>firstYear?plotW/(lastYear-firstYear):step;
+    const firstForecast=forecast[0],boundary=firstForecast&&firstForecast.index>0?x(firstForecast.index)-seasonStep/2:null;
     const grid=[0,.25,.5,.75,1].map(f=>{const gy=pad.top+plotH-(f*plotH),label=minimum+range*f;return `<line class="pi-grid-line" x1="${pad.left}" x2="${width-pad.right}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"></line>${preview||fitted?`<text class="pi-axis-label" x="${pad.left-8}" y="${(gy+4).toFixed(1)}" text-anchor="end">${num(label,0)}</text>`:''}`}).join('');
     const actualLine=trace(actual,'expected','pi-actual-line');
     const expectedLine=trace(bridge,'expected','pi-expected-line');

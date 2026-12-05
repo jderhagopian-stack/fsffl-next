@@ -42,7 +42,9 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.match(production,/<td>0<i/);
     assert.match(production,/<td>—<\/td>/);
     assert.doesNotMatch(production,/2027|NaN/);
-    const {productionChart}=window.fsfflEdition;
+    const {productionChart,seasonFraction}=window.fsfflEdition;
+    assert.equal(seasonFraction(2022,2020,2028),.25);
+    assert.equal(seasonFraction(2026,2026,2026),.5);
     const observations=[[{year:2023,basis:'Actual',points:12},{year:2025,basis:'Actual',points:0},
       {year:2027,basis:'Forecast median',points:20},{year:2028,basis:'Forecast expected',points:999}],
       [{year:2025,basis:'Actual',points:-1}]];

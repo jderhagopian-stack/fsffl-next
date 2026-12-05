@@ -56,6 +56,10 @@ window.fsfflEdition = (() => {
       '<footer>'+(hasStarters?'Starter assignments follow the published lineup.':'Starter assignments unavailable.')+' Bars compare the selected measure across visible players.</footer></section>';
   }
 
+  function seasonFraction(year, first, last) {
+    return last > first ? (year - first) / (last - first) : 0.5;
+  }
+
   // A calendar year is shared by both series. An unobserved season breaks its line.
   function productionChart(names, series, basis) {
     const data=series.map(rows=>rows.filter(r=>Number.isInteger(r.year)&&Number.isFinite(r.points)&&(r.basis==='Actual'||r.basis===basis)));
@@ -63,7 +67,7 @@ window.fsfflEdition = (() => {
     if(!all.length)return '<p>No seasons have the selected measure.</p>';
     const years=[...new Set(all.map(r=>r.year))].sort((a,b)=>a-b);
     const first=years[0],last=years.at(-1),min=Math.min(0,...all.map(r=>r.points)),max=Math.max(1,...all.map(r=>r.points));
-    const x=year=>first===last?225:42+362*(year-first)/(last-first);
+    const x=year=>42+362*seasonFraction(year,first,last);
     const y=value=>152-(value-min)/(max-min)*124;
     const axis=[0,.5,1].map(f=>{
       const value=min+f*(max-min),pos=y(value);
@@ -120,5 +124,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
+  return {seasonFraction, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
 })();
