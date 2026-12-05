@@ -184,3 +184,10 @@
     .ed-mast {min-height:120px;}
   }
 }
+@media screen {
+  .fsffl-experience #player-intelligence-root .pi-tabs button {white-space:normal;min-width:0;overflow-wrap:normal;line-height:1.22;}
+  .fsffl-experience #player-intelligence-root .pi-chart-key {display:flex;flex-wrap:wrap;gap:6px 12px;}
+  .fsffl-experience #player-intelligence-root .pi-chart-key span {font:500 12px/1.4 system-ui;}
+  .fsffl-experience #player-intelligence-root .pi-trajectory-svg :is(.pi-axis-label,.pi-season-label) {font-size:14px;}
+  .ed-inspection button {font-family:system-ui,sans-serif;}
+}
