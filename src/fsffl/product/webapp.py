@@ -28,6 +28,7 @@ from fsffl.value.models import (
     ValueDistribution,
 )
 
+from .almanac_features import age_of_production
 from .reconciliation_intent import ReconciliationSyncIntent
 from .foreground_pressure import foreground_pressure
 from .background_jobs import (
@@ -657,6 +658,7 @@ def _team_view_payload(view, value_evidence, forecast_evidence=None) -> dict[str
     )
     return {
         **enriched.model_dump(mode="json"),
+        "projected_points_age": (age_of_production(enriched) or {}).get("pointsAge"),
         "team_market_value": _team_market_value_payload(value_evidence, enriched.team_id),
         "forecast_authority": {
             "evidence_basis": (

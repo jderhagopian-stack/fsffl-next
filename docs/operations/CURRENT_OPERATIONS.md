@@ -1,6 +1,6 @@
-## December 5 · Intelligence exploration
+## December 5 · Mobile-first consumer experience
 
-Private beta and main are at #645, `18853fad`. Chart Builder, personal collections, franchise discoveries and the five signature exhibits have a new implementation candidate on `feature/league-intelligence-exploration`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md) records the data coverage, private replay and outstanding release checks.
+Private beta and main run #646 at `e033728ce6ffbf130af0c04c8daa97d0788f9fbb`. The new 29-page mobile-first reference governs the consumer presentation, including desktop adaptations. The implementation branch is `feature/mobile-first-experience`. The [Product Experience and Visual Intelligence checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-consumer-experience) records the changes, replay coverage and open acceptance gates.
 
 ## December 4 · Product Experience 2.0 and Visual Intelligence
 

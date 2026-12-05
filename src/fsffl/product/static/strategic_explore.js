@@ -257,10 +257,16 @@
 
   function paint(){
     if(!visibleHost())return;
-    const controls=`${direction()}${refinements()}<button type="button" class="primary-button se-search" data-se-run${view.busy?' disabled':''}>${view.busy?'Discovering…':'Find opportunities'}</button>`;
-    const compact=window.fsfflStudioEnabled && view.result && !view.dirty;
+    const controls=window.fsfflStudioEnabled?'':`${direction()}${refinements()}<button type="button" class="primary-button se-search" data-se-run${view.busy?' disabled':''}>${view.busy?'Discovering…':'Find opportunities'}</button>`;
+    const compact=window.fsfflStudioEnabled;
     const open=compact && host.querySelector('.search-instructions')?.open;
-    host.innerHTML=`<div class="strategic-explore">${compact?'<details class="search-instructions"'+(open?' open':'')+'><summary>Search priorities and filters</summary>'+controls+'</details>':controls}${results()}</div>`;
+    const action='<button type="button" class="mf-action" data-se-run'+(view.busy?' disabled':'')+'>'+(view.busy?'Finding packages…':'Find opportunities')+'</button>';
+    const goal=view.mode==='custom'?view.goals.map(g=>GOALS[g]).join(' / '):postureNames[view.result?.competitive_context?.default_search_posture];
+    const brief=window.fsfflMobile?.section('Which package fits your team?',action,goal||'League-wide search')||'';
+    const settings=compact?'<details class="search-instructions"'+(open?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>':'';
+    const active=window.fsfflStudioEnabled&&typeof mobileTradePackage==='function'?mobileTradePackage():'';
+    host.innerHTML=`<div class="strategic-explore">${active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':''}${compact?brief+settings+results():controls+results()}</div>`;
+    const resume=host.querySelector('[data-mf-build]');if(resume)resume.onclick=()=>setRoute('trade_center');
     wire();
   }
   function changed(){view.prices.clear();view.expanded=host?.querySelector('.se-refine')?.open??view.expanded;view.sequence+=1;view.dirty=true;paint();}

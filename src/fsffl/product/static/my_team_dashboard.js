@@ -503,6 +503,24 @@ function franchiseNSPositionDetail(){
     (fragility&&fragility.position===position?'<p>Largest one-player lineup drop: <strong>'+myTeamNum(fragility.drop,1)+' projected points</strong>'+(fragility.playerName?' · '+myTeamEsc(fragility.playerName):'')+'.</p>':'')+
   '</div>';
 }
+function mobileFranchiseOverview(){
+  const m=window.fsfflMobile,view=fsfflMyTeamState.view;
+  const rows=franchiseNSPositionRows().filter(r=>r.status==='ready'&&Number.isInteger(r.league_rank));
+  const {weakest}=franchiseNSStrongWeak();
+  const signal=weakest&&rows.includes(weakest)?weakest:rows.find(r=>r.position===weakest?.position);
+  const summary=signal?m.link('franchise-current-slot',signal.position,signal.position+' is your lowest-rated room',
+    'Rank '+signal.league_rank+' of '+signal.team_count+' · inspect lineup depth'):m.link('franchise-tab','roster','Review your starting lineup','Inspect players and depth');
+  const slots=rows.map(r=>'<button type="button" data-franchise-current-slot="'+myTeamEsc(r.position)+'"><small>'+myTeamEsc(r.position)+'</small><b>#'+r.league_rank+'</b></button>').join('');
+  const years=franchiseNSPickSeasons();
+  const capital=years.map(([year,rights])=>m.link('mf-pick-year',year,String(year),rights.length+' listed draft right'+(rights.length===1?'':'s'))).join('');
+  return '<div class="mf-grid" data-franchise-view="overview"><div>'+m.section('What matters right now?',summary)+
+    (window.fsfflLineupBrief(view)||m.section('Where will the points come from?','<p>Complete starting projections are unavailable.</p>'))+
+    m.link('franchise-tab','anatomy','Explore Franchise Anatomy')+'</div><div>'+
+    (slots?m.section('Strength by position','<div class="mf-slots">'+slots+'</div>','Current league ranks'):'')+
+    (Number.isFinite(view.projected_points_age)?m.section('The age of your points',m.stats([['Roster',m.fmt(view.roster_average_age,1)],['Starters',m.fmt(view.starter_average_age,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected starting lineup'):'')+
+    m.section('Your future flexibility',capital||m.link('franchise-tab','assets','Open assets and picks','Inspect the draft inventory'))+
+    m.section('Your next move',m.link('franchise-route','what_if','Stress-test a starter')+m.link('franchise-route','trade_center','Build a trade package'))+'</div></div>';
+}
 function franchiseNSOverview(){
   const view=fsfflMyTeamState.view,outcome=franchiseNSOutcome(),expectedWinsRank=franchiseNSExpectedWinsRank();
   const {strongest,weakest}=franchiseNSStrongWeak(),fragility=franchiseNSFragility();
@@ -575,6 +593,15 @@ function franchiseNSAssets(){
     '<section class="franchise-ns-additional"><p class="eyebrow">Additional assets</p><div>'+(extra.length?extra.join(''):'<span><strong>No separate future-asset buckets exposed</strong><small>Current State does not expose additional taxi / reserve groupings beyond the roster above.</small></span>')+'</div></section>'+
   '</section>';
 }
+function mobileFranchiseHeader(view,stateLabel){
+  const m=window.fsfflMobile,tab=fsfflMyTeamState.franchiseTab;
+  const nav='<nav class="mf-tabs franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
+    [['overview','Overview'],['roster','Roster'],['assets','Assets'],['anatomy','Anatomy']].map(([id,label])=>myTeamTabButton(id,label,id===tab)).join('')+'</nav>';
+  const outlook=franchiseNSSimulationPresentation(),outcome=franchiseNSOutcome();
+  const metrics=outlook.ready&&tab==='overview'?m.stats([['Expected wins',myTeamNum(outcome.expected_wins,1)],['Playoffs',myTeamPct(outcome.playoff_probability,0)],['Title odds',myTeamPct(outcome.championship_probability,0)]]):'';
+  return nav+m.cover('Franchise HQ · '+(state.context?.season||'Current season'),view.display_name,
+    [stateLabel,tab==='overview'?outlook.label:null].filter(Boolean).join(' · '),metrics);
+}
 function renderFranchiseNorthStar(){
   if(state?.route!=='my_team')return;
   const panel=myTeamPanel(),view=fsfflMyTeamState.view;
@@ -584,17 +611,30 @@ function renderFranchiseNorthStar(){
   const stateOnly=!view.forecast_authority?.evidence_basis;
   const fallback=view.forecast_authority?.fallback_active;
   panel.innerHTML='<div class="franchise-ns-shell">'+
-    '<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
+    (window.fsfflStudioEnabled?mobileFranchiseHeader(view,stateLabel):('<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
     '<nav class="franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
       myTeamTabButton('overview','Overview',fsfflMyTeamState.franchiseTab==='overview')+
       myTeamTabButton('roster','Roster',fsfflMyTeamState.franchiseTab==='roster')+
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
-    '</nav>'+
+    '</nav>'))+
     (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly && window.fsfflStudioEnabled?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster current</strong><span>Team forecast classification unavailable.'+(franchiseNSSimulationPresentation().ready?' Season odds use the latest available simulation.':'')+'</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
-    (fsfflMyTeamState.franchiseTab==='overview'?franchiseNSOverview():fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
-    (window.fsfflStudioEnabled && fsfflMyTeamState.franchiseTab==='overview'
-      ? window.fsfflStudioFranchise(view) : '')+
+    (window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='anatomy'?window.fsfflFranchiseAnatomy(view)+window.fsfflStudioFranchise(view):fsfflMyTeamState.franchiseTab==='overview'?(window.fsfflStudioEnabled?mobileFranchiseOverview():franchiseNSOverview()):fsfflMyTeamState.franchiseTab==='roster'?franchiseNSRoster():franchiseNSAssets())+
   '</div>';
+  if(window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='roster'){
+    const players=(view.players||[]).filter(p=>p.projected_starter&&!['IR','TAXI'].includes(String(p.roster_slot||'').toUpperCase()));
+    if(players.length){
+      const scenario=document.createElement('section');scenario.className='mf-section';
+      scenario.innerHTML='<h3>What if a starter misses time?</h3><label class="mf-field">Starting player<select>'+players.map(p=>'<option value="'+myTeamEsc(p.player_id)+'">'+myTeamEsc(p.full_name)+'</option>').join('')+'</select></label><button type="button" class="mf-action">Open scenario</button>';
+      panel.querySelector('[data-franchise-view="roster"]')?.append(scenario);
+      scenario.querySelector('button').onclick=()=>window.fsfflNavigateTo({route:'what_if',stateId:state.context.state_id,teamId:view.team_id,playerId:scenario.querySelector('select').value});
+    }
+  }
+  if(window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='assets'){
+    const draft=panel.querySelector('.franchise-ns-draft');
+    if(draft){const link=document.createElement('button');link.type='button';link.className='mf-action';link.textContent='Explore Asset Genealogy';
+      link.onclick=()=>window.fsfflNavigateTo({route:'reports',stateId:state.context.state_id,exhibit:'genealogy'});draft.append(link);}
+  }
+  panel.querySelectorAll('[data-mf-pick-year]').forEach(button=>button.onclick=()=>{fsfflMyTeamState.franchiseTab='assets';fsfflMyTeamState.franchiseExpandedPickSeason=button.dataset.mfPickYear;renderFranchiseNorthStar();panel.querySelector('[data-franchise-pick-season="'+button.dataset.mfPickYear+'"]')?.focus();});
   const studioButton=window.fsfflStudioEnabled ? panel.querySelector('[data-open-studio]') : null;
   if(studioButton)studioButton.onclick=()=>{window.fsfflStudioRequested=true;setRoute('reports');};
   panel.querySelectorAll('[data-franchise-tab]').forEach(button=>button.addEventListener('click',()=>{fsfflMyTeamState.franchiseTab=button.dataset.franchiseTab;renderFranchiseNorthStar()}));
