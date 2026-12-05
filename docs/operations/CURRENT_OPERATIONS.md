@@ -1,6 +1,6 @@
 ## December 5 · Experimental consumer experience
 
-Draft [PR #648](https://github.com/jderhagopian-stack/fsffl-next/pull/648) carries the two-phase consumer implementation at `3fd6a78485ebfb9663fb15fa21543b7c28f3f35f`. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-integrity-and-league-destinations) records the private league replay, completed transaction workflows, Career coverage and browser verification. Management retains product-wide acceptance and release approval.
+Draft [PR #648](https://github.com/jderhagopian-stack/fsffl-next/pull/648) carries the two-phase consumer implementation at `fcb3df1729ced6a33df2e740b9e70c256fcd600e`. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-integrity-and-league-destinations) records the private league replay, completed transaction workflows, Career coverage and browser verification. Management retains product-wide acceptance and release approval.
 
 ## December 5 · Independent flagship review
 
