@@ -153,6 +153,19 @@ if(typeof window.setRoute==='function')window.setRoute(route)}
       entries.set(id,active);
       if(entries.size>64)entries.delete(entries.keys().next().value);
     }
+    window.addEventListener('fsffl:market-tab-rendered',event=>{
+      if(active?.scope!==scope()||state.route!=='opportunities'||active.destination.route!==state.route)return;
+      const {marketTab,scoutingPage}=event.detail||{};
+      if(!['for_you','player_board','free_agents','trade_finder'].includes(marketTab))return;
+      // Within-page tabs update this visit. Back and Forward restore passive navigation only.
+      if(active.destination.marketTab!==marketTab){
+        active.destination={route:'opportunities',marketTab};
+        active.intent={...active.destination};
+      }
+      if(marketTab==='player_board'&&['discover','rankings','compare'].includes(scoutingPage)){
+        active.intent.scoutingPage=scoutingPage;
+      }
+    });
     function cancelScroll(){cancelAnimationFrame(scrollFrame);}
     for(const event of ['pointerdown','keydown','wheel'])window.addEventListener(event,cancelScroll,{passive:true});
     window.addEventListener('popstate',event=>{

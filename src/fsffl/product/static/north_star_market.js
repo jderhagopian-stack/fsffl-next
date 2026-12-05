@@ -251,7 +251,8 @@
   function consumeMarketDeepLink(){
     const pending=window.fsfflConsumeDeepLinkIntent?.("opportunities");
     if(!pending?.marketTab)return null;
-    if(pending.scoutingPage==='compare'&&pending.stateId===context().state_id&&pending.leagueId===context().league_id){
+    if(pending.marketTab==='player_board'&&['discover','rankings','compare'].includes(pending.scoutingPage))scoutingPage=pending.scoutingPage;
+    if(pending.scoutingPage==='compare'&&pending.playerId&&pending.stateId===context().state_id&&pending.leagueId===context().league_id){
       scoutingPage='compare';comparedPlayers=[String(pending.playerId),''];
       Object.keys(market.boardFilters).forEach(k=>{market.boardFilters[k]='';});
     }
@@ -280,7 +281,7 @@
   function loading(title,copy){return"<section class='market-ns-empty'><i></i><strong>"+esc(title)+"</strong><span>"+esc(copy)+"</span></section>"}
   function unavailable(title,copy){return"<section class='market-ns-empty'><strong>"+esc(title)+"</strong><span>"+esc(copy)+"</span></section>"}
   function renderBody(payload){
-    if(window.fsfflStudioEnabled && onMarket())window.dispatchEvent(new Event('fsffl:market-tab-rendered'));
+    if(window.fsfflStudioEnabled && onMarket())window.dispatchEvent(new CustomEvent('fsffl:market-tab-rendered',{detail:{marketTab:market.tab,scoutingPage}}));
 
     const body=document.querySelector("#market-ns-body");if(!body)return;
     if(market.tab==="for_you")return renderForYou(body,payload);
