@@ -1,3 +1,7 @@
+## December 5 · Consumer research and decision workflows
+
+Private beta runs #650 at `fa48c9bff01e85dd03139c260f5420dff7b36fe5`. The release record merged through #651. Draft [#652](https://github.com/jderhagopian-stack/fsffl-next/pull/652) contains subsequent trade, owner, archive and saved-chart improvements. Populated local acceptance covers two states of one league. Hosted account continuity, independent league and physical-device acceptance remain open. [Consumer workstream](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#post-650-decision-and-research-workflows)
+
 ## December 5 · Transaction and research update live
 
 The existing Render private beta serves #650 at `fa48c9bff01e85dd03139c260f5420dff7b36fe5`. Legacy opens at the root and Experience 2.0 opens at `/?experience=2`. Management authorized this incremental release. [Release evidence and outstanding checks](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-650)
