@@ -305,7 +305,7 @@ def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() 
 def test_career_forecast_is_trajectory_only_and_connects_actual_to_y1() -> None:
     source = _text("player_intelligence.js")
     assert "const bridge=forecast.length&&actual.length?[actual[actual.length-1],...forecast]:forecast" in source
-    assert "points(bridge,'expected')" in source
+    assert "trace(bridge,'expected','pi-expected-line')" in source
     career = source.split('data-pi-panel="career"', 1)[1].split(
         'data-pi-panel="stats"', 1
     )[0]

@@ -29,7 +29,7 @@
   const experiencePrimary=[
     PRIMARY[0],
     {route:'players_assets',label:'Players',short:'Players',question:'Search the Player Board.',icon:'owner'},
-    {...PRIMARY[2],label:'Trades',short:'Trades',question:'Find opportunities and evaluate an exchange.'},
+    {...PRIMARY[2],icon:'trade',label:'Trades',short:'Trades',question:'Find opportunities and evaluate an exchange.'},
     PRIMARY[1],
     {...ANALYSIS[0],short:'Reports'}
   ];
@@ -37,6 +37,7 @@
   function activeRoute(){
     if(!window.fsfflStudioEnabled)return state.route;
     if(state.route==='trade_center')return 'opportunities';
+    if(state.route==='behavioral_intelligence')return 'league_comparison';
     if(state.route!=='opportunities')return state.route;
     const tab=window.fsfflMarketNorthStar?.activeTab?.();
     return ['player_board','free_agents'].includes(tab)?'players_assets':'opportunities';
@@ -117,11 +118,75 @@ if(typeof window.setRoute==='function')window.setRoute(route)}
     node.innerHTML=`<strong>${esc(meta.label)}</strong><span>${esc(meta.question||meta.description||'')}</span>`;
   }
   function renderAll(){document.body.classList.add('fsffl-product-architecture');renderDesktop();renderMobile();renderRouteContext()}
+  // Only an opaque entry number reaches browser history. Private selections expire with the page.
+  function installDestinationHistory(){
+    const entries=new Map();
+    let serial=0,active=null,restoring=false,scrollFrame=0;
+    const scope=()=>JSON.stringify(['user_id','league_id','team_id','state_id','publication_generation_id'].map(k=>state.context?.[k]));
+    const destination=route=>{
+      const intent=window.fsfflPeekDeepLinkIntent?.(route);
+      if(route==='players_assets')return {route:'opportunities',marketTab:'player_board'};
+      if(route==='opportunities')return {route,marketTab:intent?.marketTab||window.fsfflMarketNorthStar?.activeTab?.()||'for_you'};
+      return {route:route==='league'&&hasTeam()?'my_team':route};
+    };
+    function record(route){
+      if(restoring||!state.context?.league_id)return;
+      const currentScope=scope(),next=destination(route);
+      const pending=window.fsfflPeekDeepLinkIntent?.(route);
+      // Keep only passive navigation fields. Never restore an evaluation, write or search request.
+      const intent={...next};
+      for(const key of ['ownerTeamId','playerId','stateId','leagueId','teamId','reportKind','scoutingPage','exhibit','slot']){
+        if(pending?.[key]!=null)intent[key]=pending[key];
+      }
+      if(active?.scope===currentScope&&JSON.stringify(active.destination)===JSON.stringify(next)){
+        if(pending)Object.assign(active.intent,intent);
+        return;
+      }
+      cancelAnimationFrame(scrollFrame);
+      const replace=!active||active.scope!==currentScope;
+      if(replace)entries.clear();
+      else active.scroll=window.scrollY;
+      const id=++serial;
+      try{history[replace?'replaceState':'pushState']({...history.state,fsfflVisit:id},'');}
+      catch{return;}
+      active={scope:currentScope,destination:next,intent,scroll:0};
+      entries.set(id,active);
+      if(entries.size>64)entries.delete(entries.keys().next().value);
+    }
+    function cancelScroll(){cancelAnimationFrame(scrollFrame);}
+    for(const event of ['pointerdown','keydown','wheel'])window.addEventListener(event,cancelScroll,{passive:true});
+    window.addEventListener('popstate',event=>{
+      const target=entries.get(event.state?.fsfflVisit);
+      if(!target||target.scope!==scope())return;
+      cancelScroll();
+      if(active)active.scroll=window.scrollY;
+      active=target;restoring=true;
+      try{
+        closeMore(false);
+        window.fsfflSetDeepLinkIntent?.({...target.intent});
+        window.setRoute(target.destination.route);
+      }finally{restoring=false;}
+      let frames=0;
+      function restoreScroll(){
+        if(active!==target||target.scope!==scope())return;
+        const limit=document.documentElement.scrollHeight-window.innerHeight;
+        if(limit>=target.scroll||++frames>=60)window.scrollTo(0,Math.min(target.scroll,Math.max(0,limit)));
+        else scrollFrame=requestAnimationFrame(restoreScroll);
+      }
+      scrollFrame=requestAnimationFrame(restoreScroll);
+    });
+    window.addEventListener('fsffl:product-context-updated',()=>{
+      if(!active||active.scope!==scope())record(state.route);
+    });
+    record(state.route);
+    return record;
+  }
   function install(){
     if(installed)return;installed=true;
     const previous=window.setRoute;
+    const remember=window.fsfflStudioEnabled&&window.history?.pushState?installDestinationHistory():null;
     if(typeof previous==='function'){
-      window.setRoute=function(route){const result=previous(route);renderAll();return result};
+      window.setRoute=function(route){remember?.(route);const result=previous(route);renderAll();return result};
       try{setRoute=window.setRoute}catch(_){ }
     }
     window.addEventListener('fsffl:product-context-updated',()=>setTimeout(renderAll,0));

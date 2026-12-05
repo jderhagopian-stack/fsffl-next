@@ -93,23 +93,40 @@
     const actualAll=allRows.filter(row=>row.kind==='actual'),forecastAll=allRows.filter(row=>row.kind==='forecast');
     const rows=preview && !window.fsfflStudioEnabled?[...actualAll.slice(-2),...forecastAll]:allRows;
     const values=[];rows.forEach(row=>[row.expected,row.median,row.p25,row.p75,row.p10,row.p90].forEach(value=>{if(finite(value))values.push(value)}));
-    const maximum=Math.max(...values,1),width=Math.max(preview?500:620,100+rows.length*(preview?58:72)),height=260,pad={left:preview?44:12,right:20,top:24,bottom:40},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom,step=rows.length>1?plotW/(rows.length-1):0;
-    const x=index=>pad.left+(rows.length>1?index*step:plotW/2),y=value=>pad.top+plotH-(Math.max(0,value)/maximum)*plotH;
+    const minimum=Math.min(...values,0),maximum=Math.max(...values,1),range=maximum-minimum;
+    const width=Math.max(preview?500:620,100+rows.length*(preview?58:72)),height=260,pad={left:preview?44:12,right:20,top:24,bottom:40},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom,step=rows.length>1?plotW/(rows.length-1):0;
+    const x=index=>pad.left+(rows.length>1?index*step:plotW/2),y=value=>pad.top+plotH-((value-minimum)/range)*plotH;
     const indexed=rows.map((row,index)=>({row,index})),actual=indexed.filter(item=>item.row.kind==='actual'),forecast=indexed.filter(item=>item.row.kind==='forecast');
     const bridge=forecast.length&&actual.length?[actual[actual.length-1],...forecast]:forecast;
-    const points=(subset,key)=>subset.filter(item=>finite(item.row[key])).map(item=>`${x(item.index).toFixed(1)},${y(item.row[key]).toFixed(1)}`).join(' ');
-    const band=(lower,upper,cls)=>{const eligible=forecast.filter(item=>finite(item.row[lower])&&finite(item.row[upper]));if(!eligible.length)return'';const upperPts=eligible.map(item=>`${x(item.index).toFixed(1)},${y(item.row[upper]).toFixed(1)}`),lowerPts=[...eligible].reverse().map(item=>`${x(item.index).toFixed(1)},${y(item.row[lower]).toFixed(1)}`);return `<polygon class="${cls}" points="${[...upperPts,...lowerPts].join(' ')}"></polygon>`};
+    function segments(items,hasEvidence){
+      const groups=[];
+      let current;
+      for(const item of items){
+        if(!hasEvidence(item.row)){current=null;continue;}
+        if(!current||item.row.season!==current[current.length-1].row.season+1){current=[];groups.push(current);}
+        current.push(item);
+      }
+      return groups;
+    }
+    const points=(items,key)=>items.map(item=>`${x(item.index).toFixed(1)},${y(item.row[key]).toFixed(1)}`).join(' ');
+    function trace(items,key,cls){
+      return segments(items,row=>finite(row[key])).map(group=>`<polyline class="${cls}" points="${points(group,key)}"></polyline>`).join('');
+    }
+    function band(lower,upper,cls){
+      return segments(forecast,row=>finite(row[lower])&&finite(row[upper])).map(group=>
+        `<polygon class="${cls}" points="${points(group,upper)} ${points([...group].reverse(),lower)}"></polygon>`).join('');
+    }
     const firstForecast=forecast[0],boundary=firstForecast&&firstForecast.index>0?x(firstForecast.index)-step/2:null;
-    const grid=[0,.25,.5,.75,1].map(f=>{const gy=pad.top+plotH-(f*plotH),label=maximum*f;return `<line class="pi-grid-line" x1="${pad.left}" x2="${width-pad.right}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"></line>${preview?`<text class="pi-axis-label" x="${pad.left-8}" y="${(gy+4).toFixed(1)}" text-anchor="end">${num(label,0)}</text>`:''}`}).join('');
-    const actualLine=actual.length?`<polyline class="pi-actual-line" points="${points(actual,'expected')}"></polyline>`:'';
-    const expectedLine=bridge.length?`<polyline class="pi-expected-line" points="${points(bridge,'expected')}"></polyline>`:'';
-    const medianLine=forecast.some(item=>finite(item.row.median))?`<polyline class="pi-median-line" points="${points(forecast,'median')}"></polyline>`:'';
-    const dots=indexed.map(item=>{const row=item.row,px=x(item.index),py=y(row.expected),title=`${row.season} · ${row.kind==='actual'?'Actual':'Expected'} ${num(row.expected,1)} pts${finite(row.median)?` · Median ${num(row.median,1)}`:''}${finite(row.p25)&&finite(row.p75)?` · IQR ${num(row.p25,1)}–${num(row.p75,1)}`:''}`;return `<g data-pi-point="${item.index}"><title>${esc(title)}</title><circle class="pi-chart-point ${row.kind}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4"></circle>${finite(row.median)&&Math.abs(row.median-row.expected)>.01?`<circle class="pi-chart-point median" cx="${px.toFixed(1)}" cy="${y(row.median).toFixed(1)}" r="3"></circle>`:''}<text class="pi-season-label" x="${px.toFixed(1)}" y="${height-14}" text-anchor="middle">${esc(row.season)}</text></g>`}).join('');
+    const grid=[0,.25,.5,.75,1].map(f=>{const gy=pad.top+plotH-(f*plotH),label=minimum+range*f;return `<line class="pi-grid-line" x1="${pad.left}" x2="${width-pad.right}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"></line>${preview?`<text class="pi-axis-label" x="${pad.left-8}" y="${(gy+4).toFixed(1)}" text-anchor="end">${num(label,0)}</text>`:''}`}).join('');
+    const actualLine=trace(actual,'expected','pi-actual-line');
+    const expectedLine=trace(bridge,'expected','pi-expected-line');
+    const medianLine=trace(forecast,'median','pi-median-line');
+    const dots=indexed.map(item=>{const row=item.row,px=x(item.index),py=y(row.expected),title=`${row.season} · ${row.kind==='actual'?'Actual':'Expected'} ${num(row.expected,1)} pts${finite(row.median)?` · Median ${num(row.median,1)}`:''}${finite(row.p25)&&finite(row.p75)?` · IQR ${num(row.p25,1)}–${num(row.p75,1)}`:''}`;return `<g data-pi-point="${item.index}"><title>${esc(title)}</title>${finite(row.expected)?`<circle class="pi-chart-point ${row.kind}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4"></circle>`:''}${finite(row.median)&&(!finite(row.expected)||Math.abs(row.median-row.expected)>.01)?`<circle class="pi-chart-point median" cx="${px.toFixed(1)}" cy="${y(row.median).toFixed(1)}" r="3"></circle>`:''}<text class="pi-season-label" x="${px.toFixed(1)}" y="${height-14}" text-anchor="middle">${esc(row.season)}</text></g>`}).join('');
     const inspect=window.fsfflStudioEnabled?'<label class="pi-inspect-season">Inspect a season<select data-pi-season><option value="">Choose a season</option>'+
       rows.map((row,index)=>'<option value="'+index+'">'+esc(row.season)+' · '+(row.kind==='actual'?'Actual':'Forecast')+' · '+num(row.expected,1)+' pts</option>').join('')+
       '</select></label>':'';
     const mode=preview?'preview':'full';
-    const pointScale=preview?'':`<div class="pi-career-point-scale"><svg viewBox="0 0 44 ${height}" preserveAspectRatio="none" role="img" aria-label="Fantasy points scale">${[0,.25,.5,.75,1].map(f=>`<text class="pi-career-axis-label" x="36" y="${(pad.top+plotH-f*plotH+4).toFixed(1)}" text-anchor="end">${num(maximum*f,0)}</text>`).join('')}</svg></div>`;
+    const pointScale=preview?'':`<div class="pi-career-point-scale"><svg viewBox="0 0 44 ${height}" preserveAspectRatio="none" role="img" aria-label="Fantasy points scale">${[0,.25,.5,.75,1].map(f=>`<text class="pi-career-axis-label" x="36" y="${(pad.top+plotH-f*plotH+4).toFixed(1)}" text-anchor="end">${num(minimum+range*f,0)}</text>`).join('')}</svg></div>`;
     return `<div class="pi-trajectory-frame ${preview?'preview':''}"><small class="pi-plot-unit">Season fantasy points</small><div class="pi-career-plot">${pointScale}<div class="pi-trajectory-scroll" data-pi-trajectory="${mode}"><svg class="pi-trajectory-svg" viewBox="0 0 ${width} ${height}" style="min-width:${width}px" role="img" aria-label="Continuous career trajectory from historical actuals into current-season forecast, Year 2, and Year 3">${grid}${band('p10','p90','pi-outer-band')}${band('p25','p75','pi-iqr-band')}${boundary!==null?`<line class="pi-boundary" x1="${boundary.toFixed(1)}" x2="${boundary.toFixed(1)}" y1="${pad.top}" y2="${pad.top+plotH}"></line><text class="pi-phase-label-svg" x="${(boundary+8).toFixed(1)}" y="${pad.top+10}">FORECAST</text><text class="pi-phase-label-svg actual" x="${(boundary-8).toFixed(1)}" y="${pad.top+10}" text-anchor="end">ACTUAL</text>`:''}${actualLine}${expectedLine}${medianLine}${dots}</svg></div></div><small class="pi-plot-period">NFL season (year)</small>${inspect}<div class="pi-chart-key"><span><i class="actual-line"></i>Actual</span><span><i class="expected-line"></i>Expected</span><span><i class="median-line"></i>Median (P50)</span><span><i class="iqr"></i>IQR (P25–P75)</span><span><i class="outer"></i>P10–P90</span></div></div>`;
   }
   const statLabels={pass_att:'Pass att',pass_cmp:'Completions',pass_yd:'Pass yds',pass_td:'Pass TD',pass_int:'INT',rush_att:'Rush att',rush_yd:'Rush yds',rush_td:'Rush TD',rec_tgt:'Targets',rec:'Receptions',rec_yd:'Rec yds',rec_td:'Rec TD',fum:'Fumbles',fum_lost:'Fumbles lost'};
@@ -278,12 +295,13 @@
     if(!overview)return;captureViewState();const p=overview.player,v=overview.value||{},projected=overview.forecast?.current_projected_stats||{};
     const preview=`<section class="pi-section pi-trajectory-section"><div class="pi-section-head"><div><small>Trajectory preview</small><h3>Recent actuals → Forecast</h3></div><button type="button" class="pi-drill-button" data-pi-jump="career">Open detail</button></div>${chart(true)}</section>`;
     sheet().innerHTML=`<button class="pi-close" data-pi-close aria-label="Close Player Intelligence">×</button>
-      <header class="pi-player-head"><div class="pi-avatar">${esc((p.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div class="pi-player-identity"><p class="eyebrow">Player Intelligence</p><h2>${esc(p.full_name)}</h2><span>${esc(p.position)} · ${esc(p.nfl_team||'FA')} · age ${esc(p.age_years??'—')}</span></div></header>
+      <header class="pi-player-head"><div class="pi-avatar">${window.fsfflStudioEnabled?esc(p.position||'') : esc((p.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div class="pi-player-identity"><p class="eyebrow">Player Intelligence</p><h2>${esc(p.full_name)}</h2><span>${esc(p.position)} · ${esc(p.nfl_team||'FA')} · age ${esc(p.age_years??'—')}</span></div></header>
       <nav class="pi-tabs" role="tablist"><button data-pi-tab="overview" class="${tabClass('overview')}">Overview</button><button data-pi-tab="career" class="${tabClass('career')}">Career & Forecast</button><button data-pi-tab="stats" class="${tabClass('stats')}">Stats</button><button data-pi-tab="methods" class="${tabClass('methods')}">Methods / Evidence</button></nav>
       <div class="pi-tab ${tabClass('overview')}" data-pi-panel="overview">
         ${window.fsfflStudioEnabled?valuationBoard(v):overviewCards()}
         ${window.fsfflStudioEnabled?preview:""}
         ${window.fsfflStudioEnabled?'<details class="pi-value-details"><summary>Projection and valuation evidence</summary>'+overviewCards()+'</details>':''}
+        ${window.fsfflStudioEnabled?'<button type="button" class="mf-action" data-pi-compare>Compare this player</button>':''}
         ${marketActions()}
         ${finite(v.broad_market_value_index)&&finite(v.intrinsic_value_index)?valueComparison():''}
         <details class="pi-method pi-overview-why"><summary>Why this value?</summary><p>Broad Market and 3-Year Intrinsic use the same 0–10,000 presentation ruler but remain separate governed lenses. Percentiles are secondary context; this is not a buy/sell command.</p></details>
@@ -310,6 +328,8 @@
         if(point){control.value=point.dataset.piPoint;control.onchange();}
       };
     }
+    const compare=host.querySelector('[data-pi-compare]');
+    if(compare)compare.onclick=()=>{const playerId=activeId;close();window.fsfflNavigateTo({route:'opportunities',marketTab:'player_board',scoutingPage:'compare',playerId,stateId:state.context.state_id,leagueId:state.context.league_id});};
     host.querySelectorAll('[data-pi-tab]').forEach(button=>button.addEventListener('click',()=>{captureViewState();activeTab=button.dataset.piTab||'overview';host.querySelectorAll('[data-pi-tab]').forEach(x=>x.classList.toggle('active',x.dataset.piTab===activeTab));host.querySelectorAll('[data-pi-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.piPanel===activeTab));host.scrollTop=0;if(activeTab==='career')positionCareerTrajectory(careerScrollLeft===null)}));
     const drill=host.querySelector('[data-pi-jump="career"]');if(drill)drill.addEventListener('click',()=>{captureViewState();activeTab='career';sheetScrollTop=0;render();positionCareerTrajectory(careerScrollLeft===null)});host.querySelectorAll('[data-pi-market-action]').forEach(button=>button.addEventListener('click',()=>runMarketAction(button.dataset.piMarketAction)));
   }

@@ -57,7 +57,26 @@ function ensureTradeFilters(side){
   if(slot){slot.innerHTML='<option value="">All roster slots</option>'+filterOptions(side,'slot').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'slot').includes(currentSlot))slot.value=currentSlot}
 }
 
+function mobileTradePackage(){
+  const m=window.fsfflMobile;
+  const current=tradeUiState.browser?.state_id===state.context?.state_id&&tradeUiState.browser?.focal_team?.team_id===state.context?.team_id&&tradeUiState.browserContextKey===tradeContextKey();
+  if(!current)return '';
+  const sides=['focal','counterparty'].map(side=>{
+    const team=tradeSideTeam(side),refs=selectedRefs(side);
+    const terms=[...refs].map(ref=>team?.assets?.find(a=>a.asset_ref===ref&&a.available!==false)?.label);
+    if(terms.some(label=>!label))return null;
+    return {team:team?.display_name,terms};
+  });
+  if(sides.some(s=>!s)||!sides.some(s=>s.terms.length))return '';
+  return m.section('Your selected package','<div class="mf-package">'+sides.map(s=>'<article><h4>'+m.esc(s.team||'Choose a franchise')+'</h4><small>Sends</small><ul>'+
+    (s.terms.length?s.terms.map(t=>'<li>'+m.esc(t)+'</li>').join(''):'<li>No assets selected</li>')+'</ul></article>').join('')+'</div>');
+}
+function refreshMobilePackage(){
+  if(!window.fsfflStudioEnabled)return;
+  const slot=document.querySelector('#mf-active-package');if(slot)slot.innerHTML=mobileTradePackage();
+}
 function renderTradeDraftSide(side){
+  refreshMobilePackage();
   const container=qs(side==='focal'?'#focal-draft':'#counterparty-draft');
   const count=qs(side==='focal'?'#focal-count':'#counterparty-count');
   if(!container||!count)return;
