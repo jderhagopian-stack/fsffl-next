@@ -1,3 +1,7 @@
+## December 5 · Independent flagship review
+
+Draft PR #648 carries the Franchise and Players experiment. The [flagship checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#flagship-decision-and-career-review) records the scoped 12-franchise replay, career and comparison coverage, two completed decision workflows and local verification. Management retains release approval.
+
 ## December 5 · Mobile-first design reconciliation
 
 PR [#647](https://github.com/jderhagopian-stack/fsffl-next/pull/647) is a visual review candidate. Management reopened visual acceptance after the first comparison. The revised implementation at `42b0ccb7` replaces the core roster, asset and ranking screens, carries trade packages through pricing and evaluation, and opens the league and historical libraries on published evidence. The [workstream checkpoint](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#mobile-first-comparison-follow-up) records the private replay and release gates. The beta remains on #646 at `e033728c`.
