@@ -192,3 +192,10 @@
   .fsffl-experience .ranking-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem;}
   .ranking-list .field-caption,.ranking-list [data-more-ranks]{grid-column:1/-1;}
 }
+
+@media screen{
+  .fsffl-experience .weekly-ribbon .selected{background:#075f50;}
+  .fsffl-experience .weekly-ribbon label{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;}
+  .fsffl-experience .weekly-ribbon select{min-height:44px;width:4.2rem;}
+  .fsffl-experience .weekly-ribbon output{margin-left:6px;color:#153d48;font-weight:750;font-variant-numeric:tabular-nums;}
+}

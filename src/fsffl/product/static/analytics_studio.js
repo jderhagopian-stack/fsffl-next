@@ -378,15 +378,27 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const finding=window.fsfflStudioLibrary.discoveries(data,value,data.cutoff).find(f=>f.key==='scheduleGap');
     const desk=root.closest('.press-spread')?.querySelector('[data-weekly-discovery]');
     if(desk){
-      const valid=weeks.filter(w=>Number.isFinite(w.points));
-      const bars=valid.length===weeks.length&&valid.every(w=>w.points>=0)&&Math.max(...valid.map(w=>w.points))>0;
-      desk.innerHTML=(finding?'<b>'+esc(finding.team.name)+'</b><p>'+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+esc(data.cutoff)+'.</p>':'<b>'+esc(team.name)+'</b>')+
-        (bars?'<figure class="weekly-ribbon"><figcaption>Weekly points · '+esc(team.name)+'</figcaption><div>'+valid.map(w=>'<i style="height:'+100*w.points/Math.max(...valid.map(w=>w.points))+'%"><span>Week '+esc(w.week)+' · '+num(w.points)+' pts</span></i>').join('')+'</div></figure>':'');
+      const subject=finding?.team||team,series=subject.weeks||[];
+      const peak=series.reduce((max,w)=>Math.max(max,w.points??0),0);
+      const covered=series.length===data.weeks.length&&series.every((w,i)=>w.week===data.weeks[i]&&Number.isFinite(w.points)&&w.points>=0);
+      desk.innerHTML=(finding?'<b>'+esc(subject.name)+'</b><p>'+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+esc(data.cutoff)+'.</p>':'')+
+        (covered&&peak>0?'<figure class="weekly-ribbon"><figcaption>Weekly scoring · '+esc(subject.name)+'</figcaption><div aria-hidden="true">'+series.map(w=>'<i style="height:'+100*w.points/peak+'%"></i>').join('')+'</div>'+
+          '<label>Week <select data-ribbon-week>'+series.map((w,i)=>'<option value="'+i+'">'+esc(w.week)+'</option>').join('')+'</select></label> <output aria-live="polite"></output></figure>':'');
+      const select=desk.querySelector('[data-ribbon-week]');
+      if(select){
+        const columns=desk.querySelectorAll('.weekly-ribbon i'),reading=desk.querySelector('output');
+        const inspect=()=>{
+          const i=select.selectedIndex,w=series[i];
+          columns.forEach((bar,j)=>bar.classList.toggle('selected',j===i));
+          reading.textContent=num(w.points)+' pts';
+        };
+        select.selectedIndex=series.length-1;select.onchange=inspect;inspect();
+      }
     }
     const counts=key=>weeks.filter(w=>w.result===key).length;
     const record=counts('W')+'–'+counts('L')+(counts('T')?'–'+counts('T'):'');
     root.innerHTML='<b>'+esc(team.name)+' · '+record+'</b><span>Through Week '+esc(weeks.at(-1).week)+'</span><span class="week-form">'+
-      weeks.map(w=>'<i class="form-'+w.result+'" title="Week '+esc(w.week)+'">'+w.result+'</i>').join('')+'</span>'+(finding?'<span>'+esc(finding.team.name)+' · '+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+data.cutoff+'</span>':'');
+      weeks.map(w=>'<i class="form-'+w.result+'" title="Week '+esc(w.week)+'">'+w.result+'</i>').join('')+'</span>'+(finding&&!desk?'<span>'+esc(finding.team.name)+' · '+num(Math.abs(finding.amount))+' '+(finding.amount>0?'more':'fewer')+' wins than all-play through Week '+data.cutoff+'</span>':'');
   };
   let collection=null;
   function selectNetworkNode(event,host){
