@@ -1,3 +1,7 @@
+## December 5 · Consumer development after the private beta release
+
+Draft [#650](https://github.com/jderhagopian-stack/fsffl-next/pull/650) builds on the live #648 release. The development branch connects exact trade evaluation to negotiation, franchise-specific free agents to add/drop, and the league record book to its underlying exhibits. The workstream records the implementation, browser checks and remaining acceptance scope. [Development evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#post-release-consumer-development)
+
 ## December 5 · Consumer private beta is live
 
 The private beta serves merge `0c48b9a1e70a0350962b123075b546502b4b5e02`. The protected merge of #648 includes #647. The legacy entry remains at the root and Experience 2.0 opens with `/?experience=2`. The new development branch is `feature/consumer-intelligence-continuation`. Signed-in hosted workflows, physical Safari and broader league acceptance remain open. Subsequent promotion requires separate approval. [Release evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#interim-private-beta-release)
