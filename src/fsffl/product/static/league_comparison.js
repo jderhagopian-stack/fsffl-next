@@ -202,49 +202,59 @@ function laLandscapeRows(mode){
   const sims=new Map((atlas?.simulation?.teams||[]).map(t=>[t.team_id,t]));
   const picks=new Map((map?.teams||[]).map(t=>[t.team_id,t]));
   const scores=new Map((atlas?.standings||[]).map(t=>[t.team_id,t.points_for]));
-  const rows=teams.flatMap(t=>{
+  const measures=teams.map(t=>{
     const sim=sims.get(t.team_id),inventory=picks.get(t.team_id);
     const count=Array.isArray(inventory?.owned)&&capability?inventory.owned.filter(r=>r.round===1&&future.includes(r.season)).length:null;
     const age=t.players?.length&&t.known_age_count===t.players.length?t.roster_average_age:null;
     const x=mode==='capital'?count:mode==='age'?age:scores.get(t.team_id);
-    return Number.isFinite(x)&&Number.isFinite(sim?.expected_wins)?[{id:t.team_id,name:t.display_name,x,wins:sim.expected_wins,playoffs:sim.playoff_probability,count}]:[];
+    return {id:t.team_id,name:t.display_name,x,wins:sim?.expected_wins,playoffs:sim?.playoff_unavailability_reason?null:sim?.playoff_probability};
   });
-  return {mode,labels,rows,capability,future};
+  const rows=measures.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.wins));
+  return {mode,labels,rows,measures,capability,future};
 }
 function laFranchisePlot(defaultMode){
   const m=window.fsfflMobile,scope=laAtlasScope(),saved=fsfflLeagueStructureState.plot;
   const choice=saved?.scope===scope&&saved.page===defaultMode?saved:{};
-  const {mode,labels,rows,capability,future}=laLandscapeRows(choice.mode||defaultMode);
-  const selected=rows.find(r=>r.id===(choice.id||fsfflLeagueStructureState.managedTeamId))||rows[0];
+  const {mode,labels,rows,measures,capability,future}=laLandscapeRows(choice.mode||defaultMode);
+  const franchises=fsfflLeagueStructureState.views;
+  const requested=choice.id||fsfflLeagueStructureState.managedTeamId;
+  const selected=franchises.find(t=>t.team_id===requested)||franchises[0];
+  const point=selected&&rows.find(r=>r.id===selected.team_id);
+  const selectedMeasures=selected&&measures.find(r=>r.id===selected.team_id);
+  const partial=rows.length<franchises.length;
   const controls='<label class="field-role">Compare wins with<select data-map-mode>'+Object.entries(labels).filter(([key])=>key!=='capital'||capability).map(([key,label])=>'<option value="'+key+'" '+(key===mode?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
   const title='The league landscape';
-  if(!rows.length)return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><h3>'+title+'</h3>'+controls+'<p>No franchises have both measures at this snapshot.</p></section>';
-  const extent=values=>{const low=Math.floor(Math.min(...values)),high=Math.ceil(Math.max(...values));return [Math.max(0,low-1),Math.max(low+1,high+1)];};
+  const extent=values=>{if(!values.length)return [0,1];const low=Math.floor(Math.min(...values)),high=Math.ceil(Math.max(...values));return [Math.max(0,low-1),Math.max(low+1,high+1)];};
   const [xmin,xmax]=extent(rows.map(r=>r.x)),[ymin,ymax]=extent(rows.map(r=>r.wins));
   const x=n=>45+255*(n-xmin)/(xmax-xmin),y=n=>163-131*(n-ymin)/(ymax-ymin);
   const ticks=(lo,hi)=>[lo,(lo+hi)/2,hi];
   const median=values=>{const ordered=[...values].sort((a,b)=>a-b),i=Math.floor(ordered.length/2);return (ordered[i]+ordered[Math.floor((ordered.length-1)/2)])/2;};
-  const cutX=median(rows.map(r=>r.x)),cutY=median(rows.map(r=>r.wins));
-  const quadrants=mode==='capital'?'<rect x="45" y="32" width="'+(x(cutX)-45)+'" height="'+(y(cutY)-32)+'" fill="#f9f3e2"/>'+
+  const cutX=rows.length?median(rows.map(r=>r.x)):null,cutY=rows.length?median(rows.map(r=>r.wins)):null;
+  const quadrants=mode==='capital'&&rows.length?'<rect x="45" y="32" width="'+(x(cutX)-45)+'" height="'+(y(cutY)-32)+'" fill="#f9f3e2"/>'+
     '<rect x="'+x(cutX)+'" y="32" width="'+(300-x(cutX))+'" height="'+(y(cutY)-32)+'" fill="#e2f2e8"/>'+
     '<rect x="45" y="'+y(cutY)+'" width="'+(x(cutX)-45)+'" height="'+(163-y(cutY))+'" fill="#eaf2f8"/>'+
     '<rect x="'+x(cutX)+'" y="'+y(cutY)+'" width="'+(300-x(cutX))+'" height="'+(163-y(cutY))+'" fill="#deedf5"/>'+
     '<path d="M45 '+y(cutY)+'H300M'+x(cutX)+' 32V163" class="atlas-map-median"/>':'';
-  const cutoff=mode==='capital'?'<p class="atlas-map-key">Dashed lines: league medians · '+m.fmt(cutY,1)+' expected wins and '+m.fmt(cutX,1)+' firsts. Higher wins are above; more firsts are to the right. Colors are not grades.</p>':'';
-  const chart='<svg class="club-plot" viewBox="0 0 325 211" role="img" aria-label="'+title+'"><rect x="45" y="32" width="255" height="131" fill="#edf5f3"/>'+quadrants+
+  const cutoff=mode==='capital'&&rows.length?'<p class="atlas-map-key">Dashed lines: '+(partial?'medians of plotted franchises':'league medians')+' · '+m.fmt(cutY,1)+' expected wins and '+m.fmt(cutX,1)+' firsts. Higher wins are above; more firsts are to the right. Colors are not grades.</p>':'';
+  const chart=rows.length?'<svg class="club-plot" viewBox="0 0 325 211" role="img" aria-label="'+title+'"><rect x="45" y="32" width="255" height="131" fill="#edf5f3"/>'+quadrants+
     ticks(ymin,ymax).map(t=>'<path d="M45 '+y(t)+'h255"/><text x="40" y="'+(y(t)+3)+'" text-anchor="end">'+m.fmt(t,1)+'</text>').join('')+
     ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 32v131"/><text x="'+x(t)+'" y="178" text-anchor="middle">'+m.fmt(t,1)+'</text>').join('')+
     '<text x="45" y="17">Expected regular-season wins</text><text x="174" y="203" text-anchor="middle">'+labels[mode]+'</text>'+
-    [...rows.filter(r=>r!==selected),selected].map(r=>'<g data-map-team="'+m.esc(r.id)+'" class="'+(r===selected?'selected':'')+'"><title>'+m.esc(r.name)+' · '+m.fmt(r.wins,1)+' expected wins</title><circle cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="'+(r===selected?6:4)+'"/><circle class="hit" cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="11"/></g>').join('')+'</svg>';
-  const chartTable='<details class="mf-details atlas-plot-table"><summary>Compare all chart values</summary><table><thead><tr><th scope="col">Franchise</th><th scope="col">Expected wins</th><th scope="col">'+m.esc(labels[mode])+'</th></tr></thead><tbody>'+
-    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+m.fmt(row.x,mode==='capital'?0:1)+'</td></tr>').join('')+'</tbody></table></details>';
-  return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+
-    '<label class="field-role">Franchise<select data-map-club>'+rows.map(r=>'<option value="'+m.esc(r.id)+'" '+(selected===r?'selected':'')+'>'+m.esc(r.name)+'</option>').join('')+'</select></label>'+
-    m.stats([['Expected wins',m.fmt(selected.wins,1)],[labels[mode],m.fmt(selected.x,1)],['Playoffs',laProb(selected.playoffs)]])+
+    [...rows.filter(r=>r!==point),...(point?[point]:[])].map(r=>'<g data-map-team="'+m.esc(r.id)+'" class="'+(r===point?'selected':'')+'"><title>'+m.esc(r.name)+' · '+m.fmt(r.wins,1)+' expected wins</title><circle cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="'+(r===point?6:4)+'"/><circle class="hit" cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="11"/></g>').join('')+'</svg>':'<p>No franchises have both measures in this snapshot.</p>';
+  const chartTable=rows.length?'<details class="mf-details atlas-plot-table"><summary>Compare all chart values</summary><table><thead><tr><th scope="col">Franchise</th><th scope="col">Expected wins</th><th scope="col">'+m.esc(labels[mode])+'</th></tr></thead><tbody>'+
+    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+m.fmt(row.x,mode==='capital'?0:1)+'</td></tr>').join('')+'</tbody></table></details>':'';
+  const coverage=partial&&rows.length?'<p class="atlas-map-key">Showing '+rows.length+' of '+franchises.length+' franchises with both measures.</p>':'';
+  const chooser=selected?'<label class="field-role">Franchise<select data-map-club>'+
+    franchises.map(t=>'<option value="'+m.esc(t.team_id)+'" '+(selected.team_id===t.team_id?'selected':'')+'>'+m.esc(t.display_name)+'</option>').join('')+
+    '</select></label>':'';
+  return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+coverage+chooser+
+    (selected?m.stats([['Expected wins',m.fmt(selectedMeasures?.wins,1)],[labels[mode],m.fmt(selectedMeasures?.x,mode==='capital'?0:1)],
+      ['Playoffs',laProb(selectedMeasures?.playoffs)]]):'')+
+    (selected&&!point&&rows.length?'<p class="atlas-map-key">This franchise is not plotted because one of the measures is unavailable.</p>':'')+
     cutoff+'</section>'+
-    '<section class="ed-paper atlas-map-outlook"><small>Franchise in focus</small><h2>'+m.esc(selected.name)+'</h2>'+
-    '<fsffl-franchise-profile hidden data-team="'+laEsc(selected.id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-profile>'+
-    m.link('mf-owner-team',selected.id,'Scout this owner')+'</section>'+chartTable;
+    (selected?'<section class="ed-paper atlas-map-outlook"><small>Franchise in focus</small><h2>'+m.esc(selected.display_name)+'</h2>'+
+    '<fsffl-franchise-profile hidden data-team="'+laEsc(selected.team_id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-profile>'+
+    m.link('mf-owner-team',selected.team_id,'Scout this owner')+'</section>':'')+chartTable;
 }
 function laGraphicCapital(){
   const m=window.fsfflMobile,map=laAtlas()?.pick_map;
