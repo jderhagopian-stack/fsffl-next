@@ -518,3 +518,37 @@
 .fsffl-experience .studio .discovery-story .studio-bars :is(dt,dd,strong) {color:#f2f7fa}
 .fsffl-experience .studio .discovery-story .studio-bars dd span {background:#365269}
 .fsffl-experience .studio .discovery-story .studio-bars i {background:#89e1bd}
+
+.fsffl-experience fsffl-franchise-assessment {display:block;margin:.9rem 0;color:#213f46;font-size:.9rem}
+.fsffl-experience .fi-window {border-block:1px solid #b4c6bf;background:#f5f7ef;line-height:1.45}
+.fsffl-experience .fi-window summary {padding:1rem;cursor:pointer;color:#144c45}
+.fi-window summary span {font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;font-weight:bold;margin-inline-end:1rem}
+.fi-window summary strong {font-size:clamp(.96rem,2vw,1.16rem)}
+.fi-window .fi-content {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.3rem;padding:.3rem 1rem .9rem}
+.fi-window h4 {font-size:.92rem;margin:0 0 .65rem}
+.fi-window dl,.fi-window ol {padding:0;margin:0;font-variant-numeric:tabular-nums}
+.fi-window dl div {display:flex;justify-content:space-between;gap:.35rem;border-bottom:1px solid #d2ddd6;padding:.25rem 0}
+.fi-window dd {margin:0;font-weight:700}
+.fi-window ol li {display:block}
+.fi-window .fi-year summary {display:grid;grid-template-columns:3rem 1fr 3rem;align-items:start;padding:.3rem 0;margin:.15rem 0;gap:.5rem}
+.fi-window ol li div {min-width:0;padding-top:.3rem}
+.fi-window ol i {display:block;height:.48rem;background:#276960}
+.fi-window ol li b {text-align:end}
+.fi-window p,.fi-window small,.fi-window footer {font-size:.76rem;color:#425c55}
+.fi-window p {margin:.6rem 0 0}
+.fi-window footer,.fi-window .fi-questions {padding:.55rem 1rem;border-top:1px solid #d2ddd6}
+.fi-window .fi-questions ul {padding-left:1.1rem;margin:0}
+
+.fi-window .fi-rooms {padding:.5rem 1rem;border-top:1px solid #d2ddd6}
+.fi-window .fi-rooms ul {display:flex;flex-wrap:wrap;gap:.45rem 1rem;list-style:none;margin:0;padding:0}
+.fi-window .fi-rooms li {font-size:.8rem}
+.fi-window .fi-rooms li span {font-weight:bold;color:#276960;margin-right:.45rem}
+
+.fi-window .fi-year summary span {margin:0;font-size:.8rem;letter-spacing:0}
+.fi-window .fi-year summary span::before {content:"▸ ";}
+.fi-window .fi-year[open] summary span::before {content:"▾ ";}
+
+.fi-window .fi-year h5 {font-size:.8rem;margin:.5rem 0}
+.fi-window .fi-lineup {font-size:.8rem;min-width:0}
+.fi-window .fi-lineup dt {display:flex;align-items:baseline;gap:.55rem;overflow-wrap:anywhere}
+.fi-window .fi-lineup dt span {min-width:4.3rem;font-size:.7rem;color:#49645c}

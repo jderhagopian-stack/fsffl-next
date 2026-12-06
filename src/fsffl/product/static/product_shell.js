@@ -27,10 +27,10 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-d51db3a83d56';
+const leagueAtlasStaticVersion='20261005-atlas-9560acc029bb';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
-const franchiseNorthStarStaticVersion='20261007-franchise-e26b8a589d4a';
-const ownerHistoryStaticVersion='20261205-partner-receipts';
+const franchiseNorthStarStaticVersion='20261007-franchise-53926eb1e798';
+const ownerHistoryStaticVersion='20261206-franchise-outlook';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;
 let myTeamScriptPromise=null;
@@ -116,7 +116,7 @@ function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/s
 function ensureOpportunitiesScript(){if(typeof window.renderFsfflOpportunities==='function')return Promise.resolve();if(opportunitiesScriptPromise)return opportunitiesScriptPromise;opportunitiesScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=`/static/opportunities.js?v=${opportunityHomeIntentStaticVersion}`;script.defer=true;script.onload=resolve;script.onerror=()=>reject(new Error('Unable to load Opportunity Engine presentation module'));document.head.appendChild(script)});return opportunitiesScriptPromise}
 function ensureBehavioralIntelligenceScript(){return lazyProductScript('renderFsfflBehavioralIntelligence','/static/behavioral_intelligence.js','Unable to load Behavioral Intelligence presentation module',()=>behavioralIntelligenceScriptPromise,value=>behavioralIntelligenceScriptPromise=value,ownerHistoryStaticVersion)}
 function ensureAnalyticsTerminalScript(){return lazyProductScript('renderFsfflAnalyticsTerminal','/static/analytics_terminal.js','Unable to load Analytics Terminal presentation module',()=>analyticsTerminalScriptPromise,value=>analyticsTerminalScriptPromise=value,'git-c9f1782c02d0')}
-function ensureWhatIfScript(){return lazyProductScript('renderFsfflWhatIf','/static/what_if.js','Unable to load What-If scenario module',()=>whatIfScriptPromise,value=>whatIfScriptPromise=value,'git-68ff3e8bf74b')}
+function ensureWhatIfScript(){return lazyProductScript('renderFsfflWhatIf','/static/what_if.js','Unable to load What-If scenario module',()=>whatIfScriptPromise,value=>whatIfScriptPromise=value,'git-80fcb5546f30')}
 function ensureSimulatorScript(){return lazyProductScript('renderFsfflSimulator','/static/simulator.js','Unable to load Simulator scenario module',()=>simulatorScriptPromise,value=>simulatorScriptPromise=value,'git-77052e9d79b8')}
 
 function fsfflDisplayedProjectionObservation(player){const observations=player?.forecasts||[];return observations.find(item=>item.metric==='fantasy_points'&&item.horizon==='season')||null}

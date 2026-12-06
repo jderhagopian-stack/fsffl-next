@@ -61,6 +61,34 @@ def optimize_team_lineup(
 
     if as_of.tzinfo is None:
         raise ValueError("as_of must be timezone-aware")
+    roster = next((r for r in league_state.team_states if r.team_id == team_id), None)
+    if roster is None:
+        raise ValueError("unknown team_id")
+    roster_ids = {entry.player_id for entry in roster.roster}
+    latest_forecast: dict[str, ForecastObservation] = {}
+    for observation in forecasts:
+        if observation.metric != ForecastMetric.FANTASY_POINTS or observation.horizon != horizon:
+            continue
+        if observation.as_of > as_of or observation.player_id not in roster_ids:
+            continue
+        current = latest_forecast.get(observation.player_id)
+        if current is None or observation.as_of > current.as_of:
+            latest_forecast[observation.player_id] = observation
+
+    points = {pid: row.distribution.mean for pid, row in latest_forecast.items()}
+    return optimize_roster_expectations(league_state, points, team_id=team_id, as_of=as_of, horizon=horizon,
+                                        excluded_player_ids=excluded_player_ids, allow_unfilled_slots=allow_unfilled_slots,
+                                        model_version=model_version)
+
+
+def optimize_roster_expectations(
+    league_state: LeagueState, points_by_player: dict[str, float], *, team_id: str,
+    as_of: datetime, horizon: ForecastHorizon, excluded_player_ids: frozenset[str] = frozenset(),
+    allow_unfilled_slots: bool = False, model_version: str = "next4-lineup-v3",
+) -> OptimizedTeamLineup:
+    """Apply the same legal assignment to a caller's single-period Forecast means."""
+    if as_of.tzinfo is None:
+        raise ValueError("as_of must be timezone-aware")
     if not team_id.strip() or not model_version.strip():
         raise ValueError("lineup identifiers cannot be blank")
 
@@ -79,18 +107,8 @@ def optimize_team_lineup(
         else:
             active_roster_ids.append(entry.player_id)
 
-    latest_forecast: dict[str, ForecastObservation] = {}
-    for observation in forecasts:
-        if observation.metric != ForecastMetric.FANTASY_POINTS or observation.horizon != horizon:
-            continue
-        if observation.as_of > as_of or observation.player_id not in active_roster_ids:
-            continue
-        current = latest_forecast.get(observation.player_id)
-        if current is None or observation.as_of > current.as_of:
-            latest_forecast[observation.player_id] = observation
-
-    missing = sorted(player_id for player_id in active_roster_ids if player_id not in latest_forecast)
-    candidate_ids = sorted(player_id for player_id in active_roster_ids if player_id in latest_forecast)
+    missing = sorted(player_id for player_id in active_roster_ids if player_id not in points_by_player)
+    candidate_ids = sorted(player_id for player_id in active_roster_ids if player_id in points_by_player)
 
     slots: list[tuple[RosterSlot, int]] = []
     for requirement in league_state.league.rules.lineup:
@@ -129,7 +147,7 @@ def optimize_team_lineup(
     }
     for player_id in candidate_ids:
         player = players_by_id[player_id]
-        points = latest_forecast[player_id].distribution.mean
+        points = points_by_player[player_id]
         next_states = dict(states)
         for mask, (score, slot_points, assignments) in states.items():
             for slot_position in eligible_slot_positions.get(player.position, ()):
@@ -199,7 +217,7 @@ def optimize_team_lineup(
             slot_index=slot_index,
             player_id=chosen_by_slot[position],
             position=players_by_id[chosen_by_slot[position]].position,
-            expected_points=latest_forecast[chosen_by_slot[position]].distribution.mean,
+            expected_points=points_by_player[chosen_by_slot[position]],
         )
         for position, (slot, slot_index) in enumerate(slots)
         if position in chosen_by_slot

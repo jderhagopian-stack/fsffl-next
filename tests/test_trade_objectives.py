@@ -134,8 +134,9 @@ def test_default_inference_is_a_hypothesis_and_explicit_direction_wins(monkeypat
     from fsffl.team_utility.utility import CalculatedCompetitiveState
     runtime, _, _ = fixture()
     seen = []
-    def calculated(context):
-        seen.append(context.selected_team_id)
+    def calculated(context, *, team_id):
+        assert context.selected_team_id == runtime.selected_team_id
+        seen.append(team_id)
         return CalculatedCompetitiveState(state)
     monkeypatch.setattr(module, 'calculated_competitive_state', calculated)
     context = module.objective_context(runtime, 'beta')
@@ -175,7 +176,7 @@ def test_protections_without_goals_preserve_server_inference_and_handoff(monkeyp
     import fsffl.product.trade_objectives as module
     from fsffl.team_utility.utility import CalculatedCompetitiveState
     runtime, _, _ = fixture()
-    monkeypatch.setattr(module, 'calculated_competitive_state', lambda _: CalculatedCompetitiveState.CONTENDER)
+    monkeypatch.setattr(module, 'calculated_competitive_state', lambda _, *, team_id: CalculatedCompetitiveState.CONTENDER)
     automatic = objective_context(runtime, 'alpha')
     protected = TradeSearchInstructions(protected_player_ids=('a2',))
     current = objective_context(runtime, 'alpha', protected)

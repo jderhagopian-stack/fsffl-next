@@ -10,6 +10,10 @@ from .simulation import TeamCompetitiveOutcome
 from .utility import CalculatedCompetitiveState
 
 
+LEGACY_POLICY_VERSION = "next4-competitive-state-policy-v1:league-relative-quartiles"
+LEAGUE_RELATIVE_POLICY_VERSION = "next4-competitive-state-policy-v2:league-relative-quartiles-positive-support"
+
+
 class CompetitiveStatePolicy(FrozenModel):
     """Explicit policy for translating simulation outcomes into calculated state.
 
@@ -67,6 +71,7 @@ def derive_league_relative_competitive_state_policy(
     outcomes: tuple[TeamCompetitiveOutcome, ...],
     *,
     as_of: datetime,
+    positive_support: bool = False,
 ) -> CompetitiveStatePolicy:
     """Build a transparent provisional policy from the current league distribution.
 
@@ -92,7 +97,7 @@ def derive_league_relative_competitive_state_policy(
         competitive_playoff_min=_linear_quantile(playoff, 0.50),
         contender_playoff_min=_linear_quantile(playoff, 0.75),
         contender_first_place_min=_linear_quantile(first_place, 0.75),
-        model_version="next4-competitive-state-policy-v1:league-relative-quartiles",
+        model_version=LEAGUE_RELATIVE_POLICY_VERSION if positive_support else LEGACY_POLICY_VERSION,
         evidence_through=as_of,
         provenance=(
             "Structurally derived from the current authoritative league Simulation "
@@ -118,8 +123,12 @@ def classify_calculated_competitive_state(
     if outcome.playoff_probability is None:
         return CalculatedCompetitiveState.UNKNOWN
 
+    positive_support = policy.model_version == LEAGUE_RELATIVE_POLICY_VERSION
+    if positive_support and outcome.playoff_probability == 0:
+        return CalculatedCompetitiveState.REBUILDING
     if (
-        outcome.playoff_probability >= policy.contender_playoff_min
+        (not positive_support or outcome.first_place_probability > 0)
+        and outcome.playoff_probability >= policy.contender_playoff_min
         and outcome.first_place_probability >= policy.contender_first_place_min
     ):
         return CalculatedCompetitiveState.CONTENDER

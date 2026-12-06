@@ -2015,6 +2015,8 @@ def _promote_presentation_for_user(user_id: str, context) -> object | None:
 def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if not _presentation_continuity.enabled or context.league_state is None:
         return None
+    from .franchise_assessment import SURFACE, build_assessment
+    current_future = None
     # Prime the bounded Future Forecast cache while the exact authoritative
     # Forecast is attached. A later same-league State reconciliation may then keep
     # Y2/Y3 visible as explicitly stale-last-good without rebuilding Forecast on a
@@ -2022,6 +2024,8 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if context.forecast_evidence is not None:
         try:
             contract, freshness = _player_future_forecast_cache.resolve(context)
+            if freshness == "current":
+                current_future = contract
             _logger.info(
                 "FSFFL PI future continuity prime state=%s status=%s rows=%s",
                 context.league_state.state_id,
@@ -2149,6 +2153,7 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
                 ),
             )
         )
+    builders.append((SURFACE, lambda: build_assessment(context, current_future)))
     return _presentation_continuity.promote(
         user_id=user_id,
         runtime=context,

@@ -20,7 +20,21 @@ _POSTURE_LABELS = {
 }
 
 
-def calculated_competitive_state(runtime: UserRuntimeContext) -> CalculatedCompetitiveState:
+def current_competitive_outcomes(runtime: UserRuntimeContext):
+    state = runtime.league_state
+    simulation = runtime.simulation_analytics
+    if state is None or simulation is None:
+        return ()
+    context = simulation.league_view.context
+    outcomes = simulation.simulation_result.outcomes
+    field = {team.team_id for team in state.teams}
+    if (context.league_id != state.league.league_id or context.league_state_id != state.state_id
+            or len(outcomes) != len(field) or {row.team_id for row in outcomes} != field):
+        return ()
+    return outcomes
+
+
+def calculated_competitive_state(runtime: UserRuntimeContext, *, team_id: str | None = None) -> CalculatedCompetitiveState:
     """Read the current governed NEXT-4 competitive-state interpretation.
 
     Owner intent is deliberately absent from this function. The calculated state is
@@ -29,14 +43,9 @@ def calculated_competitive_state(runtime: UserRuntimeContext) -> CalculatedCompe
     """
 
     league_state = runtime.league_state
-    simulation = runtime.simulation_analytics
-    team_id = runtime.selected_team_id
-    if league_state is None or simulation is None or team_id is None:
-        return CalculatedCompetitiveState.UNKNOWN
-    outcome = next(
-        (row for row in simulation.simulation_result.outcomes if row.team_id == team_id),
-        None,
-    )
+    team_id = team_id or runtime.selected_team_id
+    outcomes = current_competitive_outcomes(runtime)
+    outcome = next((row for row in outcomes if row.team_id == team_id), None)
     if outcome is None:
         return CalculatedCompetitiveState.UNKNOWN
     # League-relative posture thresholds are only meaningful when every team has
@@ -45,11 +54,11 @@ def calculated_competitive_state(runtime: UserRuntimeContext) -> CalculatedCompe
     # instead of turning an unavailable Simulation field into a request failure.
     if any(
         row.playoff_probability is None
-        for row in simulation.simulation_result.outcomes
+        for row in outcomes
     ):
         return CalculatedCompetitiveState.UNKNOWN
     policy = derive_league_relative_competitive_state_policy(
-        simulation.simulation_result.outcomes,
+        outcomes,
         as_of=league_state.as_of,
     )
     return classify_calculated_competitive_state(
