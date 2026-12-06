@@ -15,3 +15,13 @@ fsffl-franchise-profile:not([hidden]){display:block;margin:.9rem 0;color:#163f35
 .fp-section footer{padding-top:8px}
 .ed-race-reader .fp-grid{grid-template-columns:1fr}
 @media(max-width:650px){.fp-grid{grid-template-columns:1fr}}
+
+.fp-section.fp-hq{background:#e6f3eb;border-color:#b6d2c1}
+.fp-hq h3{margin:4px 0 12px;color:#163f35;font:700 1.48rem/1.18 Georgia,serif}
+.fp-hq p{margin:.5rem 0;color:#365a51;font-size:.83rem}
+.fp-rank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:7px}
+.fp-rank-grid>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid #c1dccd;background:#f7fcf9;padding:7px 9px;border-radius:7px}
+.fp-rank-grid strong{font-size:.82rem;text-align:right;font-variant-numeric:tabular-nums}
+.fp-hq summary{font-weight:750;min-height:34px;padding:.27rem 0;cursor:pointer}
+.fp-hq dl>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #c7d8cd}
+.fp-hq dd{text-align:right}

@@ -199,3 +199,43 @@
   .fsffl-experience .weekly-ribbon select{min-height:44px;width:4.2rem;}
   .fsffl-experience .weekly-ribbon output{margin-left:6px;color:#153d48;font-weight:750;font-variant-numeric:tabular-nums;}
 }
+
+/* Experience 2: visible evidence, with details below the chart. */
+.fsffl-experience .nx-lineup .nx-lineup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fsffl-experience .nx-lineup-grid>button{display:grid;position:relative;align-content:start;gap:5px;min-width:0;min-height:86px;background:#f4f9f7;border:1px solid #b8d2ca;border-radius:8px;color:#173e35;text-align:left;padding:8px 6px 13px}
+.fsffl-experience .nx-lineup-grid>button :is(small,strong){color:inherit;overflow-wrap:anywhere}
+.fsffl-experience .nx-lineup-grid>button>b{font-variant-numeric:tabular-nums;color:#08634f}
+.fsffl-experience .nx-lineup-grid>button>i{position:absolute;bottom:4px;left:0;height:4px;max-width:100%;background:#2b8a73;border-radius:3px}
+.fsffl-experience .nx-right-season>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fsffl-experience .nx-right-season>header span,.fsffl-experience .nx-flex-assets p{color:#485f72;font-size:.8rem}
+.fsffl-experience .nx-right-season b[data-round]{display:inline-block;min-width:28px;padding:4px 5px;text-align:center;color:#fff;background:#485e73;border-radius:5px}
+.fsffl-experience .nx-right-season b[data-round="1"]{background:#0d2b49}
+.fsffl-experience .nx-right-season b[data-round="2"]{background:#285ca0}
+.fsffl-experience .nx-flex-assets>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;width:100%;min-height:44px;padding:6px;color:#12352d;background:#f0f7f4;text-align:left;border:1px solid #bed4cb;border-radius:7px;margin:5px 0}
+.fsffl-experience .nx-flex-assets>button>i{grid-column:1/-1;height:5px;border-radius:3px;background:linear-gradient(90deg,#0b6e57 var(--fill),#dce8e3 var(--fill))}
+.fsffl-experience .franchise-ns-tabs+.ed-mast{margin-top:.55rem}
+.fsffl-experience .ed-mast .nx-hq-wins{grid-column:1/-1;color:#d2e7ee}
+.fsffl-experience .nx-anatomy-age{padding:10px 0}
+.fsffl-experience .nx-rank-positions{margin:.55rem 0}
+.fsffl-experience .nx-compare-key{display:flex;justify-content:space-between;gap:.75rem;font-weight:720}
+.fsffl-experience .nx-compare-key span:first-child{color:#28568b}
+.fsffl-experience .nx-compare-key span:last-child{color:#06624e}
+.fsffl-experience .nx-search-summary{padding:9px 10px;background:#edf7f2;border-radius:8px;color:#214b40;overflow-wrap:anywhere}
+.fsffl-experience .nx-trade-impact{margin:0 0 1rem;border:1px solid #c9dbe6;border-radius:11px;background:#fff;padding:12px;min-width:0}
+.fsffl-experience .nx-trade-impact table{width:100%;table-layout:fixed;margin:.65rem 0;line-height:1.35;font-variant-numeric:tabular-nums}
+.fsffl-experience .nx-trade-impact caption{text-align:left;font-weight:750;padding:.45rem .25rem;background:#e8f1f7;color:#162d42;overflow-wrap:anywhere}
+.fsffl-experience .nx-trade-impact :is(th,td){padding:.35rem .2rem;text-align:right;white-space:normal}
+.fsffl-experience .nx-trade-impact th:first-child{width:36%;text-align:left}
+.fsffl-experience .nx-trade-impact th:last-child{width:25%}
+.fsffl-experience .nx-trade-impact td[data-nx-tone="gain"]{color:#08634f;font-weight:750}
+.fsffl-experience .nx-trade-impact td[data-nx-tone="loss"]{color:#923a2d;font-weight:750}
+.fsffl-experience .nx-impact-bar{position:relative;display:block;width:100%;height:5px;margin-top:4px;background:linear-gradient(90deg,#edf2f5 49%,#708898 49%,#708898 51%,#edf2f5 51%);border-radius:3px}
+.fsffl-experience .nx-impact-bar>span{position:absolute;height:100%;border-radius:3px;background:#0a785e}
+.fsffl-experience [data-nx-tone="loss"] .nx-impact-bar>span{background:#a95240}
+.fsffl-experience .nx-record-preview:not([hidden]){display:grid;gap:10px}
+.fsffl-experience .nx-record-preview .ed-final-score>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){
+  .fsffl-experience .field-workspace{grid-template-columns:minmax(0,1fr)}
+  .fsffl-experience .nx-trade-impact{padding:9px}
+  .fsffl-experience .nx-trade-impact table{font-size:.74rem}
+}

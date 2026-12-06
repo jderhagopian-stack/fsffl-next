@@ -1,6 +1,7 @@
 """Explicit generation and immutable archive for connected-league magazines."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, time
+from math import isfinite
 from threading import BoundedSemaphore
 
 from fastapi import Depends, HTTPException
@@ -158,6 +159,34 @@ class ChampionshipArchive:
 
 def install_championship_routes(application, store, persistence, require_user, *, source_factory=SleeperLiveSource):
     archive = ChampionshipArchive(persistence)
+
+    @application.get("/api/reports/record-book/championship")
+    def latest_saved_championship(state_id: str, user_id: str = Depends(require_user)) -> dict:
+        # No provider lookup, generation, pin, or historical link writes from a tab entry.
+        state = store.get(user_id).league_state
+        if state is None or state.state_id != state_id:
+            raise HTTPException(409, "League context changed. Reopen Record Book.")
+        ids = [ref.external_id for ref in state.league.provider_refs if ref.provider == "sleeper"]
+        if len(ids) != 1:
+            return {"championship": None, "state_id": state_id}
+        active = ids[0]
+        for year in range(state.league.season, state.league.season - 12, -1):
+            edition = archive.read(user_id, active, year)
+            if not edition:
+                edition = archive.read_link(user_id, active, year)
+            if not edition or not edition.get("champion") or not edition.get("runnerUp"):
+                continue
+            scores = (edition.get("winningPoints"), edition.get("losingPoints"))
+            if not all(type(score) in (int, float) and isfinite(score) for score in scores):
+                continue
+            return {"championship": {
+                "season": year,
+                "champion": edition["champion"],
+                "runner_up": edition["runnerUp"],
+                "winning_points": scores[0],
+                "losing_points": scores[1],
+            }, "state_id": state_id}
+        return {"championship": None, "state_id": state_id}
 
     @application.post("/api/reports/championship/{year}")
     def championship(year: int, state_id: str | None = None, rank_panel: bool = False, user_id: str = Depends(require_user), activity: bool = False) -> dict:

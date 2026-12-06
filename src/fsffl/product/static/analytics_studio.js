@@ -177,8 +177,8 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       '<div class="studio-treemap" aria-label="Projected full-season points grouped by position and starter">'+positive.map(([pos,n])=>{
         const tiles=cohort.rows.filter(p=>p.position===pos && p.points>0).map(p=>
           '<button type="button" data-player-intelligence-id="'+esc(p.id)+'" data-pi-owner-team-id="'+esc(team.id)+
-          '" style="height:'+100*p.points/n+'%" aria-label="'+esc(p.name)+' · '+num(p.points)+' points">'+
-          '<span>'+esc(p.name)+'</span><small>'+esc(pos)+' · '+num(p.points)+' pts</small></button>').join('');
+          '" style="height:'+100*p.points/n+'%" aria-label="'+esc(p.name)+' · '+num(p.points)+' points · '+num(100*p.points/cohort.total)+'% of starting points">'+
+          '<span>'+esc(p.name)+'</span><small>'+num(100*p.points/cohort.total)+'% · '+num(p.points)+' pts</small></button>').join('');
         return '<div data-anatomy-room="'+esc(pos)+'" style="width:'+100*n/cohort.total+'%">'+tiles+'</div>';
       }).join('')+'</div></div>';
   }
@@ -209,7 +209,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
     return lineupTiles(team,cohort,groups)+
       (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
-      (bands.length?'<details><summary>Which ages supply the points?</summary>'+bars(bands,'%')+'</details>':'')+
+      (bands.length?'<section class="nx-anatomy-age"><h3>Which ages supply the points?</h3>'+bars(bands,'%')+'</section>':'')+
       (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
       bars([...groups],'pts')+'<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
   }
@@ -903,7 +903,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       const week=Number(q.week);
       const weeks=select('week','Through week',[...new Set([...data.weeks,data.cutoff])].map(w=>[String(w),String(w)]),q.week);
       if(q.tab==='Discover') {
-        body=researchBoard(week)+'<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured discoveries</h3></div>'+discoveryLead(week)+ownerStory()+gallery(team,week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
+        body='<div class="gallery-intro"><small>'+esc(data.season)+' · League intelligence</small><h3>Featured exhibits</h3></div>'+gallery(team,week)+discoveryLead(week)+ownerStory()+researchBoard(week)+'<h3 class="gallery-archive-title">From the archive</h3>'+archiveGallery()+'<details class="studio-library"><summary>All exhibits</summary>'+
           '<div class="studio-cards">'+Object.entries(exhibits).filter(([id])=>!(id in history.titles)).map(([id,title])=>'<button data-exhibit="'+id+'">'+esc(title)+' <span aria-hidden="true">↗</span></button>').join('')+'</div></details>';
       } else if(q.tab==='Explore') {
         const settings=select('id','Exhibit',Object.entries(exhibits),q.id)+

@@ -626,6 +626,15 @@
       search.setAttribute('aria-label','Search players, teams or owners');
       search.placeholder='Search players, teams or owners';
       filters.before(search);
+      const quick=document.createElement('div');
+      quick.className='nx-rank-positions';
+      quick.innerHTML=window.fsfflEdition.choices('Position','nx-position',
+        [['','All'],...['QB','RB','WR','TE'].filter(pos=>positions.includes(pos)).map(pos=>[pos,pos])],f.position);
+      quick.querySelectorAll('[data-nx-position]').forEach(b=>b.onclick=()=>{
+        market.boardFilters.position=b.dataset.nxPosition;rankingLimit=36;renderPlayerBoard(body);
+        [...body.querySelectorAll('[data-nx-position]')].find(a=>a.dataset.nxPosition===b.dataset.nxPosition)?.focus();
+      });
+      search.after(quick);
 
       const heading=body.querySelector('.market-ns-section-head');
       const coverage=document.createElement('details');

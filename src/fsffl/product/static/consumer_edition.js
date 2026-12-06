@@ -117,6 +117,12 @@ window.fsfflEdition = (() => {
         '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
+    if(hasStarters&&group==='starters'){
+      const slots=rows.filter(r=>r.p.projected_starter);
+      return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
+        '</small><h3>Starting lineup</h3></header><div class="nx-lineup-grid">'+slots.map(playerTile).join('')+
+        '</div><footer>Published starter assignments. Bars share a scale for the selected measure.</footer></section>';
+    }
     const groups=[...rooms].sort(([a],[b])=>{
       const order=['QB','RB','WR','TE','K','DEF'];
       return (order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||a.localeCompare(b);
@@ -200,6 +206,29 @@ window.fsfflEdition = (() => {
     return rows.length?'<section class="ed-result-chart"><h3>'+esc(title)+'</h3>'+rows.join('')+'</section>':'';
   }
 
+  function tradeImpact(result,teams) {
+    const fields=[['expected_wins','Expected wins',false],['playoff_probability','Playoff odds',true],['championship_probability','Title odds',true]];
+    const pairs=teams.map(({id,label})=>({label,pair:result?.competitive_snapshots_by_team?.[id]}));
+    const display=(value,percent)=>Number.isFinite(value)?fmt(percent?100*value:value,2)+(percent?'%':''):'—';
+    const moves=fields.map(([key])=>pairs.map(({pair})=>{
+      const before=pair?.baseline?.[key],after=pair?.scenario?.[key];
+      return Number.isFinite(before)&&Number.isFinite(after)?after-before:null;
+    }));
+    if(!pairs.some(({pair})=>fields.some(([key])=>Number.isFinite(pair?.baseline?.[key])||Number.isFinite(pair?.scenario?.[key]))))return '';
+    const maxima=moves.map(row=>Math.max(0,...row.filter(Number.isFinite).map(Math.abs)));
+    return '<section class="nx-trade-impact"><h3>Before / After</h3><p>Compared with making no trade. Each measure uses one bar scale across both teams.</p>'+
+      pairs.map(({label,pair},j)=>'<table><caption>'+esc(label)+'</caption><thead><tr><th scope="col">Measure</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead><tbody>'+
+        fields.map(([key,title,percent],i)=>{
+          const v=moves[i][j],w=maxima[i]>0&&v!==null?50*Math.abs(v)/maxima[i]:0;
+          const shown=v===null?null:Number((v*(percent?100:1)).toFixed(2));
+          const tone=shown>0?'gain':shown<0?'loss':'flat';
+          const reading=shown===null?'—':(shown>0?'+':'')+fmt(shown,2)+(percent?' pp':'');
+          const bar=shown===null?'':'<i class="nx-impact-bar" aria-hidden="true"><span style="left:'+(v<0?50-w:50)+'%;width:'+w+'%"></span></i>';
+          return '<tr><th scope="row">'+title+'</th><td>'+display(pair?.baseline?.[key],percent)+'</td><td>'+
+            display(pair?.scenario?.[key],percent)+'</td><td data-nx-tone="'+tone+'">'+reading+bar+'</td></tr>';
+        }).join('')+'</tbody></table>').join('')+'<small>pp = percentage points. A dash means the matched evidence is unavailable.</small></section>';
+  }
+
   function resultComparison(result) {
     const delta=result.team_delta||{}, before=delta.calculated_state_before, after=delta.calculated_state_after;
     const economics=delta.asset_portfolio?.mean_value,assessment=result.material_assessment?.asset_portfolio_mean;
@@ -251,5 +280,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {attachFranchiseFits, choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart};
+  return {attachFranchiseFits, choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart, tradeImpact};
 })();

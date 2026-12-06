@@ -297,8 +297,15 @@
       const partners=view.browser?.counterparties||[];
       const partnerField=partners.length?'<label class="ed-select-label">Trade partner<select data-ed-partner>'+
         option('','Entire league',view.partner)+partners.map(t=>option(t.team_id,t.display_name,view.partner)).join('')+'</select></label>':'';
+      const tags=[view.mode==='automatic'?'Automatic':view.goals.map(g=>GOALS[g]).join(' + ')||'Choose a priority',
+        view.partner?teamName(view.partner):'Entire league',view.position,
+        view.target?(asset(view.target)?.label||'Specific target'):'',view.offer?(asset(view.offer)?.label||'Outgoing asset'):'',
+        view.young?'Age 26 and under':'',view.picks?'Draft picks':'',
+        view.protected.length?view.protected.length+' protected':''].filter(Boolean);
+      const stateLabel=view.dirty?'Updated settings · run to apply':view.started?'Submitted search':'Search settings';
       const settings='<details class="search-instructions"'+(open||view.expanded?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>';
-      const search='<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+action+settings+'</section>';
+      const search='<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+
+        '<p class="nx-search-summary"><strong>'+esc(stateLabel)+'</strong> · '+esc(tags.join(' · '))+'</p>'+settings+action+'</section>';
       const work=(view.started?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
       body='<div class="ed-workspace">'+search+'<div>'+ (active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':'')+work+'</div></div>';
     }

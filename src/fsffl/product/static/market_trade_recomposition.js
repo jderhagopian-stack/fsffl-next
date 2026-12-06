@@ -159,10 +159,13 @@
       const directions=list('gains','Supports')+list('sacrifices','Costs');
       return directions?'<div class="ed-objective-reading"><small>Directional objective fit</small>'+directions+'</div>':'';
     }
+    const impact=window.fsfflEdition.tradeImpact(result,participants.map(id=>({
+      id,label:(id===result.focal_team_id?tradeUiState.browser?.focal_team?.display_name:null)||teamLabel(result,id)
+    })));
     const sides=participants.map((id,index)=>{
       const label=(id===result.focal_team_id?tradeUiState.browser?.focal_team?.display_name:null)||teamLabel(result,id);
       const snapshots=result.competitive_snapshots_by_team?.[id];
-      const outlook=window.fsfflEdition.competitiveChart(snapshots,'Current-season outlook','After trade');
+      const outlook=impact?'':window.fsfflEdition.competitiveChart(snapshots,'Current-season outlook','After trade');
       const terms=selectedLabels(index?'counterparty':'focal');
       return '<article class="ed-deal-side"><header><small>'+(index?'Counterparty':'Managed franchise')+'</small><h3>'+
         esc(label)+'</h3><p>Would send <b>'+esc(terms.join(' + ')||'No assets selected')+'</b></p></header>'+
@@ -178,7 +181,7 @@
       :'Bilateral feasibility is unresolved for this package.';
     return '<section class="ed-deal-report"><header><small>Transaction review</small><h2>Both sides of the deal</h2><p>'+
       (finite(count)?number(count)+' simulated seasons · ':'')+(paired?'Paired regular season and postseason':'See simulation evidence for the comparison method')+
-      '</p></header><div class="ed-deal-sides">'+sides+'</div><p class="ed-price-note">'+esc(detail)+
+      '</p></header>'+impact+'<div class="ed-deal-sides">'+sides+'</div><p class="ed-price-note">'+esc(detail)+
       ' Counterparty results describe the football consequences. Acceptance requires the owner’s decision.</p></section>'+
       '<details class="ed-paired-detail"><summary>Compare gains and costs across franchises</summary>'+comparisonMarkup(result)+'</details>'+
       '<section class="ed-terms-desk" data-ed-deal-terms><h3>Negotiate this package</h3><div class="ed-choice-set">'+
