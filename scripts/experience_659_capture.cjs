@@ -68,7 +68,7 @@ const root='src/fsffl/product/static';
     const load=async (f,patch)=>patch?await page.addScriptTag({content:patch(fs.readFileSync(path.join(root,f),'utf8'))}):await page.addScriptTag({path:path.join(root,f)});
     const exp=(suffix,addition)=>s=>{const at=s.lastIndexOf(suffix);assert(at>=0);return s.slice(0,at)+addition+s.slice(at);};
     for(const f of ['visual_comparisons.js','studio_history.js','studio_library.js','analytics_studio.js','my_team_dashboard.js','league_comparison.js'])await load(f);
-    await load('strategic_explore.js',exp('window.fsfflStrategicExplore=', 'window.qaDiscover=(row)=>direction()+refinements()+impact(row,"Harbor Hawks");\n'));
+    await load('strategic_explore.js',exp('window.fsfflStrategicExplore=', 'window.qaDiscover=(row)=>{view.result={focal_team_id:"a",competitive_context:{calculated_competitive_state:"contender",default_search_posture:"win_now",playoff_probability:.971,championship_probability:.194}};view.browser={counterparties:[{team_id:"b",display_name:"Harbor Hawks",assets:[{asset_kind:"player",detail:"WR",asset_ref:"player:p3",label:"Justin Jefferson",age_years:26}]}],focal_team:{assets:[{player_id:"p1",asset_ref:"player:p1",label:"Quinshon Judkins"}]}};return direction()+refinements()+impact(row,"Harbor Hawks");};\n'));
     await load('north_star_market.js',exp('window.fsfflMarketNorthStarV2=', 'window.qaRankings=(host,rows)=>{market.playerRows=rows;market.playerLoaded=true;scoutingPage="rankings";renderPlayerBoard(host);};\n'));
     await page.evaluate(()=>{
       window.fsfflStudioEnabled=true;
@@ -80,21 +80,21 @@ const root='src/fsffl/product/static';
       window.players=starters.map((full_name,i)=>({player_id:'p'+i,full_name,position:positions[i],projected_starter:i<9,projected_lineup_slot:slots[i],roster_slot:i<9?slots[i]:'BENCH',age_years:24+i%6,season_fantasy_points_projection:pts[i]}));
       const rights=[2027,2028,2029].flatMap((season,k)=>[1,2,3].slice(k%2).map(round=>({season,round,pick_id:season+'-'+round,owner_team_id:'a',original_team_id:'a'})));
       const outcome={expected_wins:10.5,playoff_probability:.971,championship_probability:.194,bye_probability:.35};
-      const v={team_id:'a',display_name:names[0],players,draft_picks:rights.map(pick=>({pick})),known_age_count:players.length,known_starter_age_count:9,roster_average_age:26.5,starter_average_age:27.2,projected_points_age:26.7,forecast_authority:{evidence_basis:'fixture'},utility:{calculated_competitive_state:'contender',competitive_outcome:outcome}};
+      const v={context:{league_state_id:'s'},publication_generation_id:'p',team_id:'a',display_name:names[0],players,draft_picks:rights.map(pick=>({pick})),known_age_count:players.length,known_starter_age_count:9,roster_average_age:26.5,starter_average_age:27.2,projected_points_age:26.7,forecast_authority:{evidence_basis:'fixture'},utility:{calculated_competitive_state:'contender',competitive_outcome:outcome}};
       window.teamView=v;
       const val=players.map((p,i)=>({player_id:p.player_id,owner_team_id:'a',full_name:p.full_name,position:p.position,broad_market_value_index:9100-i*480,broad_market_percentile:.97-i*.045,intrinsic_percentile:.96-i*.047,intrinsic_value_index:8950-i*435,career_intrinsic_index:8790-i*370,career_status:'ready'}));
       const teamViews=names.map((display_name,i)=>({...v,team_id:String.fromCharCode(97+i),display_name}));
       const slotsEvidence=['QB','RB','WR','TE'].map(slot=>({slot,eligible_positions:[slot]}));
       const strengths=teamViews.flatMap((team,i)=>slotsEvidence.map(({slot},j)=>({team_id:team.team_id,position:slot,slot,status:'ready',strength_index:135-(i*3+j*2)*4,league_rank:1+(i+j)%6,team_count:6,expected_points:298-i*9-j*15})));
-      const depth={slot_order:slotsEvidence.map(r=>r.slot),slots:slotsEvidence,strengths};
+      const depth={league_state_id:'s',completed_through_week:12,slot_order:slotsEvidence.map(r=>r.slot),slots:slotsEvidence,strengths};
       const sim={status:'ready',simulation_count:50000,teams:teamViews.map((t,i)=>({team_id:t.team_id,...outcome,expected_wins:11.2-i*.85,playoff_probability:.98-i*.12,championship_probability:.24-i*.035,bye_probability:.4-i*.06}))};
       const standing=teamViews.map((t,i)=>({team_id:t.team_id,team_name:t.display_name,rank:i+1,wins:10-i,losses:2+i,points_for:1800-57*i,points_against:1490+21*i,max_pf:1930-45*i}));
       const pick_map={seasons:[2027,2028,2029],rounds:[1,2,3],complete_ownership:true,teams:teamViews.map((t,i)=>({team_id:t.team_id,team_name:t.display_name,owned:rights.map(p=>({...p,owner_team_id:t.team_id,original_team_id:t.team_id})).filter(p=>p.round!==1||p.season>=2027+(i%3))}))};
       const profile={status:'ready',as_of:'2026-12-06',league_id:'l',league_state_id:'s',managed_team_id:'a',publication_generation_id:'p',teams:[{team_id:'a',current:{label:'Contender',berth:.971,title:.194,bye:.35,trials:50000},dynasty:{label:'Sustained Contender',years:[2027,2028,2029].map((year,i)=>({year,rank:i+2,comparable:6,expected_points:1900-i*110,starters:[]}))},rights:8,firsts:2}]};
       window.fetch=async()=>({ok:true,json:async()=>profile});
-      Object.assign(fsfflMyTeamState,{view:v,leagueViews:teamViews,currentPositionDepth:depth,valueLenses:{players:val},franchiseRosterFilter:'starters'});
+      Object.assign(fsfflMyTeamState,{view:v,leagueViews:teamViews,franchisePublicationGenerationId:'p',currentPositionDepth:depth,valueLenses:{league_state_id:'s',publication_generation_id:'p',players:val},franchiseRosterFilter:'starters'});
       Object.assign(fsfflLeagueStructureState,{views:teamViews,managedTeamId:'a',currentPositionDepth:depth,valueLenses:{players:val,broad_market:{status:'ready'},fsffl_intrinsic:{status:'ready'}},atlas:{league_state_id:'s',season:2026,as_of:'2026-12-06T00:00:00Z',last_completed_week:12,simulation:sim,standings:standing,pick_map}});
-      state.context.league_name='FSFFL';
+      state.context.league_name='FSFFL';state.context.capability_readiness={simulation:{status:'full'}};
       window.rankRows=players.map((p,i)=>({...p,owner_team_name:names[i%6],owner_team_id:'a',market_index:val[i].broad_market_value_index,intrinsic_index:val[i].intrinsic_value_index,career_index:val[i].career_intrinsic_index,age:p.age_years,projection:pts[i],ppg:pts[i]/17,nfl_team:'BAL'}));
       window.fixtureHQ=(tab,markup)=>{fsfflMyTeamState.franchiseTab=tab;fixtureScreen('','', '<div class="franchise-ns-shell">'+mobileFranchiseHeader(v,'Contender')+markup+'</div>');};
     });
@@ -102,14 +102,15 @@ const root='src/fsffl/product/static';
       try{await page.evaluate(draw);await page.evaluate(()=>document.fonts.ready);await page.locator('#qa').screenshot({path:'experience-captures/'+name+'.png'});console.log('CAPTURE',name, await page.evaluate(()=>document.documentElement.scrollWidth));}
       catch(e){console.error('FAILED',name,e.message);}
     }
+    await tryShot('02-roster-starters',()=>fixtureHQ('roster',franchiseTalentBoard(teamView,false)));
     await tryShot('04-hq',()=>fixtureHQ('overview',mobileFranchiseOverview()));
     await tryShot('05-anatomy',()=>fixtureHQ('anatomy',fsfflFranchiseAnatomy(teamView)+fsfflStudioFranchise(teamView)));
     await tryShot('06-assets',()=>fixtureHQ('assets',franchiseTalentBoard(teamView,true)+franchiseCapitalBoard()));
-    await tryShot('07-compare',()=>fixtureScreen('Players','Compare players',fsfflMobile.comparePlayers(rankRows,['p0','p3'])+fsfflEdition.productionChart([rankRows[0].full_name,rankRows[3].full_name],[[2026,318,281],[2027,304,275],[2028,290,267]],'Fixture forecast')));
+    await tryShot('07-compare',()=>fixtureScreen('Players','Compare players',fsfflMobile.comparePlayers(rankRows,['p0','p3'])+fsfflEdition.productionChart([rankRows[0].full_name,rankRows[3].full_name],[[318,304,290,273],[281,275,267,247]].map(a=>a.map((points,i)=>({year:2025+i,points,basis:i===0?'Actual':'Fixture forecast'}))),'Fixture forecast')));
     await tryShot('08-rankings',()=>{fixtureScreen('Players','Player Rankings','<div id="rank-host"></div>');qaRankings(document.getElementById('rank-host'),rankRows.slice(0,8));});
     await tryShot('09-discover',()=>{const h=(a,b)=>({roster_adjusted:{side_a:{status:'complete',roster_adjusted_intrinsic_delta:a},side_b:{status:'complete',roster_adjusted_intrinsic_delta:b}}});fixtureScreen('Trades','Trade Discover',qaDiscover({evidence_status:'pre_simulation_screened',counterparty_team_id:'b',preliminary_decision_screen:{current_points_basis:'remaining_regular_season_weekly_mean',focal:{starter_points_delta:6.4},counterparty:{starter_points_delta:1.5}},horizon_asset_economics:{three_year:h(-114,105),career:h(-155,193)}}));});
     for(const [i,tab] of ['overview','map','positions','value','picks','owners'].entries()){
-      try{await page.evaluate(tab=>{fsfflLeagueStructureState.activeTab=tab;fixtureScreen('','','<div class="atlas-shell">'+laAtlasHeader()+laActiveTab()+'</div>');},tab);await page.locator('#qa').screenshot({path:'experience-captures/atlas-'+(i+1)+'-'+tab+'.png'});console.log('ATLAS',tab);}catch(e){fs.rmSync('experience-captures/atlas-'+(i+1)+'-'+tab+'.png',{force:true});console.error('FAILED ATLAS',tab,e.message);}
+      try{await page.evaluate(tab=>{fsfflLeagueStructureState.activeTab=tab;fixtureScreen('','','<div class="panel league-structure-panel league-atlas-north-star">'+laAtlasHeader()+'<main class="league-atlas-content">'+laActiveTab()+'</main></div>');},tab);await page.locator('#qa').screenshot({path:'experience-captures/atlas-'+(i+1)+'-'+tab+'.png'});console.log('ATLAS',tab,await page.evaluate(()=>document.documentElement.scrollWidth));}catch(e){fs.rmSync('experience-captures/atlas-'+(i+1)+'-'+tab+'.png',{force:true});console.error('FAILED ATLAS',tab,e.message);}
     }
     await tryShot('10-analytics',async()=>{
       state.route='reports';
