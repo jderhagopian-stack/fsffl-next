@@ -1,0 +1,147 @@
+from dataclasses import replace
+from hashlib import sha256
+from types import SimpleNamespace
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from fsffl.forecast.future_contract import (
+    CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE, FutureForecastContract, FuturePlayerHorizonForecast,
+)
+from fsffl.persistence.contracts import canonical_fingerprint
+from fsffl.product.franchise_profile import (
+    _annual, _key, build_profile, current_label, dynasty_label,
+    install_franchise_profile_route, load_profile, probability, read_exact_saved_future, save_profile,
+)
+from fsffl.product.runtime import PrivateBetaRuntimeStore, UserRuntimeContext
+from fsffl.product.webapp import require_beta_user
+from fsffl.state.models import RosterSlot
+from tests.test_team_utility_lineup import AS_OF, forecasts, league_state
+
+
+class Cache:
+    def __init__(self):
+        self.records = {}
+        self.durable_future = None
+        self.writes = 0
+
+    def put_artifact(self, record):
+        self.writes += 1
+        self.records[record.key] = record
+
+    def get_reusable_artifact(self, key):
+        return self.records.get(key)
+
+    def get_latest_reusable_artifact(self, **kwargs):
+        return self.durable_future
+
+
+@pytest.fixture
+def runtime():
+    return UserRuntimeContext("owner", league_state(), "team:1", publication_generation_id="exact-generation")
+
+
+@pytest.fixture
+def future():
+    coord=CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE
+    rows=[]
+    for y in (2,3):
+        for row in forecasts():
+            rows.append(FuturePlayerHorizonForecast(
+                player_id=row.player_id, position=row.position, evaluation_season=2026, year_index=y,
+                target_season=2025+y, central_expectation=60. if y==3 and row.player_id=="wr2" else row.distribution.mean,
+                scoring_coordinate=coord, model_version="fixture", source="fixture", stddev=3.,
+            ))
+    return FutureForecastContract(evaluation_season=2026, scoring_coordinate=coord, forecast_model_version="fixture",
+                                  forecast_source="fixture", forecasts=tuple(rows))
+
+
+def test_title_threat_uses_title_not_first_place_and_elimination_requires_proof():
+    assert current_label(.4,.12,[.25,.12],12,None)=="Contender"
+    assert current_label(0,0,[0],12,None)=="No qualifying simulations"
+    assert current_label(0,0,[0],12,"eliminated_by_record")=="Eliminated"
+    assert current_label(1,.03,[.3],12,"qualified_by_record")=="Playoff Challenger"
+    assert current_label(None,None,[],12,None)=="Playoff outlook unavailable"
+    assert current_label(.9,.26,[.26,.20]+[.054]*10,12,None)=="Championship Favorite"
+    assert probability(SimpleNamespace(bye_probability=.2,bye_unavailability_reason="unknown"),"bye_probability") is None
+
+
+def test_dynasty_label_looks_at_rank_not_annual_point_scale():
+    for ranks,label in [((3,3),"Sustained Contender"),((10,11),"Stable"),((8,6),"Ascending"),((4,7),"Declining")]:
+        assert dynasty_label(*ranks,12)==label
+
+
+def test_annual_reoptimizes_legal_lineup_no_foreign_scoring(runtime,future):
+    track=_annual(runtime.league_state,future)
+    a,b=track[2027]["team:1"],track[2028]["team:1"]
+    assert a["expected_points"]==99 and b["expected_points"]==139
+    assert sum(row["points"] for row in b["starters"])==139
+    assert a["starter_loss"] is not None or a["depth_test_name"]
+    assert len(a["starters"])==4
+    assert _annual(runtime.league_state,future.model_copy(update={"scoring_coordinate":"incompatible"}))=={}
+    t=runtime.league_state.team_states[0]
+    ir=tuple(x.model_copy(update={"slot":RosterSlot.IR}) if x.player_id=="qb1" else x for x in t.roster)
+    st=runtime.league_state.model_copy(update={"team_states":(t.model_copy(update={"roster":ir}),)})
+    no_ir=_annual(st,future)[2027]["team:1"]
+    assert no_ir["expected_points"] < 99
+    assert "qb1" not in [r["name"] for r in no_ir["starters"]]
+
+
+def test_durable_future_read_fences_exact_scoring_inputs(runtime,future):
+    persistence=Cache()
+    ev=SimpleNamespace(model_version="previous",runtime_result=SimpleNamespace(evaluation_as_of=AS_OF))
+    rt=replace(runtime,forecast_evidence=ev)
+    meta=dict(league_id=rt.league_state.league.league_id,league_state_id=rt.league_state.state_id,season=2026,
+        evidence_model_version=ev.model_version,evaluation_as_of=AS_OF.isoformat(),
+        rules_fingerprint=canonical_fingerprint(rt.league_state.league.rules.model_dump(mode="json")),
+        contract=future.model_dump(mode="json"))
+    persistence.durable_future=SimpleNamespace(payload=meta)
+    assert read_exact_saved_future(persistence,rt,"continuity","fixture")==future
+    for field,value in [("rules_fingerprint","other"),("evidence_model_version","other"),("league_state_id","other"),
+                        ("league_id","other"),("evaluation_as_of","2030-01-01T00:00:00+00:00")]:
+        persistence.durable_future=SimpleNamespace(payload={**meta,field:value})
+        assert read_exact_saved_future(persistence,rt,"continuity","fixture") is None
+    assert persistence.writes==0
+
+
+def test_profile_endpoint_default_off_auth_and_exact_generation(monkeypatch,runtime,future):
+    monkeypatch.setenv("FSFFL_BETA_AUTH","1")
+    monkeypatch.setenv("FSFFL_BETA_USERNAME","owner")
+    monkeypatch.setenv("FSFFL_BETA_PASSWORD_SHA256",sha256(b"fixture-password").hexdigest())
+    monkeypatch.delenv("FSFFL_FRANCHISE_PROFILE_BETA",raising=False)
+    cache=Cache();store=PrivateBetaRuntimeStore();store._contexts[runtime.user_id]=runtime
+    app=FastAPI();install_franchise_profile_route(app,store,cache,require_beta_user)
+    params=dict(state_id=runtime.league_state.state_id,publication_generation_id=runtime.publication_generation_id)
+    auth=("owner","fixture-password");url="/api/franchise-profile"
+    with TestClient(app) as c:
+        assert c.get(url,params=params).status_code==401
+        assert c.get(url,params=params,auth=("owner","wrong")).status_code==401
+        save_profile(cache,runtime.user_id,runtime,future);assert cache.writes==0
+        assert c.get(url,params=params,auth=auth).json()=={"status":"disabled"}
+        monkeypatch.setenv("FSFFL_FRANCHISE_PROFILE_BETA","1")
+        assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
+        save_profile(cache,runtime.user_id,runtime,future)
+        x=c.get(url,params=params,auth=auth)
+        assert x.json()["status"]=="ready" and x.headers["Cache-Control"]=="private, no-store"
+        assert cache.writes==1 and store.get("owner") is runtime
+        assert c.get(url,params={**params,"publication_generation_id":"old"},auth=auth).status_code==409
+        assert c.get(url,params={**params,"state_id":"old"},auth=auth).status_code==409
+        assert load_profile(cache,"intruder",runtime) is None
+        assert load_profile(cache,"owner",replace(runtime,selected_team_id="team:2")) is None
+        record=cache.records[_key("owner",runtime)]
+        record.payload["managed_team_id"]="team:2"
+        assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
+
+
+def test_separate_sidecar_does_not_mutate_core_publish_inputs(monkeypatch,runtime,future):
+    monkeypatch.setenv("FSFFL_BETA_USERNAME","owner")
+    monkeypatch.setenv("FSFFL_FRANCHISE_PROFILE_BETA","1")
+    cache=Cache()
+    original=runtime.league_state.model_dump_json()
+    assert build_profile(runtime,future)["publication_generation_id"]==runtime.publication_generation_id
+    save_profile(cache,"owner",runtime,future)
+    assert cache.writes==1
+    key=next(iter(cache.records))
+    assert key.artifact_kind=="runtime_franchise_profile"
+    assert runtime.league_state.model_dump_json()==original

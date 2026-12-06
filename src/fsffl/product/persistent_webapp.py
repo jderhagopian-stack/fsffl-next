@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import gc
+from dataclasses import replace
 import json
 import logging
 import os
@@ -26,6 +27,8 @@ from . import webapp as _webapp
 from fsffl import journey_telemetry as _journey_telemetry
 from .annual_preseason_scheduler_routes import install_annual_preseason_scheduler_route
 from .behavioral_runtime import BehavioralRuntimeCoordinator, default_behavioral_store, default_behavioral_work
+from .franchise_profile import (enabled as _franchise_profile_enabled,
+    install_franchise_profile_route, read_exact_saved_future, save_profile)
 from .focused_opportunity_routes import install_focused_opportunity_routes
 from .acceptance_startup import production_acceptance_startup_enabled
 from .foreground_pressure import install_foreground_pressure
@@ -827,6 +830,8 @@ app = _webapp.create_app(
     state_resource_boundary=_apply_runtime_resource_boundary,
     phase_memory_reclaimer=_reclaim_runtime_phase_memory,
 )
+
+install_franchise_profile_route(app, _runtime_store, _persistence_store, _webapp.require_beta_user)
 
 _RESTORE_GATE_BYPASS_PREFIXES = (
     "/api/connect/sleeper",
@@ -2015,6 +2020,7 @@ def _promote_presentation_for_user(user_id: str, context) -> object | None:
 def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if not _presentation_continuity.enabled or context.league_state is None:
         return None
+    profile_future = None
     # Prime the bounded Future Forecast cache while the exact authoritative
     # Forecast is attached. A later same-league State reconciliation may then keep
     # Y2/Y3 visible as explicitly stale-last-good without rebuilding Forecast on a
@@ -2022,6 +2028,8 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if context.forecast_evidence is not None:
         try:
             contract, freshness = _player_future_forecast_cache.resolve(context)
+            if freshness == "current":
+                profile_future = contract
             _logger.info(
                 "FSFFL PI future continuity prime state=%s status=%s rows=%s",
                 context.league_state.state_id,
@@ -2149,11 +2157,16 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
                 ),
             )
         )
-    return _presentation_continuity.promote(
+    promotion = _presentation_continuity.promote(
         user_id=user_id,
         runtime=context,
         builders=tuple(builders),
     )
+    if promotion is not None and _franchise_profile_enabled(user_id):
+        save_profile(_persistence_store, user_id,
+            replace(context, publication_generation_id=promotion.publication_generation_id),
+            profile_future)
+    return promotion
 
 
 def _publish_dynasty_presentation_followup(
@@ -2292,6 +2305,22 @@ def _run_lightweight_startup_restore() -> None:
                             _beta_restore_user,
                             exc,
                         )
+        # Backfill the sidecar from already restored, exact-generation evidence.
+        # No republish of the core manifest, refresh or new Forecast job.
+        try:
+            if _franchise_profile_enabled(_beta_restore_user):
+                with _heavy_work_coordinator.claim(kind="presentation", key="franchise-profile-restore"):
+                    with _runtime_store.publication_sequence(_beta_restore_user):
+                        context = _runtime_store.get(_beta_restore_user)
+                        if context.league_state is not None and context.publication_generation_id:
+                            future = read_exact_saved_future(
+                                _persistence_store, context,
+                                _player_future_forecast_cache._continuity_model_version(),
+                                VNEXT_FORECAST_VERSION,
+                            )
+                            save_profile(_persistence_store, _beta_restore_user, context, future)
+        except Exception as exc:
+            _logger.warning("Optional franchise profile restore failed type=%s", type(exc).__name__)
         # Restore the read-only owner lookup as well as the core intelligence.
         # History failure stays local and must not fail the entire startup.
         if _beta_restore_user:

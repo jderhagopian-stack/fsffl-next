@@ -325,6 +325,7 @@ function laRaceBoard(standings){
   const sim=focus&&laSimulation(focus.row.team_id);
   const detail=focus?'<aside class="ed-race-reader"><small>Franchise in focus</small><h3>'+laEsc(focus.row.team_name)+'</h3>'+
     window.fsfflMobile.stats([['Standing','#'+focus.row.rank],['Record',laRecord(focus.row)],['Expected finish',laNum(sim?.expected_finish,1)]])+
+    '<fsffl-franchise-profile hidden data-team="'+laEsc(focus.row.team_id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-profile>'+
     '<button type="button" data-ed-race-capital="'+laEsc(focus.row.team_id)+'">Inspect draft rights →</button></aside>':'';
   return '<section class="ed-paper ed-race-board"><small>'+ (key==='points_for'?'Observed scoring':'Season simulation')+
     '</small><h2>The league race</h2>'+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+

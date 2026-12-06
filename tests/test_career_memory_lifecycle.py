@@ -34,17 +34,38 @@ def function(path, name, namespace):
 @pytest.mark.parametrize('career_published', [True, False])
 @pytest.mark.parametrize('snapshot_exists', [True, False])
 @pytest.mark.parametrize('current_ready', [True, False])
-def test_startup_restores_without_scheduling_career(snapshot_exists, current_ready, career_published):
+@pytest.mark.parametrize('profile_mode', ['off', 'on', 'sidecar_failure'])
+def test_startup_restores_without_scheduling_career(snapshot_exists, current_ready, career_published, profile_mode, monkeypatch):
+    from fsffl.product.franchise_profile import FEATURE_ENV, enabled
+
+    monkeypatch.setenv(FEATURE_ENV, '0' if profile_mode == 'off' else '1')
+    monkeypatch.setenv('FSFFL_BETA_USERNAME', 'fixture-user')
     context = NS(league_state=NS(state_id='fixture-state', league=NS(league_id='fixture-league')),
                  selected_team_id='fixture-team', publication_generation_id='fixture-generation',
                  forecast_evidence=object(), value_evidence=object(), simulation_analytics=object())
     calls = []
     def forbidden(*args):
         raise AssertionError('startup must not acquire or fit Career')
-    logger = NS(info=lambda *args: None, warning=lambda *args: None)
+    warnings, profile_calls = [], []
+    logger = NS(info=lambda *args: None, warning=lambda *args: warnings.append(args))
+    store, future = object(), object()
+    def read_future(persistence, ctx, career_model, forecast_model):
+        assert (persistence, ctx, career_model, forecast_model) == (store, context, 'career', 'forecast')
+        profile_calls.append('read')
+        if profile_mode == 'sidecar_failure':
+            raise RuntimeError('optional restore failed')
+        return future
+    def write_profile(persistence, user, ctx, saved_future):
+        assert (persistence, user, ctx, saved_future) == (store, 'fixture-user', context, future)
+        profile_calls.append('save')
     ns = dict(_startup_restore_state={}, _beta_restore_user='fixture-user',
+        _franchise_profile_enabled=enabled, _persistence_store=store,
+        _heavy_work_coordinator=NS(claim=lambda **kwargs: nullcontext()),
+        _player_future_forecast_cache=NS(_continuity_model_version=lambda: 'career'),
+        VNEXT_FORECAST_VERSION='forecast', read_exact_saved_future=read_future, save_profile=write_profile,
         _journey_telemetry=NS(set_restore_id=lambda:(None,'fixture-restore'), reset_restore_id=lambda token:None),
         _runtime_store=NS(restore_user=lambda user:context, get=lambda user:context,
+                         publication_sequence=lambda user: nullcontext(),
                          bind_publication_generation_id=lambda *args:calls.append('bind')),
         _shapley_intrinsic_coordinator=NS(restore_compatible_staged=lambda ctx:None,
             current=lambda ctx:NS(status='completed',contract=object()) if current_ready else None),
@@ -63,6 +84,8 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
     # presentation repair depends on the Career-backed publication, not on a
     # separately staged Shapley artifact.
     assert calls == (['promote'] if not (snapshot_exists and career_published) else [])
+    assert profile_calls == {'off': [], 'on': ['read', 'save'], 'sidecar_failure': ['read']}[profile_mode]
+    assert any('Optional franchise profile restore failed' in args[0] for args in warnings) == (profile_mode == 'sidecar_failure')
 
 
 def test_presentation_allocations_wait_for_existing_heavy_work():
