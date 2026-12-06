@@ -298,7 +298,7 @@
       const partnerField=partners.length?'<label class="ed-select-label">Trade partner<select data-ed-partner>'+
         option('','Entire league',view.partner)+partners.map(t=>option(t.team_id,t.display_name,view.partner)).join('')+'</select></label>':'';
       const settings='<details class="search-instructions"'+(open||view.expanded?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>';
-      const search='<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+action+settings+'</section>';
+      const search='<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+action+settings+'<fsffl-franchise-assessment></fsffl-franchise-assessment></section>';
       const work=(view.started?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
       body='<div class="ed-workspace">'+search+'<div>'+ (active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':'')+work+'</div></div>';
     }

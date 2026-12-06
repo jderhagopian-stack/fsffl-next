@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261205-partner-receipts';
+const fsfflBehaviorUiVersion='20261206-franchise-outlook';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -344,6 +344,7 @@ function fsfflOwnerPartners(profile){
 
 function fsfflBehaviorDossier(profile){if(!profile)return'<article class="panel"><h2>No owner selected</h2></article>';const activity=profile.completed_trade_activity;const moves=fsfflOwnerMoveChart(profile);return`<div class="behavior-dossier">
 ${moves}
+${window.fsfflStudioEnabled && profile.current_team_id && state.context?.teams?.some(t=>t.team_id===profile.current_team_id)?'<fsffl-franchise-assessment data-team="'+escapeHtml(profile.current_team_id)+'"></fsffl-franchise-assessment>':''}
 ${fsfflOwnerPartners(profile)}
 ${moves || (profile.historical_trade_cases||[]).length?'':`<article class="panel behavior-owner-header"><div><p class="eyebrow">Owner history</p><h2>${escapeHtml(fsfflBehaviorName(profile))}</h2><p class="lead">History through ${escapeHtml(fsfflBehaviorDate(profile.as_of))}.</p></div></article>`}
 ${fsfflTradeHistoryPanel(profile)}

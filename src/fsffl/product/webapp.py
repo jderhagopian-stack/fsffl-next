@@ -1801,12 +1801,15 @@ def create_app(
     @application.get("/api/analytics/studio")
     def analytics_studio(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
         from .analytics_studio import studio_dataset
+        from .franchise_assessment import read_published_assessment
 
         runtime = store.get(user_id)
         if runtime.league_state is None or runtime.league_state.state_id != state_id:
             raise HTTPException(status_code=409, detail="League context changed. Reopen Analytics Studio.")
         surface = presentation_payload_loader(user_id, runtime, "league_team_views") if presentation_payload_loader else None
-        return studio_dataset(runtime, state_id, surface=surface, published_reader=presentation_payload_loader is not None)
+        assessment = read_published_assessment(presentation_payload_loader, user_id, runtime)
+        return studio_dataset(runtime, state_id, surface=surface, published_reader=presentation_payload_loader is not None,
+                              assessment=assessment)
 
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")
@@ -2782,6 +2785,21 @@ def create_app(
             },
         })
 
+    @application.get("/api/franchise-intelligence")
+    def franchise_intelligence(state_id: str, publication_generation_id: str,
+                               user_id: str = Depends(require_beta_user)) -> dict[str, object]:
+        from .franchise_assessment import read_published_assessment
+
+        runtime = store.get(user_id)
+        state = runtime.league_state
+        if (state is None or runtime.league_state_id != state_id
+                or runtime.publication_generation_id != publication_generation_id):
+            raise HTTPException(status_code=409, detail="The active franchise publication has changed")
+        payload = read_published_assessment(presentation_payload_loader, user_id, runtime)
+        if payload is None:
+            return {"status": "unavailable", "reason": "No matching franchise assessment in this edition"}
+        return payload
+
     @application.get("/api/my-team")
     def my_team(user_id: str = Depends(require_beta_user)) -> dict[str, object]:
         runtime = store.get(user_id)
@@ -3118,7 +3136,10 @@ def create_app(
             assessment = {"status": "unavailable", "decision_effect": "no_disposition_change"}
         output = {**result, "objective_assessment": assessment}
         from .trade_native_completion import finalize_published_trade_decision
-        return finalize_published_trade_decision(runtime, proposal, output)
+        finalized = finalize_published_trade_decision(runtime, proposal, output)
+        if runtime.league_state and finalized.get("state_id_before") == runtime.league_state_id:
+            return tag_publication_generation(runtime, finalized)
+        return finalized
 
     def confirm_discovery_finalist(runtime,row,read,instructions):
         from .discovery_confirmation import evaluate_finalist

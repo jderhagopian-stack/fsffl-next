@@ -166,7 +166,7 @@
       const terms=selectedLabels(index?'counterparty':'focal');
       return '<article class="ed-deal-side"><header><small>'+(index?'Counterparty':'Managed franchise')+'</small><h3>'+
         esc(label)+'</h3><p>Would send <b>'+esc(terms.join(' + ')||'No assets selected')+'</b></p></header>'+
-        outlook+'<div class="ed-ledger"><h4>Dynasty contribution after required cuts</h4>'+
+        outlook+'<fsffl-franchise-assessment data-transaction data-source-state="'+esc(result.state_id_before||'unavailable')+'" data-generation="'+esc(result.publication_generation_id||'unavailable')+'" data-team="'+esc(id)+'"></fsffl-franchise-assessment><div class="ed-ledger"><h4>Dynasty contribution after required cuts</h4>'+
         ledgers(id)+'<small>Raw Shapley contribution in each horizon</small></div>'+objectiveReading(id)+'</article>';
     }).join('');
     const proofs=result.simulation_counterfactual_deltas||[];

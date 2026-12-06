@@ -6,6 +6,7 @@ import logging
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import cached_property
 from threading import RLock, local
 from typing import Callable
 
@@ -417,6 +418,11 @@ class UserRuntimeContext:
     publication_generation_id: str | None = None
     intelligence_reused: bool = False
     career_fingerprint_evaluation_as_of: datetime | None = None
+
+    @cached_property
+    def league_state_id(self) -> str | None:
+        """Fingerprint this immutable runtime snapshot once across per-team reads."""
+        return self.league_state.state_id if self.league_state is not None else None
 
 
 @dataclass(frozen=True)

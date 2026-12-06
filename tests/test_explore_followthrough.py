@@ -164,7 +164,7 @@ def test_depth_conversion_real_preliminary_to_full_gate_and_negative_roster_case
     forwards=tuple(f.model_copy(update={'distribution':f.distribution.model_copy(update={'mean':10.})}) if f.player_id=='opp' else f for f in runtime.forecast_evidence.simulation_forward_forecasts)
     runtime=replace(runtime,league_state=state,forecast_evidence=replace(runtime.forecast_evidence,simulation_source_state_id=state.state_id,simulation_forward_forecasts=forwards),
         simulation_analytics=None,value_evidence=NS(fsffl_cardinal_values=scores))
-    monkeypatch.setattr(objectives,'calculated_competitive_state',lambda context:CalculatedCompetitiveState.CONTENDER)
+    monkeypatch.setattr(objectives,'calculated_competitive_state',lambda context, *, team_id:CalculatedCompetitiveState.CONTENDER)
     native={h:{'roster_adjusted':{s:{'status':'complete','roster_adjusted_intrinsic_delta':value}
         for s,value in [('side_a',30),('side_b',-30)]}} for h in ('three_year','career')}
     row={'point_id':'bench-future','focal_team_id':'a','counterparty_team_id':'b','send':[{'asset_ref':'player:reserve'}],

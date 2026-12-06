@@ -29,8 +29,7 @@ from .trade_objectives import TradeSearchInstructions, objective_context, build_
 from .trade_value_adapter import cardinal_market_profiles
 from .strategic_discovery_presentation import discovery_display_context
 from .discovery_pick_context import discovery_pick_context
-from .opportunity_posture import calculated_competitive_state, default_posture_for_state
-from dataclasses import replace
+from .opportunity_posture import calculated_competitive_state, current_competitive_outcomes, default_posture_for_state
 
 _logger = logging.getLogger("fsffl.product.performance")
 _MODEL_VERSION = "strategic-discovery-v10:incoming-target-coverage"
@@ -49,14 +48,13 @@ class StrategicDiscoveryRequest(FrozenModel):
 
 
 def _competitive_context(runtime, team_id):
-    calculated = calculated_competitive_state(replace(runtime, selected_team_id=team_id))
-    simulation = runtime.simulation_analytics
-    outcome = next((row for row in simulation.simulation_result.outcomes if row.team_id == team_id), None) if simulation else None
+    calculated = calculated_competitive_state(runtime, team_id=team_id)
+    outcome = next((row for row in current_competitive_outcomes(runtime) if row.team_id == team_id), None)
     return {'team_id': team_id, 'calculated_competitive_state': calculated.value,
         'default_search_posture': default_posture_for_state(calculated).value,
         'playoff_probability': outcome.playoff_probability if outcome else None,
         'championship_probability': outcome.championship_probability if outcome else None,
-        'source': 'published_simulation' if simulation else 'unavailable', 'league_state_id': runtime.league_state.state_id,
+        'source': 'published_simulation' if outcome else 'unavailable', 'league_state_id': runtime.league_state_id,
         'interpretation': 'Calculated competitive state is separate from inferred owner goals; classification is provisional league-relative policy.'}
 
 

@@ -542,7 +542,7 @@ function mobileFranchiseOverview(){
   const starters=(view.players||[]).filter(franchiseNSProjectedStarter);
   const rosterAge=view.known_age_count===(view.players||[]).length?view.roster_average_age:null;
   const starterAge=view.known_starter_age_count===starters.length?view.starter_average_age:null;
-  return '<div data-franchise-view="overview">'+lead+'<div class="ed-spread"><div class="ed-main">'+
+  return '<div data-franchise-view="overview">'+lead+'<fsffl-franchise-assessment expanded></fsffl-franchise-assessment><div class="ed-spread"><div class="ed-main">'+
     (window.fsfflLineupBrief(view)||m.section('Projected starter contribution','<p>A complete starting forecast is needed to show each position’s share.</p>'))+
     m.link('franchise-tab','anatomy','Inspect Franchise Anatomy','See each starter’s share of the lineup')+
     m.section('Strength by position',slots,'Current lineup slots · rank 1 is strongest')+
@@ -668,7 +668,7 @@ function franchiseNSAssets(){
     '<section class="franchise-ns-additional"><p class="eyebrow">Additional assets</p><div>'+(extra.length?extra.join(''):'<span><strong>No separate future-asset buckets exposed</strong><small>Current State does not expose additional taxi / reserve groupings beyond the roster above.</small></span>')+'</div></section>'+
   '</section>';
 }
-function mobileFranchiseHeader(view,stateLabel){
+function mobileFranchiseHeader(view){
   const m=window.fsfflMobile,tab=fsfflMyTeamState.franchiseTab;
   const nav='<nav class="mf-tabs franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
     [['overview','Overview'],['roster','Roster'],['assets','Assets'],['anatomy','Anatomy']].map(([id,label])=>myTeamTabButton(id,label,id===tab)).join('')+'</nav>';
@@ -676,7 +676,7 @@ function mobileFranchiseHeader(view,stateLabel){
   const metrics=outlook.ready&&tab==='overview'?m.stats([['Expected wins',myTeamNum(outcome.expected_wins,1)],['Playoffs',myTeamPct(outcome.playoff_probability,0)],['Title odds',myTeamPct(outcome.championship_probability,0)]]):'';
   const titles={roster:'Roster & depth',assets:'Assets & picks',anatomy:'Franchise Anatomy'};
   const title=tab==='overview'?view.display_name:titles[tab];
-  const context=tab==='overview'?[stateLabel,outlook.label].filter(Boolean).join(' · '):view.display_name;
+  const context=tab==='overview'?outlook.label:view.display_name;
   return window.fsfflEdition.masthead({section:'Franchise HQ · '+(state.context?.season||'Current season'),
     title,context,metrics,team:tab==='overview'})+nav;
 }
@@ -689,7 +689,7 @@ function renderFranchiseNorthStar(){
   const stateOnly=!view.forecast_authority?.evidence_basis;
   const fallback=view.forecast_authority?.fallback_active;
   panel.innerHTML='<div class="franchise-ns-shell">'+
-    (window.fsfflStudioEnabled?mobileFranchiseHeader(view,stateLabel):('<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
+    (window.fsfflStudioEnabled?mobileFranchiseHeader(view):('<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
     '<nav class="franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
       myTeamTabButton('overview','Overview',fsfflMyTeamState.franchiseTab==='overview')+
       myTeamTabButton('roster','Roster',fsfflMyTeamState.franchiseTab==='roster')+

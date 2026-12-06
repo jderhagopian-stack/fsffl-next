@@ -1,3 +1,7 @@
+## December 6 · Franchise Intelligence development
+
+The live beta remains #654. Draft [#656](https://github.com/jderhagopian-stack/fsffl-next/pull/656) publishes governed current franchise outlooks and annual fixed-roster lineups. Same-budget Search comparisons found no material improvement from the shadow partner ordering. [Implementation, historical controls and acceptance evidence](workstreams/FRANCHISE_INTELLIGENCE.md)
+
 ## December 6 · Discovery and research release in private beta
 
 The existing Render private beta serves #654 at `90e930f21b734a7cbc16e7132b2e882c2abc4002`. Legacy opens at the root and Experience 2.0 at `/?experience=2`. [Release verification and open acceptance items](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-654)

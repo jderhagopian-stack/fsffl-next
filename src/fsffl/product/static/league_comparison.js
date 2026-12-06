@@ -210,6 +210,7 @@ function laGraphicCapital(){
     map.teams.map(t=>{const owned=(t.owned||[]).filter(r=>r.season===year);return '<button class="rights-team" data-pick-team="'+m.esc(t.team_id)+'"><b>'+m.esc(t.team_name)+'</b><span>'+owned.map(r=>'<i class="round-'+m.esc(r.round)+'">'+m.esc(r.round)+'</i>').join('')+(owned.length?'':'—')+'</span><strong>'+owned.length+'</strong></button>';}).join('')+'</section>';
 }
 function laCompetitiveMap(){
+  if(window.fsfflStudioEnabled)return '<fsffl-franchise-assessment data-field data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-assessment>';
   const groups=laStateGroups(),order=[['contender','Contenders'],['competitive','Competitive'],['developing','Developing'],['rebuilding','Rebuilding'],['unknown','Unclassified']];
   return '<section class="league-section"><div class="league-section-heading"><div><p class="eyebrow">Competitive shape</p><h3>Who sits in which part of the race?</h3></div><small>Calculated state comes from Team Utility and Simulation; owner strategic posture is separate.</small></div><div class="league-state-lanes">'+order.map(([key,label])=>'<article class="league-state-lane '+key+'"><div><span>'+label+'</span><b>'+groups[key].length+'</b></div><div class="league-team-chips">'+(groups[key].map(view=>{const outcome=laOutcome(view);return '<span class="league-team-chip '+(view.team_id===fsfflLeagueStructureState.managedTeamId?'managed':'')+'"><strong>'+laEsc(view.display_name)+'</strong>'+(typeof outcome?.expected_wins==='number'?'<small>'+laNum(outcome.expected_wins,1)+' wins</small>':'')+'</span>'}).join('')||'<small>None</small>')+'</div></article>').join('')+'</div></section>';
 }
@@ -325,7 +326,7 @@ function laRaceBoard(standings){
   const sim=focus&&laSimulation(focus.row.team_id);
   const detail=focus?'<aside class="ed-race-reader"><small>Franchise in focus</small><h3>'+laEsc(focus.row.team_name)+'</h3>'+
     window.fsfflMobile.stats([['Standing','#'+focus.row.rank],['Record',laRecord(focus.row)],['Expected finish',laNum(sim?.expected_finish,1)]])+
-    '<button type="button" data-ed-race-capital="'+laEsc(focus.row.team_id)+'">Inspect draft rights →</button></aside>':'';
+    '<fsffl-franchise-assessment data-team="'+laEsc(focus.row.team_id)+'"></fsffl-franchise-assessment><button type="button" data-ed-race-capital="'+laEsc(focus.row.team_id)+'">Inspect draft rights →</button></aside>':'';
   return '<section class="ed-paper ed-race-board"><small>'+ (key==='points_for'?'Observed scoring':'Season simulation')+
     '</small><h2>The league race</h2>'+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+
     (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+detail+(relationship?'<p><b>'+laEsc(relationship.title)+'</b> · '+laEsc(relationship.text)+'</p>':'')+'</section>';
@@ -427,6 +428,7 @@ function laPickDrawer(){
     }).join('');
     return '<aside class="atlas-drawer ed-capital-drawer" aria-label="Draft rights"><button type="button" data-atlas-close class="atlas-drawer-close" aria-label="Close">×</button>'+
       '<header><small>Franchise capital</small><h2>'+laEsc(team.team_name)+'</h2><p>'+ownedRows.length+' owned rights · '+team.first_round_count+' first-round picks</p></header>'+
+      '<fsffl-franchise-assessment data-team="'+laEsc(id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-assessment>'+
       (seasons.length?'<table class="ed-capital-grid"><caption>Rights held by draft and round</caption><thead><tr><th>Draft</th>'+
         rounds.map(r=>'<th>R'+r+'</th>').join('')+'</tr></thead><tbody>'+counts+'</tbody></table>':'<p>No future rights in this inventory.</p>')+
       '<button class="secondary-button" data-mf-owner-team="'+laEsc(id)+'">Scout this owner</button>'+groups+'</aside>';

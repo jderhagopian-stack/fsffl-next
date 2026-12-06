@@ -177,7 +177,7 @@ def test_complementary_horizons_are_investigated_with_sacrifices_visible(monkeyp
     record.contract=record.contract.model_copy(update={'estimates':(rows[0].model_copy(update={
         'long_horizon_raw_y4_y7_reference':2000.,'raw_career_forward_reference':2260.}),rows[1])})
     read=read_published_trade_horizon_values(runtime,player_ids=frozenset({'a1','b1'}),record=record,publication_validator=lambda c,r:True)
-    monkeypatch.setattr(objective_module,'calculated_competitive_state',lambda c:CalculatedCompetitiveState.REBUILDING)
+    monkeypatch.setattr(objective_module,'calculated_competitive_state',lambda c, *, team_id:CalculatedCompetitiveState.REBUILDING)
     result=build_strategic_discovery(runtime,StrategicDiscoveryRequest(search_instructions={'objectives':['three_year_contribution']}),read=read)
     complement=next(row for row in result['candidate_packages'] if row['pre_cut_horizon_complement_hypothesis'])
     assert complement['evidence_status']=='pre_simulation_screened'

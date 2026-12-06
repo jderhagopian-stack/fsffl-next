@@ -1,5 +1,4 @@
 """Bind published facts and request-scoped goals to Decision's directional view."""
-from dataclasses import replace
 
 from fsffl.state.models import FrozenModel, PlayerAsset
 from fsffl.team_utility.utility import OwnerStrategicPosture
@@ -25,7 +24,7 @@ def objective_context(runtime, team_id, instructions=None):
             protected_player_ids=instructions.protected_player_ids,
             source="explicit_request_instruction", explicitly_directed=True,
         )
-    calculated = calculated_competitive_state(replace(runtime, selected_team_id=team_id))
+    calculated = calculated_competitive_state(runtime, team_id=team_id)
     posture = default_posture_for_state(calculated)
     objectives = {
         OwnerStrategicPosture.WIN_NOW: (TradeObjective.CURRENT,),
