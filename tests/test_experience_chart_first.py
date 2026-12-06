@@ -18,15 +18,27 @@ def test_read_only_record_book_league_scope_and_miss():
     state = SimpleNamespace(state_id="right-state", league=league)
     runtime = SimpleNamespace(get=lambda user: SimpleNamespace(league_state=state))
     entries = {}
+    requests = []
     def no_write(*args, **kwargs):
         pytest.fail("Record Book preload may not write or call a provider")
-    archive = SimpleNamespace(get_reusable_artifact=entries.get, put_immutable_artifact=no_write)
+    def batch(keys, *, fields):
+        requests.append((tuple(keys), tuple(fields)))
+        return {key: {field: entries[key].payload[field] for field in fields
+                      if field in entries[key].payload} for key in keys if key in entries}
+
+    archive = SimpleNamespace(get_reusable_artifact=no_write, get_reusable_artifact_payloads=batch,
+                              put_immutable_artifact=no_write)
     app = FastAPI()
     install_championship_routes(app, runtime, archive, lambda: "tester", source_factory=no_write)
     client = TestClient(app)
     url = "/api/reports/record-book/championship"
     assert client.get(url, params={"state_id": "old"}).status_code == 409
+    assert requests == []
     assert client.get(url, params={"state_id": "right-state"}).json()["championship"] is None
+    assert len(requests) == 1
+    assert len(requests[0][0]) == 24 and len(set(requests[0][0])) == 24
+    assert requests[0][1] == ChampionshipArchive._preview_fields
+    requests.clear()
 
     def save(user, league, season, kind, payload):
         entries[ChampionshipArchive._key(user, league, season, kind)] = SimpleNamespace(payload=payload)
@@ -40,6 +52,22 @@ def test_read_only_record_book_league_scope_and_miss():
     assert client.get(url, params={"state_id": "right-state"}).json()["championship"] == {
         "season": 2024, "champion": "Winner", "runner_up": "Second", "winning_points": 130, "losing_points": 125,
     }
+    assert len(requests) == 2
+    assert requests[1][0] == (ChampionshipArchive._key("tester", "456", 2024, "edition"),)
+
+    requests.clear()
+    save("tester", "123", 2025, "edition", {"season": 2025, "leagueId": "123", "champion": "Direct",
+                                              "runnerUp": "Second", "winningPoints": 132, "losingPoints": 125})
+    assert client.get(url, params={"state_id": "right-state"}).json()["championship"]["champion"] == "Direct"
+    assert len(requests) == 1  # Older links do not cause additional reads.
+
+    requests.clear()
+    save("tester", "123", 2026, "link", {"leagueId": "111"})
+    save("tester", "111", 2026, "edition", {"season": 2026, "leagueId": "111", "champion": "Blocked by direct",
+                                              "runnerUp": "Second", "winningPoints": 132, "losingPoints": 125})
+    assert client.get(url, params={"state_id": "right-state"}).json()["championship"]["champion"] == "Direct"
+    assert len(requests) == 1
+
 
 
 def test_exact_trade_visual_and_lineup_do_not_invent_inputs():
