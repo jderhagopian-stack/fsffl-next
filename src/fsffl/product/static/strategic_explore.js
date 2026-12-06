@@ -235,7 +235,7 @@
       const checked=proof?.material?.[side],change=checked&&proof?.competitive?.[checked.team_id];
       if(change){
         for(const [metric,title] of [['championship_probability','title chances'],['playoff_probability','playoff chances'],['expected_wins','expected wins']]){
-          if(!Number.isFinite(change[metric])||(metric!=='championship_probability'&&!['material_gain','material_loss'].includes(checked[metric])))continue;
+          if(!Number.isFinite(change[metric])||!['material_gain','material_loss'].includes(checked[metric]))continue;
           const delta=change[metric],amount=metric==='expected_wins'?Math.abs(delta).toFixed(2):Math.abs(delta*100).toFixed(1);
           now=`${title[0].toUpperCase()+title.slice(1)} ${delta>0?'rise':'fall'} by ${amount}${metric==='expected_wins'?'':' percentage points'}`;break;
         }
@@ -245,8 +245,13 @@
       const risk=checked?.largest_single_player_lineup_drop==='material_loss'?' Less cover if a starter is lost.':'';
       return `<p><b>${esc(label)}:</b> ${esc(now)}. ${esc(later)}${esc(risk)}</p>`;
     };
+    const future=['three_year','career'].map(h=>row.horizon_asset_economics?.[h]?.roster_adjusted?.side_a);
+    const debits=row.focal_team_id && future.every(s=>s && s.team_id===row.focal_team_id && s.status==='complete' && finite(s.roster_adjusted_intrinsic_delta) && s.roster_adjusted_intrinsic_delta<0);
+    const price=debits?'<p class="ed-cost-reading"><b>What you give up</b> · '+numCost(future[0])+
+      ' three-year marginal points and '+numCost(future[1])+' Career marginal points after roster cuts.</p>':'';
+    function numCost(side){return Math.abs(side.roster_adjusted_intrinsic_delta).toLocaleString(undefined,{maximumFractionDigits:1});}
     const comparison=row.shortlist_quality?.reason==='better_focal_alternative'&&row.shortlist_quality?.comparison_basis==='confirmed'?'<p>Another evaluated offer gives you comparable or better results with less sacrifice.</p>':'';
-    return `<div class="se-choice-summary">${sentence('side_a','You')}${sentence('side_b',name)}${comparison}</div>`;
+    return `<div class="se-choice-summary">${sentence('side_a','You')}${sentence('side_b',name)}${price}${comparison}</div>`;
   }
   function emptyResult(){
     const pending=view.result?.search_progress?.pending_confirmation_count;

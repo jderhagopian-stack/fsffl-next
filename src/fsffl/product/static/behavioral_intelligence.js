@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261205-owner-season-receipts';
+const fsfflBehaviorUiVersion='20261205-partner-receipts';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -274,6 +274,11 @@ function fsfflWireTradeResults() {
           activity.innerHTML='<h3>When this owner traded</h3><div class="ed-trade-calendar">'+[...periods].sort(([a],[b])=>a.localeCompare(b)).map(([m,ids])=>
             '<button type="button" data-period="'+escapeHtml(m)+'" aria-label="'+escapeHtml(m)+' · '+ids.size+' exchanges"><b>'+ids.size+'</b><i style="height:'+Math.round(42*ids.size/peak)+'px"></i><span>'+escapeHtml(m.slice(5))+'</span></button>').join('')+'</div>';
           activity.querySelectorAll('button').forEach(button=>button.onclick=()=>showTrades([...periods.get(button.dataset.period)]));
+          const pattern=window.fsfflStudioLibrary.partnerConcentration(data.trades,owner);
+          if(pattern){
+            const link=document.createElement('button');link.type='button';link.textContent=pattern.text+' View receipts';
+            link.onclick=()=>showTrades(pattern.ids);activity.append(link);
+          }
           findings.prepend(activity);
         }
       }

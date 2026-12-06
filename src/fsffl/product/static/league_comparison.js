@@ -310,6 +310,8 @@ function laRaceBoard(standings){
     fsfflLeagueStructureState.raceBoard=selection;
   }
   const key=selection.metric,prob=key.endsWith('_probability');
+  const relationship=window.fsfflStudioLibrary.rankRelationship(standings.map(t=>({id:t.team_id,x:t.points_for,
+    y:laSimulation(t.team_id)?.expected_wins})),'Observed scoring','Projected final wins');
   const rows=standings.map(row=>{
     const outcome=laSimulation(row.team_id);
     const reason=key==='championship_probability'?outcome?.championship_unavailability_reason:key==='playoff_probability'?outcome?.playoff_unavailability_reason:null;
@@ -326,7 +328,7 @@ function laRaceBoard(standings){
     '<button type="button" data-ed-race-capital="'+laEsc(focus.row.team_id)+'">Inspect draft rights →</button></aside>':'';
   return '<section class="ed-paper ed-race-board"><small>'+ (key==='points_for'?'Observed scoring':'Season simulation')+
     '</small><h2>The league race</h2>'+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+
-    (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+detail+'</section>';
+    (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+detail+(relationship?'<p><b>'+laEsc(relationship.title)+'</b> · '+laEsc(relationship.text)+'</p>':'')+'</section>';
 }
 function laOverview(){
   const standings=laAtlas()?.standings||[],sim=laAtlas()?.simulation||{},managed=fsfflLeagueStructureState.managedTeamId,managedStanding=managed?laStanding(managed):null,managedSim=managed?laSimulation(managed):null,lastWeek=laAtlas()?.last_completed_week;

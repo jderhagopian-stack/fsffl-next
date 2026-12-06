@@ -25,12 +25,50 @@ window.fsfflEdition = (() => {
   function attachFranchiseFits(rows,depth,teamId){
     const rooms=new Map((depth?.strengths||[]).filter(s=>s.team_id===teamId&&s.status==='ready'&&
       Number.isInteger(s.league_rank)&&s.league_rank>0&&s.league_rank<=s.team_count).map(s=>[s.slot,s]));
-    const reserves=new Map();
+    const reserves=new Map(),values=new Map(),coveredReserves=new Map();
+    const developmentalReserves=new Map();
+    const horizons=[['threeYear','three_raw','intrinsic_status'],['career','career_raw','career_status']];
+    for(const r of rows){
+      if(r.owner_team_id!==teamId || !r.confirmedReserve || r.role!=='reserve' || ['IR','TAXI'].includes(r.slot))continue;
+      for(const [lens,field,status] of horizons){
+        if(r[status]!=='ready'||!Number.isFinite(r[field]))continue;
+        if(lens==='career' && Number.isFinite(r.age)){
+          if(!developmentalReserves.has(r.position))developmentalReserves.set(r.position,[]);
+          developmentalReserves.get(r.position).push(r);
+        }
+        const id=lens+'/'+r.position,other=values.get(id);
+        if(!other || r[field]<other[field] || r[field]===other[field]&&r.player_id<other.player_id)values.set(id,r);
+      }
+    }
+    for(const r of rows){
+      if(!r.free_identity || !['active','injured','pup'].includes(r.activity))continue;
+      for(const [lens,field,status] of horizons){
+        const peer=values.get(lens+'/'+r.position);
+        if(!peer || r[status]!=='ready' || !Number.isFinite(r[field]) || r[field]<=peer[field])continue;
+        const fit={reserveId:peer.player_id,reserve:peer.full_name,gain:r[field]-peer[field],unit:lens==='career'?'Career marginal pts':'3-year marginal pts'};
+        (r.reserveFits??={})[lens]=fit;
+        if(lens==='career' && Number.isFinite(r.age)){
+          const peers=developmentalReserves.get(r.position)||[];
+          let older;
+          for(const candidate of peers){
+            if(candidate.age-r.age<2 || candidate.career_raw>=r.career_raw)continue;
+            if(!older || candidate.career_raw<older.career_raw ||
+                candidate.career_raw===older.career_raw && candidate.player_id<older.player_id)older=candidate;
+          }
+          if(older)r.reserveFits.development={reserveId:older.player_id,reserve:older.full_name,
+            gain:r.career_raw-older.career_raw,unit:fit.unit,years:older.age-r.age};
+        }
+      }
+    }
     const key=r=>JSON.stringify([r.position,r.forecastModel,r.forecastDate]);
     for(const r of rows){
       if(r.owner_team_id!==teamId||r.role!=='reserve'||!r.confirmedReserve||r.slot==='IR'||r.slot==='TAXI'||
           !r.forecastModel||!r.forecastDate||r.forecast_status!=='ready'||!Number.isFinite(r.publishedProjection))continue;
       const k=key(r),other=reserves.get(k);
+      if(r.career_status==='ready'&&Number.isFinite(r.career_raw)){
+        if(!coveredReserves.has(k))coveredReserves.set(k,[]);
+        coveredReserves.get(k).push(r);
+      }
       if(!other||r.publishedProjection<other.publishedProjection)reserves.set(k,r);
     }
     for(const r of rows){
@@ -38,6 +76,16 @@ window.fsfflEdition = (() => {
       const peer=reserves.get(key(r)),room=rooms.get(r.position);
       if(!peer||r.publishedProjection<=peer.publishedProjection)continue;
       r.franchiseFit={reserveId:peer.player_id,reserve:peer.full_name,gain:r.publishedProjection-peer.publishedProjection,rank:room?.league_rank,count:room?.team_count};
+      if(r.career_status==='ready'&&Number.isFinite(r.career_raw)){
+        const options=(coveredReserves.get(key(r))||[]).filter(p=>
+          r.publishedProjection>p.publishedProjection && r.career_raw>=p.career_raw)
+          .sort((a,b)=>a.publishedProjection-b.publishedProjection || a.player_id.localeCompare(b.player_id));
+        if(options.length>=2){
+          const first=options[0];
+          (r.reserveFits??={}).flexibility={reserveId:first.player_id,reserve:first.full_name,
+            gain:r.publishedProjection-first.publishedProjection,unit:'season pts',reserveOptions:options.map(p=>p.player_id)};
+        }
+      }
     }
   }
 

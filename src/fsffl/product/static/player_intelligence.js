@@ -218,6 +218,12 @@
   function valueComparison(){
     const v=overview?.value||{},market=v.broad_market_percentile,intrinsic=v.intrinsic_percentile;
     if(!finite(market)||!finite(intrinsic))return `<div class="pi-compare-card unavailable"><span class="pi-compare-icon">!</span><div><strong>Value comparison unavailable</strong><p>${esc(intrinsicReason(v)||'Both governed lenses must be ready before comparison.')}</p></div></div>`;
+    const finding=window.fsfflStudioEnabled&&window.fsfflStudioLibrary.valuationDivergence(market,intrinsic);
+    if(finding){
+      const ruler=(label,n)=>'<div><span>'+label+'</span><i aria-hidden="true"><em style="width:'+n+'%"></em></i><b>'+num(n,1)+'</b></div>';
+      return '<section class="ed-value-divergence"><h3>Where the valuations diverge</h3><p>'+esc(finding.text)+'</p>'+
+        ruler('3-Year Intrinsic',finding.intrinsic)+ruler('Broad Market',finding.market)+'</section>';
+    }
     const gap=intrinsic-market,relative=Math.abs(gap),aligned=relative<.025,up=gap>0;
     const headline=aligned?'Broad Market and 3-Year Intrinsic are closely aligned.':`3-Year Intrinsic ${up?'above':'below'} Broad Market.`;
     return `<div class="pi-compare-card"><span class="pi-compare-icon">${aligned?'↔':up?'↑':'↓'}</span><div><strong>${esc(headline)}</strong><p>Comparison uses percentile ranks. Broad Market ${num(100*market,1)} · 3-Year Intrinsic ${num(100*intrinsic,1)}. The indexes have separate references; their difference is not trade value.</p></div></div>`;

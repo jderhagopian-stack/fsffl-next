@@ -4,6 +4,8 @@ from pydantic import BaseModel, FiniteFloat, ValidationError
 
 from fsffl.state.models import Position
 from fsffl.team_utility.simulation import TeamCompetitiveOutcome
+from fsffl.persistence.contracts import canonical_fingerprint
+
 from .almanac_features import weighted_starter_age
 from .current_position_depth import CurrentPositionSlotStrength
 from .weekly_report import _complete_slates, completed_score_histories
@@ -156,7 +158,9 @@ def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
     uncertain = state.unconfirmed_pick_ids()
-    return dict(version=2, metrics=METRICS, league=state.league.name, leagueId=state.league.league_id,
+    comparison_basis = canonical_fingerprint("weekly-franchise-observations-v1", state.league.league_id,
+                                             state.league.season, state.league.rules.model_dump(mode="json"), sorted(names))
+    return dict(version=2, metrics=METRICS, comparisonBasis=comparison_basis, league=state.league.name, leagueId=state.league.league_id,
                 season=state.league.season, asOf=state.as_of.isoformat(), stateId=state_id,
                 generation=runtime.publication_generation_id, cutoff=cutoff, slots=slots, weeks=sorted(slates),
                 missingWeeks=sorted(set(range(1, cutoff + 1)) - slates.keys()), teams=teams,

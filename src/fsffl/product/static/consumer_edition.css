@@ -496,3 +496,25 @@
 .fsffl-experience .ed-frozen th,.fsffl-experience .ed-frozen td {white-space:normal;overflow-wrap:anywhere;padding:.45rem .3rem}
 .fsffl-experience .ed-frozen th:first-child {width:40%}
 .fsffl-experience .ed-frozen th:not(:first-child),.fsffl-experience .ed-frozen td:not(:first-child) {text-align:end}
+
+.fsffl-experience .ed-delta-axis.ed-step {background:#ecf1ee}
+.fsffl-experience .ed-delta-axis.ed-step::before {content:"";position:absolute;inset-block:0;left:var(--zero);border-left:1px solid #85998d}
+.fsffl-experience .ed-delta-axis.ed-step em {right:auto;transform:none}
+.ed-cost-reading {border-inline-start:3px solid #af7042;padding:.4rem .7rem;color:#3d382e}
+
+.ed-value-divergence {padding:.9rem 1rem;background:#f0f6f2;border-inline-start:3px solid #178160}
+.ed-value-divergence h3,.ed-value-divergence p {margin:.2rem 0 .6rem}
+.ed-value-divergence div {display:grid;grid-template-columns:7.5em 1fr 3em;gap:.5rem;align-items:center}
+.ed-value-divergence i {background:#d5e1d9}
+.ed-value-divergence em {display:block;height:.38rem;background:#197458}
+.ed-value-divergence b {text-align:end;font-variant-numeric:tabular-nums}
+
+.fsffl-experience .ed-observation-change > div {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(3rem,1fr) 3.6rem;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.83rem}
+.fsffl-experience .ed-observation-change i {position:relative;height:.68rem;background:linear-gradient(to right,#e4eae6 49.6%,#798e83 49.6% 50.4%,#e4eae6 50.4%)}
+.fsffl-experience .ed-observation-change em {position:absolute;inset-block:.1rem;background:#23755b}
+.fsffl-experience .ed-observation-change b {text-align:end;font-variant-numeric:tabular-nums}
+
+.fsffl-experience .studio .discovery-story .studio-bars {width:100%;margin:.65rem 0 1rem;gap:.4rem}
+.fsffl-experience .studio .discovery-story .studio-bars :is(dt,dd,strong) {color:#f2f7fa}
+.fsffl-experience .studio .discovery-story .studio-bars dd span {background:#365269}
+.fsffl-experience .studio .discovery-story .studio-bars i {background:#89e1bd}

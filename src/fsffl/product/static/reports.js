@@ -74,7 +74,8 @@ function seasonTransactions(payload,year){
   return '<div class="ed-season-transactions"><small>'+year+' transaction archive</small><h3>'+receipts.length+' completed exchanges</h3>'+
     '<div class="ed-season-actions"><button type="button" data-season-exhibit="trading">Explore trading partners →</button><button type="button" data-season-exhibit="genealogy">Trace an asset →</button></div>'+
     receipts.slice(0,4).map(receipt).join('')+(receipts.length>4?'<details><summary>'+String(receipts.length-4)+' earlier exchanges</summary>'+receipts.slice(4).map(receipt).join('')+'</details>':'')+
-    '<h4>Draft outcomes</h4>'+(selections.length?'<ol class="ed-draft-class">'+selections.map(p=>'<li><b>'+m.esc(p.selection)+'</b> '+m.esc(p.name)+'</li>').join('')+'</ol>':'<p>This archive has no verified exercised selections for the season.</p>')+'</div>';
+    '<h4>Draft outcomes</h4>'+(selections.length?'<ol class="ed-draft-class">'+selections.map(p=>'<li><b>'+m.esc(p.selection)+'</b> '+m.esc(p.name)+(Number.isInteger(p.originalStarts)&&Number.isFinite(p.originalStarterPoints)?
+      '<small>'+m.esc(p.draftingFranchise)+' · '+p.originalStarts+' starts · '+m.esc(p.originalStarterPoints)+' starter pts in '+p.checkedWeeks+' checked weeks</small>':'')+'</li>').join('')+'</ol>':'<p>This archive has no verified exercised selections for the season.</p>')+'</div>';
 }
 async function readLibrarySeason(form){
   const m=window.fsfflMobile,year=Number(form.elements.season.value),button=form.querySelector('button'),result=form.querySelector('[data-season-result]');

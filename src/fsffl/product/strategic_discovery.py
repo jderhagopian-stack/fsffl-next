@@ -33,7 +33,7 @@ from .opportunity_posture import calculated_competitive_state, default_posture_f
 from dataclasses import replace
 
 _logger = logging.getLogger("fsffl.product.performance")
-_MODEL_VERSION = "strategic-discovery-v9:funded-later-pick-terms-and-anchor-targets"
+_MODEL_VERSION = "strategic-discovery-v10:incoming-target-coverage"
 
 class StrategicDiscoveryRequest(FrozenModel):
     search_instructions: TradeSearchInstructions | None = None
@@ -283,6 +283,13 @@ def build_discovery_lanes(runtime, request, read):
 def _representative_indices(rows,budget,*,visited_families=()):
     """Categorical coverage, not a composite opportunity score."""
     remaining=list(range(len(rows))); chosen=[]; teams=set(); hypotheses=set(); sent=set(); shapes=set(); paths=set(); families=set(visited_families); goal_turn=0; axis_turns=Counter()
+    def incoming_core(row):
+        refs = [a['asset_ref'] for a in row['receive']]
+        players = sorted(ref for ref in refs if ref.startswith('player:'))
+        return row['counterparty_team_id'], tuple(players or sorted(refs))
+
+    target_groups = [incoming_core(row) for row in rows]
+    seen_targets = set()
     while remaining and len(chosen)<budget:
         # Existing Decision economics precede diversity. Unknowns and strained
         # structures remain available for explicit review, never gain priority
@@ -309,6 +316,11 @@ def _representative_indices(rows,budget,*,visited_families=()):
         else:
             native_compatible=[i for i in eligible if rows[i].get('requested_native_compatibility') is True]
             eligible=native_compatible or eligible
+        # Alternate payment exploration with another incoming player group.
+        # A pick sweetener alone does not create a new player target.
+        if len(chosen) % 2:
+            new_targets = [i for i in eligible if target_groups[i] not in seen_targets]
+            eligible = new_targets or eligible
         varied=[i for i in eligible if rows[i].get('focal_package_family',i) not in families]
         eligible=varied or eligible
         if axis is not None:
@@ -343,6 +355,7 @@ def _representative_indices(rows,budget,*,visited_families=()):
         observed=[i for i in eligible if (rows[i].get('owner_history',{}).get(rows[i]['counterparty_team_id'],{}).get('matching_features'))]
         eligible=observed or eligible
         index=eligible[0]
+        seen_targets.add(target_groups[index])
         chosen.append(index);remaining.remove(index)
         paths.update(rows[index].get('discovery_paths',('ordinary',)))
         families.add(rows[index].get('focal_package_family',index))

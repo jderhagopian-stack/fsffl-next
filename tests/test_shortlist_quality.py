@@ -151,3 +151,19 @@ def test_small_current_gain_with_far_greater_future_sacrifice_loses_to_better_ch
     curate_shortlist([bad,useful])
     assert bad['shortlist_quality']['status']=='alternative'
     assert useful['shortlist_quality']['status']=='strategic_tradeoff'
+
+
+def test_comparable_packages_sample_different_player_targets_before_an_incidental_sweetener():
+    def offer(target, payment, sweetener, band="robust_or_ordinary"):
+        return {"counterparty_team_id": "other", "preliminary_economic_band": band,
+                "send": [{"asset_ref": "player:" + payment}],
+                "receive": [{"asset_ref": "player:" + target}, {"asset_ref": "pick:" + sweetener}],
+                "hypotheses": []}
+
+    rows = [offer("one", "a", "2027"), offer("one", "b", "2028"),
+            offer("high-cost", "c", "2028", "strained"), offer("two", "d", "2027")]
+    assert _representative_indices(rows, 2) == [0, 3]
+    # A new payment shape for the same target cannot crowd out another credible target.
+    rows[0]["focal_package_family"] = rows[3]["focal_package_family"] = "same payment"
+    rows[1]["focal_package_family"] = "different payment"
+    assert _representative_indices(rows, 2) == [0, 3]
