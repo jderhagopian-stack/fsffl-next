@@ -1,0 +1,26 @@
+name: Experience 2 browser proofs
+on:
+  push:
+    branches: ['qa/other-reference-screens-20261206']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser driver
+        run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Render shipped components using synthetic fixtures
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          node scripts/experience_659_capture.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experience-659-browser-fixtures
+          path: experience-captures/*.png
+          if-no-files-found: error
