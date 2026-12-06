@@ -142,7 +142,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     ];
     if(window.fsfflStudioEnabled)rows.push(['Age of projected points',view.projected_points_age]);
     return (inFranchise?'<section class="studio nx-age-card"><header class="nx-anatomy-head"><small>Roster and production · years</small><h2>Age of Your Points</h2></header><section>':'<section class="studio"><header><p>Franchise HQ</p><h2>How old is your starting lineup?</h2></header><section>')+
-      bars(rows,'years')+'<button data-open-studio>Explore Analytics Studio</button></section></section>';
+      bars(rows,inFranchise?'yr':'years',inFranchise?Math.max(35,...rows.map(([,n])=>Number.isFinite(n)?n:0)):undefined)+'<button data-open-studio>Explore Analytics Studio</button></section></section>';
   };
   function table(headers,rows) {
     return '<div class="studio-table"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
@@ -180,7 +180,8 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         const tiles=cohort.rows.filter(p=>p.position===pos && p.points>0).map(p=>
           '<button type="button" data-player-intelligence-id="'+esc(p.id)+'" data-pi-owner-team-id="'+esc(team.id)+
           '" style="height:'+100*p.points/n+'%" aria-label="'+esc(p.name)+' · '+num(p.points)+' points · '+num(100*p.points/cohort.total)+'% of starting points">'+
-          '<span>'+esc(p.name)+'</span><small>'+num(100*p.points/cohort.total)+'% · '+num(p.points)+' pts</small></button>').join('');
+          '<span>'+esc(inFranchise?(String(p.name??'').trim().split(/\s+/).filter(part=>!/^(Jr\.?|Sr\.?|II|III|IV)$/i.test(part)).at(-1)||p.name):p.name)+'</span><small>'+
+          num(100*p.points/cohort.total)+'%'+(inFranchise?'':' · '+num(p.points)+' pts')+'</small></button>').join('');
         return '<div data-anatomy-room="'+esc(pos)+'" style="width:'+100*n/cohort.total+'%">'+tiles+'</div>';
       }).join('')+'</div>'+(inFranchise?'<div class="nx-anatomy-controls">'+lineupControl+'</div>':'')+'</div>';
   }
@@ -190,6 +191,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     canvas.querySelector('.ed-anatomy-reading').textContent=event.target.selectedOptions[0].dataset.reading;
     const legend=canvas.querySelector('.nx-room-legend');
     if(legend)legend.hidden=Boolean(event.target.value);
+    const reveal=canvas.closest('.mf-anatomy')?.querySelector('.nx-pos-read');
+    if(reveal){
+      const selected=event.target.value||reveal.dataset.initial;
+      reveal.querySelectorAll('[data-nx-position]').forEach(panel=>panel.hidden=panel.dataset.nxPosition!==selected);
+    }
     for(const room of canvas.querySelectorAll('[data-anatomy-room]')){
       room.hidden=Boolean(event.target.value && room.dataset.anatomyRoom!==event.target.value);
       room.classList.toggle('solo',room.dataset.anatomyRoom===event.target.value);
@@ -211,11 +217,18 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
     const ageKnown=cohort.rows.every(p=>Number.isFinite(p.age));
     const bands=ageKnown?['Under 25','25–28','29 and over'].map((label,i)=>[label,100*cohort.rows.filter(p=>(p.age<25?0:p.age<29?1:2)===i).reduce((n,p)=>n+p.points,0)/cohort.total]):[];
-    return lineupTiles(team,cohort,groups,{inFranchise})+
-      (sorted.length>=3?'<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'')+
+    const roomOrder=[...groups].filter(([,pts])=>pts>0).sort((a,b)=>b[1]-a[1]);
+    const contribution=inFranchise&&roomOrder.length?'<section class="nx-pos-read" data-initial="'+esc(roomOrder[0][0])+'">'+roomOrder.map(([pos,pts],idx)=>{
+      const names=cohort.rows.filter(p=>p.position===pos&&p.points>0).sort((a,b)=>b.points-a.points);
+      const lines=names.map(p=>[p.name,100*p.points/cohort.total]);
+      return '<div data-nx-position="'+esc(pos)+'"'+(idx?' hidden':'')+'><small>Position zoom · '+num(100*pts/cohort.total)+'% of starter points</small>'+
+        '<h3>'+esc(pos)+' contribution</h3>'+bars(lines,'%')+'</div>';
+    }).join('')+'</section>':'';
+    const concentration=sorted.length>=3?inFranchise?'<p class="nx-concentration-line"><strong>'+num(100*top/cohort.total)+'%</strong> from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</p>':
+      '<div class="anatomy-concentration"><b>'+num(100*top/cohort.total)+'%</b><span>of starter points come from '+sorted.slice(0,3).map(p=>esc(p.name)).join(', ')+'</span></div>':'';
+    return lineupTiles(team,cohort,groups,{inFranchise})+concentration+contribution+
       (bands.length?'<section class="nx-anatomy-age"><h3>Which ages supply the points?</h3>'+bars(bands,'%')+'</section>':'')+
 
-      (inFranchise?'<section class="nx-anatomy-contribution"><h3>Production by position</h3>'+bars([...groups],'pts')+'</section>':'')+
       (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
       (inFranchise?'':bars([...groups],'pts'))+'<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
   }

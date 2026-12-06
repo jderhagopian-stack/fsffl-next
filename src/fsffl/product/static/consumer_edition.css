@@ -665,3 +665,93 @@ html.fsffl-experience{
 .fsffl-experience .se-card>header .eyebrow{color:#a8e6d6}
 .fsffl-experience .se-card>header small{color:#d7e5ee}
 .fsffl-experience .se-card .se-package-grid .se-asset button{padding:0;border:0;background:none;text-align:left;color:#145747;font:inherit;cursor:pointer}
+
+/* Compact, editorial mobile rhythm derived from the approved 390px layouts. */
+html.fsffl-experience{
+ --nx-gap:8px;--nx-inset:10px;--nx-row:36px;
+ --nx-pos-qb:#2b5994;--nx-pos-rb:#07725e;--nx-pos-wr:#644c88;--nx-pos-te:#916026;
+}
+.fsffl-experience .nx-reference-anatomy [data-anatomy-room="QB"]{--nx-tile:#2b5994;--nx-tile2:#4376ad}
+.fsffl-experience .nx-reference-anatomy [data-anatomy-room="RB"]{--nx-tile:#07725e;--nx-tile2:#368a73}
+.fsffl-experience .nx-reference-anatomy [data-anatomy-room="WR"]{--nx-tile:#644c88;--nx-tile2:#77649b;--nx-tile3:#514074;--nx-tile4:#8e77ab}
+.fsffl-experience .nx-reference-anatomy [data-anatomy-room="TE"]{--nx-tile:#916026;--nx-tile2:#8c5a21}
+.fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room] button{
+ background:var(--nx-tile,#52667f);color:#fff;justify-content:flex-start;gap:1px;padding:4px;border:1px solid #fff;border-radius:5px;
+}
+.fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room] button:nth-child(4n+2){background:var(--nx-tile2,var(--nx-tile,#52667f))}
+.fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room] button:nth-child(4n+3){background:var(--nx-tile3,var(--nx-tile,#52667f))}
+.fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room] button:nth-child(4n){background:var(--nx-tile4,var(--nx-tile,#52667f))}
+.fsffl-experience .nx-reference-anatomy [data-anatomy-room="WR"] button:nth-child(4n){color:#171026}
+.fsffl-experience .nx-reference-anatomy .studio-treemap button small{color:inherit;opacity:1}
+.fsffl-experience .nx-reference-anatomy .studio-treemap button span{font-weight:750}
+.fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room="TE"]:not(.solo){container-type:inline-size}
+@container (max-width:35px){
+ .fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room="TE"]:not(.solo) button{align-items:center;justify-content:center;padding-inline:1px}
+ .fsffl-experience .nx-reference-anatomy .studio-treemap [data-anatomy-room="TE"]:not(.solo) button span{display:none}
+}
+.fsffl-experience .nx-anatomy-layout .nx-pos-read{margin-block:7px;padding:8px 8px 3px;border-top:1px solid #d6e2e9}
+.fsffl-experience .nx-pos-read [data-nx-position]>small{display:block;color:#116553;font:.75rem/1.22 system-ui;font-weight:750}
+.fsffl-experience .nx-pos-read [data-nx-position]>h3{margin:2px 0 4px;font:700 1.19rem/1.16 var(--nx-editorial)}
+.fsffl-experience .nx-pos-read [data-nx-position="QB"]{--nx-bar:var(--nx-pos-qb)}
+.fsffl-experience .nx-pos-read [data-nx-position="RB"]{--nx-bar:var(--nx-pos-rb)}
+.fsffl-experience .nx-pos-read [data-nx-position="WR"]{--nx-bar:var(--nx-pos-wr)}
+.fsffl-experience .nx-pos-read [data-nx-position="TE"]{--nx-bar:var(--nx-pos-te)}
+.fsffl-experience .nx-pos-read .studio-bars i{background:var(--nx-bar,#52667f)}
+.fsffl-experience .nx-anatomy-layout .nx-concentration-line{padding:0 0 3px;margin:6px 0 2px;color:#38566a;font-size:.73rem;line-height:1.35}
+.fsffl-experience .nx-anatomy-layout .studio-bars{gap:5px;margin:5px 0}
+.fsffl-experience .nx-anatomy-layout .studio-bars>div{display:grid;grid-template-columns:minmax(68px,auto) minmax(0,1fr);gap:7px;align-items:center;padding:0}
+.fsffl-experience .nx-anatomy-layout .studio-bars dt{font-size:.73rem;line-height:1.22;text-wrap:pretty}
+.fsffl-experience .nx-anatomy-layout .studio-bars dd{display:grid;grid-template-columns:minmax(0,1fr) 55px;gap:7px;align-items:center;margin:0}
+.fsffl-experience .nx-anatomy-layout .studio-bars dd strong{grid-column:2;grid-row:1;text-align:right;font-size:.72rem;white-space:normal;font-variant-numeric:tabular-nums}
+.fsffl-experience .nx-anatomy-layout .studio-bars dd span{grid-column:1;grid-row:1;height:6px;background:#e6eef0}
+.fsffl-experience .nx-anatomy-layout .nx-age-card .studio-bars>div{display:block}
+.fsffl-experience .nx-anatomy-layout .nx-age-card .studio-bars i{background:#07644f}
+.fsffl-experience .nx-anatomy-layout .nx-age-card .studio-bars dd{gap:4px}
+.fsffl-experience .nx-anatomy-layout .mf-anatomy>details summary{min-height:36px;display:flex;align-items:center;font-size:.78rem}
+.fsffl-experience .nx-anatomy-layout .mf-anatomy>details summary::before{content:'›';color:#16665b;font-size:1.15rem;margin-right:.35rem}
+.fsffl-experience .nx-anatomy-layout .mf-anatomy>details[open] summary::before{transform:rotate(90deg)}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-head{border-left:0}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-age{padding:7px 8px;margin:5px 0 3px}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-age h3{margin:0 0 3px}
+.fsffl-experience .nx-anatomy-layout .nx-age-card button{min-height:38px;margin:3px 0 0;padding:5px 9px}
+@media(max-width:760px){
+ .fsffl-experience .ed-mast,
+ .fsffl-experience .ed-mast:not(.ed-team){padding:9px 11px;gap:4px 10px;min-height:0;margin-bottom:var(--nx-gap)}
+ .fsffl-experience .ed-mast .ed-mast-copy h1{font-size:clamp(1.42rem,6.9vw,1.87rem);line-height:1.04}
+ .fsffl-experience .ed-mast .ed-mast-copy small{font-size:.65rem;line-height:1.15}
+ .fsffl-experience .ed-mast .ed-mast-copy p{font-size:.75rem;line-height:1.23;margin:3px 0 0}
+ .fsffl-experience .ed-mast .ed-mast-copy>p:empty{display:none}
+ .fsffl-experience .ed-mast.ed-team .mf-stats{padding:5px 0 0;margin:1px 0}
+ .fsffl-experience .ed-mast .mf-stats dd{font-size:1.25rem}
+ .fsffl-experience :is(.mf-tabs,.franchise-ns-tabs,.league-atlas-tabs,.studio>nav,.studio-destinations){
+   gap:1px;padding:2px;margin-bottom:6px;box-shadow:none;
+ }
+ .fsffl-experience :is(.mf-tabs,.franchise-ns-tabs,.league-atlas-tabs,.studio>nav,.studio-destinations)>button{padding:4px 6px;min-height:34px;font-size:.72rem;line-height:1.13;border-bottom-width:2px}
+ .fsffl-experience :is(.ed-workspace,.ed-spread,.field-workspace,.studio-gallery,.atlas-race-layout,.atlas-map-layout,
+    .atlas-owners-layout,.nx-hq-layout,.nx-anatomy-layout,.ed-main,.ed-rail){gap:var(--nx-gap)}
+ .fsffl-experience :is(.ed-paper,.field-board,.research-desk,.season-reader,.record-studies,.press-shelf,.studio-exhibit,
+    .nx-trade-impact,.nx-hq-contribution,.nx-hq-reference,.nx-hq-layout>.ed-decision,.nx-anatomy-layout>.studio){padding:var(--nx-inset);border-radius:7px}
+ .fsffl-experience :is(.ed-paper,.field-board,.studio-exhibit,.ed-decision) :is(h2,h3,h4){font-size:clamp(1.04rem,4.8vw,1.38rem);line-height:1.14;margin:3px 0 5px}
+ .fsffl-experience :is(.ed-paper,.field-board,.studio-exhibit,.nx-hq-reference) p{font-size:.77rem;line-height:1.37;margin:4px 0 6px}
+ .fsffl-experience :is(.ed-anatomy-controls,.nx-room-legend){gap:4px}
+ .fsffl-experience .nx-reference-anatomy .studio-treemap{height:clamp(152px,53vw,210px)}
+ .fsffl-experience .nx-anatomy-layout .nx-anatomy-head{margin:0 0 4px;padding:0}
+ .fsffl-experience .nx-anatomy-layout .nx-anatomy-head h2{font-size:1.24rem;margin:2px 0 4px}
+ .fsffl-experience .nx-anatomy-controls{margin-top:1px}
+ .fsffl-experience .nx-anatomy-controls select{min-height:34px;padding:4px 6px}
+ .fsffl-experience .nx-applied-search>summary{min-height:42px;padding:6px 9px}
+ .fsffl-experience .se-results>h2{font-size:1.26rem;line-height:1.15;margin:7px 0 5px}
+ .fsffl-experience .strategic-explore .se-card>header{padding:7px 10px}
+ .fsffl-experience .strategic-explore .se-card>header h2{font-size:1.12rem;line-height:1.18;margin:2px 0}
+ .fsffl-experience .strategic-explore .se-card-body{padding:8px 10px}
+ .fsffl-experience .se-impact .nx-comparison-stacked{padding:8px 9px 4px}
+ .fsffl-experience .se-impact .nx-comparison-stacked>header h3{font-size:1.1rem}
+ .fsffl-experience .se-impact .nx-comparison-measure .swing-row{gap:2px 5px;font-size:.75rem;line-height:1.15}
+ .fsffl-experience .se-impact .nx-comparison-measure .swing-track{height:6px}
+ .fsffl-experience .se-impact .comparison-discovery{font-size:.76rem;line-height:1.34}
+ .fsffl-experience .nx-trade-impact table{margin:5px 0}
+ .fsffl-experience .nx-trade-impact :is(th,td){padding:.24rem .19rem}
+ .fsffl-experience .ranking-list .field-player{min-height:36px;padding:5px 7px}
+ .fsffl-experience .mf-compare>div{padding-block:5px}
+ .fsffl-experience .studio-gallery .studio-exhibit figure{margin:5px 0}
+}
