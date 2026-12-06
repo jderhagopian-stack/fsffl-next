@@ -49,13 +49,28 @@ const mobileArchive=[
 function mobileRecordBook(){
   const m=window.fsfflMobile;
   const year=Number(state.context?.season);
-  const mast=window.fsfflEdition.masthead({section:'League archive',title:'Record book',context:state.context?.league_name||'Season archives'});
-  return '<section class="record-library">'+mast+'<div class="ed-workspace ed-history-desk">'+
+  const mast=window.fsfflEdition.masthead({section:'League archive',title:'Record Book',context:'Verified results, records and transaction history.'});
+  const shelf=([id,title,desc])=>m.link('mf-exhibit',id,title,desc);
+  return '<section class="record-library nx-record-reference">'+mast+'<div class="ed-workspace ed-history-desk">'+
     '<section class="ed-paper nx-record-preview" data-nx-record-preview aria-live="polite" hidden></section>'+
-    '<form class="season-reader ed-paper" data-season-reader><header><small>Season archive</small><h3>Inside the season</h3></header>'+
-    '<div class="nx-season-chooser"><label>Read<select name="chapter"><option value="championship">Championship &amp; standings</option><option value="transactions">Transactions &amp; draft</option></select></label><label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button type="submit" class="mf-action">Read season</button></div><div data-season-result aria-live="polite"></div></form>'+
-    '<section class="ed-paper record-studies"><small>Research exhibits</small><h3>Across seasons</h3>'+mobileArchive.map(([id,title,desc])=>m.link('mf-exhibit',id,title,desc)).join('')+
-    m.link('report-kind','championship','Open the championship magazine')+m.link('report-kind','trades','Open the trade annual')+'</section></div></section>';
+    '<details class="ed-paper nx-record-season" data-nx-season-panel><summary><span><strong>Change season</strong><small>Browse other completed seasons</small></span><span aria-hidden="true">›</span></summary>'+
+    '<form class="season-reader" data-season-reader>'+
+    '<div class="nx-season-chooser"><label>Read<select name="chapter"><option value="championship">Championship &amp; standings</option><option value="transactions">Transactions &amp; draft</option></select></label><label>Season<input name="season" type="number" min="'+(year-11)+'" max="'+year+'" value="'+(year-1)+'" required></label><button type="submit" class="mf-action">Read season</button></div><div data-season-result aria-live="polite"></div></form></details>'+
+    '<section class="ed-paper record-studies nx-record-chapter"><h3>Records &amp; exhibits</h3>'+
+    m.link('nx-record-chapter','championship','Championship results and standings','Browse winners and verified season records')+
+    mobileArchive.slice(0,2).map(shelf).join('')+'</section>'+
+    '<section class="ed-paper record-studies nx-record-chapter"><h3>Trace the league</h3>'+mobileArchive.slice(2).map(shelf).join('')+
+    m.link('nx-record-chapter','transactions','Transactions & draft','Browse completed exchanges and rookie selections')+
+    m.link('report-kind','trades','Trade Annual','Read the publication built from completed trades')+'</section></div></section>';
+}
+function wireRecordBookChapters(panel,form){
+  panel.querySelectorAll('[data-nx-record-chapter]').forEach(button=>button.onclick=()=>{
+    const controls=form.closest('[data-nx-season-panel]');
+    if(controls)controls.open=true;
+    form.elements.chapter.value=button.dataset.nxRecordChapter;
+    form.oninput?.();
+    form.elements.season.focus();
+  });
 }
 async function preloadRecordBook(host,form){
   const c=state.context,m=window.fsfflMobile;
@@ -69,14 +84,22 @@ async function preloadRecordBook(host,form){
     host.innerHTML=a?'<header><small>Latest saved championship</small><h3>'+m.esc(a.season)+' Championship</h3></header>'+
       '<div class="ed-final-score"><div><small>Champion</small><b>'+m.esc(a.champion)+'</b><strong>'+m.fmt(a.winning_points,2)+'</strong></div>'+
       '<div><small>Runner-up</small><b>'+m.esc(a.runner_up)+'</b><strong>'+m.fmt(a.losing_points,2)+'</strong></div></div>'+
-      '<button type="button" class="mf-action" data-nx-record-open>Read this season</button>':
+      '<button type="button" class="nx-record-link" data-nx-record-open>View final score &amp; verified bracket <span aria-hidden="true">›</span></button>'+
+      '<button type="button" class="nx-record-link" data-nx-record-magazine>Browse championship magazines <span aria-hidden="true">›</span></button>':
       '<header><small>Championship archive</small><h3>No saved championship yet</h3></header><p>Choose a completed season below to open its records.</p>';
     host.hidden=false;
     host.querySelector('[data-nx-record-open]')?.addEventListener('click',()=>{
       if(context!==coordinate(state.context)||!form.isConnected)return;
+      const controls=form.closest('[data-nx-season-panel]');
+      if(controls)controls.open=true;
       form.elements.season.value=String(a.season);
       form.elements.chapter.value='championship';
       form.requestSubmit();
+    });
+    host.querySelector('[data-nx-record-magazine]')?.addEventListener('click',()=>{
+      if(context!==coordinate(state.context))return;
+      fsfflReportState.kind='championship';
+      void loadReportKind();
     });
   }catch(_error){/* The existing reader remains usable on a failed preview. */}
 }
@@ -480,6 +503,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
       wireReportSwitcher();
       const reader=panel.querySelector('[data-season-reader]');
       wireSeasonReader(reader);
+      wireRecordBookChapters(panel,reader);
       void preloadRecordBook(panel.querySelector('[data-nx-record-preview]'),reader);
     }
     return;

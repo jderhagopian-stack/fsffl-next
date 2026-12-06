@@ -812,3 +812,48 @@ html.fsffl-experience{
  .fsffl-experience .league-atlas-north-star .atlas-value-pairs :is(th,td){padding-block:4px}
  .fsffl-experience .league-atlas-north-star .atlas-value-pair-track{margin-block:1px}
 }
+
+/* Values & Record Book: match the reference cards, not the legacy scaffolding. */
+.fsffl-experience .league-value-section.nx-atlas-value-reference{background:none;border:0;padding:0;box-shadow:none;display:grid;gap:9px}
+.fsffl-experience .nx-value-feature>small,.fsffl-experience .nx-record-reference .nx-record-preview>header>small{
+ display:block;color:#076653;font:750 .66rem/1.22 system-ui;letter-spacing:.06em;text-transform:uppercase;
+}
+.fsffl-experience .nx-value-feature h3,.fsffl-experience .nx-value-rules h3,
+.fsffl-experience .nx-record-reference :is(.nx-record-preview,.nx-record-chapter) h3{font:700 1.32rem/1.14 var(--nx-editorial);margin:3px 0 8px}
+.fsffl-experience .nx-value-feature .league-value-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.fsffl-experience .nx-value-feature .league-value-modes button{padding:4px 3px;min-height:36px;font-size:.71rem;white-space:normal;line-height:1.15}
+.fsffl-experience .nx-value-feature .league-value-modes button.active{background:#e6f2ed;color:#075844;border-color:#a4caba}
+.fsffl-experience .nx-value-selectors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:7px 0 8px}
+.fsffl-experience .nx-value-selectors :is(label,select){min-width:0;width:100%;margin:0}
+.fsffl-experience .nx-value-selectors label{font-size:.72rem}
+.fsffl-experience .nx-value-selectors select{font-size:.76rem;min-height:35px}
+.fsffl-experience .nx-value-line{margin:8px 0;--nx-lens:#2b5994}
+.fsffl-experience .nx-value-line.intrinsic{--nx-lens:#076653}
+.fsffl-experience .nx-value-line>div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:.76rem;line-height:1.27}
+.fsffl-experience .nx-value-line strong{color:var(--nx-lens);font-size:.76rem;white-space:nowrap}
+.fsffl-experience .nx-value-track{display:block;margin-top:4px;background:#e9f0f5;height:8px;border-radius:5px;overflow:hidden}
+.fsffl-experience .nx-value-track i{display:block;height:100%;background:var(--nx-lens);border-radius:5px}
+.fsffl-experience .nx-value-roster>summary,.fsffl-experience .nx-value-inspect,.fsffl-experience .nx-record-link{
+ display:flex;justify-content:space-between;align-items:center;gap:7px;min-height:37px;width:100%;cursor:pointer;
+ border:0;border-top:1px solid #d7e5e3;border-radius:0;background:none;color:#096452;text-align:left;font-size:.76rem;font-weight:750;padding:4px 0;
+}
+.fsffl-experience .nx-value-roster>summary span{font-size:.69rem;color:#4a6274}
+.fsffl-experience .nx-value-rules p{margin:0;padding:6px 0;border-top:1px solid #e5edf0;font-size:.76rem;line-height:1.3}
+.fsffl-experience .nx-value-roster .atlas-value-pairs{table-layout:fixed;min-width:0;width:100%}
+.fsffl-experience .nx-record-reference>.ed-mast{margin-bottom:8px}
+.fsffl-experience .nx-record-reference .ed-history-desk{gap:9px}
+.fsffl-experience .nx-record-reference .nx-record-preview:not([hidden]){background:white;border:1px solid #cadde5;padding:10px}
+.fsffl-experience .nx-record-reference .nx-record-preview .ed-final-score{margin:6px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fsffl-experience .nx-record-reference .nx-record-preview .ed-final-score>div{min-width:0;padding:7px;background:#e5f2ea;border:0;border-radius:6px}
+.fsffl-experience .nx-record-reference .nx-record-preview .ed-final-score>div:nth-child(2){background:#eaf1fb}
+.fsffl-experience .nx-record-reference .nx-record-preview .ed-final-score strong{font:750 .84rem/1.2 system-ui}
+.fsffl-experience .nx-record-reference .nx-record-preview .ed-final-score b{font:750 .87rem/1.2 system-ui;overflow-wrap:anywhere}
+.fsffl-experience .nx-record-reference .nx-record-season>summary{display:flex;justify-content:space-between;align-items:center;gap:7px;cursor:pointer;min-height:38px}
+.fsffl-experience .nx-record-reference .nx-record-season>summary strong{display:block;font:700 1.28rem/1.15 var(--nx-editorial);color:#172e48}
+.fsffl-experience .nx-record-reference .nx-record-season>summary small{display:block;margin:4px 0 0;color:#096452;font-size:.72rem;font-weight:750}
+.fsffl-experience .nx-record-reference .nx-record-season>summary>span:last-child{color:#096452}
+.fsffl-experience .nx-record-reference .nx-record-season[open] .season-reader{background:transparent;border:0;box-shadow:none;padding:8px 0 0}
+.fsffl-experience .nx-record-reference .nx-record-chapter .mf-link{margin:0;border:0;border-top:1px solid #dbe7eb;border-radius:0;padding:6px 0;min-height:40px;box-shadow:none;background:transparent}
+.fsffl-experience .nx-record-reference .nx-record-chapter .mf-link b{font-size:.82rem}
+.fsffl-experience .nx-record-reference .nx-record-chapter .mf-link small{font-size:.72rem;line-height:1.26}
+.fsffl-experience .nx-record-reference .nx-record-chapter .mf-link i{color:#096452}
