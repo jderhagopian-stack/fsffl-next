@@ -2305,10 +2305,10 @@ def _run_lightweight_startup_restore() -> None:
                             _beta_restore_user,
                             exc,
                         )
-        if _franchise_profile_enabled(_beta_restore_user):
-            # Backfill the sidecar from already restored, exact-generation evidence.
-            # No republish of the core manifest, refresh or new Forecast job.
-            try:
+        # Backfill the sidecar from already restored, exact-generation evidence.
+        # No republish of the core manifest, refresh or new Forecast job.
+        try:
+            if _franchise_profile_enabled(_beta_restore_user):
                 with _heavy_work_coordinator.claim(kind="presentation", key="franchise-profile-restore"):
                     with _runtime_store.publication_sequence(_beta_restore_user):
                         context = _runtime_store.get(_beta_restore_user)
@@ -2319,8 +2319,8 @@ def _run_lightweight_startup_restore() -> None:
                                 VNEXT_FORECAST_VERSION,
                             )
                             save_profile(_persistence_store, _beta_restore_user, context, future)
-            except Exception as exc:
-                _logger.warning("Optional franchise profile restore failed type=%s", type(exc).__name__)
+        except Exception as exc:
+            _logger.warning("Optional franchise profile restore failed type=%s", type(exc).__name__)
         # Restore the read-only owner lookup as well as the core intelligence.
         # History failure stays local and must not fail the entire startup.
         if _beta_restore_user:
