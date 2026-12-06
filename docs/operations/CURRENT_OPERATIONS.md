@@ -1,3 +1,7 @@
+## December 6 · Discovery and research release in private beta
+
+The existing Render private beta serves #654 at `90e930f21b734a7cbc16e7132b2e882c2abc4002`. Legacy opens at the root and Experience 2.0 at `/?experience=2`. [Release verification and open acceptance items](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-654)
+
 ## December 5 · Contextual discovery and comparable research
 
 Private beta serves the approved #652 application. Draft [#654](https://github.com/jderhagopian-stack/fsffl-next/pull/654) on `feature/contextual-research` adds evidence-qualified discoveries, multi-horizon reserve comparisons, bilateral trade accounting, verified draft outcomes and comparable frozen charts. Release documentation merged in #653. [Development evidence and acceptance scope](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#contextual-discovery-and-comparable-research)
