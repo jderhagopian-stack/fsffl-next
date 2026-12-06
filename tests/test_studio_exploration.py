@@ -240,6 +240,12 @@ def test_free_agent_flexibility_requires_multiple_eligible_reserves_with_compara
       assert.deepEqual(waiver.reserveFits.flexibility.reserveOptions,['one','two']);
       assert.equal(waiver.reserveFits.flexibility.reserveId,'one');
       assert.equal(waiver.reserveFits.flexibility.gain,5);
+      const developmental={...waiver,reserveFits:undefined};
+      window.fsfflEdition.attachFranchiseFits([reserve('younger',{age:22,career_raw:10}),
+        reserve('older',{age:30,career_raw:20}),developmental],null,'team');
+      assert.equal(developmental.reserveFits.career.reserveId,'younger');
+      assert.deepEqual(developmental.reserveFits.development,{reserveId:'older',reserve:'older',
+        gain:25,unit:'Career marginal pts',years:5});
       const onePeer={...waiver,reserveFits:undefined,career_raw:42};
       window.fsfflEdition.attachFranchiseFits([...rows.slice(0,-1),onePeer],null,'team');
       assert.equal(onePeer.reserveFits?.flexibility,undefined);
