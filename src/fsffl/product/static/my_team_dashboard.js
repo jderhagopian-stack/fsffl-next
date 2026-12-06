@@ -542,7 +542,7 @@ function mobileFranchiseOverview(){
   const starters=(view.players||[]).filter(franchiseNSProjectedStarter);
   const rosterAge=view.known_age_count===(view.players||[]).length?view.roster_average_age:null;
   const starterAge=view.known_starter_age_count===starters.length?view.starter_average_age:null;
-  return '<div data-franchise-view="overview">'+lead+'<div class="ed-spread"><div class="ed-main">'+
+  return '<div data-franchise-view="overview">'+lead+'<fsffl-franchise-profile hidden></fsffl-franchise-profile><div class="ed-spread"><div class="ed-main">'+
     (window.fsfflLineupBrief(view)||m.section('Projected starter contribution','<p>A complete starting forecast is needed to show each position’s share.</p>'))+
     m.link('franchise-tab','anatomy','Inspect Franchise Anatomy','See each starter’s share of the lineup')+
     m.section('Strength by position',slots,'Current lineup slots · rank 1 is strongest')+
