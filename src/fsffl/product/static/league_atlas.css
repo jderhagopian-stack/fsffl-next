@@ -975,3 +975,113 @@
   .fsffl-experience .atlas-race-layout {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
   .fsffl-experience .atlas-map-layout {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 }
+
+/* Light, accessible Atlas matrices. Scope to the existing Experience 2.0 view. */
+.fsffl-experience .league-atlas-north-star :is(.league-position-section,.league-value-section) {
+  --atlas-paper:#fff; --atlas-ink:#142f43; --atlas-rule:#d3e0e3;
+  --atlas-muted:#465e6d; --atlas-selection:#eaf5ef; --atlas-accent:#096852;
+  color:var(--atlas-ink);
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map {
+  width:100%;max-width:100%;overflow:auto;overscroll-behavior-x:contain;
+  background:var(--atlas-paper);color:var(--atlas-ink);
+  border:1px solid var(--atlas-rule);border-radius:7px;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-row {
+  display:grid;align-items:stretch;background:var(--atlas-paper);color:var(--atlas-ink);
+  border-bottom:1px solid var(--atlas-rule);
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-row.header {
+  background:#edf3f6;color:var(--atlas-ink);height:auto!important;min-height:34px;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-row > span:first-child {
+  position:sticky;left:0;z-index:3;display:flex;justify-content:center;flex-direction:column;
+  background:var(--atlas-paper);color:var(--atlas-ink);
+  box-shadow:1px 0 0 var(--atlas-rule);
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-row.header > span:first-child {background:#edf3f6}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-row.managed > span:first-child {background:var(--atlas-selection)}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-team strong {
+  font-size:.75rem!important;line-height:1.15;overflow-wrap:anywhere;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-team small {
+  color:var(--atlas-muted);font-size:.69rem!important;line-height:1.15;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell {
+  display:grid;place-items:center;min-height:44px!important;color:var(--atlas-ink);
+  background:#f1f5f7!important;border:0;border-inline-start:1px solid var(--atlas-paper);
+  border-radius:0;box-shadow:none;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell.elite {background:#bfdfcf!important}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell.strong {background:#dcefe6!important}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell.neutral {background:#edf3f7!important}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell.weak {background:#f7ebe2!important}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell > b {
+  font-size:.82rem!important;color:var(--atlas-ink)!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;
+}
+.fsffl-experience .league-atlas-north-star .league-edge-map .league-edge-cell.missing {color:var(--atlas-muted);opacity:1}
+.fsffl-experience .league-atlas-north-star :is(.league-position-lens,.league-value-modes,.league-value-toolbar) {
+  display:flex;flex-wrap:wrap;gap:5px;background:transparent;border:0;
+}
+.fsffl-experience .league-atlas-north-star :is(.league-position-lens,.league-value-modes) button {
+  min-height:44px;padding:6px 10px;color:var(--atlas-ink);background:white;
+  border:1px solid var(--atlas-rule);border-radius:5px;font:650 .76rem/1.2 system-ui;
+}
+.fsffl-experience .league-atlas-north-star :is(.league-position-lens,.league-value-modes) button.active {
+  color:var(--atlas-accent);background:var(--atlas-selection);border-color:var(--atlas-accent);
+}
+.fsffl-experience .league-atlas-north-star .league-value-toolbar {align-items:center;margin-block:10px}
+.fsffl-experience .league-atlas-north-star .league-value-toolbar > span {color:var(--atlas-muted);font-size:.77rem}
+.fsffl-experience .league-atlas-north-star .league-value-axis {
+  display:flex;justify-content:space-between;gap:5px;margin:6px 4px 6px 104px;
+  font:600 .68rem/1.2 system-ui;color:var(--atlas-muted);text-align:center;
+}
+.fsffl-experience .league-atlas-north-star .league-value-grid {
+  border:1px solid var(--atlas-rule);border-radius:7px;background:var(--atlas-paper);
+}
+.fsffl-experience .league-atlas-north-star .league-value-row {
+  display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:9px;
+  min-height:49px;padding:4px 10px;background:var(--atlas-paper);color:var(--atlas-ink);
+  border:0;border-top:1px solid var(--atlas-rule);box-shadow:none;
+}
+.fsffl-experience .league-atlas-north-star .league-value-row:first-child {border-top:0}
+.fsffl-experience .league-atlas-north-star .league-value-row.selected {background:var(--atlas-selection);box-shadow:inset 3px 0 0 var(--atlas-accent)}
+.fsffl-experience .league-atlas-north-star .league-value-team-select {
+  display:block;min-width:0;min-height:44px;text-align:left;padding:2px 0;
+  background:transparent;color:var(--atlas-ink);border:0;box-shadow:none;
+}
+.fsffl-experience .league-atlas-north-star .league-value-team :is(strong,small) {display:block;overflow-wrap:anywhere}
+.fsffl-experience .league-atlas-north-star .league-value-team strong {font-size:.75rem;color:var(--atlas-ink)}
+.fsffl-experience .league-atlas-north-star .league-value-team small {font-size:.68rem;color:var(--atlas-muted)}
+.fsffl-experience .league-atlas-north-star .league-value-strip {
+  display:block;position:relative;margin-inline:6px;background:#edf3f6;
+  border:1px solid #c8d9e0;border-radius:4px;
+}
+.fsffl-experience .league-atlas-north-star .league-value-strip::before {
+  content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #8098a5;pointer-events:none;
+}
+.fsffl-experience .league-atlas-north-star .league-value-strip .league-value-dot {
+  appearance:none;position:absolute;top:50%;transform:translate(-50%,-50%);
+  padding:0;border:1px solid white!important;border-radius:50%;
+  background:#315e80;box-shadow:0 0 0 1px #315e80;
+}
+.fsffl-experience .league-atlas-north-star .league-value-strip .league-value-dot:hover {z-index:4;transform:translate(-50%,-50%) scale(1.25)}
+.fsffl-experience .league-atlas-north-star :is(.league-edge-cell,.league-value-dot,.league-value-team-select,.league-value-player):focus-visible {
+  outline:2px solid var(--atlas-accent);outline-offset:-2px;
+}
+.fsffl-experience .league-atlas-north-star .league-value-dot:focus-visible {
+  outline-offset:2px;z-index:5;
+}
+.fsffl-experience .league-atlas-north-star .league-value-detail {
+  margin-top:14px;padding:10px;background:white;color:var(--atlas-ink);border:1px solid var(--atlas-rule);border-radius:7px;
+}
+.fsffl-experience .league-atlas-north-star .league-value-detail-heading small {color:var(--atlas-muted)}
+.fsffl-experience .league-atlas-north-star .league-value-player-grid {display:grid;gap:7px;margin-top:7px}
+.fsffl-experience .league-atlas-north-star .league-value-player {
+  display:grid;grid-template-columns:minmax(65px,1.5fr) repeat(3,minmax(40px,1fr));gap:6px;align-items:center;
+  min-height:44px;background:#f7fafb;color:var(--atlas-ink);border:1px solid var(--atlas-rule);border-radius:5px;
+}
+.fsffl-experience .league-atlas-north-star .league-value-player :is(strong,b,small) {color:inherit}
+.fsffl-experience .league-atlas-north-star .league-value-player small {display:block;font-size:.69rem!important;color:var(--atlas-muted)}
+.fsffl-experience .league-atlas-north-star .league-value-player > span b {font-size:.76rem!important}
