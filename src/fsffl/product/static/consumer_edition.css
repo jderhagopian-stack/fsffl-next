@@ -771,3 +771,44 @@ html.fsffl-experience{
  .fsffl-experience .nx-hq-layout{gap:7px}
  .fsffl-experience .nx-hq-reference .mf-stats>div{padding:5px}
 }
+/* Make the mockups' high-value panels stand on their own before opening the operational detail. */
+.fsffl-experience .nx-hq-draft>summary,.fsffl-experience .nx-inventory-heading>summary{
+ display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;min-height:40px;
+}
+.fsffl-experience .nx-hq-draft>summary>span{display:grid;gap:2px}
+.fsffl-experience .nx-hq-draft>summary>span strong{font:700 1.13rem/1.15 var(--nx-editorial)}
+.fsffl-experience .nx-hq-draft>summary small{font-size:.7rem;color:#496274}
+.fsffl-experience .nx-hq-draft>summary>b,.fsffl-experience .nx-inventory-heading>summary>small{font-size:.75rem;color:#0d6651;flex:none}
+.fsffl-experience .nx-inventory-heading{margin-top:6px;padding:0 8px;background:#f3f7fb;border:1px solid #dae5ed;border-radius:6px}
+.fsffl-experience .nx-inventory-heading>summary{font:750 .8rem/1.16 system-ui}
+.fsffl-experience .nx-inventory-heading[open]>summary{border-bottom:1px solid #dce6ec}
+.fsffl-experience .nx-hq-tool-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fsffl-experience .nx-hq-tool-row button{min-height:40px;margin:0;padding:5px 6px;font-size:.76rem;line-height:1.18}
+.fsffl-experience .nx-hq-tool-row button>small{font-size:.67rem}
+.fsffl-experience .nx-hq-draft:not([open]){padding-block:3px}
+.fsffl-experience .nx-season-chooser{display:grid;grid-template-columns:minmax(0,1fr) 5rem;align-items:end;gap:6px 8px}
+.fsffl-experience .nx-season-chooser>label{margin:0;min-width:0}
+.fsffl-experience .nx-season-chooser :is(select,input){min-width:0;max-width:100%}
+.fsffl-experience .nx-season-chooser>button{grid-column:1/-1;width:100%;margin:0}
+.fsffl-experience .nx-package-context>summary{min-height:33px;padding:5px 0;cursor:pointer;color:#096452;font-size:.76rem;font-weight:700}
+.fsffl-experience .record-library .nx-record-preview:not([hidden]){background:linear-gradient(100deg,#e7f3ec,#f1f7f2);border-color:#bed7c9}
+.fsffl-experience .record-library .nx-record-preview .ed-final-score{gap:5px;margin:5px 0}
+.fsffl-experience .record-library .nx-record-preview .ed-final-score>div{padding:6px;background:#fff9;border:1px solid #d2e3da}
+.fsffl-experience .record-library .nx-record-preview>button{margin:.25rem 0 0;min-height:37px}
+@media(max-width:760px){
+ .fsffl-experience .nx-franchise-overview .nx-hq-layout>.ed-decision{padding:7px 9px}
+ .fsffl-experience .nx-franchise-overview .nx-hq-layout>.ed-decision h2{margin:2px 0 3px;font-size:1.13rem}
+ .fsffl-experience .nx-franchise-overview .nx-hq-layout>.ed-decision p{margin:3px 0 4px}
+ .fsffl-experience .nx-franchise-overview .ed-decision-links button{padding:4px 6px;min-height:38px}
+ .fsffl-experience .nx-franchise-overview .ed-decision-links button small{font-size:.64rem;line-height:1.08}
+ .fsffl-experience .nx-franchise-overview .nx-hq-reference>header{margin:0 0 4px}
+ .fsffl-experience .nx-assets-board .ed-board-tools:empty{display:none}
+ .fsffl-experience .nx-assets-board .ed-asset-core{padding:5px 0 6px}
+ .fsffl-experience .nx-assets-board .ed-asset-core button{padding:5px 6px;gap:3px}
+ .fsffl-experience .nx-assets-board .nx-flex-assets{padding:6px 8px 2px}
+ .fsffl-experience .nx-assets-board .nx-flex-assets>button{grid-template-columns:minmax(0,1fr) auto;min-height:33px;padding:4px;margin:1px 0}
+ .fsffl-experience .nx-assets-board .nx-flex-assets>button>i{height:4px}
+ .fsffl-experience .league-atlas-north-star .atlas-value-pairs .atlas-value-profile{min-height:28px;padding:2px 4px;line-height:1.12}
+ .fsffl-experience .league-atlas-north-star .atlas-value-pairs :is(th,td){padding-block:4px}
+ .fsffl-experience .league-atlas-north-star .atlas-value-pair-track{margin-block:1px}
+}
