@@ -1106,7 +1106,7 @@
 .fsffl-experience .atlas-map-outlook .fp-section {margin-block:5px}
 .fsffl-experience .atlas-value-focus {max-width:24rem;margin-block:8px}
 .fsffl-experience .atlas-pair-caption {font-size:.76rem;color:#465e6d}
-.fsffl-experience .atlas-value-pairs {width:100%;table-layout:fixed;border-collapse:collapse;color:#142f43}
+.fsffl-experience .atlas-value-pairs {width:100%;min-width:0!important;max-width:100%;table-layout:fixed;border-collapse:collapse;color:#142f43}
 .fsffl-experience .atlas-value-pairs :is(th,td) {
   border-bottom:1px solid #d3e0e3;padding:5px;text-align:center;
 }
