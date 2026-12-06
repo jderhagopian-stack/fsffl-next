@@ -2789,7 +2789,7 @@ def create_app(
 
         runtime = store.get(user_id)
         state = runtime.league_state
-        if (state is None or state.state_id != state_id
+        if (state is None or runtime.league_state_id != state_id
                 or runtime.publication_generation_id != publication_generation_id):
             raise HTTPException(status_code=409, detail="The active franchise publication has changed")
         payload = presentation_payload_loader(user_id, runtime, SURFACE) if presentation_payload_loader else None
@@ -3136,7 +3136,7 @@ def create_app(
         output = {**result, "objective_assessment": assessment}
         from .trade_native_completion import finalize_published_trade_decision
         finalized = finalize_published_trade_decision(runtime, proposal, output)
-        if runtime.league_state and finalized.get("state_id_before") == runtime.league_state.state_id:
+        if runtime.league_state and finalized.get("state_id_before") == runtime.league_state_id:
             return tag_publication_generation(runtime, finalized)
         return finalized
 

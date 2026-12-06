@@ -295,3 +295,25 @@ def test_reader_restores_optional_surface_across_cold_publications_without_cross
         )
         is None
     )
+
+
+def test_runtime_fingerprint_is_reused_and_replaced_with_a_new_state(monkeypatch):
+    from dataclasses import replace
+    from datetime import timedelta
+    from fsffl.state import serialization
+
+    state = league_state()
+    runtime = UserRuntimeContext("user", state, "team:1")
+    observed = []
+    derive = serialization.deterministic_state_id
+
+    def counted(state):
+        observed.append(state.as_of)
+        return derive(state)
+
+    monkeypatch.setattr(serialization, "deterministic_state_id", counted)
+    original = runtime.league_state_id
+    assert runtime.league_state_id == original and observed == [state.as_of]
+    later = state.model_copy(update={"as_of": state.as_of + timedelta(hours=1)})
+    assert replace(runtime, league_state=later).league_state_id != original
+    assert observed == [state.as_of, later.as_of]

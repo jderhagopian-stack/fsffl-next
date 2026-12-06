@@ -54,7 +54,7 @@ def _competitive_context(runtime, team_id):
         'default_search_posture': default_posture_for_state(calculated).value,
         'playoff_probability': outcome.playoff_probability if outcome else None,
         'championship_probability': outcome.championship_probability if outcome else None,
-        'source': 'published_simulation' if outcome else 'unavailable', 'league_state_id': runtime.league_state.state_id,
+        'source': 'published_simulation' if outcome else 'unavailable', 'league_state_id': runtime.league_state_id,
         'interpretation': 'Calculated competitive state is separate from inferred owner goals; classification is provisional league-relative policy.'}
 
 

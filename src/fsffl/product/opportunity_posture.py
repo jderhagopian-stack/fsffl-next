@@ -25,10 +25,12 @@ def current_competitive_outcomes(runtime: UserRuntimeContext):
     simulation = runtime.simulation_analytics
     if state is None or simulation is None:
         return ()
-    context = simulation.league_view.context
+    context = getattr(getattr(simulation, "league_view", None), "context", None)
+    if context is None:
+        return ()
     outcomes = simulation.simulation_result.outcomes
     field = {team.team_id for team in state.teams}
-    if (context.league_id != state.league.league_id or context.league_state_id != state.state_id
+    if (context.league_id != state.league.league_id or context.league_state_id != runtime.league_state_id
             or len(outcomes) != len(field) or {row.team_id for row in outcomes} != field):
         return ()
     return outcomes

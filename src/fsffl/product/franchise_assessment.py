@@ -223,7 +223,7 @@ def build_assessment(runtime, future=None):
         views = {
             v.team_id: v
             for v in simulation.team_views
-            if v.context.league_state_id == state.state_id
+            if v.context.league_state_id == runtime.league_state_id
             and v.context.league_id == state.league.league_id
         }
     title = {
@@ -353,7 +353,7 @@ def build_assessment(runtime, future=None):
         status="ready",
         assessment_version=VERSION,
         league_id=state.league.league_id,
-        league_state_id=state.state_id,
+        league_state_id=runtime.league_state_id,
         as_of=state.as_of.isoformat(),
         season=state.league.season,
         teams=teams,
