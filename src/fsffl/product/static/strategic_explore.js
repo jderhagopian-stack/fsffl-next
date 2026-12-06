@@ -246,7 +246,7 @@
       return `<p><b>${esc(label)}:</b> ${esc(now)}. ${esc(later)}${esc(risk)}</p>`;
     };
     const future=['three_year','career'].map(h=>row.horizon_asset_economics?.[h]?.roster_adjusted?.side_a);
-    const debits=future.every(s=>s?.team_id===row.focal_team_id && s.status==='complete' && finite(s.roster_adjusted_intrinsic_delta) && s.roster_adjusted_intrinsic_delta<0);
+    const debits=row.focal_team_id && future.every(s=>s && s.team_id===row.focal_team_id && s.status==='complete' && finite(s.roster_adjusted_intrinsic_delta) && s.roster_adjusted_intrinsic_delta<0);
     const price=debits?'<p class="ed-cost-reading"><b>What you give up</b> · '+numCost(future[0])+
       ' three-year marginal points and '+numCost(future[1])+' Career marginal points after roster cuts.</p>':'';
     function numCost(side){return Math.abs(side.roster_adjusted_intrinsic_delta).toLocaleString(undefined,{maximumFractionDigits:1});}
