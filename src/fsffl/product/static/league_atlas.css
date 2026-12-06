@@ -938,3 +938,40 @@
 /* Three independent outlooks; display mode remains a separate two-way control. */
 .league-atlas-north-star .league-position-lens[aria-label="Position outlook"]{grid-template-columns:repeat(3,1fr)}
 .league-atlas-north-star .league-position-lens-row{flex-wrap:wrap}
+
+/* Experience 2.0: retain the native Atlas evidence and use its editorial shell. */
+.fsffl-experience .atlas-race-layout,
+.fsffl-experience .atlas-map-layout,
+.fsffl-experience .atlas-owners-layout {
+  display:grid; gap:14px; min-width:0; align-items:start;
+}
+.fsffl-experience .atlas-race-focus {max-width:24rem;margin:0 0 10px}
+.fsffl-experience .atlas-season-focus {
+  padding:12px; margin:0 0 14px; border:1px solid #c7d5da;
+  border-radius:8px; background:#edf5f0;
+}
+.fsffl-experience .atlas-season-focus h3 {margin:4px 0 8px}
+.fsffl-experience .atlas-season-focus .mf-stats {margin:4px 0}
+.fsffl-experience .atlas-race-unit,.fsffl-experience .atlas-map-key {
+  font:500 .77rem/1.4 system-ui;color:#465e6d;margin:8px 0;
+}
+.fsffl-experience .atlas-race-evidence > details {margin-block:8px}
+.fsffl-experience .atlas-map-median {stroke:#527685;stroke-dasharray:3 3;stroke-width:1}
+.fsffl-experience .atlas-map-outlook fsffl-franchise-profile:not([hidden]) {display:block;margin-block:12px}
+.fsffl-experience .atlas-plot-table {margin-top:12px}
+.fsffl-experience .atlas-plot-table table {width:100%;border-collapse:collapse;color:#142f43}
+.fsffl-experience .atlas-plot-table :is(td,th) {font-size:.8rem;padding:7px 4px;border-bottom:1px solid #d3e0e3;text-align:left;overflow-wrap:anywhere}
+.fsffl-experience .atlas-owner-network .field-role {display:inline-grid;margin:0 10px 0 0}
+.fsffl-experience .atlas-owner-network .mf-action {padding-inline:12px}
+.fsffl-experience .atlas-owner-network :is(svg,.archive-exhibit) {max-width:100%;min-width:0}
+.fsffl-experience .atlas-owner-network .atlas-controls {flex-wrap:wrap}
+.fsffl-experience .league-atlas-content :is(.league-position-section,.league-depth-section,.league-value-section,.capital-ledger) {
+  background:#fff;color:#142f43;border:1px solid #c7d5da;border-radius:8px;min-width:0;
+}
+.fsffl-experience .league-atlas-content :is(.league-position-section,.league-depth-section,.league-value-section,.capital-ledger) h3 {
+  font:700 clamp(1.35rem,3vw,2.15rem)/1.1 var(--sport-display),serif;color:#142f43;
+}
+@media(min-width:960px) {
+  .fsffl-experience .atlas-race-layout {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+  .fsffl-experience .atlas-map-layout {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+}
