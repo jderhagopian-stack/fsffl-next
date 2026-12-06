@@ -186,7 +186,7 @@ function laValueLensSection(){
     views.find(v=>v.team_id===fsfflLeagueStructureState.managedTeamId)?.team_id||views[0]?.team_id||null;
   fsfflLeagueStructureState.selectedValueTeamId=selected;
   const modes=[['market','Broad Market'],['intrinsic','3-Year Intrinsic'],['difference','Difference']];
-  const controls=(edition?[['compare','Paired'],...modes]:modes).map(([id,label])=>
+  const controls=(edition?[['compare','Paired'],['market','Market'],['intrinsic','3-Year'],['difference','Difference']]:modes).map(([id,label])=>
     '<button type="button" data-value-mode="'+id+'" class="'+(mode===id?'active':'')+'" aria-pressed="'+(mode===id)+'">'+label+'</button>').join('');
   const selector=edition?'<label class="field-role atlas-value-focus">Franchise<select data-atlas-value-focus>'+
     views.map(view=>'<option value="'+laEsc(view.team_id)+'" '+(view.team_id===selected?'selected':'')+'>'+laEsc(view.display_name)+'</option>').join('')+'</select></label>':'';

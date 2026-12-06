@@ -27,7 +27,7 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-f28e7de55fbf';
+const leagueAtlasStaticVersion='20261005-atlas-d933c436f525';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
 const franchiseNorthStarStaticVersion='20261007-franchise-46b5ade7bf75';
 const ownerHistoryStaticVersion='20261205-partner-receipts';

@@ -857,3 +857,14 @@ html.fsffl-experience{
 .fsffl-experience .nx-record-reference .nx-record-chapter .mf-link b{font-size:.82rem}
 .fsffl-experience .nx-record-reference .nx-record-chapter .mf-link small{font-size:.72rem;line-height:1.26}
 .fsffl-experience .nx-record-reference .nx-record-chapter .mf-link i{color:#096452}
+
+.fsffl-experience .league-atlas-content .league-value-section.nx-atlas-value-reference{background:transparent;border:0;padding:0;box-shadow:none}
+.fsffl-experience .league-atlas-content .nx-atlas-value-reference :is(.nx-value-feature,.nx-value-rules)>h3{
+ font:700 1.32rem/1.14 var(--nx-editorial);margin:3px 0 8px;
+}
+.fsffl-experience .league-atlas-north-star .nx-atlas-value-reference .nx-value-feature .league-value-modes{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
+}
+.fsffl-experience .league-atlas-north-star .nx-atlas-value-reference .nx-value-feature .league-value-modes>button{
+ min-width:0;width:100%;min-height:35px;padding:3px 2px;font-size:.69rem;line-height:1.15;text-align:center;
+}
