@@ -4,7 +4,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const number = value => Number.isFinite(value) ? value.toLocaleString(undefined,{maximumFractionDigits:0}) : 'Unavailable';
   const percent = value => Number.isFinite(value) ? (value*100).toLocaleString(undefined,{maximumFractionDigits:1})+'%' : 'Unavailable';
-  const matches=(a,b)=>a?.state_id===b?.state_id&&a?.publication_generation_id===b?.publication_generation_id&&a?.team_id===b?.team_id&&a?.league_id===b?.league_id;
+  const matches=(a,b)=>a?.user_id===b?.user_id&&a?.state_id===b?.state_id&&a?.publication_generation_id===b?.publication_generation_id&&a?.team_id===b?.team_id&&a?.league_id===b?.league_id;
   const row=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
   function read(c){
     if (last && matches(last.context,c)) return last.promise;
@@ -38,6 +38,29 @@
       '<p><strong>Draft flexibility:</strong> '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></section>'+
       '</div><footer>Fixed roster. Ranks use available forecasts; picks are not projected lineup points. No owner intent inferred.</footer></section>';
   }
+  function renderHq(team,profile){
+    const d=team.dynasty;
+    const count=profile.teams.length;
+    const coverage=y=>Number.isInteger(y.comparable)&&y.comparable>=0&&y.comparable<count?
+      '<small class="fp-coverage">'+esc(y.comparable)+' of '+esc(count)+' teams ranked</small>':'';
+    return '<section class="fp-section fp-hq" aria-label="Dynasty outlook"><header><small>DYNASTY OUTLOOK</small><span>As of '+
+      esc(profile.as_of.slice(0,10))+'</span></header><h3>'+esc(d.label)+'</h3>'+
+      (d.provisional?'<p class="fp-badge">Provisional</p>':'')+
+      (d.years.length?'<div class="fp-rank-grid">'+d.years.map(y=>'<div><small>'+esc(y.year)+'</small><strong>'+
+        (Number.isInteger(y.rank)?'#'+esc(y.rank)+' of '+esc(y.comparable):'Rank unavailable')+'</strong>'+coverage(y)+'</div>').join('')+'</div>':
+        '<p>Matching future lineup projections are not available for this edition.</p>')+
+      '<p>Ranks use projected starter points with today’s roster and available forecasts.</p>'+
+      '<details><summary>See what drives the outlook</summary><p>A team is ranked if it can field a projected starting lineup. That does not mean every rostered player has a forecast.</p>'+d.years.map(year).join('')+
+      '<p>Confirmed draft flexibility: '+esc(number(team.rights))+' picks · '+esc(number(team.firsts))+' first-round.</p></details></section>';
+  }
+  function syncHq(host,current){
+    const banner=host.closest('.franchise-ns-shell')?.querySelector('.ed-mast.ed-team');
+    if(!banner)return;
+    const context=banner.querySelector('.ed-mast-copy>p');
+    if(context)context.textContent='This season: '+current.label+(current.clinched?' · Playoff berth clinched':'');
+    const stats=banner.querySelectorAll('.mf-stats dd');
+    if(stats.length===3)[current.berth,current.title,current.bye].forEach((value,i)=>stats[i].textContent=percent(value));
+  }
   class FranchiseProfile extends HTMLElement {
     async connectedCallback(){
       if (!window.fsfflStudioEnabled || typeof state==='undefined') return;
@@ -50,7 +73,9 @@
           p.league_state_id!==c.state_id || p.managed_team_id!==c.team_id || p.publication_generation_id!==c.publication_generation_id) return;
       const t=p.teams.find(x=>x.team_id===(this.dataset.team||c.team_id));
       if(!t)return;
-      this.innerHTML=render(t,p);
+      const hq=this.dataset.layout==='hq';
+      this.innerHTML=hq?renderHq(t,p):render(t,p);
+      if(hq)syncHq(this,t.current);
       this.hidden=false;
     }
   }

@@ -1,6 +1,7 @@
 """Explicit generation and immutable archive for connected-league magazines."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, time
+from math import isfinite
 from threading import BoundedSemaphore
 
 from fastapi import Depends, HTTPException
@@ -125,6 +126,62 @@ class ChampionshipArchive:
         return ArtifactKey(f"championship_{kind}", "account_league_season",
                            canonical_fingerprint(user, league_id, year), "first_publication", "v1")
 
+    _preview_fields = ("leagueId", "season", "champion", "runnerUp", "winningPoints", "losingPoints")
+
+    def _preview_payloads(self, keys):
+        if self.store is None or not keys:
+            return {}
+        batch = getattr(self.store, "get_reusable_artifact_payloads", None)
+        if callable(batch):
+            return batch(keys, fields=self._preview_fields)
+        # Non-Postgres adapters still obey the same exact-key and projection contract.
+        payloads = {}
+        for key in dict.fromkeys(keys):
+            record = self.store.get_reusable_artifact(key)
+            if record:
+                payloads[key] = {field: record.payload[field] for field in self._preview_fields
+                                 if field in record.payload}
+        return payloads
+
+    @staticmethod
+    def _preview_summary(edition, league_id, year):
+        if (not edition or edition.get("season") != year or edition.get("leagueId") != league_id
+                or not edition.get("champion") or not edition.get("runnerUp")):
+            return None
+        scores = (edition.get("winningPoints"), edition.get("losingPoints"))
+        if not all(type(score) in (int, float) and isfinite(score) for score in scores):
+            return None
+        return {"season": year, "champion": edition["champion"], "runner_up": edition["runnerUp"],
+                "winning_points": scores[0], "losing_points": scores[1]}
+
+    def latest_preview(self, user, active, latest_year):
+        years = range(latest_year, latest_year - 12, -1)
+        editions = {year: self._key(user, active, year, "edition") for year in years}
+        links = {year: self._key(user, active, year, "link") for year in years}
+        initial = self._preview_payloads([*editions.values(), *links.values()])
+        if not initial:
+            return None
+        linked = []
+        result = None
+        for year in years:
+            edition = initial.get(editions[year])
+            result = self._preview_summary(edition, active, year)
+            if result:
+                break
+            if edition and edition.get("season") == year and edition.get("leagueId") == active:
+                # Preserve precedence of a direct saved edition, even if incomplete.
+                continue
+            league_id = initial.get(links[year], {}).get("leagueId")
+            if isinstance(league_id, str) and league_id.isdecimal() and league_id != active:
+                linked.append((year, league_id, self._key(user, league_id, year, "edition")))
+        if linked:
+            archived = self._preview_payloads([key for _, _, key in linked])
+            for year, league_id, key in linked:
+                preview = self._preview_summary(archived.get(key), league_id, year)
+                if preview:
+                    return preview
+        return result
+
     def read(self, user, league_id, year):
         key = self._key(user, league_id, year, "edition")
         row = self.store.get_reusable_artifact(key) if self.store else None
@@ -158,6 +215,18 @@ class ChampionshipArchive:
 
 def install_championship_routes(application, store, persistence, require_user, *, source_factory=SleeperLiveSource):
     archive = ChampionshipArchive(persistence)
+
+    @application.get("/api/reports/record-book/championship")
+    def latest_saved_championship(state_id: str, user_id: str = Depends(require_user)) -> dict:
+        # No provider lookup, generation, pin, or historical link writes from a tab entry.
+        state = store.get(user_id).league_state
+        if state is None or state.state_id != state_id:
+            raise HTTPException(409, "League context changed. Reopen Record Book.")
+        ids = [ref.external_id for ref in state.league.provider_refs if ref.provider == "sleeper"]
+        if len(ids) != 1:
+            return {"championship": None, "state_id": state_id}
+        return {"championship": archive.latest_preview(user_id, ids[0], state.league.season),
+                "state_id": state_id}
 
     @application.post("/api/reports/championship/{year}")
     def championship(year: int, state_id: str | None = None, rank_panel: bool = False, user_id: str = Depends(require_user), activity: bool = False) -> dict:

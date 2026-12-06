@@ -407,6 +407,40 @@ class PostgresPersistenceStore(PersistenceStore):
             metadata=metadata,
         )
 
+    @trace_persistence_read("get_reusable_artifact_payloads")
+    def get_reusable_artifact_payloads(
+        self, keys: Sequence[ArtifactKey], *, fields: Sequence[str]
+    ) -> dict[ArtifactKey, dict]:
+        """Read selected JSON fields for exact artifact keys in one statement."""
+        requested = tuple(dict.fromkeys(keys))
+        if not requested or not fields:
+            return {}
+        values = tuple(value for key in requested for value in (
+            key.artifact_kind, key.scope_kind, key.scope_id, key.input_fingerprint, key.model_version,
+        ))
+        rows_sql = ",".join(["(%s,%s,%s,%s,%s)"] * len(requested))
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                f"""with requested(artifact_kind, scope_kind, scope_id, input_fingerprint, model_version)
+                     as (values {rows_sql})
+                     select artifact.artifact_kind, artifact.scope_kind, artifact.scope_id,
+                            artifact.input_fingerprint, artifact.model_version,
+                            coalesce((select jsonb_object_agg(field.name, artifact.payload -> field.name)
+                                      from unnest(%s::text[]) as field(name)
+                                      where artifact.payload ? field.name), '{{}}'::jsonb) as payload
+                     from requested
+                     join fsffl.derived_artifact as artifact
+                       using (artifact_kind, scope_kind, scope_id, input_fingerprint, model_version)
+                     where artifact.invalidated_at is null""",
+                (*values, list(dict.fromkeys(fields))),
+            )
+            rows = cursor.fetchall()
+        return {
+            ArtifactKey(row["artifact_kind"], row["scope_kind"], row["scope_id"],
+                        row["input_fingerprint"], row["model_version"]): row["payload"]
+            for row in rows
+        }
+
     @trace_persistence_read("get_latest_reusable_artifact_metadata")
     def get_latest_reusable_artifact_metadata(
         self,
