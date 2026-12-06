@@ -222,7 +222,7 @@
 .fsffl-experience .nx-compare-key span:last-child{color:#06624e}
 .fsffl-experience .nx-search-summary{padding:9px 10px;background:#edf7f2;border-radius:8px;color:#214b40;overflow-wrap:anywhere}
 .fsffl-experience .nx-trade-impact{margin:0 0 1rem;border:1px solid #c9dbe6;border-radius:11px;background:#fff;padding:12px;min-width:0}
-.fsffl-experience .nx-trade-impact table{width:100%;table-layout:fixed;margin:.65rem 0;line-height:1.35;font-variant-numeric:tabular-nums}
+.fsffl-experience .nx-trade-impact table{width:100%;min-width:0;max-width:100%;table-layout:fixed;margin:.65rem 0;line-height:1.35;font-variant-numeric:tabular-nums}
 .fsffl-experience .nx-trade-impact caption{text-align:left;font-weight:750;padding:.45rem .25rem;background:#e8f1f7;color:#162d42;overflow-wrap:anywhere}
 .fsffl-experience .nx-trade-impact :is(th,td){padding:.35rem .2rem;text-align:right;white-space:normal}
 .fsffl-experience .nx-trade-impact th:first-child{width:36%;text-align:left}
@@ -233,6 +233,7 @@
 .fsffl-experience .nx-impact-bar>span{position:absolute;height:100%;border-radius:3px;background:#0a785e}
 .fsffl-experience [data-nx-tone="loss"] .nx-impact-bar>span{background:#a95240}
 .fsffl-experience .nx-record-preview:not([hidden]){display:grid;gap:10px}
+.fsffl-experience .nx-record-preview>header small{color:#356358;font-weight:750;text-transform:uppercase;letter-spacing:.05em;font-size:.72rem}
 .fsffl-experience .nx-record-preview .ed-final-score>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:480px){
   .fsffl-experience .field-workspace{grid-template-columns:minmax(0,1fr)}

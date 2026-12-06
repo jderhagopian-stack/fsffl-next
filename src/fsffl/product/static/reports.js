@@ -49,7 +49,7 @@ const mobileArchive=[
 function mobileRecordBook(){
   const m=window.fsfflMobile;
   const year=Number(state.context?.season);
-  const mast=window.fsfflEdition.masthead({section:'League history',title:'League record book',context:state.context?.league_name||'Season archives'});
+  const mast=window.fsfflEdition.masthead({section:'League archive',title:'Record book',context:state.context?.league_name||'Season archives'});
   return '<section class="record-library">'+mast+'<div class="ed-workspace ed-history-desk">'+
     '<section class="ed-paper nx-record-preview" data-nx-record-preview aria-live="polite" hidden></section>'+
     '<form class="season-reader ed-paper" data-season-reader><header><small>Season archive</small><h3>Inside the season</h3></header>'+
