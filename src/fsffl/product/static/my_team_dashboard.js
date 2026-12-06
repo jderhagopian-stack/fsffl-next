@@ -538,15 +538,19 @@ function mobileFranchiseOverview(){
   const starters=(view.players||[]).filter(franchiseNSProjectedStarter);
   const rosterAge=view.known_age_count===(view.players||[]).length?view.roster_average_age:null;
   const starterAge=view.known_starter_age_count===starters.length?view.starter_average_age:null;
-  return '<div class="nx-franchise-overview" data-franchise-view="overview"><fsffl-franchise-profile data-layout="hq" hidden></fsffl-franchise-profile>'+lead+'<div class="ed-spread"><div class="ed-main">'+
-    m.section('Strength by position',slots,'Current lineup slots · rank 1 is strongest')+
-    m.section('Age of Your Points',m.stats([['Roster',m.fmt(rosterAge,1)],['Starters',m.fmt(starterAge,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected starting lineup')+
-    (window.fsfflLineupBrief(view)||m.section('Projected starter contribution','<p>A complete starting forecast is needed to show each position’s share.</p>'))+
-    m.link('franchise-tab','anatomy','Inspect Franchise Anatomy','See each starter’s share of the lineup')+
-    '</div><aside class="ed-rail">'+
-    m.section('Draft capital',capital||m.link('franchise-tab','assets','Inspect draft inventory'),'Owned rights by round')+
-    m.section('From the front office',(starter?m.link('ed-exposure',starter.player_id,'Stress-test the lineup','Open the player-unavailable scenario'):m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If'))+m.link('franchise-route','trade_center','Build a trade package'))+
-    (state.context?.franchise_name_source?'<small class="ed-source">Franchise names · '+m.esc(state.context.franchise_name_source)+'</small>':'')+'</aside></div></div>';
+  const production=window.fsfflLineupBrief(view);
+  const contribution='<section class="nx-hq-contribution"><header><small>Franchise Anatomy</small><h2>Projected starter production</h2></header>'+
+    (production||'<p>A complete starting forecast is needed to show each position’s share.</p>')+
+    '<button type="button" class="nx-rail-link" data-franchise-tab="anatomy">Explore Franchise Anatomy <span aria-hidden="true">›</span></button></section>';
+  const reference=(title,content,caption)=>'<section class="nx-hq-reference"><header><h2>'+m.esc(title)+'</h2>'+(caption?'<small>'+m.esc(caption)+'</small>':'')+'</header>'+content+'</section>';
+  const age=reference('Age of Your Points',m.stats([['Roster',m.fmt(rosterAge,1)],['Starters',m.fmt(starterAge,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected lineup');
+  const tools=reference('From the front office',(starter?m.link('ed-exposure',starter.player_id,'Stress-test the lineup','Open the player-unavailable scenario'):m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If'))+m.link('franchise-route','trade_center','Build a trade package'));
+  return '<div class="nx-franchise-overview" data-franchise-view="overview"><fsffl-franchise-profile data-layout="hq" hidden></fsffl-franchise-profile>'+
+    '<div class="nx-hq-layout">'+contribution+lead+
+    reference('Strength by Position',slots,'Current lineup · rank 1 is best')+age+
+    reference('Draft flexibility',capital||m.link('franchise-tab','assets','Inspect draft inventory'),'Owned rights by round')+
+    tools+'</div>'+
+    (state.context?.franchise_name_source?'<small class="ed-source">Franchise names · '+m.esc(state.context.franchise_name_source)+'</small>':'')+'</div>';
 }
 function franchiseNSOverview(){
   const view=fsfflMyTeamState.view,outcome=franchiseNSOutcome(),expectedWinsRank=franchiseNSExpectedWinsRank();
@@ -625,18 +629,25 @@ function franchiseTalentBoard(view,assets){
       m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+'</strong><i aria-hidden="true" style="--fill:'+(high>0?Math.max(0,value)/high*100:0)+'%"></i></button>').join('')+'</section>':'';
   const podium=leaders.length?'<section class="ed-asset-core"><h4>Franchise core</h4><div>'+leaders.map(({p,value,overflow},i)=>
     '<button type="button" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'"><small>#'+(i+1)+' · '+m.esc(p.position)+'</small><b>'+m.esc(p.full_name)+'</b><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+'</strong><small>'+m.esc(metric)+'</small></button>').join('')+'</div></section>':'';
-  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div></header><div class="ed-board-tools">'+role+roomFilter+'</div>' +lensNav+podium+flexible+(assets?franchiseCapitalBoard():'')+
+  return '<section class="field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>'+(assets?'Talent inventory':'Lineup and depth')+'</h3></div></header><div class="ed-board-tools">'+role+roomFilter+'</div>' +lensNav+podium +flexible+(assets?franchiseCapitalBoard()+'<h4 class="nx-inventory-heading">Full player inventory</h4>':'')+
     '<div class="field-caption"><span>Player</span><span>'+metric+'</span></div>'+
     rows.map(({p,value,overflow})=>'<button type="button" class="field-player" data-player-intelligence-id="'+m.esc(p.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'">'+window.fsfflEdition.positionTile(p.position)+'<span><b>'+m.esc(p.full_name)+'</b><small>'+m.esc(p.projected_lineup_slot||(p.projected_starter?'Starter':p.roster_slot||'Roster'))+' · Age '+myTeamAge(p.age_years)+'</small></span><strong>'+m.fmt(value,key==='production'?1:0)+(overflow?'+':'')+(high>0&&Number.isFinite(value)&&value>=0?'<em class="value-stripe" aria-hidden="true"><i style="width:'+100*value/high+'%"></i></em>':'')+'</strong></button>').join('')+
     (!rows.length?'<p>No players in this group.</p>':'')+(!hasStarters&&!assets?'<small>Starter assignments unavailable; showing the roster.</small>':'')+'</section>';
 }
 function franchiseCapitalBoard(){
   const m=window.fsfflMobile;
-  return '<section class="field-board franchise-ns-draft nx-capital-first"><header><div><small>Owned rights</small><h3>Draft capital</h3></div></header>'+
-    (franchiseNSPickSeasons().map(([year,rows])=>'<section class="right-season nx-right-season" data-right-year="'+m.esc(year)+'" tabindex="-1"><header><h4>'+m.esc(year)+'</h4><span>'+rows.length+' confirmed '+(rows.length===1?'pick':'picks')+'</span></header><div class="right-grid">'+rows.map(row=>
-      '<details><summary><b data-round="'+m.esc(row.pick.round)+'">R'+m.esc(row.pick.round)+'</b><span>'+m.esc(myTeamTeamName(row.pick.original_team_id))+'</span></summary><p>'+m.esc(myTeamPickLabel(row))+
-      '</p><p>Held by '+m.esc(fsfflMyTeamState.view.display_name)+(Number.isInteger(row.pick.verified_slot)?' · Slot '+row.pick.verified_slot:'')+'</p><small>Broad Market · '+
-      m.esc(franchiseNSPickValueLabel(row))+'</small>'+(row.pick.pick_id?'<button type="button" class="ed-trace" data-ed-right="'+m.esc(row.pick.pick_id)+'">Trace this right ↗</button>':'')+'</details>').join('')+'</div></section>').join('')||'<p>No owned rights were returned in this team view.</p>')+'</section>';
+  const rows=franchiseNSPickSeasons();
+  return '<section class="field-board franchise-ns-draft nx-capital-first"><header><div><small>Owned rights by round</small><h3>Draft capital</h3></div></header>'+
+    (rows.length?'<div class="nx-pick-labels" aria-hidden="true"><span>Draft</span><span>Confirmed rights</span><span>Picks</span></div>':'')+
+    (rows.map(([year,picks])=>'<section class="right-season nx-right-season nx-pick-row" data-right-year="'+m.esc(year)+'" tabindex="-1" aria-label="'+m.esc(year)+' draft rights">'+
+      '<h4>'+m.esc(year)+'</h4><div class="right-grid">'+picks.map(row=>{
+        const name=m.esc(myTeamTeamName(row.pick.original_team_id));
+        return '<details><summary aria-label="Round '+m.esc(row.pick.round)+' · '+name+'"><b data-round="'+m.esc(row.pick.round)+'">R'+m.esc(row.pick.round)+'</b></summary>'+
+          '<div class="nx-right-note"><p>'+m.esc(myTeamPickLabel(row))+'</p><p>Originally '+name+' · Held by '+m.esc(fsfflMyTeamState.view.display_name)+
+          (Number.isInteger(row.pick.verified_slot)?' · Slot '+row.pick.verified_slot:'')+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small>'+
+          (row.pick.pick_id?'<button type="button" class="ed-trace" data-ed-right="'+m.esc(row.pick.pick_id)+'">Trace this right ↗</button>':'')+'</div></details>';
+      }).join('')+'</div><strong class="nx-pick-count" aria-label="'+picks.length+' confirmed picks">'+picks.length+'</strong></section>').join('')||
+      '<p>No owned rights were returned in this team view.</p>')+'</section>';
 }
 function franchiseNSRoster(){
   const roster=myTeamRosterRows(fsfflMyTeamState.view?.players||[]);

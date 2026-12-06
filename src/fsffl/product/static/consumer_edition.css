@@ -582,3 +582,81 @@ html.fsffl-experience{
  .fsffl-experience .ed-mast .mf-stats dd{font-size:1.3rem;white-space:nowrap}
  .fsffl-experience .nx-anatomy-layout>.studio{padding:12px}
 }
+
+/* Reference layouts: the compact design supplies the order, and existing evidence fills it. */
+.fsffl-experience .nx-hq-layout{display:grid;gap:9px;min-width:0}
+.fsffl-experience :is(.nx-hq-contribution,.nx-hq-reference,.nx-hq-layout>.ed-decision){
+ min-width:0;margin:0;padding:11px 12px;border:1px solid #d4e2e8;border-radius:7px;background:#fff;box-shadow:none;
+}
+.fsffl-experience .nx-hq-contribution>header small{display:block;color:#387464;letter-spacing:.075em;text-transform:uppercase;font:750 .67rem/1.18 system-ui}
+.fsffl-experience .nx-hq-contribution>header h2,.fsffl-experience .nx-hq-reference>header h2{
+ margin:2px 0 4px;font:700 clamp(1.1rem,3.5vw,1.6rem)/1.15 var(--nx-editorial);color:#17324b;
+}
+.fsffl-experience .nx-hq-reference>header small{color:#4a6274;font-size:.72rem}
+.fsffl-experience .nx-hq-contribution .ed-contribution{margin:0;border:0;padding:4px 0 5px;box-shadow:none}
+.fsffl-experience .nx-hq-contribution .ed-contribution :is(.figure-unit,h3){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fsffl-experience .nx-hq-contribution .ed-contribution p:not(.figure-unit){margin:2px 0 6px;font-size:.74rem}
+.fsffl-experience .nx-hq-contribution .ed-contribution .ed-share-key{margin:5px 0 0;gap:3px}
+.fsffl-experience .nx-hq-contribution .ed-share-key button{padding:3px;min-height:34px}
+.fsffl-experience .nx-hq-contribution .ed-contribution>small{display:block;margin:2px 0;font-size:.72rem}
+.fsffl-experience .nx-hq-contribution .nx-rail-link{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;margin-top:1px;padding:0;border:0;border-top:1px solid #d8e6e0;border-radius:0;background:transparent;color:#096452;font-size:.79rem;font-weight:750;text-align:left}
+.fsffl-experience .nx-hq-layout>.ed-decision{background:#f4f8f5;border-color:#d3e5d9}
+.fsffl-experience .nx-hq-layout>.ed-decision h2{font:700 clamp(1.12rem,4.5vw,1.9rem)/1.18 var(--nx-editorial);max-width:none;margin:4px 0}
+.fsffl-experience .nx-hq-layout>.ed-decision p{margin:4px 0 7px;font-size:.78rem}
+.fsffl-experience .nx-hq-layout .ed-decision-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fsffl-experience .nx-hq-layout .ed-decision-links button{padding:7px 8px;min-height:44px}
+.fsffl-experience .nx-hq-layout .ed-decision-links button small{font-size:.68rem}
+.fsffl-experience .nx-hq-layout .ed-reserve{margin:7px 0 0}
+.fsffl-experience .nx-hq-layout .ed-goal-search{margin-top:6px}
+.fsffl-experience .nx-hq-reference .mf-stats{margin:5px 0 0;gap:5px}
+.fsffl-experience .nx-hq-reference .mf-stats>div{padding:7px 7px;background:#f1f7f4;border-radius:4px}
+.fsffl-experience .nx-hq-reference .mf-stats dd{font:700 1.18rem/1.15 var(--nx-editorial);color:#166652}
+.fsffl-experience .nx-hq-reference .rights-team{min-height:38px;padding:4px 2px}
+.fsffl-experience .nx-hq-reference .ed-text-link{margin:3px 0}
+.fsffl-experience .nx-franchise-overview .fp-section.fp-hq{margin:0 0 8px;padding:9px 12px}
+.fsffl-experience .nx-franchise-overview .fp-hq h3{margin:2px 0 6px;font-size:1.34rem}
+.fsffl-experience .nx-franchise-overview .fp-hq .fp-rank-grid>div{padding:4px 7px}
+.fsffl-experience .nx-franchise-overview .fp-hq p{margin:4px 0}
+.fsffl-experience .nx-franchise-overview .fp-hq summary{min-height:28px;padding:3px 0}
+.fsffl-experience .nx-reference-anatomy .nx-room-legend:not([hidden]){display:flex;gap:0;margin:6px 0 3px;text-align:center}
+.fsffl-experience .nx-room-legend span{min-width:0;overflow:hidden;font-size:.65rem;line-height:1.2;color:#36586e;font-weight:750}
+.fsffl-experience .nx-reference-anatomy .studio-treemap{height:clamp(160px,53vw,232px);border-radius:6px;overflow:hidden}
+.fsffl-experience .nx-reference-anatomy .studio-treemap button{border-right:1px solid #ffffff70;border-bottom:1px solid #ffffff70}
+.fsffl-experience .nx-reference-anatomy .studio-treemap button :is(span,small){font-size:.71rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.fsffl-experience .nx-anatomy-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:6px;margin-top:5px}
+.fsffl-experience .nx-anatomy-controls select{width:100%;min-width:0;max-width:100%;min-height:34px}
+.fsffl-experience .nx-anatomy-controls .ed-anatomy-reading{font-size:.7rem;line-height:1.2;margin:0}
+.fsffl-experience .nx-anatomy-layout .anatomy-concentration{margin:5px 0;padding:6px 8px}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-contribution{padding:7px 0 3px;border-top:1px solid #dce7e5}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-contribution h3{font:700 1.08rem/1.2 var(--nx-editorial);margin:0 0 4px}
+.fsffl-experience .nx-anatomy-layout .studio-bars>div{padding-top:3px;padding-bottom:3px}
+.fsffl-experience .nx-anatomy-layout .studio-bars dd{margin-block:2px}
+.fsffl-experience .nx-capital-first .nx-pick-labels,.fsffl-experience .nx-capital-first .nx-pick-row{
+ display:grid;grid-template-columns:44px minmax(0,1fr) 36px;align-items:start;gap:7px;border-bottom:1px solid #dbe6ed;
+}
+.fsffl-experience .nx-capital-first .nx-pick-labels{font-size:.65rem;font-weight:750;color:#486175;padding:4px 0}
+.fsffl-experience .nx-capital-first .nx-pick-labels>span:last-child{text-align:right}
+.fsffl-experience .nx-capital-first .nx-pick-row{margin:0;padding:2px 0;background:none;border-width:0 0 1px;border-radius:0}
+.fsffl-experience .nx-capital-first .nx-pick-row>h4,.fsffl-experience .nx-pick-count{margin:0;color:#183750;font:750 .82rem/1.2 system-ui;align-self:start;padding-top:9px}
+.fsffl-experience .nx-pick-count{text-align:right}
+.fsffl-experience .nx-capital-first .right-grid{display:flex;flex-wrap:wrap;gap:2px}
+.fsffl-experience .nx-capital-first .right-grid details{padding:0;margin:0;border:0;background:transparent;min-width:0}
+.fsffl-experience .nx-capital-first .right-grid summary{display:flex;justify-content:center;min-height:36px;min-width:36px;padding:2px}
+.fsffl-experience .nx-capital-first .right-grid summary::marker,.fsffl-experience .nx-applied-search summary::marker{content:""}
+.fsffl-experience .nx-capital-first .right-grid details[open]{flex:1 1 100%;padding:4px;background:#fff;border-radius:4px}
+.fsffl-experience .nx-capital-first .right-grid details[open]>summary{justify-content:flex-start}
+.fsffl-experience .nx-capital-first .nx-right-note p{margin:3px 0;font-size:.72rem}
+.fsffl-experience .nx-inventory-heading{font:700 1.07rem/1.2 var(--nx-editorial);margin:8px 0 4px}
+.fsffl-experience .ed-paper.nx-applied-search{padding:0;border-color:#d1e2da}
+.fsffl-experience .nx-applied-search>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:49px;padding:8px 11px;cursor:pointer;background:#edf6f0;border-radius:7px}
+.fsffl-experience .nx-applied-search>summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.fsffl-experience .nx-applied-search>summary small{display:block;text-transform:uppercase;letter-spacing:.07em;font-size:.64rem;color:#246756;font-weight:750}
+.fsffl-experience .nx-applied-search>summary strong{display:block;font-size:.8rem;color:#1d3c41}
+.fsffl-experience .nx-applied-search>summary>span:last-child{flex:none;color:#086653;font-size:.75rem;font-weight:750}
+.fsffl-experience .nx-applied-fields{padding:10px}
+.fsffl-experience .se-impact .nx-comparison-measure{padding:5px 0}
+.fsffl-experience .se-impact .comparison-discovery{margin:5px 0;padding:7px 9px}
+@media(min-width:780px){
+ .fsffl-experience .nx-hq-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+ .fsffl-experience .nx-hq-layout>.nx-hq-contribution{grid-column:1/-1}
+}
