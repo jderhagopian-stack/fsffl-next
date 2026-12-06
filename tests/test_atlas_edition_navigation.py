@@ -51,8 +51,19 @@ assert.match(moved,/data-team="b" data-source-state="s" data-generation="pub"/);
 const fallback=run("f.atlas.pick_map.complete_ownership=false;laActiveTab()");
 assert.doesNotMatch(fallback,/atlas-map-median/);
 assert.match(fallback,/Points scored/);
-assert.match(run("f.activeTab='owners';laActiveTab()"),/Who trades together\?/);
+assert.match(run("f.activeTab='owners';laActiveTab()"),/League directory/);
 assert.match(run("laActiveTab()"),/data-mf-owner-team="a"/);
+assert.doesNotMatch(run("laActiveTab()"),/data-atlas-open-trades/);
+const owners=run("f.ownersView={scope:laAtlasScope(),mode:'network'};laActiveTab()");
+assert.match(owners,/Trading activity/);assert.doesNotMatch(owners,/League directory/);
+const values=run(`f.activeTab='value';f.valueLenses={players:[{owner_team_id:'a',player_id:'player:1',full_name:'Example <Player>',position:'QB',broad_market_percentile:0, intrinsic_percentile:null}]};laActiveTab()`);
+assert.match(values,/Market vs\. Intrinsic/);
+assert.match(values,/<td>0<\/td><td>—<\/td>/);
+assert.match(values,/Example &lt;Player&gt;/);
+assert.doesNotMatch(values,/atlas-value-pair-point intrinsic/);
+assert.match(run("f.editionValueMode='difference';laActiveTab()"),/league-value-grid/);
+run("f.activeTab='owners'");
+
 const fake=()=>({textContent:'',disabled:false,value:'2026',replaceChildren(){},querySelector(){return this.child;}});
 function setup(){
   const nodes=Object.fromEntries(['open-trades','trade-year','trade-exhibit','trade-status'].map(k=>['[data-atlas-'+k+']',fake()]));

@@ -134,13 +134,45 @@ function laValueDetail(teamId){
   const rows=laValuePlayers(teamId).sort((a,b)=>String(a.position).localeCompare(String(b.position))||String(a.full_name).localeCompare(String(b.full_name)));
   return '<div class="league-value-detail"><div class="league-value-detail-heading"><strong>'+laEsc(view.display_name)+'</strong><small>Governed 0–10,000 Value Index · player-level only</small></div><div class="league-value-player-grid">'+(rows.map(laValuePlayerDetail).join('')||'<p>No rostered value-lens evidence is available for this team.</p>')+'</div></div>';
 }
+function laPairedValuePercentile(value){
+  return Number.isFinite(value)&&value>=0&&value<=1?Math.round(value*100):null;
+}
+function laPairedValueRows(teamId){
+  const rows=laValuePlayers(teamId).slice().sort((a,b)=>String(a.position).localeCompare(String(b.position))||String(a.full_name).localeCompare(String(b.full_name)));
+  if(!rows.length)return '<p>No rostered player value evidence is available for the selected team.</p>';
+  const point=(v,lane)=>v===null?'':'<i class="atlas-value-pair-point '+lane+'" style="left:'+v+'%"></i>';
+  return '<p class="atlas-pair-caption">Player percentiles (0–100). A dash means that lens is unavailable.</p>'+
+    '<table class="atlas-value-pairs"><thead><tr><th scope="col">Player</th><th scope="col"><i class="atlas-value-key market"></i>Market</th><th scope="col"><i class="atlas-value-key intrinsic"></i>3-Year Intrinsic</th></tr></thead><tbody>'+
+    rows.map(r=>{
+      const market=laPairedValuePercentile(r.broad_market_percentile),intrinsic=laPairedValuePercentile(r.intrinsic_percentile);
+      const plot='<span class="atlas-value-pair-track" aria-hidden="true">'+point(market,'market')+point(intrinsic,'intrinsic')+'</span>';
+      return '<tr><th scope="row"><button type="button" class="atlas-value-profile" data-player-intelligence-id="'+laEsc(r.player_id)+'">'+
+        '<strong>'+laEsc(r.full_name)+'</strong><small>'+laEsc(r.position)+'</small></button>'+plot+'</th>'+
+        '<td>'+laEsc(market??'—')+'</td><td>'+laEsc(intrinsic??'—')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+}
 function laValueLensSection(){
   const payload=fsfflLeagueStructureState.valueLenses,views=fsfflLeagueStructureState.views;
   if(!payload&&fsfflLeagueStructureState.valueStatus==='loading')return '<section class="league-section league-value-section"><div class="league-section-heading"><div><p class="eyebrow">Value lenses</p><h3>Broad Market vs 3-Year Intrinsic</h3></div><small>Governed value lenses are loading independently. League structure remains usable.</small></div><div class="atlas-loading"><i></i><span>Preparing player-level Market / Intrinsic evidence…</span></div></section>';if(!payload)return '<section class="league-section league-value-section"><div class="league-section-heading"><div><p class="eyebrow">Value lenses</p><h3>Broad Market vs 3-Year Intrinsic</h3></div><small>Unavailable from the current runtime. Other Atlas surfaces remain independently usable.</small></div></section>';
-  const mode=fsfflLeagueStructureState.valueLensMode,selected=fsfflLeagueStructureState.selectedValueTeamId||fsfflLeagueStructureState.managedTeamId||views[0]?.team_id||null;
+  const edition=window.fsfflStudioEnabled;
+  const mode=edition?(fsfflLeagueStructureState.editionValueMode||'compare'):fsfflLeagueStructureState.valueLensMode;
+  const selected=views.find(v=>v.team_id===fsfflLeagueStructureState.selectedValueTeamId)?.team_id||
+    views.find(v=>v.team_id===fsfflLeagueStructureState.managedTeamId)?.team_id||views[0]?.team_id||null;
   fsfflLeagueStructureState.selectedValueTeamId=selected;
+  const modes=[['market','Broad Market'],['intrinsic','3-Year Intrinsic'],['difference','Difference']];
+  const controls=(edition?[['compare','Compare'],...modes]:modes).map(([id,label])=>
+    '<button type="button" data-value-mode="'+id+'" class="'+(mode===id?'active':'')+'" aria-pressed="'+(mode===id)+'">'+label+'</button>').join('');
+  const selector=edition?'<label class="field-role atlas-value-focus">Franchise<select data-atlas-value-focus>'+
+    views.map(view=>'<option value="'+laEsc(view.team_id)+'" '+(view.team_id===selected?'selected':'')+'>'+laEsc(view.display_name)+'</option>').join('')+'</select></label>':'';
   const axis=mode==='difference'?['Market higher','Even','Intrinsic higher']:['0','50','100'];
-  return '<section class="league-section league-value-section"><div class="league-section-heading"><div><p class="eyebrow">Player value map</p><h3>Where do market price and FSFFL football economics disagree?</h3></div><small>Broad Market + 3-Year Intrinsic remain separate player-level lenses. No team Market total, team Intrinsic total, League Market Value, or buy/sell command.</small></div><div class="league-value-toolbar"><div class="league-value-modes" role="group" aria-label="League value lens"><button type="button" data-value-mode="market" class="'+(mode==='market'?'active':'')+'">Broad Market</button><button type="button" data-value-mode="intrinsic" class="'+(mode==='intrinsic'?'active':'')+'">3-Year Intrinsic</button><button type="button" data-value-mode="difference" class="'+(mode==='difference'?'active':'')+'">Difference</button></div><span>Market '+laEsc(payload?.broad_market?.status||'unavailable')+' · Intrinsic '+laEsc(payload?.fsffl_intrinsic?.status||'unavailable')+'</span></div><div class="league-value-axis"><span>'+axis[0]+'</span><span>'+axis[1]+'</span><span>'+axis[2]+'</span></div><div class="league-value-grid">'+views.map(view=>{const players=laValuePlayers(view.team_id),covered=players.filter(row=>laValueModeValue(row)!=null).length;return '<div class="league-value-row '+(view.team_id===selected?'selected ':'')+(view.team_id===fsfflLeagueStructureState.managedTeamId?'managed':'')+'"><button type="button" class="league-value-team-select" data-value-team="'+laEsc(view.team_id)+'"><span class="league-value-team"><strong>'+laEsc(view.display_name)+'</strong><small>'+covered+'/'+players.length+' covered</small></span></button><span class="league-value-strip">'+players.map(laValueDot).join('')+'</span></div>'}).join('')+'</div>'+laValueDetail(selected)+'</section>';
+  const detail=()=> '<div class="league-value-axis"><span>'+axis[0]+'</span><span>'+axis[1]+'</span><span>'+axis[2]+'</span></div><div class="league-value-grid">'+views.map(view=>{const players=laValuePlayers(view.team_id),covered=players.filter(row=>laValueModeValue(row)!=null).length;return '<div class="league-value-row '+(view.team_id===selected?'selected ':'')+(view.team_id===fsfflLeagueStructureState.managedTeamId?'managed':'')+'"><button type="button" class="league-value-team-select" data-value-team="'+laEsc(view.team_id)+'"><span class="league-value-team"><strong>'+laEsc(view.display_name)+'</strong><small>'+covered+'/'+players.length+' covered</small></span></button><span class="league-value-strip">'+players.map(laValueDot).join('')+'</span></div>'}).join('')+'</div>'+laValueDetail(selected);
+  return '<section class="league-section league-value-section"><div class="league-section-heading"><div><p class="eyebrow">Player value map</p><h3>'+
+    (edition?'Market vs. Intrinsic':'Where do market price and FSFFL football economics disagree?')+'</h3></div>'+
+    '<small>'+(edition?'Compare the two player-value lenses without combining them into a team score.':
+    'Broad Market + 3-Year Intrinsic remain separate player-level lenses. No team Market total, team Intrinsic total, League Market Value, or buy/sell command.')+'</small></div>'+
+    '<div class="league-value-toolbar"><div class="league-value-modes" role="group" aria-label="League value lens">'+controls+'</div>'+
+    '<span>Market '+laEsc(payload?.broad_market?.status||'unavailable')+' · Intrinsic '+laEsc(payload?.fsffl_intrinsic?.status||'unavailable')+'</span></div>'+
+    selector+(mode==='compare'?laPairedValueRows(selected):detail())+'</section>';
 }
 function laPressurePoint(){
   const managed=laManaged();if(!managed)return'';
@@ -204,14 +236,15 @@ function laFranchisePlot(defaultMode){
     ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 32v131"/><text x="'+x(t)+'" y="178" text-anchor="middle">'+m.fmt(t,1)+'</text>').join('')+
     '<text x="45" y="17">Expected regular-season wins</text><text x="174" y="203" text-anchor="middle">'+labels[mode]+'</text>'+
     [...rows.filter(r=>r!==selected),selected].map(r=>'<g data-map-team="'+m.esc(r.id)+'" class="'+(r===selected?'selected':'')+'"><title>'+m.esc(r.name)+' · '+m.fmt(r.wins,1)+' expected wins</title><circle cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="'+(r===selected?6:4)+'"/><circle class="hit" cx="'+x(r.x)+'" cy="'+y(r.wins)+'" r="11"/></g>').join('')+'</svg>';
+  const chartTable='<details class="mf-details atlas-plot-table"><summary>Compare all chart values</summary><table><thead><tr><th scope="col">Franchise</th><th scope="col">Expected wins</th><th scope="col">'+m.esc(labels[mode])+'</th></tr></thead><tbody>'+
+    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+m.fmt(row.x,mode==='capital'?0:1)+'</td></tr>').join('')+'</tbody></table></details>';
   return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+
     '<label class="field-role">Franchise<select data-map-club>'+rows.map(r=>'<option value="'+m.esc(r.id)+'" '+(selected===r?'selected':'')+'>'+m.esc(r.name)+'</option>').join('')+'</select></label>'+
     m.stats([['Expected wins',m.fmt(selected.wins,1)],[labels[mode],m.fmt(selected.x,1)],['Playoffs',laProb(selected.playoffs)]])+
-    cutoff+'<details class="mf-details atlas-plot-table"><summary>Compare all chart values</summary><table><thead><tr><th scope="col">Franchise</th><th scope="col">Expected wins</th><th scope="col">'+m.esc(labels[mode])+'</th></tr></thead><tbody>'+
-    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+m.fmt(row.x,mode==='capital'?0:1)+'</td></tr>').join('')+'</tbody></table></details></section>'+
+    cutoff+'</section>'+
     '<section class="ed-paper atlas-map-outlook"><small>Franchise in focus</small><h2>'+m.esc(selected.name)+'</h2>'+
     '<fsffl-franchise-profile hidden data-team="'+laEsc(selected.id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-profile>'+
-    m.link('mf-owner-team',selected.id,'Scout this owner')+'</section>';
+    m.link('mf-owner-team',selected.id,'Scout this owner')+'</section>'+chartTable;
 }
 function laGraphicCapital(){
   const m=window.fsfflMobile,map=laAtlas()?.pick_map;
@@ -337,15 +370,16 @@ function laRaceBoard(standings){
   const sim=focus&&laSimulation(focus.team_id);
   const odds=(key)=>sim?.[key.replace('_probability','_unavailability_reason')]?'—':laProb(sim?.[key]);
   const m=window.fsfflMobile;
-  const chooser=focus?'<label class="field-role atlas-race-focus">Franchise<select data-atlas-race-focus>'+
+  const chooser=focus?'<label class="field-role atlas-race-focus"><span class="atlas-sr-only">Franchise</span><select data-atlas-race-focus>'+
     standings.map(row=>'<option value="'+laEsc(row.team_id)+'" '+(row.team_id===focus.team_id?'selected':'')+'>'+laEsc(row.team_name)+'</option>').join('')+'</select></label>':'';
   const detail=focus?'<aside class="ed-race-reader atlas-season-focus"><small>This season</small><h3>'+laEsc(focus.team_name)+'</h3>'+
-    m.stats([['Standing','#'+focus.rank],['Record',laRecord(focus)],['Expected wins',laNum(sim?.expected_wins,1)]])+
+    chooser+'<p class="atlas-race-summary">Standing #'+laEsc(focus.rank)+' · '+laEsc(laRecord(focus))+
+      (Number.isFinite(sim?.expected_wins)?' · '+laNum(sim.expected_wins,1)+' expected wins':'')+'</p>'+
     m.stats([['Playoffs',odds('playoff_probability')],['Bye',odds('bye_probability')],['Title odds',odds('championship_probability')]])+'</aside>':'';
   const week=laAtlas().last_completed_week;
   const measure=laRaceLenses.find(([id])=>id===key)?.[1]||'Scoring';
   return '<section class="ed-paper ed-race-board"><small>Current season'+(week?' · through Week '+laEsc(week):'')+
-    '</small><h2>The league race</h2>'+chooser+detail+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+
+    '</small><h2>The league race</h2>'+detail+window.fsfflEdition.choices('Race measure','ed-race-lens',laRaceLenses,key)+
     '<p class="atlas-race-unit">'+laEsc(measure)+' · '+(prob?'probability (%)':key==='expected_wins'?'regular-season wins':'fantasy points')+'</p>'+
     (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+
     (rows.length<standings.length&&rows.length?'<p>'+rows.length+' of '+standings.length+' teams have this measure. All teams remain in the standings below.</p>':'')+
@@ -460,16 +494,28 @@ function laOwnersTab(){
   const selectedTeam=fsfflLeagueStructureState.managedTeamId;
   const views=[...fsfflLeagueStructureState.views].sort((a,b)=>
     Number(b.team_id===selectedTeam)-Number(a.team_id===selectedTeam)||a.display_name.localeCompare(b.display_name));
-  const network=years.length?'<section class="ed-paper atlas-owner-network"><small>Completed trade history</small><h2>Who trades together?</h2>'+
+  const scope=laAtlasScope(),ownerView=fsfflLeagueStructureState.ownersView;
+  const selected=ownerView?.scope===scope?ownerView.mode:'directory';
+  const controls='<div class="ed-paper atlas-owner-switch"><small>Owner Intelligence</small>'+
+    window.fsfflEdition.choices('Owners view','atlas-owners-view',[['directory','Directory'],['network','Trade Network']],selected)+'</div>';
+  const network=years.length?'<section class="ed-paper atlas-owner-network"><small>Completed trade history</small><h2>Trading activity</h2>'+
     '<p>Open a season to see the trading network and the receipts behind each connection.</p>'+
     '<label class="field-role">Season<select data-atlas-trade-year>'+years.map(y=>'<option>'+y+'</option>').join('')+
     '</select></label><button type="button" class="mf-action" data-atlas-open-trades>Show trade network</button>'+
-    '<p data-atlas-trade-status role="status"></p><div data-atlas-trade-exhibit></div></section>':'';
-  return '<div class="field-workspace atlas-owners-layout">'+network+
-    '<section class="ed-paper"><small>Owner Intelligence</small><h2>League directory</h2>'+
-    views.map(v=>m.link('mf-owner-team',v.team_id,v.display_name,'Open owner dossier')).join('')+'</section></div>';
+    '<p data-atlas-trade-status role="status"></p><div data-atlas-trade-exhibit></div></section>':
+    '<section class="ed-paper"><h2>Trading activity</h2><p>No season archive is available.</p></section>';
+  const directory='<section class="ed-paper"><small>League franchises</small><h2>League directory</h2>'+
+    views.map(v=>m.link('mf-owner-team',v.team_id,v.display_name,'Open owner dossier')).join('')+'</section>';
+  return '<div class="field-workspace atlas-owners-layout">'+controls+(selected==='network'?network:directory)+'</div>';
 }
 function laBindOwnerTradeNetwork(panel){
+  panel?.querySelectorAll?.('[data-atlas-owners-view]')?.forEach(button=>button.onclick=()=>{
+    const mode=button.dataset.atlasOwnersView==='network'?'network':'directory';
+    if(fsfflLeagueStructureState.ownersView?.mode===mode&&fsfflLeagueStructureState.ownersView?.scope===laAtlasScope())return;
+    fsfflLeagueStructureState.ownersView={scope:laAtlasScope(),mode};
+    renderLeagueComparison();
+    leagueComparisonPanel()?.querySelector('[data-atlas-owners-view="'+mode+'"]')?.focus({preventScroll:true});
+  });
   const host=panel?.querySelector('.atlas-owner-network');
   if(!host)return;
   const button=host.querySelector('[data-atlas-open-trades]'),select=host.querySelector('[data-atlas-trade-year]');
@@ -535,7 +581,19 @@ function bindLeagueActions(){
   document.querySelectorAll('[data-atlas-tab]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.activeTab=button.dataset.atlasTab||'overview';fsfflLeagueStructureState.selectedRoom=null;fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison()}));
   document.querySelectorAll('[data-room-team][data-room-position]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedRoom={teamId:button.dataset.roomTeam,position:button.dataset.roomPosition};fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison();if(fsfflLeagueStructureState.positionLens==='dynasty')void laLoadLongTermEvidence()}));
   document.querySelectorAll('[data-atlas-close]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedRoom=null;fsfflLeagueStructureState.selectedPickTeamId=null;renderLeagueComparison()}));
-  document.querySelectorAll('[data-value-mode]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.valueLensMode=button.dataset.valueMode||'difference';renderLeagueComparison()}));
+  const valueFocus=leagueComparisonPanel()?.querySelector('[data-atlas-value-focus]');
+  if(valueFocus)valueFocus.onchange=()=>{
+    fsfflLeagueStructureState.selectedValueTeamId=valueFocus.value;
+    renderLeagueComparison();
+    leagueComparisonPanel()?.querySelector('[data-atlas-value-focus]')?.focus({preventScroll:true});
+  };
+  document.querySelectorAll('[data-value-mode]').forEach(button=>button.addEventListener('click',()=>{
+    const mode=button.dataset.valueMode||'difference';
+    if(window.fsfflStudioEnabled)fsfflLeagueStructureState.editionValueMode=mode;
+    if(mode!=='compare')fsfflLeagueStructureState.valueLensMode=mode;
+    renderLeagueComparison();
+    leagueComparisonPanel()?.querySelector('[data-value-mode="'+mode+'"]')?.focus({preventScroll:true});
+  }));
   document.querySelectorAll('[data-value-team]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedValueTeamId=button.dataset.valueTeam||null;renderLeagueComparison()}));
   document.querySelectorAll('[data-pick-year]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.pickYear=Number(button.dataset.pickYear);renderLeagueComparison()}));
   document.querySelectorAll('[data-pick-team]').forEach(button=>button.addEventListener('click',()=>{fsfflLeagueStructureState.selectedPickTeamId=button.dataset.pickTeam||null;fsfflLeagueStructureState.selectedRoom=null;renderLeagueComparison()}));
@@ -807,7 +865,7 @@ async function fetchFsfflLeagueComparison({force=false,expectedGeneration=null}=
   }catch(error){if(!leagueComparisonPanel())return;panel.innerHTML='<p class="eyebrow">League Atlas</p><h2>Unable to load league intelligence.</h2><p class="lead">'+laEsc(error.message||error)+'</p><p class="lead">Missing evidence is never replaced with a decorative score.</p>'}
 }
 function installLeagueComparisonStyles(){
-  if(!document.querySelector('link[data-fsffl-league-atlas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflLeagueAtlasCss='true';link.href='/static/league_atlas.css?v=20261007-atlas-css-47576ebdc143';document.head.appendChild(link)}
+  if(!document.querySelector('link[data-fsffl-league-atlas-css]')){const link=document.createElement('link');link.rel='stylesheet';link.dataset.fsfflLeagueAtlasCss='true';link.href='/static/league_atlas.css?v=20261007-atlas-css-76a81e3fc4a6';document.head.appendChild(link)}
   if(document.querySelector('#fsffl-league-atlas-v1-style'))return;
   const style=document.createElement('style');style.id='fsffl-league-atlas-v1-style';
   style.textContent='.league-last-good-status{display:flex;align-items:center;gap:7px;min-height:28px;padding:5px 8px;margin:0 0 8px;border:1px solid #765526;border-radius:8px;background:rgba(155,106,42,.07);color:#d7bc8c;font-size:9px;line-height:1.25}.league-last-good-status strong{white-space:nowrap}.league-last-good-status span{color:#bda77f;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.league-structure-panel{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}.atlas-deep-link-focus{box-shadow:inset 0 0 0 2px #38bdf8!important;background-color:rgba(56,189,248,.12)!important}.league-structure-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:16px;margin-bottom:16px}.league-structure-hero>div:first-child,.league-takeaway,.league-section,.league-pressure,.league-detail{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#0b1424,#09101d);box-shadow:0 16px 34px rgba(0,0,0,.16)}.league-structure-hero>div:first-child{padding:22px}.league-takeaway{padding:20px;display:flex;flex-direction:column;justify-content:center;gap:8px}.league-takeaway span,.league-section-heading>small,.league-value-toolbar>span{color:var(--muted);font-size:10px}.league-section{padding:18px;margin:14px 0}.league-section-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}.league-edge-matrix{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;position:relative}.league-edge-row{display:grid;grid-auto-flow:row;border-top:1px solid var(--line)}.league-edge-row:first-child{border-top:0}.league-edge-row.header{font-size:10px;color:var(--muted);text-transform:uppercase}.league-edge-row.header>span{white-space:nowrap;overflow:visible}.league-edge-row.header>span:not(:first-child){display:flex;align-items:center;justify-content:center;text-align:center}.league-edge-row>span{padding:9px 10px;box-sizing:border-box;min-width:0}.league-edge-row>span:first-child{position:sticky;left:0;z-index:2;background:#09111e;border-right:1px solid var(--line)}.league-edge-row.header>span:first-child{z-index:3}.league-edge-row.managed>span:first-child{background:#0c1928}.league-edge-cell{display:flex;align-items:center;justify-content:center;gap:5px;border-left:1px solid var(--line);min-width:0;white-space:nowrap}.league-edge-cell small{font-size:9px;color:var(--muted)}.league-edge-cell.elite{background:rgba(54,211,153,.13)}.league-edge-cell.strong{background:rgba(78,156,255,.10)}.league-edge-cell.weak{background:rgba(239,103,103,.08)}.league-edge-team{display:grid}.league-edge-team small{color:#63aafc;font-size:9px}.league-edge-row.managed{background:rgba(46,142,255,.05)}.league-value-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.league-value-modes{display:flex;gap:6px;flex-wrap:wrap}.league-value-modes button{border:1px solid var(--line);border-radius:999px;background:#08101c;color:var(--muted);padding:7px 10px;font-size:10px;font-weight:700}.league-value-modes button.active{color:#fff;border-color:#3d83c9;background:#10243a}.league-value-axis{display:grid;grid-template-columns:1fr 1fr 1fr;padding:0 8px 5px 150px;color:var(--muted);font-size:9px}.league-value-axis span:nth-child(2){text-align:center}.league-value-axis span:last-child{text-align:right}.league-value-grid{border:1px solid var(--line);border-radius:14px;overflow:hidden}.league-value-row{width:100%;display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:center;border:0;border-top:1px solid var(--line);background:#09111e;color:inherit;padding:9px 10px;text-align:left}.league-value-row:first-child{border-top:0}.league-value-row.selected{box-shadow:inset 0 0 0 1px #3d83c9}.league-value-team{display:grid;min-width:0}.league-value-team strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.league-value-team small{font-size:9px;color:var(--muted)}.league-value-strip{position:relative;height:22px;border-left:1px solid var(--line);border-right:1px solid var(--line);background:linear-gradient(90deg,transparent 49.7%,rgba(255,255,255,.12) 50%,transparent 50.3%)}.league-value-dot{position:absolute;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);background:#7ca8db}.league-value-dot.pos-rb{background:#8ee0bd}.league-value-dot.pos-wr{background:#d6a5ff}.league-value-dot.pos-te{background:#f2cc7e}.league-value-detail{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:11px}.league-value-detail>div:first-child{display:flex;justify-content:space-between}.league-value-player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.league-value-player{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:8px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:8px}.league-value-player>div,.league-value-player>span{display:grid}.league-value-player>span{text-align:right}.league-value-player small{font-size:8px;color:var(--muted)}.league-pressure{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.9fr) auto;gap:16px;align-items:center;padding:18px;margin:14px 0}.league-pressure p{color:var(--muted);font-size:11px}.league-supply-list{display:grid;gap:6px}.league-supply-team{display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:10px}.league-two-column{display:grid;grid-template-columns:1fr 1fr;gap:14px}.league-state-lanes,.league-age-track,.league-pick-band{display:grid;gap:7px}.league-state-lane,.league-age-row,.league-depth-row{border:1px solid var(--line);border-radius:10px;padding:9px}.league-state-lane>div:first-child{display:flex;justify-content:space-between}.league-team-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.league-team-chip{border:1px solid var(--line);border-radius:999px;padding:4px 7px}.league-team-chip small{font-size:8px;color:var(--muted)}.league-age-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.league-age-reading{display:grid;text-align:right}.league-age-reading span{font-size:8px;color:var(--muted)}.league-pick-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(120px,2fr) auto;gap:10px;align-items:center}.league-pick-row>div{display:grid}.league-pick-row small{font-size:8px;color:var(--muted)}.league-pick-row>i{height:8px;border-radius:999px;background:#08101c;border:1px solid var(--line);overflow:hidden}.league-pick-row>i>b{display:block;height:100%;background:#4e9cff}.league-detail{margin:14px 0}.league-detail summary{padding:15px 18px;font-weight:700}.league-detail>p,.league-evidence-copy{padding:0 18px 16px;color:var(--muted);font-size:11px;line-height:1.5}.league-depth-grid{padding:0 18px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.league-depth-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.league-depth-row>span{display:grid;text-align:right}.league-depth-row small{font-size:8px;color:var(--muted)}@media(max-width:900px){.league-structure-hero,.league-two-column{grid-template-columns:1fr}.league-pressure{grid-template-columns:1fr}.league-value-player-grid,.league-depth-grid{grid-template-columns:1fr}.league-section-heading,.league-value-toolbar{align-items:flex-start;flex-direction:column}}@media(max-width:560px){.league-structure-hero>div:first-child,.league-takeaway,.league-section,.league-pressure{border-radius:14px;padding:14px}.league-value-axis{padding-left:105px}.league-value-row{grid-template-columns:95px minmax(0,1fr);gap:7px}.league-value-player{grid-template-columns:minmax(0,1fr) repeat(3,34px)}.league-pick-row{grid-template-columns:minmax(90px,1fr) minmax(90px,1.5fr) auto}}';
