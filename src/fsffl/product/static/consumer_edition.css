@@ -660,3 +660,8 @@ html.fsffl-experience{
  .fsffl-experience .nx-hq-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
  .fsffl-experience .nx-hq-layout>.nx-hq-contribution{grid-column:1/-1}
 }
+.fsffl-experience .se-impact .nx-comparison-stacked>header{padding:0 0 5px;background:#fff;color:#172e48;border:0;min-height:0}
+.fsffl-experience .se-impact .nx-comparison-stacked>header h3{background:#fff;color:#172e48;font:700 1.23rem/1.2 var(--nx-editorial)}
+.fsffl-experience .se-card>header .eyebrow{color:#a8e6d6}
+.fsffl-experience .se-card>header small{color:#d7e5ee}
+.fsffl-experience .se-card .se-package-grid .se-asset button{padding:0;border:0;background:none;text-align:left;color:#145747;font:inherit;cursor:pointer}
