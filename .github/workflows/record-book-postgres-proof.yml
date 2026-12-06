@@ -1,0 +1,35 @@
+name: Record Book PostgreSQL release proof
+on:
+  push:
+    branches: ['qa/record-book-postgres-release-20261206']
+permissions:
+  contents: read
+jobs:
+  record-book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fixture"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+        ports:
+          - 5432/tcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[web]' pytest
+      - run: pytest -q tests/test_experience_chart_first.py
+      - name: Verify the scoped, read-only query against PostgreSQL
+        env:
+          FIXTURE_DB_PORT: ${{ job.services.db.ports[5432] }}
+        run: python scripts/qa_record_book_postgres.py
