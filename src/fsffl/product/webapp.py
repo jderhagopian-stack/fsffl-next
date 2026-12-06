@@ -1801,12 +1801,15 @@ def create_app(
     @application.get("/api/analytics/studio")
     def analytics_studio(state_id: str, user_id: str = Depends(require_beta_user)) -> dict:
         from .analytics_studio import studio_dataset
+        from .franchise_assessment import read_published_assessment
 
         runtime = store.get(user_id)
         if runtime.league_state is None or runtime.league_state.state_id != state_id:
             raise HTTPException(status_code=409, detail="League context changed. Reopen Analytics Studio.")
         surface = presentation_payload_loader(user_id, runtime, "league_team_views") if presentation_payload_loader else None
-        return studio_dataset(runtime, state_id, surface=surface, published_reader=presentation_payload_loader is not None)
+        assessment = read_published_assessment(presentation_payload_loader, user_id, runtime)
+        return studio_dataset(runtime, state_id, surface=surface, published_reader=presentation_payload_loader is not None,
+                              assessment=assessment)
 
     @application.get("/api/reports/weekly")
     @application.post("/api/reports/weekly")
@@ -2785,17 +2788,15 @@ def create_app(
     @application.get("/api/franchise-intelligence")
     def franchise_intelligence(state_id: str, publication_generation_id: str,
                                user_id: str = Depends(require_beta_user)) -> dict[str, object]:
-        from .franchise_assessment import SURFACE, VERSION
+        from .franchise_assessment import read_published_assessment
 
         runtime = store.get(user_id)
         state = runtime.league_state
         if (state is None or runtime.league_state_id != state_id
                 or runtime.publication_generation_id != publication_generation_id):
             raise HTTPException(status_code=409, detail="The active franchise publication has changed")
-        payload = presentation_payload_loader(user_id, runtime, SURFACE) if presentation_payload_loader else None
-        if (payload is None or payload.get("assessment_version") != VERSION
-                or payload.get("league_state_id") != state_id or payload.get("league_id") != state.league.league_id
-                or payload.get("publication_generation_id") != publication_generation_id):
+        payload = read_published_assessment(presentation_payload_loader, user_id, runtime)
+        if payload is None:
             return {"status": "unavailable", "reason": "No matching franchise assessment in this edition"}
         return payload
 

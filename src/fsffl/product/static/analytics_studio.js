@@ -67,6 +67,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return total > 0 ? {rows,total} : null;
   }
   function value(team,key,data,through) {
+    if(['nextLineup','thirdLineup'].includes(key))return team.annualLineups?.[key];
     if(['expectedWins','playoffOdds','titleOdds','byeOdds','firstPlaceOdds','remainingWins','winsSpread'].includes(key))return team.outlook?.[key];
     if (['rosterAge','starterAge','pointsAge'].includes(key)) return team.lineup?.[key];
     if(key==='ageGap')return Number.isFinite(team.lineup?.pointsAge)&&Number.isFinite(team.lineup?.rosterAge)?team.lineup.pointsAge-team.lineup.rosterAge:null;
@@ -883,7 +884,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       {title:'Who has both draft capital and a title shot?',key:'titleOdds',x:'firsts',type:'Scatter'},
       {title:'Which contenders have the widest range of finishes?',key:'winsSpread',x:'expectedWins',type:'Scatter'},
       {title:'Who can finish first in the regular season?',key:'firstPlaceOdds',x:'remainingWins',type:'Scatter'},
-      {title:'How tight is the playoff race?',key:'playoffOdds',x:'expectedWins',type:'Scatter'}
+      {title:'How tight is the playoff race?',key:'playoffOdds',x:'expectedWins',type:'Scatter'},
+      {title:'How do the same rosters project in years two and three?',key:'thirdLineup',x:'nextLineup',type:'Scatter'},
+      {title:'Who holds future firsts alongside next season’s lineup?',key:'nextLineup',x:'firsts',type:'Scatter'}
     ];
     function researchBoard(week){
       const actions=researchViews.map((study,i)=>{

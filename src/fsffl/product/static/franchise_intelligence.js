@@ -54,11 +54,36 @@
         ([label,p])=>'<div><dt>'+label+'</dt><dd>'+percent(p)+'</dd></div>').join('')+'</dl><p>'+
       (Number.isFinite(team.simulation_count)?points(team.simulation_count)+' simulated seasons':'Simulation unavailable')+escape(rule)+'</p></div>'+
       '<div><h4>Fixed-roster starting points</h4>'+(bars?'<ol>'+bars+'</ol>':'<p>Annual lineup estimates unavailable for this edition.</p>')+
-      '<p>Best eligible lineup for each full season. Current-year source: '+escape(note)+'. Picks and future moves are excluded.</p></div></div>'+
+      '<p>Best eligible lineup for each full season. Current-year source: '+escape(note)+'. Picks and future moves are excluded. Totals use unrounded points.</p></div></div>'+
       (strengths?'<div class="fi-rooms"><h4>Current starter strength by position</h4><ul>'+strengths+'</ul></div>':'')+
       (options.length?'<div class="fi-questions"><h4>Questions to investigate</h4><ul>'+options.map(q=>'<li>'+q+'</li>').join('')+'</ul></div>':'')+
       '<footer>'+escape(team.confirmed_rights)+' confirmed draft rights · '+(team.declared_posture?'Declared owner intent: '+escape(team.declared_posture):
         'No declared owner intent in this edition')+' · As of '+escape(panel.as_of.slice(0,10))+'</footer></details>';
+  }
+  function playerRole(team,playerId,drop) {
+    const esc=window.fsfflMobile.esc;
+    const rows=team.fixed_roster.map(row=>{
+      const starter=row.assignments.find(a=>a.player_id===playerId);
+      const role=starter?starter.slot+' '+starter.slot_index+' · '+starter.points.toLocaleString(undefined,{maximumFractionDigits:1})+' pts':
+        row.missing_player_ids.includes(playerId)?'Forecast unavailable':'Outside projected starters';
+      return '<div><dt>'+esc(row.season)+'</dt><dd>'+esc(role)+'</dd></div>';
+    }).join('');
+    return '<section class="fi-role"><h4>'+(drop?'Selected drop in the current roster':'Role on the current roster')+'</h4>'+
+      (rows?'<dl>'+rows+'</dl>':'<p>Annual lineup evidence unavailable.</p>')+
+      '<small>Fixed roster · full-season projections</small></section>';
+  }
+  function leagueBands(panel,context) {
+    const esc=window.fsfflMobile.esc;
+    const names=new Map(context.teams.map(t=>[t.team_id,t.display_name]));
+    const labels=[['upper','Upper'],['upper_middle','Upper middle'],['lower_middle','Lower middle'],['lower','Lower'],[null,'Unavailable']];
+    const groups=labels.map(([band,label])=>{
+      const teams=panel.teams.filter(t=>t.supported_race_band===band);
+      if(!teams.length)return '';
+      return '<section><h4>'+label+'</h4>'+teams.map(t=>'<button type="button" data-fi-team="'+esc(t.team_id)+'">'+
+        esc(names.get(t.team_id)||'Franchise')+' <b>'+percent(t.playoff_probability)+'</b></button>').join('')+'</section>';
+    }).join('');
+    return '<section class="fi-field"><h3>Current-season race bands</h3><p>Playoff chances by franchise. Bands use the league’s qualification and regular-season first-place distributions.</p>'+
+      '<div class="fi-bands">'+groups+'</div><div data-fi-reader></div></section>';
   }
   class FranchiseAssessment extends HTMLElement {
     async connectedCallback() {
@@ -75,10 +100,26 @@
       try {
         const panel=await read(c,key);
         if(!this.isConnected || scope(state.context)!==key)return;
-        const team=panel.status==='ready' && panel.league_id===c.league_id && panel.league_state_id===c.state_id &&
-          panel.publication_generation_id===c.publication_generation_id &&
-          panel.teams?.find(row=>row.team_id===(this.dataset.team||c.team_id));
-        if(team)this.innerHTML=render(team,panel,this.hasAttribute('expanded'),this.hasAttribute('data-source-state'));
+        const playerId=this.dataset.player;
+        const ready=panel.status==='ready' && panel.league_id===c.league_id && panel.league_state_id===c.state_id &&
+          panel.publication_generation_id===c.publication_generation_id;
+        if(ready && this.hasAttribute('data-field')){
+          this.innerHTML=leagueBands(panel,c);
+          this.onclick=event=>{
+            const button=event.target.closest('[data-fi-team]');
+            if(!button || scope(state.context)!==key)return;
+            const team=panel.teams.find(t=>t.team_id===button.dataset.fiTeam);
+            this.querySelector('[data-fi-reader]').innerHTML=render(team,panel,true,false);
+            this.querySelector('[data-fi-reader] summary').focus();
+          };
+          return;
+        }
+        const team=ready && panel.teams?.find(row=>playerId
+          ? row.roster_player_ids.includes(playerId) && (!this.dataset.team || row.team_id===this.dataset.team)
+          : row.team_id===(this.dataset.team||c.team_id));
+        if(playerId && ready && !team){this.hidden=true;return;}
+        if(team)this.innerHTML=playerId?playerRole(team,playerId,this.hasAttribute('data-drop')):
+          render(team,panel,this.hasAttribute('expanded'),this.hasAttribute('data-transaction'));
         else this.textContent=missing;
       } catch {
         if(this.isConnected && scope(state.context)===key)this.textContent='Franchise outlook could not be loaded.';

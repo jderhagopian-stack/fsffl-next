@@ -20,6 +20,24 @@ SURFACE = "franchise_intelligence"
 VERSION = "franchise-assessment-v1"
 
 
+def read_published_assessment(loader, user_id, runtime):
+    """Require the same selected account, State and edition for every consumer."""
+    state = runtime.league_state
+    generation = runtime.publication_generation_id
+    if loader is None or state is None or not generation:
+        return None
+    payload = loader(user_id, runtime, SURFACE)
+    if (
+        not payload
+        or payload.get("assessment_version") != VERSION
+        or payload.get("league_state_id") != runtime.league_state_id
+        or payload.get("league_id") != state.league.league_id
+        or payload.get("publication_generation_id") != generation
+    ):
+        return None
+    return payload
+
+
 def qualification_bounds(state):
     """Sufficient proofs under top-N overall standings. Ties never prove elimination."""
     rules = resolved_playoff_rules_from_league_state(state)
@@ -80,6 +98,7 @@ def season_lineups(state, means, spread, year):
                 season=year,
                 expected_points=None,
                 status="missing_roster",
+                missing_player_ids=[],
                 starters=[],
                 assignments=[],
                 missing_roster_forecasts=None,
@@ -104,6 +123,7 @@ def season_lineups(state, means, spread, year):
             expected_points=lineup.expected_points if covered else None,
             missing_roster_forecasts=len(lineup.missing_forecast_player_ids),
             unfilled_slots=len(lineup.unfilled_slots),
+            missing_player_ids=list(lineup.missing_forecast_player_ids),
             starters=selected,
             assignments=[
                 dict(
@@ -260,6 +280,10 @@ def build_assessment(runtime, future=None):
     for own in state.pick_ownership:
         if own.pick_id not in uncertain:
             picks[own.owner_team_id] += 1
+    rosters = {
+        team.team_id: [entry.player_id for entry in team.roster]
+        for team in state.team_states
+    }
     teams = []
     for t in state.teams:
         tid = t.team_id
@@ -322,6 +346,7 @@ def build_assessment(runtime, future=None):
         teams.append(
             dict(
                 team_id=tid,
+                roster_player_ids=rosters.get(tid, []),
                 supported_race_band=(
                     {
                         "contender": "upper",

@@ -317,3 +317,45 @@ def test_runtime_fingerprint_is_reused_and_replaced_with_a_new_state(monkeypatch
     later = state.model_copy(update={"as_of": state.as_of + timedelta(hours=1)})
     assert replace(runtime, league_state=later).league_state_id != original
     assert observed == [state.as_of, later.as_of]
+
+
+def test_studio_reads_annual_points_only_from_complete_exact_edition_lineups():
+    state = league_state()
+    runtime = UserRuntimeContext(
+        "test", state, "team:1", publication_generation_id="edition"
+    )
+    panel = {
+        **build_assessment(runtime),
+        "publication_generation_id": "edition",
+        "future_model": "test-forecast",
+    }
+    panel["teams"][0]["fixed_roster"] = [
+        {"season": 2027, "status": "complete", "expected_points": 99}
+    ]
+    panel["teams"][1]["fixed_roster"] = [
+        {"season": 2027, "status": "covered_players_only", "expected_points": 82}
+    ]
+    store = PrivateBetaRuntimeStore()
+    store._contexts["test"] = runtime
+
+    def read(user, ctx, surface):
+        return panel if surface == SURFACE else None
+
+    app = create_app(runtime_store=store, presentation_payload_loader=read)
+    app.dependency_overrides[require_beta_user] = lambda: "test"
+    with TestClient(app) as client:
+
+        def load():
+            r = client.get("/api/analytics/studio", params={"state_id": state.state_id})
+            r.raise_for_status()
+            return r.json()
+
+        result = load()
+        assert (
+            result["metrics"]["nextLineup"]["label"]
+            == "2027 fixed-roster starter points"
+        )
+        assert result["teams"][0]["annualLineups"] == {"nextLineup": 99}
+        assert "annualLineups" not in result["teams"][1]
+        panel["publication_generation_id"] = "other"
+        assert "nextLineup" not in load()["metrics"]

@@ -139,7 +139,7 @@ def _outlook(view, team_id):
     return measures
 
 
-def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
+def studio_dataset(runtime, state_id, *, surface=None, published_reader=False, assessment=None):
     state = runtime.league_state
     names = {team.team_id: team.display_name for team in state.teams}
     boundary = state.league.rules.fantasy_regular_season_end_week
@@ -157,10 +157,26 @@ def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
         teams.append(dict(id=team_id, name=name, outlook=_outlook(views.get(team_id), team_id), lineup=_lineup(views[team_id]) if team_id in views else None,
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
+    metrics = METRICS.copy()
+    if assessment and assessment.get("status") == "ready":
+        subjects = {team["id"]:team for team in teams}
+        for side in assessment["teams"]:
+            subject = subjects.get(side["team_id"])
+            if subject is None:
+                continue
+            for window in side["fixed_roster"]:
+                offset = window["season"] - state.league.season
+                if offset not in (1, 2) or window["status"] != "complete":
+                    continue
+                key = "nextLineup" if offset == 1 else "thirdLineup"
+                subject.setdefault("annualLineups", {})[key] = window["expected_points"]
+                metrics[key] = dict(label=f"{window['season']} fixed-roster starter points", unit="pts", window="snapshot",
+                    basis=f"{assessment['assessment_version']} · {assessment['future_model']} · {window['season']}",
+                    definition="Annual Forecast points from the best legal lineup on this roster. Requires coverage for all active players. Picks and future moves are excluded.")
     uncertain = state.unconfirmed_pick_ids()
     comparison_basis = canonical_fingerprint("weekly-franchise-observations-v1", state.league.league_id,
                                              state.league.season, state.league.rules.model_dump(mode="json"), sorted(names))
-    return dict(version=2, metrics=METRICS, comparisonBasis=comparison_basis, league=state.league.name, leagueId=state.league.league_id,
+    return dict(version=2, metrics=metrics, comparisonBasis=comparison_basis, league=state.league.name, leagueId=state.league.league_id,
                 season=state.league.season, asOf=state.as_of.isoformat(), stateId=state_id,
                 generation=runtime.publication_generation_id, cutoff=cutoff, slots=slots, weeks=sorted(slates),
                 missingWeeks=sorted(set(range(1, cutoff + 1)) - slates.keys()), teams=teams,

@@ -310,7 +310,7 @@
       <header class="pi-player-head"><div class="pi-avatar">${window.fsfflStudioEnabled?esc(p.position||'') : esc((p.full_name||'?').split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div class="pi-player-identity"><p class="eyebrow">Player Intelligence</p><h2>${esc(p.full_name)}</h2><span>${esc(p.position)} · ${esc(p.nfl_team||'NFL team unlisted')} · age ${esc(p.age_years??'—')}</span></div></header>
       <nav class="pi-tabs" role="tablist"><button data-pi-tab="overview" class="${tabClass('overview')}">Overview</button><button data-pi-tab="career" class="${tabClass('career')}">Career & Forecast</button><button data-pi-tab="stats" class="${tabClass('stats')}">Stats</button><button data-pi-tab="methods" class="${tabClass('methods')}">Methods / Evidence</button></nav>
       <div class="pi-tab ${tabClass('overview')}" data-pi-panel="overview">
-        ${window.fsfflStudioEnabled?preview+valuationBoard(v):overviewCards()}
+        ${window.fsfflStudioEnabled?preview+valuationBoard(v)+'<fsffl-franchise-assessment data-source-state="'+esc(overview.league_state_id)+'" data-player="'+esc(p.player_id)+'"></fsffl-franchise-assessment>':overviewCards()}
         ${window.fsfflStudioEnabled?'<details class="pi-value-details"><summary>Projection and valuation evidence</summary>'+overviewCards()+'</details>':''}
         ${window.fsfflStudioEnabled?'<button type="button" class="mf-action" data-pi-compare>Compare this player</button>':''}
         ${marketActions()}
