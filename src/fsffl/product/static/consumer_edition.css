@@ -755,3 +755,19 @@ html.fsffl-experience{
  .fsffl-experience .mf-compare>div{padding-block:5px}
  .fsffl-experience .studio-gallery .studio-exhibit figure{margin:5px 0}
 }
+
+/* Keep the mockup’s reading order: chart, position, then age. */
+.fsffl-experience .nx-anatomy-controls{display:flex;align-items:center;gap:7px;min-width:0}
+.fsffl-experience .nx-anatomy-controls label{display:flex;align-items:center;gap:4px;flex:0 1 160px;min-width:0;font-size:.72rem;font-weight:750}
+.fsffl-experience .nx-anatomy-controls label select{width:100%;min-width:0;max-width:125px}
+.fsffl-experience .nx-anatomy-controls .ed-anatomy-reading{flex:1;min-width:0;font-size:.68rem}
+.fsffl-experience .nx-anatomy-evidence .studio-bars i{background:#07644f}
+.fsffl-experience .nx-anatomy-layout :is(.mf-anatomy,.nx-anatomy-evidence)>details summary{min-height:36px;display:flex;align-items:center;font-size:.78rem}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-evidence>details summary::before{content:'›';color:#16665b;font-size:1.15rem;margin-right:.35rem}
+.fsffl-experience .nx-anatomy-layout .nx-anatomy-evidence>details[open] summary::before{transform:rotate(90deg)}
+@media(max-width:760px){
+ .fsffl-experience .nx-franchise-overview .fp-hq :is(header,p){margin-block:2px}
+ .fsffl-experience .nx-franchise-overview .fp-hq .fp-rank-grid{margin-block:4px}
+ .fsffl-experience .nx-hq-layout{gap:7px}
+ .fsffl-experience .nx-hq-reference .mf-stats>div{padding:5px}
+}
