@@ -16,7 +16,11 @@ def test_atlas_edition_routes_and_completed_trade_receipts():
         [node, "-e", r"""
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const src=process.argv[1];
-const ctx={state:{route:'league_comparison',context:{user_id:'owner',league_id:'league',team_id:'a',state_id:'s',publication_generation_id:'pub',season:2026}},
+let rosterOpen=false;
+const ctx={document:{querySelector(selector){
+  assert.equal(selector,'#generic-screen .panel');
+  return {querySelector(key){assert.equal(key,'.nx-value-roster');return {open:rosterOpen};}};
+}},state:{route:'league_comparison',context:{user_id:'owner',league_id:'league',team_id:'a',state_id:'s',publication_generation_id:'pub',season:2026}},
   window:{fsfflStudioEnabled:true,addEventListener(){},fsfflEdition:{choices:(_,attr,choices)=>choices.map(([k,label])=>'<button data-'+attr+'="'+k+'">'+label+'</button>').join('')},
     fsfflMobile:{esc:String,fmt:(v,d)=>Number.isFinite(v)?v.toFixed(d):'—',stats:r=>JSON.stringify(r),link:(a,b,c)=>'<button data-'+a+'="'+b+'">'+c+'</button>'},
     fsfflStudioLibrary:{rankRelationship:()=>null},fsfflVisuals:{positionRace:()=>{throw new Error('Race should not build the Positions heat map');},leagueRace:()=>'<p>Current chart</p>'}}};
@@ -74,10 +78,16 @@ assert.doesNotMatch(run("laActiveTab()"),/data-atlas-open-trades/);
 const owners=run("f.ownersView={scope:laAtlasScope(),mode:'network'};laActiveTab()");
 assert.match(owners,/Trading activity/);assert.doesNotMatch(owners,/League directory/);
 const values=run(`f.activeTab='value';f.valueLenses={players:[{owner_team_id:'a',player_id:'player:1',full_name:'Example <Player>',position:'QB',broad_market_percentile:0, intrinsic_percentile:null}]};laActiveTab()`);
-assert.match(values,/Market vs\. Intrinsic/);
+assert.match(values,/Franchise comparison · player values/);
+assert.match(values,/Broad Market percentile<\/span><strong>0 \/ 100/);
+assert.match(values,/3-Year Intrinsic percentile<\/span><strong>Unavailable/);
+assert.doesNotMatch(values,/<details class="nx-value-roster" open/);
+rosterOpen=true;
+assert.match(run("laActiveTab()"),/<details class="nx-value-roster" open/);
+rosterOpen=false;
 assert.match(values,/<td>0<\/td><td>—<\/td>/);
 assert.match(values,/Example &lt;Player&gt;/);
-assert.doesNotMatch(values,/atlas-value-pair-point intrinsic/);
+assert.match(values,/<strong>Unavailable<\/strong><\/div><span class="nx-value-track" aria-hidden="true"><\/span>/);
 assert.match(run("f.editionValueMode='difference';laActiveTab()"),/league-value-grid/);
 run("f.activeTab='owners'");
 
