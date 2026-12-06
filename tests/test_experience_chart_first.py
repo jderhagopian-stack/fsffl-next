@@ -103,3 +103,38 @@ def test_exact_trade_visual_and_lineup_do_not_invent_inputs():
     assert.doesNotMatch(lineup,/NaN|null|undefined/);
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+def test_compact_dynasty_rank_explains_partial_lineup_coverage():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node unavailable")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const assert=require('node:assert/strict');
+    const fs=require('node:fs');
+    (async()=> {
+
+    let tag;
+    const window={fsfflStudioEnabled:true};
+    const state={context:{user_id:'u',state_id:'s',league_id:'l',publication_generation_id:'p',team_id:'1'}};
+    const HTMLElement=class {constructor(){this.dataset={layout:'hq'};this.isConnected=true;}closest(){return null;}};
+    const customElements={define:(name,klass)=>tag=klass};
+    const teams=Array.from({length:12},(_,i)=>({team_id:String(i+1),current:{label:'Contender'},
+        dynasty:{label:'Incomplete comparison',provisional:true,years:[
+        {year:2027,rank:2,comparable:10,starters:[]},{year:2028,rank:3,comparable:12,starters:[]}]}}));
+    const profile={status:'ready',as_of:'2026-12-06',league_id:'l',league_state_id:'s',
+        publication_generation_id:'p',managed_team_id:'1',teams};
+    const fetch=async()=>({ok:true,json:async()=>profile});
+
+    eval(fs.readFileSync('./franchise_profile.js','utf8'));
+
+    const host=new tag();await host.connectedCallback();
+    const html=host.innerHTML;
+    assert(html.includes('#2 of 10</strong><small class="fp-coverage">10 of 12 teams ranked'));
+    assert(html.includes('#3 of 12'));
+    assert(!html.includes('12 of 12 teams ranked'));
+    assert(html.includes('does not mean every rostered player'));
+
+    })().catch(error=>{console.error(error);process.exitCode=1;});
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
