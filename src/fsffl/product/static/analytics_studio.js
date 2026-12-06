@@ -128,20 +128,20 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       '<div class="production-key">'+rooms.map(([pos,total])=>'<span><i class="pos-'+positionClass(pos)+'"></i>'+esc(pos)+' <b>'+num(share(total))+'%</b></span>').join('')+'</div>'+
       '<details><summary>See the starters</summary><div class="studio">'+anatomy({id:view.team_id,name:view.display_name,lineup:{starters,positions:rosterRooms(view.players)}})+'</div></details></section>';
   };
-  window.fsfflFranchiseAnatomy = view => {
+  window.fsfflFranchiseAnatomy = (view,{inFranchise=false}={}) => {
     const lineup={positions:rosterRooms(view.players||[]),starters:(view.players||[]).filter(p=>p.projected_starter).map(p=>({
       id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }))};
-    return '<section class="studio mf-anatomy"><h3>Franchise Anatomy</h3>'+anatomy({id:view.team_id,name:view.display_name,lineup})+'</section>';
+    return '<section class="studio mf-anatomy">'+(inFranchise?'<header class="nx-anatomy-head"><small>Projected points · starting lineup</small><h2>Where your points come from</h2></header>':'<h3>Franchise Anatomy</h3>')+anatomy({id:view.team_id,name:view.display_name,lineup})+'</section>';
   };
-  window.fsfflStudioFranchise = view => {
+  window.fsfflStudioFranchise = (view,{inFranchise=false}={}) => {
     const roster=view.players || [], starters=roster.filter(p=>p.projected_starter);
     const rows=[
       ['Roster',roster.length>0 && view.known_age_count===roster.length ? view.roster_average_age : null],
       ['Projected starters',starters.length>0 && view.known_starter_age_count===starters.length ? view.starter_average_age : null]
     ];
     if(window.fsfflStudioEnabled)rows.push(['Age of projected points',view.projected_points_age]);
-    return '<section class="studio"><header><p>Franchise HQ</p><h2>How old is your starting lineup?</h2></header><section>'+
+    return (inFranchise?'<section class="studio nx-age-card"><header class="nx-anatomy-head"><small>Roster and production · years</small><h2>Age of Your Points</h2></header><section>':'<section class="studio"><header><p>Franchise HQ</p><h2>How old is your starting lineup?</h2></header><section>')+
       bars(rows,'years')+'<button data-open-studio>Explore Analytics Studio</button></section></section>';
   };
   function table(headers,rows) {

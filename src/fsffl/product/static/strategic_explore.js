@@ -71,7 +71,7 @@
     const weekly=row.preliminary_decision_screen?.current_points_basis==='remaining_regular_season_weekly_mean';
     const chart=window.fsfflStudioEnabled?window.fsfflVisuals.bilateral('How the package changes each team',[
       {label:weekly?'Projected points per week':'Projected lineup points',key:'points'},{label:'3-Year contribution',key:'three'},{label:'Career contribution',key:'career'}
-    ].map(({label,key})=>({label,values:sides.map(side=>side[key]),format:v=>(v>0?'+':'')+v.toFixed(1)})),sides.map(side=>side.title)):'';
+    ].map(({label,key})=>({label,values:sides.map(side=>side[key]),format:v=>(v>0?'+':'')+v.toFixed(1)})),sides.map(side=>side.title),{stacked:true}):'';
     const focal=sides[0];
     const split=window.fsfflStudioEnabled && weekly && Number.isFinite(focal.points) && Number.isFinite(focal.three) &&
       Math.abs(focal.points)>=1 && Math.abs(focal.three)>=1 && Math.sign(focal.points)!==Math.sign(focal.three);

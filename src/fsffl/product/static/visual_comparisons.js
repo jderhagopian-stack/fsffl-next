@@ -13,9 +13,11 @@
     const panels=event.target.closest('.visual-comparison').querySelectorAll('[data-visual-panel]');
     panels.forEach((panel,i)=>panel.hidden=i!==event.target.selectedIndex);
   });
-  function bilateral(title, metrics, names) {
-    const charts=metrics.filter(metric=>metric.values.some(Number.isFinite)).map(metric=>{
-      const scale=Math.max(...metric.values.filter(Number.isFinite).map(Math.abs));
+  function bilateral(title, metrics, names, {stacked=false}={}) {
+    const hasEvidence=metrics.some(metric=>metric.values.some(Number.isFinite));
+    if(!hasEvidence)return '';
+    const charts=metrics.filter(metric=>stacked||metric.values.some(Number.isFinite)).map(metric=>{
+      const scale=Math.max(0,...metric.values.filter(Number.isFinite).map(Math.abs));
       const body=metric.values.map((value,i)=>{
         const known=Number.isFinite(value);
         const width=known && scale?50*Math.abs(value)/scale:0;
@@ -24,7 +26,7 @@
       }).join('');
       return {label:metric.label,body:'<p class="figure-unit">'+escape(metric.label)+'</p>'+body};
     });
-    return choices(title,charts);
+    return stacked?'<section class="visual-comparison nx-comparison-stacked"><header><h3>'+escape(title)+'</h3></header>'+charts.map(chart=>'<div class="nx-comparison-measure">'+chart.body+'</div>').join('')+'</section>':choices(title,charts);
   }
   function leagueRace(standings, simulation, managed) {
     if(simulation?.status!=='ready')return '';
