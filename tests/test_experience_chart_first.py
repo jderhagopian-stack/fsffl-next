@@ -240,7 +240,7 @@ def test_compare_chart_marks_actual_forecast_transition_without_inventing_years(
     const hist={status:'ready',league_state_id:'state',publication_generation_id:'pub',player_id:'p',seasons:[{season:2025,fantasy_points:220}]};
     let historyResponse=hist,historyFailure=false;
     window.fsfflEdition.forecastVintages=()=>'';
-    const read=Function('api',src.slice(src.indexOf('  async function readPlayerSeasons('),src.indexOf('  function wireProduction('))+';return readPlayerSeasons;')(async endpoint=>{if(!endpoint.endsWith('/history'))return payload;if(historyFailure)throw Error('temporary failure');return historyResponse;});
+    const read=Function('api','finite',src.slice(src.indexOf('  async function readPlayerSeasons('),src.indexOf('  function wireProduction('))+';return readPlayerSeasons;')(async endpoint=>{if(!endpoint.endsWith('/history'))return payload;if(historyFailure)throw Error('temporary failure');return historyResponse;},Number.isFinite);
     (async()=>{
       const snapshot={state_id:'state',publication_generation_id:'pub'};
       historyFailure=true;
