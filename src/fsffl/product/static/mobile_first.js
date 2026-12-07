@@ -2,6 +2,18 @@
 window.fsfflMobile = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = (n,d=0) => Number.isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits:d}) : '—';
+  // Simulated chances are fractions, not percentile ranks or factual clinch states.
+  function formatOdds(value, unavailable='—') {
+    if (!Number.isFinite(value) || value<0 || value>1) return unavailable;
+    if (value>0 && value<.001) return '<0.1%';
+    if (value<1 && value>.999) return '>99.9%';
+    return (value*100).toFixed(1).replace(/\.0$/,'')+'%';
+  }
+  function formatProbabilityDelta(value, digits=1) {
+    if (!Number.isFinite(value) || Math.abs(value)>1) return '—';
+    const rounded=Number((100*value).toFixed(digits));
+    return (rounded>0?'+':'')+rounded+' pp';
+  }
   // A replacement native select can reopen if focused during a touch change.
   // Keep desktop and hardware-keyboard navigation without reopening the phone picker.
   let lastControlInput='';
@@ -93,5 +105,5 @@ window.fsfflMobile = (() => {
       return '<div><span>'+esc(label)+'</span><div class="mf-duel"><b>'+reading(a,key)+'</b>'+fill(av)+fill(bv)+'<b>'+reading(b,key)+'</b></div></div>';
     }).join('')+'</div><p>Each row has its own unit. A dash marks a missing observation.</p><div class="mf-match">'+profile(a)+profile(b)+'</div>', 'Same league snapshot');
   }
-  return {esc,fmt,restorePickerFocus,cover,section,stats,link,playerPlot,comparePlayers};
+  return {esc,fmt,formatOdds,formatProbabilityDelta,restorePickerFocus,cover,section,stats,link,playerPlot,comparePlayers};
 })();

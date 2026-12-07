@@ -418,6 +418,7 @@ function laRaceProbability(outcome,key){
   return !outcome?.[key.replace('_probability','_unavailability_reason')]&&Number.isFinite(value)&&value>=0&&value<=1?value:null;
 }
 function laRaceOdds(value){
+  if(window.fsfflMobile?.formatOdds)return window.fsfflMobile.formatOdds(value);
   if(!Number.isFinite(value)||value<0||value>1)return '—';
   if(value>0&&value<.001)return '<0.1%';
   if(value<1&&value>.999)return '>99.9%';
@@ -473,7 +474,11 @@ function bindLeagueRaceHeaderScroll(){
 }
 function laMove(row){const value=row?.movement_vs_current_rank;if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)<.25)return'→';return(value>0?'↑ ':'↓ ')+Math.abs(value).toFixed(1)}
 function laRankDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=pre-current;if(d===0)return'→';return(d>0?'↑ ':'↓ ')+Math.abs(d)}
-function laProbDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=Math.round((current-pre)*100);if(d===0)return'→';return(d>0?'+':'')+d+' pts'}
+function laProbDelta(pre,current){
+  if(![pre,current].every(value=>Number.isFinite(value)&&value>=0&&value<=1))return'—';
+  if(window.fsfflMobile?.formatProbabilityDelta)return window.fsfflMobile.formatProbabilityDelta(current-pre);
+  const d=Number(((current-pre)*100).toFixed(1));return(d>0?'+':'')+d+' pp';
+}
 
 const laRaceLenses=[['standings','Standings'],['points_for','Scoring'],['expected_wins','Projected wins'],['playoff_probability','Playoffs'],['bye_probability','Bye'],['championship_probability','Title']];
 function laRaceBoard(standings){
@@ -547,7 +552,7 @@ function laOverview(){
   let preHtml='';
   if(pre.status==='ready'){
     const preByTeam=new Map((pre.teams||[]).map(row=>[row.team_id,row]));
-    preHtml='<div class="atlas-preseason-compare">'+standings.map(current=>{const before=preByTeam.get(current.team_id),now=laSimulation(current.team_id);if(!before)return'';return '<article class="atlas-preseason-row"><strong>'+laEsc(current.team_name)+'</strong><span><b>#'+before.rank+' → #'+current.rank+'</b><small>rank '+laRankDelta(before.rank,current.rank)+'</small></span><span><b>'+laProb(before.playoff_probability)+' → '+laEsc(laRaceOdds(laRaceProbability(now,'playoff_probability')))+'</b><small>playoffs '+laProbDelta(before.playoff_probability,laRaceProbability(now,'playoff_probability'))+'</small></span><span><b>'+laProb(before.championship_probability)+' → '+laEsc(laRaceOdds(laRaceProbability(now,'championship_probability')))+'</b><small>champ '+laProbDelta(before.championship_probability,laRaceProbability(now,'championship_probability'))+'</small></span></article>'}).join('')+'</div>';
+    preHtml='<div class="atlas-preseason-compare">'+standings.map(current=>{const before=preByTeam.get(current.team_id),now=laSimulation(current.team_id);if(!before)return'';return '<article class="atlas-preseason-row"><strong>'+laEsc(current.team_name)+'</strong><span><b>#'+before.rank+' → #'+current.rank+'</b><small>rank '+laRankDelta(before.rank,current.rank)+'</small></span><span><b>'+laEsc(laRaceOdds(laRaceProbability(before,'playoff_probability')))+' → '+laEsc(laRaceOdds(laRaceProbability(now,'playoff_probability')))+'</b><small>playoffs '+laProbDelta(before.playoff_probability,laRaceProbability(now,'playoff_probability'))+'</small></span><span><b>'+laEsc(laRaceOdds(laRaceProbability(before,'championship_probability')))+' → '+laEsc(laRaceOdds(laRaceProbability(now,'championship_probability')))+'</b><small>champ '+laProbDelta(before.championship_probability,laRaceProbability(now,'championship_probability'))+'</small></span></article>'}).join('')+'</div>';
   }else{
     preHtml='<div class="atlas-unavailable atlas-preseason-compact"><strong>'+laEsc(laAtlas()?.season||state.context?.season||'')+' preseason baseline unavailable</strong><p>'+'No saved preseason outlook is available.'+'</p></div>';
   }

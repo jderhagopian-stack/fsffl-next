@@ -1,6 +1,8 @@
 // Presentation readers for Franchise and Players. All measures arrive from the active publication.
 window.fsfflEdition = (() => {
   const {esc, fmt} = window.fsfflMobile;
+  const odds=value=>window.fsfflMobile.formatOdds?.(value)??(Number.isFinite(value)?fmt(100*value,1)+'%':'—');
+  const oddsDelta=(value,digits)=>window.fsfflMobile.formatProbabilityDelta?.(value,digits)??(Number.isFinite(value)?(value>0?'+':'')+fmt(100*value,digits)+' pp':'—');
   const supportedPositions = new Set(['QB', 'RB', 'WR', 'TE']);
 
   function positionTile(position) {
@@ -201,7 +203,7 @@ window.fsfflEdition = (() => {
       const ceiling=unit?1:Math.max(...values,1);
       return '<div class="ed-result-measure"><h4>'+title+'</h4>'+values.map((v,i)=>
         '<div><span>'+(i?esc(scenarioLabel):'Baseline')+'</span><i aria-hidden="true"><em style="width:'+Math.min(100,100*v/ceiling)+'%"></em></i><b>'+
-        fmt(unit?100*v:v,2)+unit+'</b></div>').join('')+'</div>';
+        (unit?esc(odds(v)):fmt(v,2))+'</b></div>').join('')+'</div>';
     });
     return rows.length?'<section class="ed-result-chart"><h3>'+esc(title)+'</h3>'+rows.join('')+'</section>':'';
   }
@@ -209,7 +211,7 @@ window.fsfflEdition = (() => {
   function tradeImpact(result,teams) {
     const fields=[['expected_wins','Expected wins',false],['playoff_probability','Playoff odds',true],['championship_probability','Title odds',true]];
     const pairs=teams.map(({id,label})=>({label,pair:result?.competitive_snapshots_by_team?.[id]}));
-    const display=(value,percent)=>Number.isFinite(value)?fmt(percent?100*value:value,2)+(percent?'%':''):'—';
+    const display=(value,percent)=>percent?esc(odds(value)):fmt(value,2);
     const moves=fields.map(([key])=>pairs.map(({pair})=>{
       const before=pair?.baseline?.[key],after=pair?.scenario?.[key];
       return Number.isFinite(before)&&Number.isFinite(after)?after-before:null;
@@ -222,7 +224,7 @@ window.fsfflEdition = (() => {
           const v=moves[i][j],w=maxima[i]>0&&v!==null?50*Math.abs(v)/maxima[i]:0;
           const shown=v===null?null:Number((v*(percent?100:1)).toFixed(2));
           const tone=shown>0?'gain':shown<0?'loss':'flat';
-          const reading=shown===null?'—':(shown>0?'+':'')+fmt(shown,2)+(percent?' pp':'');
+          const reading=percent?oddsDelta(v,2):shown===null?'—':(shown>0?'+':'')+fmt(shown,2);
           const bar=shown===null?'':'<i class="nx-impact-bar" aria-hidden="true"><span style="left:'+(v<0?50-w:50)+'%;width:'+w+'%"></span></i>';
           return '<tr><th scope="row">'+title+'</th><td>'+display(pair?.baseline?.[key],percent)+'</td><td>'+
             display(pair?.scenario?.[key],percent)+'</td><td data-nx-tone="'+tone+'">'+reading+bar+'</td></tr>';

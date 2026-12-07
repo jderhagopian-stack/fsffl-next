@@ -8,7 +8,7 @@
   const words=value=>String(value||'').replaceAll('_',' ');
   const finite=value=>typeof value==='number'&&Number.isFinite(value);
   const signed=(value,digits=1,suffix='')=>finite(value)?`${value>0?'+':''}${value.toFixed(digits)}${suffix}`:'—';
-  const pp=value=>finite(value)?signed(value*100,1,' pp'):'—';
+  const pp=value=>window.fsfflMobile?.formatProbabilityDelta?.(value)??(finite(value)?signed(value*100,1,' pp'):'—');
 
   function marketState(){try{return typeof fsfflOpportunityState!=='undefined'?fsfflOpportunityState:null}catch(_){return null}}
   function marketRows(){try{return typeof oppTradeRows==='function'?oppTradeRows():marketState()?.payload?.trade_discovery?.candidates||[]}catch(_){return[]}}

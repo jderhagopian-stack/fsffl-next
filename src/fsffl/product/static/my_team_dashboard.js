@@ -2,7 +2,7 @@ const fsfflMyTeamState={view:null,valueLenses:null,careerIntrinsic:null,careerIn
 
 function myTeamEsc(value){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;')}
 function myTeamNum(value,digits=1){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(digits):'—'}
-function myTeamPct(value,digits=0){return typeof value==='number'&&Number.isFinite(value)?`${(value*100).toFixed(digits)}%`:'—'}
+function myTeamPct(value,digits=0){return window.fsfflMobile?.formatOdds?.(value)??(Number.isFinite(value)?`${(value*100).toFixed(digits)}%`:'—')}
 function myTeamAge(value){return typeof value==='number'&&Number.isFinite(value)?(Number.isInteger(value)?String(value):value.toFixed(1)):'—'}
 function myTeamPanel(){return document.querySelector('#generic-screen .panel')}
 function myTeamLensMap(){const payload=fsfflMyTeamState.valueLenses;return new Map((myTeamCareerMatchesView(payload)?payload.players||[]:[]).map(item=>[item.player_id,item]))}
@@ -147,7 +147,7 @@ function renderMyTeamCommandCenter(){
     <section class="franchise-view" data-franchise-view="diagnosis">
       <section class="franchise-hero">
         <div class="franchise-hero-main"><span class="franchise-kicker">What is driving this team?</span><h3>${strongest?`${myTeamEsc(strongest.position)} carries the clearest edge.`:'Your competitive profile is the starting point.'}</h3><p>${strongest?`${myTeamEsc(strongest.position)} ranks ${strongest.league_rank?`#${strongest.league_rank} of ${strongest.team_count}`:'above the league baseline'} at ${Math.round(strongest.strength_index)} on the governed position-strength index. ${weakest&&weakest.position!==strongest.position?`${myTeamEsc(weakest.position)} is the pressure point at ${Math.round(weakest.strength_index)}.`:''}`:'Current position-strength evidence is unavailable; no substitute score is being invented.'}</p><div class="franchise-hero-actions"><button type="button" class="primary-button" data-franchise-route="opportunities">Find an upgrade</button><button type="button" class="secondary-button" data-franchise-route="trade_center">Build a trade</button></div></div>
-        <div class="franchise-outlook"><span>Competitive outlook</span><strong>${myTeamNum(outcome?.expected_wins,2)} wins</strong><small>${winRank?`#${winRank.rank} of ${winRank.count} in expected wins`:'League rank unavailable'}</small><div><b>${myTeamPct(outcome?.playoff_probability,0)}</b><span>playoffs${playoffRank?` · #${playoffRank.rank}`:''}</span></div><div><b>${myTeamPct(outcome?.championship_probability,0)}</b><span>title</span></div></div>
+        <div class="franchise-outlook"><span>Competitive outlook</span><strong>${myTeamNum(outcome?.expected_wins,2)} wins</strong><small>${winRank?`#${winRank.rank} of ${winRank.count} in expected wins`:'League rank unavailable'}</small><div><b>${myTeamEsc(myTeamPct(outcome?.playoff_unavailability_reason?null:outcome?.playoff_probability,0))}</b><span>playoffs${playoffRank?` · #${playoffRank.rank}`:''}</span></div><div><b>${myTeamEsc(myTeamPct(outcome?.championship_unavailability_reason?null:outcome?.championship_probability,0))}</b><span>title</span></div></div>
       </section>
 
       <section class="franchise-section"><div class="franchise-section-head"><div><p class="eyebrow">Position profile</p><h3>Where the lineup wins — and where it bends</h3></div><span>100 = league average</span></div><div class="franchise-position-map">${strengths.length?strengths.map(myTeamStrengthBar).join(''):'<p class="franchise-empty">Position-strength evidence is unavailable.</p>'}</div></section>
@@ -568,7 +568,7 @@ function franchiseNSOverview(){
   const outlookMetric=(label,value,kind)=>{
     const shown=kind==='percent'?myTeamPct(value,0):myTeamNum(value,1);
     const ring=kind==='percent'&&typeof value==='number'&&Number.isFinite(value)?Math.max(0,Math.min(100,value*100)).toFixed(1)+'%':'100%';
-    return '<div class="franchise-home-outlook-metric '+kind+'" style="--franchise-home-ring:'+ring+'"><span><b>'+shown+'</b></span><small>'+myTeamEsc(label)+'</small></div>';
+    return '<div class="franchise-home-outlook-metric '+kind+'" style="--franchise-home-ring:'+ring+'"><span><b>'+myTeamEsc(shown)+'</b></span><small>'+myTeamEsc(label)+'</small></div>';
   };
   return '<section class="franchise-ns-view franchise-home-overview" data-franchise-view="overview">'+
     (window.fsfflStudioEnabled?window.fsfflLineupBrief(view):'')+
@@ -576,8 +576,8 @@ function franchiseNSOverview(){
       '<div class="franchise-home-card-head"><span class="franchise-home-kicker">Season Outlook · '+myTeamEsc(simulation.label)+'</span><small>'+(simulationReady?(expectedWinsRank?'Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:'Governed Simulation'):'Unavailable')+'</small></div>'+
       '<div class="franchise-home-outlook-grid">'+
         outlookMetric('Expected wins',outcome?.expected_wins,'number')+
-        outlookMetric('Playoffs',outcome?.playoff_probability,'percent')+
-        outlookMetric('Championship',outcome?.championship_probability,'percent')+
+        outlookMetric('Playoffs',outcome?.playoff_unavailability_reason?null:outcome?.playoff_probability,'percent')+
+        outlookMetric('Championship',outcome?.championship_unavailability_reason?null:outcome?.championship_probability,'percent')+
       '</div>'+
     '</section>'+
     '<button type="button" class="franchise-home-matters" data-franchise-current-slot="'+myTeamEsc(weakestReady?weakest.position:'')+'" '+(weakestReady?'':'disabled')+'>'+
