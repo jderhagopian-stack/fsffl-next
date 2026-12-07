@@ -644,12 +644,12 @@ function laEvidenceStrip(){return '<footer class="atlas-evidence-strip"><span>St
 function bindLeagueActions(){
   const board=leagueComparisonPanel()?.querySelector('.ed-race-board');
   const lens=board?.querySelector('[data-race-view]');
-  if(lens)lens.onchange=()=>{if(!laRaceLenses.some(([key])=>key===lens.value))return;fsfflLeagueStructureState.raceBoard.metric=lens.value;renderLeagueComparison();leagueComparisonPanel()?.querySelector('[data-race-view]')?.focus({preventScroll:true});};
+  if(lens)lens.onchange=()=>{if(!laRaceLenses.some(([key])=>key===lens.value))return;fsfflLeagueStructureState.raceBoard.metric=lens.value;renderLeagueComparison();window.fsfflMobile?.restorePickerFocus?.(leagueComparisonPanel()?.querySelector('[data-race-view]'));};
   const focusControl=board?.querySelector('[data-atlas-race-focus]');
   if(focusControl)focusControl.onchange=()=>{
     fsfflLeagueStructureState.raceBoard.id=focusControl.value;
     renderLeagueComparison();
-    leagueComparisonPanel()?.querySelector('[data-atlas-race-focus]')?.focus({preventScroll:true});
+    window.fsfflMobile?.restorePickerFocus?.(leagueComparisonPanel()?.querySelector('[data-atlas-race-focus]'));
   };
   laBindOwnerTradeNetwork(leagueComparisonPanel());
   if(board)board.onclick=event=>{
@@ -667,10 +667,10 @@ function bindLeagueActions(){
   const plot=document.querySelector('.club-map');
   if(plot){const change=(mode,id,yMode,group)=>{fsfflLeagueStructureState.plot={scope:laAtlasScope(),page:plot.dataset.mapPage,mode,id,yMode,group};renderLeagueComparison();};
     const mode=plot.querySelector('[data-map-mode]'),club=plot.querySelector('[data-map-club]'),wins=plot.querySelector('[data-map-wins]');
-    mode.onchange=()=>{change(mode.value,club?.value,wins.value);document.querySelector('[data-map-mode]')?.focus({preventScroll:true});};
-    if(club)club.onchange=()=>{change(mode.value,club.value,wins.value);document.querySelector('[data-map-club]')?.focus({preventScroll:true});};
+    mode.onchange=()=>{change(mode.value,club?.value,wins.value);window.fsfflMobile?.restorePickerFocus?.(document.querySelector('[data-map-mode]'));};
+    if(club)club.onchange=()=>{change(mode.value,club.value,wins.value);window.fsfflMobile?.restorePickerFocus?.(document.querySelector('[data-map-club]'));};
     plot.querySelectorAll('.atlas-map-group-chooser [data-map-team]').forEach(button=>button.onclick=()=>{change(mode.value,button.dataset.mapTeam,wins.value);document.querySelector('.atlas-map-focus h4')?.focus({preventScroll:true});});
-    wins.onchange=()=>{change(mode.value,club?.value,wins.value);document.querySelector('[data-map-wins]')?.focus({preventScroll:true});};
+    wins.onchange=()=>{change(mode.value,club?.value,wins.value);window.fsfflMobile?.restorePickerFocus?.(document.querySelector('[data-map-wins]'));};
     const chart=plot.querySelector('.club-plot');
     if(chart)chart.onclick=event=>{
       const matrix=chart.getScreenCTM();
@@ -701,13 +701,13 @@ function bindLeagueActions(){
   if(valueFocus)valueFocus.onchange=()=>{
     fsfflLeagueStructureState.selectedValueTeamId=valueFocus.value;
     renderLeagueComparison();
-    leagueComparisonPanel()?.querySelector('[data-atlas-value-focus]')?.focus({preventScroll:true});
+    window.fsfflMobile?.restorePickerFocus?.(leagueComparisonPanel()?.querySelector('[data-atlas-value-focus]'));
   };
   const valuePlayer=leagueComparisonPanel()?.querySelector('[data-atlas-value-player]');
   if(valuePlayer)valuePlayer.onchange=()=>{
     fsfflLeagueStructureState.editionValuePlayer={scope:laAtlasScope(),teamId:fsfflLeagueStructureState.selectedValueTeamId,id:valuePlayer.value};
     renderLeagueComparison();
-    leagueComparisonPanel()?.querySelector('[data-atlas-value-player]')?.focus({preventScroll:true});
+    window.fsfflMobile?.restorePickerFocus?.(leagueComparisonPanel()?.querySelector('[data-atlas-value-player]'));
   };
   document.querySelectorAll('[data-value-mode]').forEach(button=>button.addEventListener('click',()=>{
     const mode=button.dataset.valueMode||'difference';

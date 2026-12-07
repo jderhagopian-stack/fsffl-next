@@ -720,7 +720,7 @@ function renderFranchiseNorthStar(){
     fsfflMyTeamState.franchiseTab='anatomy';renderFranchiseNorthStar();
     const select=panel.querySelector('[data-anatomy-focus]');
     if(select&&[...select.options].some(option=>option.value===button.dataset.edAnatomy)){
-      select.value=button.dataset.edAnatomy;select.dispatchEvent(new Event('change',{bubbles:true}));select.focus();
+      select.value=button.dataset.edAnatomy;select.dispatchEvent(new Event('change',{bubbles:true}));window.fsfflMobile?.restorePickerFocus?.(panel.querySelector('[data-anatomy-focus]'));
     }
   });
   panel.querySelectorAll('[data-ed-right]').forEach(button=>button.onclick=()=>{
@@ -743,7 +743,7 @@ function renderFranchiseNorthStar(){
   panel.querySelector('[data-ed-find-depth]')?.addEventListener('click',event=>window.fsfflNavigateTo({route:'opportunities',marketTab:'free_agents',position:event.currentTarget.dataset.edFindDepth,stateId:state.context.state_id,teamId:view.team_id}));
   panel.querySelectorAll('[data-roster-lens]').forEach(b=>b.onclick=()=>{fsfflMyTeamState.rosterLens=b.dataset.rosterLens;renderFranchiseNorthStar();});
   const room=panel.querySelector('[data-ed-room]');
-  if(room)room.onchange=()=>{fsfflMyTeamState.rosterPosition=room.value;renderFranchiseNorthStar();panel.querySelector('[data-ed-room]').focus({preventScroll:true});};
+  if(room)room.onchange=()=>{fsfflMyTeamState.rosterPosition=room.value;renderFranchiseNorthStar();window.fsfflMobile?.restorePickerFocus?.(panel.querySelector('[data-ed-room]'));};
   const group=panel.querySelector('[data-roster-group]');if(group)group.onchange=()=>{fsfflMyTeamState.franchiseRosterFilter=group.value;renderFranchiseNorthStar();};
   if(window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='roster'){
     const players=(view.players||[]).filter(p=>p.projected_starter&&(!fsfflMyTeamState.rosterPosition||p.position===fsfflMyTeamState.rosterPosition)&&!['IR','TAXI'].includes(String(p.roster_slot||'').toUpperCase()));
