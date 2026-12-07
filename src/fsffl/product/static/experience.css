@@ -485,3 +485,7 @@
     box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:44px;font-size:16px;color-scheme:light;
   }
 }
+
+/* The large legacy price-frontier comparison deliberately scrolls inside its own panel. */
+.fsffl-experience #trade-frontier-result .table-wrap {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
+.fsffl-experience #trade-frontier-result .table-wrap > table {min-width:42rem;}
