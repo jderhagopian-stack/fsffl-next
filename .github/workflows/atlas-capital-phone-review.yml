@@ -1,0 +1,27 @@
+name: Capital ownership trail phone review
+on:
+  push:
+    branches: ['qa/atlas-capital-ownership-20261207']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          git worktree add --detach /tmp/atlas-capital-current 1a39e12d3bcd79ff13e9a8560999b791449bd6e9
+          ATLAS_BUILD=current ATLAS_STATIC=/tmp/atlas-capital-current/src/fsffl/product/static node scripts/atlas_capital_phone_review.cjs
+          ATLAS_BUILD=revised node scripts/atlas_capital_phone_review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-capital-review
+          path: atlas-review-captures/**/*.png
+          if-no-files-found: error
