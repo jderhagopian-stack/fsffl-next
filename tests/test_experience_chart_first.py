@@ -238,11 +238,22 @@ def test_compare_chart_marks_actual_forecast_transition_without_inventing_years(
       future_freshness:{status:'current'},rows:[{year_index:1,target_season:2026,fantasy_points:250},
         {year_index:2,target_season:2027,fantasy_points:230},{year_index:3,target_season:2028,fantasy_points:214}]}};
     const hist={status:'ready',league_state_id:'state',publication_generation_id:'pub',player_id:'p',seasons:[{season:2025,fantasy_points:220}]};
+    let historyResponse=hist,historyFailure=false;
     window.fsfflEdition.forecastVintages=()=>'';
-    const read=Function('api',src.slice(src.indexOf('  async function readPlayerSeasons('),src.indexOf('  function wireProduction('))+';return readPlayerSeasons;')(async endpoint=>endpoint.endsWith('/history')?hist:payload);
+    const read=Function('api',src.slice(src.indexOf('  async function readPlayerSeasons('),src.indexOf('  function wireProduction('))+';return readPlayerSeasons;')(async endpoint=>{if(!endpoint.endsWith('/history'))return payload;if(historyFailure)throw Error('temporary failure');return historyResponse;});
     (async()=>{
       const snapshot={state_id:'state',publication_generation_id:'pub'};
+      historyFailure=true;
+      const failed=await read({player_id:'p'},snapshot);
+      assert.equal(failed.historyState,'unavailable');
+      assert.deepEqual(failed.rows.filter(p=>Number.isFinite(p.points)).map(p=>p.year),[2026,2027,2028]);
+      historyFailure=false;historyResponse={...hist,publication_generation_id:'superseded'};
+      assert.equal((await read({player_id:'p'},snapshot)).historyState,'unavailable');
+      historyResponse={status:'loading'};assert.equal((await read({player_id:'p'},snapshot)).historyState,'loading');
+      historyResponse={...hist,seasons:[]};assert.equal((await read({player_id:'p'},snapshot)).historyState,'empty');
+      historyResponse=hist;
       const first=await read({player_id:'p'},snapshot);
+      assert.equal(first.historyState,'ready');
       assert.deepEqual(first.rows.filter(p=>Number.isFinite(p.points)).map(p=>[p.year,p.basis]),[[2025,'Actual'],[2026,basis],[2027,basis],[2028,basis]]);
       payload.forecast.future_freshness.status='stale';
       assert.deepEqual((await read({player_id:'p'},snapshot)).rows.filter(p=>Number.isFinite(p.points)).map(p=>p.year),[2025,2026]);
