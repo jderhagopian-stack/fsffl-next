@@ -317,7 +317,7 @@
       const proof=choiceSummary(row,name), purpose=purposeMarkup(row);
       const warning=row.screen_confirmation?.status==='not_worthwhile'?proof:'';
       const evidence=(warning?'':proof)+purpose;
-      return `<article class="se-card nx-discover-card" data-se-group="${esc(row.display_context?.group||'needs_evidence')}"><header><h2>${esc(name)}</h2><small>${esc(label)}</small></header><div class="se-card-body">${packageTerms}${impact(row,name,true,evidence)}
+      return `<article class="se-card nx-discover-card" data-se-group="${esc(row.display_context?.group||'needs_evidence')}"><header><h3 class="nx-discover-partner">${esc(name)}</h3><small>${esc(label)}</small></header><div class="se-card-body">${packageTerms}${impact(row,name,true,evidence)}
         ${warning?`<div class="nx-discover-proof">${warning}</div>`:''}
         ${related.length?`<details class="se-alternatives"><summary>Linked alternatives</summary>${related.map(other=>`<div><b>You give:</b> ${esc((other.send||[]).map(a=>a.label).join(' + '))}<br><b>You get:</b> ${esc((other.receive||[]).map(a=>a.label).join(' + '))}<p>${esc(other.evidence_status==='pre_simulation_screened'?'Preliminary effects are shown in its own card.':'Effects are incomplete; no benefit is assumed.')}</p><button type="button" class="text-button" data-se-compare="${rows.indexOf(other)}">View this alternative</button></div>`).join('')}</details>`:''}
         ${priceMarkup(row,index)}

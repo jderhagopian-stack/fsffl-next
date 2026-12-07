@@ -133,7 +133,7 @@
   }
   function seasonMovement(result,id,key){
     const pair=result?.competitive_snapshots_by_team?.[id],a=pair?.baseline?.[key],b=pair?.scenario?.[key];
-    const reason=key.replace('_probability','_unavailability_reason');
+    const reason=key==='expected_wins'?'expected_wins_unavailability_reason':key.replace('_probability','_unavailability_reason');
     const get=(v,row)=>finite(v)&&!row?.[reason]&&(key==='expected_wins'||v>=0&&v<=1)?v:null;
     const before=get(a,pair?.baseline),after=get(b,pair?.scenario);
     return {before,after,delta:before===null||after===null?null:after-before};
@@ -179,7 +179,7 @@
   function evaluationImpact(result){
     const ids=[result.focal_team_id,result.counterparty_team_id];
     const row=(name,m,format,delta)=>`<div class="nt-impact-row"><dt>${name}</dt><dd>${m.before===null||m.after===null?'Unavailable':esc(format(m.before)+' → '+format(m.after))}</dd><dd data-tone="${changeTone(m.delta)}">${esc(delta(m.delta))}</dd></div>`;
-    const titleScale=1;
+    const titleScale=Math.min(1,Math.max(.25,Math.ceil(Math.max(0,...ids.flatMap(id=>{const m=seasonMovement(result,id,'championship_probability');return [m.before??0,m.after??0]}))*20)/20));
     const teams=ids.map((id,i)=>{
       const title=seasonMovement(result,id,'championship_probability');
       const playoffs=seasonMovement(result,id,'playoff_probability');
@@ -194,7 +194,7 @@
       }).join('');
       return `<article class="nt-impact-team"><header><h4>${esc(displayTeam(result,id))}</h4><small>${i?'Partner':'Your team'}</small></header><div class="nt-title-odds"><small>Title odds</small><div><strong>${title.before!==null&&title.after!==null?esc(odds(title.before)+' → '+odds(title.after)):'Unavailable'}</strong><span data-tone="${changeTone(title.delta)}">${esc(pp(title.delta))}</span></div>${bars}</div><dl class="nt-season-metrics">${row('Playoff odds',playoffs,odds,pp)}${row('Expected wins',wins,valueText,pointDelta)}${years}</dl><section class="nt-intrinsic"><h5>Intrinsic change <small>After cuts</small></h5><dl>${intrinsic}</dl></section>${requiredCuts(result,id)}</article>`;
     }).join('');
-    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div><p class="nt-impact-note">pp = percentage points. Future points use legal starting lineups. Intrinsic measures asset value.</p></section>`;
+    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div><p class="nt-impact-note">Title bars: 0–${esc(odds(titleScale))} on both cards. pp = percentage points. Future points use legal starting lineups.</p></section>`;
   }
 
   function editionDecision(result){
@@ -271,7 +271,7 @@
   }
   function renderTradeRoom(){
     const root=ensureTradeRoot(),analysis=tradeAnalysis,sim=tradeSimulation;if(!root||!analysis)return;const wasReading=root.querySelector('[data-trade-read]')?.open===true;root.querySelector('#ns2-trade-room')?.remove();const final=Boolean(sim),status=window.fsfflTradeEvidenceStatus?.(sim),ready=final&&!status?.incomplete,action=disposition(sim),counterAction=['counter','counter_or_review','review','no_clear_advantage'].includes(action);const football=ready?window.fsfflTradeFootballStory?.(sim,sim.focal_team_id,storyPlayerName):null;const section=document.createElement('section');section.id='ns2-trade-room';section.className='ns2-trade-room tc-compact';
-    const actions=`<section class="ns2-next"><button type="button" class="secondary-button" data-ns2-adjust>Adjust package</button>${final&&counterAction?'<button type="button" class="primary-button" data-ns2-counter>Find a counteroffer</button>':''}</section><div id="ns2-counter-zone">${counterMarkup()}</div><details class="ns2-methods"><summary>How this is calculated</summary><p>Season results come from comparing simulated seasons before and after the trade. Long-term values come from the existing Intrinsic model and include required roster cuts. Market value is shown separately. Owner history does not predict whether someone will accept.</p>${(analysis.warnings||[]).length?`<ul>${analysis.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</details>`;
+    const actions=`<section class="ns2-next"><button type="button" class="secondary-button" data-ns2-adjust>Adjust package</button>${final&&counterAction?'<button type="button" class="primary-button" data-ns2-counter>Find a counteroffer</button>':''}</section><div id="ns2-counter-zone">${counterMarkup()}</div><details class="ns2-methods"><summary>Definitions</summary><p>Starter points are projected lineup scoring. Intrinsic measures asset value, including required cuts. The 3-Year and Career horizons overlap. Broad Market is separate.</p>${(analysis.warnings||[]).length?`<ul>${analysis.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</details>`;
     const legacy=`<header><div><p class="eyebrow">${esc(ready?actionTitle(action,sim):'Your trade')}</p><h2>${esc(final?(status?.incomplete?'Decision incomplete':(action==='review'&&football?.headline?football.headline:actionTitle(action,sim))):'Finishing the trade evaluation')}</h2><p>${esc(final?resultCopy(sim):'Checking how the trade changes your season.')}</p>${negotiationNote()}</div><span class="ns2-status" data-ready="${ready?'true':'false'}">${final?(ready?'Evaluation complete':'Simulation complete · decision incomplete'):'Preliminary'}</span></header>${tradePackage()}${final?(window.fsfflStudioEnabled?editionDecision(sim):comparisonMarkup(sim)):'<p class="ns2-muted" role="status">Calculating wins and playoff chances…</p>'}${actions}`;
     if(window.fsfflStudioEnabled){
       section.classList.add("nt-evaluate");

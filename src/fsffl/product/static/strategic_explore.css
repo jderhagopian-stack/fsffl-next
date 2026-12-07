@@ -140,3 +140,7 @@
 @media (min-width:680px){
   .fsffl-experience .nx-discover-sheet {inset:0;margin:auto;border-radius:14px}
 }
+
+.fsffl-experience .strategic-explore article.nx-discover-card > header .nx-discover-partner {display:block;color:#15364b;font-size:1.08rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.fsffl-experience .strategic-explore article.nx-discover-card .se-evaluate {background:#0d654f;color:white}
+.fsffl-experience .strategic-explore article.nx-discover-card .text-button {color:#0d654f}
