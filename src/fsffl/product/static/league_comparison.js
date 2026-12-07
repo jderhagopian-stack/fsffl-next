@@ -119,7 +119,7 @@ function laPositionMatrix(){
   const notice=dynasty?(!['ready'].includes(threeYear?fsfflLeagueStructureState.threeYearStatus:fsfflLeagueStructureState.dynastyRoomStatus)?roomStatus:''):(!current||current.status==='partial'?'Some position rankings are unavailable.':'');
   const key='<ul class="atlas-heat-key" aria-label="Position rank color key">'+[['elite','Top tier'],['strong','Strong'],['neutral','Middle'],['weak','Lower tier'],['missing','Unavailable']].map(([tone,label])=>'<li><i class="'+tone+'" aria-hidden="true"></i>'+label+'</li>').join('')+'</ul>';
   return '<section class="league-section league-position-section"><div class="league-section-heading league-map-heading"><div><p class="eyebrow">Positions</p><h3>Position heat map</h3></div>'+controls+'</div>'+key+
-    '<div class="league-edge-matrix league-edge-map">'+header+rows+'</div>'+(notice?'<p class="atlas-position-hint" role="status">'+notice+'</p>':'')+'</section>';
+    '<div class="league-edge-matrix league-edge-map">'+header+rows+'</div>'+(notice?'<p class="league-position-lens-note" role="status" aria-live="polite">'+notice+'</p>':'')+'</section>';
 }
 function laValueDot(row){
   const value=laValueModeValue(row),left=laValuePosition(value);if(left==null)return'';
@@ -230,7 +230,8 @@ function laLandscapeRows(mode,yMode){
   const capability=Boolean(future.length&&map?.rounds?.includes(1)&&
     (map.complete_ownership===true||map.complete_ownership==null&&completeField));
   if(!mode||mode==='capital'&&!capability)mode=capability?'capital':'points';
-  const sims=new Map((atlas?.simulation?.teams||[]).map(t=>[t.team_id,t]));
+  const simulationsUsable=atlas?.simulation?.status==null||atlas.simulation.status==='ready';
+  const sims=new Map((simulationsUsable?atlas?.simulation?.teams||[]:[]).map(t=>[t.team_id,t]));
   const picks=new Map((map?.teams||[]).map(t=>[t.team_id,t]));
   const scores=new Map((atlas?.standings||[]).map(t=>[t.team_id,t]));
   const measures=teams.map(t=>{
@@ -240,8 +241,8 @@ function laLandscapeRows(mode,yMode){
     const standing=scores.get(t.team_id),odds=k=>{const v=laRaceProbability(sim,k);return Number.isFinite(v)?v*100:null;};
     const x={capital:count,age,points:standing?.points_for,against:standing?.points_against,maxpf:standing?.max_points_for,
       playoffs:odds('playoff_probability'),bye:odds('bye_probability'),title:odds('championship_probability'),
-      finish:atlas?.simulation?.status==='ready'?sim?.expected_finish:null}[mode];
-    return {id:t.team_id,name:t.display_name,x,wins:yMode==='actual'?standing?.wins:atlas?.simulation?.status==='ready'?sim?.expected_wins:null,playoffs:laRaceProbability(sim,'playoff_probability')};
+      finish:sim?.expected_finish}[mode];
+    return {id:t.team_id,name:t.display_name,x,wins:yMode==='actual'?standing?.wins:sim?.expected_wins,playoffs:laRaceProbability(sim,'playoff_probability')};
   });
   const rows=measures.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.wins));
   return {mode,yMode,labels,yLabels,rows,measures,capability,future};
@@ -334,7 +335,7 @@ function laEvidenceDetail(){
   const entries={
     overview:[['Record','Completed wins, losses and ties.'],['Playoff, bye and title odds','Chances of making the playoffs, earning a first-round bye or winning the championship.'],['Expected wins','Projected final regular-season win total.'],['Max PF','Most points a team could have scored with its eligible starters.'],['—','Unavailable, not zero.']],
     map:[['Wins','Completed regular-season wins.'],['Expected wins','Projected final regular-season win total.'],['First-Round Picks','Picks the team owns in the displayed draft classes, regardless of projected slot.'],['Max PF','Most points a team could have scored with its eligible starters.'],['Median lines','The midpoint of each measure among the teams shown.']],
-    positions:[['Position strength','Starter production for the selected position, relative to the league.'],['Strength Index','100 is the league average for that position.'],['Fixed slots','QB, RB, WR and TE slots, excluding FLEX and SUPERFLEX.'],['Bench depth','Bench players with a forecast.'],['Biggest lineup drop','Largest projected drop in starter points if one player is unavailable.']],
+    positions:[['Position strength','Starter production for the selected slot, compared with the league. Current columns follow configured league starter slots.'],['Strength Index','100 is the league average for that slot or position.'],['Fixed slots','Fixed QB, RB, WR and TE slots exclude FLEX and SUPERFLEX.'],['Bench depth','Bench players with a forecast.'],['Biggest lineup drop','Largest projected drop in starter points if one player is unavailable.']],
     value:[['Broad Market','How a player is valued across dynasty leagues.'],['3-Year Intrinsic','NEXT’s estimate of a player’s on-field contribution under this league’s rules over three seasons.']],
     picks:[['Owned picks','Picks a franchise currently owns, including acquired picks.'],['Projected slot','An estimate of where a pick will land, not a finalized draft position.']],
     owners:[['Completed trades','Trades recorded in the league’s history.'],['Trade network','Connections between owners who have traded with each other.']]

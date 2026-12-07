@@ -161,7 +161,7 @@ def test_final_acceptance_overview_is_full_league_sortable_table() -> None:
     assert "Current Season" in source
     assert "Outlook from Today" in source
     assert "governed simulations using current standings, rosters and Forecast evidence." in source
-    assert "Season-outlook Simulation is unavailable under current Forecast authority." in source
+    assert "Season outlook is unavailable for this snapshot." in source
     assert "sim.status==='ready'" in source
     assert "50,000 simulations using current standings, rosters and forecast evidence." not in source
     for label in ("PF", "PA", "Max PF", "Projected Finish", "Playoffs", "Championship", "Projected Final Wins", "1st Place"):
@@ -173,7 +173,8 @@ def test_final_acceptance_overview_is_full_league_sortable_table() -> None:
     assert "atlas-race-team-sticky" in css
     assert "overflow-x:auto" in css
     assert "Preseason expectation → now" in source
-    assert "ppts + ppts_decimal" in source
+    assert "Most points a team could have scored with its eligible starters." in source
+    assert "laExpandedStandings(standings)" in source
 
 
 def test_final_iphone_polish_uses_one_tappable_rank_strength_map_and_valid_value_dom() -> None:
@@ -181,17 +182,17 @@ def test_final_iphone_polish_uses_one_tappable_rank_strength_map_and_valid_value
     css = _source(ATLAS_CSS)
 
     assert source.count("league-edge-matrix league-edge-map") == 1
-    assert source.count("See positional control at a glance") == 1
+    assert source.count("Position heat map") == 1
     assert "Where does each roster own an actual lineup edge?" not in source
     assert "league-edge-exact" not in source
     assert "positionLensMode:'rank'" in source
     assert 'data-position-lens="rank"' in source
     assert 'data-position-lens="strength"' in source
-    assert "100 = league-average production for that slot." in source
-    assert "Team order does not change between lenses." in source
+    assert "100 is the league average for that slot or position." in source
+    assert "return a.display_name.localeCompare(b.display_name)" in source
     assert "data-room-team" in source
     assert "data-room-position" in source
-    assert "Tap any position to see the players and evidence behind its rank." in source
+    assert "open team-position detail" in source
     assert "league-value-team-select" in source
     assert '<button type="button" class="league-value-row ' not in source
     assert '<div class="league-value-row ' in source
