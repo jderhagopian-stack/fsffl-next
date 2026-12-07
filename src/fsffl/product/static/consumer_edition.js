@@ -151,6 +151,7 @@ window.fsfflEdition = (() => {
     }).join('');
     const ticks=years.filter((year,i)=>i===0||i===years.length-1||
       ((year-first)%Math.max(1,Math.ceil((last-first)/5))===0&&last-year>=(last-first)/10));
+    let skippedBridge=false;
     const paths=data.map((rows,index)=>{
       const dots=rows.map(row=>'<circle data-chart-year="'+row.year+'" cx="'+x(row.year)+'" cy="'+y(row.points)+'" r="3.7" class="'+(row.basis==='Actual'?'actual':'future')+'"><title>'+
         esc(names[index])+' · '+row.year+' · '+esc(row.basis)+' · '+fmt(row.points,1)+' pts</title></circle>').join('');
@@ -159,14 +160,18 @@ window.fsfflEdition = (() => {
       function line(points,style){
         return '<path class="'+style+'" d="'+points.map((row,i)=>(i&&row.year===points[i-1].year+1?'L':'M')+x(row.year)+' '+y(row.points)).join(' ')+'"/>';
       }
-      const bridge=actuals.at(-1);
-      const projected=bridge&&future.length&&bridge.year===future[0].year-1?[bridge,...future]:future;
-      return '<g class="ed-series s'+index+'">'+line(actuals,'actual')+line(projected,'future')+dots+'</g>';
+      const forecastStart=future[0];
+      const actualEnd=forecastStart?actuals.filter(row=>row.year<forecastStart.year).at(-1):null;
+      if(actualEnd&&forecastStart.year-actualEnd.year>1)skippedBridge=true;
+      const bridge=actualEnd?'<path class="future" data-forecast-bridge="" d="M'+x(actualEnd.year)+' '+y(actualEnd.points)+' L'+
+        x(forecastStart.year)+' '+y(forecastStart.points)+'"/>':'';
+      return '<g class="ed-series s'+index+'">'+line(actuals,'actual')+bridge+line(future,'future')+dots+'</g>';
     }).join('');
     return '<div class="ed-production-plot"><div class="ed-series-key">'+names.map((name,i)=>'<b class="s'+i+'">'+esc(name)+'</b>').join('')+
       '</div><small>Season fantasy points · solid actuals, dashed '+esc(basis.toLowerCase())+'</small>'+
       '<svg viewBox="0 0 430 182" role="img" aria-label="'+esc(names.join(' and ')+' annual fantasy points, actual and '+basis)+'">'+axis+paths+
-      ticks.map(year=>'<text x="'+x(year)+'" y="175" text-anchor="middle">'+year+'</text>').join('')+'</svg></div>';
+      ticks.map(year=>'<text x="'+x(year)+'" y="175" text-anchor="middle">'+year+'</text>').join('')+'</svg>'+
+      (skippedBridge?'<p class="ed-measure-note">The dashed transition connects the last recorded actual to the first projection. Years without data have no point.</p>':'')+'</div>';
   }
 
   // Compare only matching annual observations. Keep actuals and forecast medians separate.
