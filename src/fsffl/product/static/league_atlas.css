@@ -1468,14 +1468,25 @@
   display:inline-block;margin:0;color:#09634d;background:#e1f0e9;
   padding:.14rem .32rem;border-radius:.25rem;white-space:nowrap;font-size:.73rem;font-weight:750;
 }
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list {
-  padding:.5rem .6rem;margin:.12rem 0 .55rem;border:1px solid #d0e1db;border-radius:.4rem;background:#eff7f3;
+
+.fsffl-experience .league-atlas-content .atlas-capital-outgoing>section {
+  margin:.15rem 0 .12rem;min-width:0;
 }
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list h4 {margin:0;color:#173951;font:700 .98rem/1.2 var(--nx-editorial,Georgia),serif}
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list ul {list-style:none;padding:0;margin:.2rem 0 0}
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list li {
-  display:grid;grid-template-columns:minmax(3.9rem,max-content) minmax(0,1fr);gap:.18rem .42rem;
-  border-top:1px solid #dce9e3;padding:.4rem 0;font-size:.73rem;line-height:1.25;overflow-wrap:anywhere;
+.fsffl-experience .league-atlas-content .atlas-capital-outgoing h4,
+.fsffl-experience .league-atlas-content .atlas-capital-estimates h4 {
+  margin:0 0 .45rem;color:#173951;font:700 1.02rem/1.2 var(--nx-editorial,Georgia),serif;
 }
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list li:first-child {border-top:0}
-.fsffl-experience .league-atlas-content .atlas-capital-outgoing-list li small {grid-column:2;color:#35566a;font-size:.69rem}
+.fsffl-experience .league-atlas-content .atlas-capital-status.traded {background:#f7efd9;color:#634d1f}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates {min-width:0;margin:0}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates>summary {
+  font-size:.83rem;min-height:44px;line-height:1.23;scroll-margin-top:120px;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates>section {padding:.48rem .2rem;min-width:0}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates>section p {margin:.25rem 0 .45rem;font-size:.73rem;color:#35566a}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates ul {margin:0 0 .6rem;padding:0;list-style:none}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates li {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:.34rem .65rem;
+  padding:.52rem .45rem;border-top:1px solid #d6e4e7;background:#f2f7f9;
+  color:#15324b;font-size:.73rem;line-height:1.25;overflow-wrap:anywhere;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-estimates li small {display:block;margin-top:.15rem;color:#35566a;font-size:.68rem}
