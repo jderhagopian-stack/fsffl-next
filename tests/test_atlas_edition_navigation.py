@@ -19,7 +19,11 @@ const src=process.argv[1];
 let rosterOpen=false;
 const ctx={document:{querySelector(selector){
   assert.equal(selector,'#generic-screen .panel');
-  return {querySelector(key){assert.equal(key,'.nx-value-roster');return {open:rosterOpen};}};
+  return {querySelector(key){
+    if(key==='.nx-value-roster') return {open:rosterOpen};
+    assert.ok(['.atlas-capital-more','.atlas-capital-estimates'].includes(key),key);
+    return null;
+  }};
 }},state:{route:'league_comparison',context:{user_id:'owner',league_id:'league',team_id:'a',state_id:'s',publication_generation_id:'pub',season:2026}},
   window:{fsfflStudioEnabled:true,addEventListener(){},fsfflEdition:{choices:(_,attr,choices)=>choices.map(([k,label])=>'<button data-'+attr+'="'+k+'">'+label+'</button>').join('')},
     fsfflMobile:{esc:String,fmt:(v,d)=>Number.isFinite(v)?v.toFixed(d):'—',stats:r=>JSON.stringify(r),link:(a,b,c)=>'<button data-'+a+'="'+b+'">'+c+'</button>'},
