@@ -137,6 +137,7 @@
     button.onclick=async()=>{
       const snapshot={...context()};
       const active=()=>section.isConnected&&['user_id','team_id','league_id','state_id','publication_generation_id'].every(k=>context()[k]===snapshot[k]);
+      if(!active()||button.disabled)return;
       button.disabled=true;result.textContent='Reading player seasons…';
       try{
         const reports=await Promise.all(players.map(player=>readPlayerSeasons(player,snapshot)));
@@ -144,6 +145,7 @@
         const names=players.map(p=>p.full_name),series=reports.map(r=>r.rows);
         result.innerHTML='<label class="ed-line-choice">Forecast line<select><option>Forecast median</option><option>Forecast expected</option></select></label><div data-ed-lines></div>';
         const select=result.querySelector('select');
+        if(pair)select.value='Forecast expected';
         function draw(){
           const plotted=series.map(points=>points.filter(r=>r.basis==='Actual'||r.basis===select.value));
           const view=result.querySelector('[data-ed-lines]');
@@ -153,7 +155,7 @@
           view.innerHTML=window.fsfflEdition.productionChart(names,plotted,select.value)+
             (missingMedian?'<p class="ed-measure-note">Some seasons have an expected forecast only. Select Forecast expected to inspect them.</p>':'')+
             (pair&&years.length?'<label class="ed-line-choice">Inspect season<select data-ed-year>'+years.map(year=>'<option>'+year+'</option>').join('')+'</select></label><output class="ed-pair-season" aria-live="polite"></output>':'')+
-            (pair?window.fsfflEdition.annualComparison(names,plotted):'');
+            (pair?'<details class="nx-annual-evidence"><summary>See season-by-season values</summary>'+window.fsfflEdition.annualComparison(names,plotted)+'</details>':'');
           const yearControl=view.querySelector('[data-ed-year]');
           if(!yearControl)return;
           function inspectYear(){
@@ -176,13 +178,19 @@
         const pending=reports.some(r=>r.pending);
         if(pending)result.insertAdjacentHTML('beforeend','<p>Historical seasons are loading. Check again for the full trajectory.</p>');
         button.hidden=!pending;button.textContent='Check historical seasons';
-      }catch(error){if(active())result.textContent=error.message||'Season evidence unavailable.';}
+      }catch(error){if(active()){result.textContent=error.message||'Season evidence unavailable.';button.hidden=false;button.textContent='Try season history again';}}
       finally{if(active())button.disabled=false;}
     };
+    if(pair){
+      button.hidden=true;
+      result.textContent='Loading actual and projected seasons…';
+      // A changing search/filter can replace this view before the request starts.
+      setTimeout(()=>{if(section.isConnected)button.onclick();},300);
+    }
   }
   function wireAnnualComparison(body,rows) {
     const choices=[...body.querySelectorAll('[data-mf-compare]')];
-    if(choices.length===2)wireProduction(body,choices.map(choice=>rows.find(row=>row.player_id===choice.value)),true);
+    if(choices.length===2)wireProduction(body.querySelector('[data-compare-production]')||body,choices.map(choice=>rows.find(row=>row.player_id===choice.value)),true);
   }
   function scoutingGapShortlists(rows, managedTeamId) {
     const hasTeam=managedTeamId!=null&&String(managedTeamId)!=='';
@@ -196,7 +204,9 @@
   }
   function scoutingBody(body){
     const m=window.fsfflMobile,rows=boardRows(),f=market.boardFilters;
-    const search='<label class="mf-field mf-search">Search players<input type="search" class="board-search" placeholder="Name, team or position" value="'+esc(f.query)+'"></label>';
+    const comparing=scoutingPage==='compare';
+    const expanded=comparing?Boolean(body.querySelector('.nx-compare-tools details')?.open):Boolean(f.position||f.owner);
+    const search='<label class="mf-field mf-search">'+(comparing?'':'Search players')+'<input type="search" aria-label="Search players" class="board-search" placeholder="'+(comparing?'Find players':'Name, team or position')+'" value="'+esc(f.query)+'"></label>';
     const positions=[...new Set(market.playerRows.map(r=>r.position).filter(Boolean))].sort();
     const owners=[...new Map(market.playerRows.filter(r=>r.owner_team_id).map(r=>[r.owner_team_id,r.owner_team_name])).entries()];
     const ownerFilter='<label class="mf-field">Franchise<select data-ed-owner><option value="">All franchises</option>'+owners.map(([id,name])=>'<option value="'+esc(id)+'" '+(id===f.owner?'selected':'')+'>'+esc(name||id)+'</option>').join('')+'</select></label>';
@@ -206,7 +216,7 @@
     const gapRows=players=>players.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(row.owner_team_name||row.roster_status)+'</small></span>'+
       '<strong>'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
-    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
+    const toolbar='<div class="ed-searchbar'+(comparing?' nx-compare-tools':'')+'">'+search+'<details class="mf-scout-filters" '+(expanded?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+(comparing&&f.owner?' · Team':'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
     const discover=scoutingPage==='compare'?'':'<div class="ed-spread ed-scout-layout">'+m.playerPlot(rows,inspectedPlayer,playerActionContext)+'<aside class="ed-rail">'+
       m.section('On the scouting board',gapRows(gaps.buy)||'<p>No acquisition candidates with a positive gap match these filters.</p>','Potential buys · 3-Year Intrinsic above Broad Market')+
       (gaps.sell.length?m.section('Potential sells from your roster',gapRows(gaps.sell),'Broad Market above 3-Year Intrinsic'):'')+
