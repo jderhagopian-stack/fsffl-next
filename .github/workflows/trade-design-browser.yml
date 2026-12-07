@@ -1,0 +1,47 @@
+name: Trade design browser proof
+on:
+  push:
+    branches: [qa/trade-design-proof-20261207]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install browser driver
+        run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Measure identical trades and controls before and after
+        run: |
+          set -e
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          mkdir -p /tmp/trade-before
+          git archive 64282c544eec029a04e2090735bd7d3d051b45fb src/fsffl/product/static | tar -x -C /tmp/trade-before
+          BEFORE=/tmp/trade-before/src/fsffl/product/static
+          REVIEW_STATIC="$BEFORE" REVIEW_OUT=trade-design-captures/before node scripts/trade_evaluate_design_capture.cjs
+          node scripts/trade_discover_design_capture.cjs "$BEFORE" trade-design-captures/before
+          REVIEW_DENSE=1 REVIEW_OUT=trade-design-captures/after node scripts/trade_evaluate_design_capture.cjs
+          REVIEW_DENSE=1 node scripts/trade_discover_design_capture.cjs src/fsffl/product/static trade-design-captures/after
+          node <<'JS'
+          const fs=require('fs'), assert=require('assert/strict');
+          const paths=['Evaluate-390','Discover-390'];
+          const results=Object.fromEntries(paths.map(p=>[p,Object.fromEntries(['before','after'].map(s=>[s,JSON.parse(fs.readFileSync('trade-design-captures/'+s+'/'+p+'.json','utf8'))]))]));
+          const e=results[paths[0]],d=results[paths[1]];
+          console.log(JSON.stringify(results,null,2));
+          fs.writeFileSync('trade-design-captures/density-summary.json',JSON.stringify(results,null,2));
+          assert(e.before.titleTop-e.after.titleTop>=20,'Evaluate must materially move odds up');
+          assert(d.before.firstOfferTop-d.after.firstOfferTop>=20,'Discover must materially move first offer up');
+          assert(d.before.effectsTop>d.after.effectsTop,'Discover must bring the offer effects up');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trade-design-density-proof
+          path: trade-design-captures/
+          if-no-files-found: error
