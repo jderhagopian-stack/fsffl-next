@@ -1,0 +1,17 @@
+name: Trade annual lineup review
+on:
+  push:
+    branches: [qa/trade-design-proof-20261207]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[dev,web]'
+      - run: pytest -q tests/test_trade_annual_lineup.py
