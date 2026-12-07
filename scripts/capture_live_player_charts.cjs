@@ -10,6 +10,7 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
  fs.mkdirSync('interface-audit/'+build,{recursive:true});
  for(const width of [390]){
   const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  page.setDefaultTimeout(7000);
   const faults=[];page.on('pageerror',e=>faults.push(e.message));
   await page.setContent('<!doctype html><html class="fsffl-experience"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="generic-screen" class="main-panel"><article class="panel"></article></main></body></html>');
   for(const f of [...css,'league_atlas.css'])await page.addStyleTag({path:root+'/'+f});
@@ -42,7 +43,6 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
   const production=page.locator('.ed-production');
   await production.locator('svg').waitFor();
   await production.locator('.ed-line-choice select').first().selectOption('Forecast expected');
-  await production.locator('.ed-line-choice select').last().selectOption('Forecast expected');
   await production.locator('[data-ed-year]').selectOption('2027');
   assert.match(await production.textContent(),/268/);
   const compareStroke=await production.locator('path.future').first().evaluate(el=>getComputedStyle(el).strokeDasharray);
