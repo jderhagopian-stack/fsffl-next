@@ -1,0 +1,24 @@
+name: Trade partner picker phone proof
+on:
+  push:
+    branches: ['qa/trade-partner-picker-20261207']
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          node scripts/trade_partner_browser_qa.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trade-partner-phone-proof
+          path: experience-captures/*.png
+          if-no-files-found: error
