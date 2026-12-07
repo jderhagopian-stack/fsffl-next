@@ -317,7 +317,7 @@ function laGraphicCapital(){
   const stamp=String(atlas.as_of??'').match(/^\d{4}-\d{2}-\d{2}/)?.[0];
   const choose='<div class="atlas-capital-dock"><div><small>Draft capital</small><strong>'+m.esc(year)+' pick ownership</strong></div>'+
     '<label class="field-role"><span>Draft year</span><select data-capital-year>'+seasons.map(v=>'<option value="'+v+'" '+(v===year?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>';
-  const ownership=held?.length?'<table class="atlas-capital-trail-table"><thead><tr><th scope="col">Round</th><th scope="col">Original owner</th><th scope="col">Current owner</th><th scope="col">Status</th></tr></thead><tbody>'+
+  const ownership=held?.length?'<table class="atlas-capital-trail-table"><thead><tr><th scope="col" aria-label="Round">Rd</th><th scope="col" aria-label="Original owner">Original</th><th scope="col" aria-label="Current owner">Current</th><th scope="col">Status</th></tr></thead><tbody>'+
     held.slice().sort((a,b)=>Number(a.round)-Number(b.round)).map(row=>{
       const origin=typeof row.original_team_name==='string'&&row.original_team_name.trim()?row.original_team_name:find(row.original_team_id)?.team_name;
       const owner=typeof row.owner_team_name==='string'&&row.owner_team_name.trim()?row.owner_team_name:find(row.owner_team_id)?.team_name||selected.team_name;
