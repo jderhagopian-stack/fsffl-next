@@ -34,7 +34,7 @@ for key, label, unit, window, explanation in (
     ("starterPoints", "Starting lineup projection", "pts", "snapshot", "Sum of complete nonnegative full-season starter projections."),
     ("topThree", "Top-three starter share", "%", "snapshot", "Share of starting points from the three highest projections. Requires at least three starters."),
     ("ageGap", "Production age minus roster age", "years", "snapshot", "Production-weighted starter age minus the complete roster mean at this cutoff."),
-    ("firsts", "Confirmed first-round rights", "rights", "snapshot", "First-round rights held in the recorded draft inventory. Requires complete confirmed first-round ownership."),
+    ("firsts", "First-Round Picks", "picks", "snapshot", "Counts first-round picks each franchise owns in the recorded draft inventory, regardless of projected slot. Only shown when ownership is complete."),
     ("pointsFor", "Points scored", "pts", "weekly", "Total fantasy points on covered regular-season scorecards."),
     ("perGame", "Scoring average", "pts/game", "weekly", "Points per game across the complete weekly slates included."),
     ("ceiling", "Best weekly score", "pts", "weekly", "Highest observed score through the selected week."),
