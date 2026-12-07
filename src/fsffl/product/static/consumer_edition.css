@@ -868,3 +868,67 @@ html.fsffl-experience{
 .fsffl-experience .league-atlas-north-star .nx-atlas-value-reference .nx-value-feature .league-value-modes>button{
  min-width:0;width:100%;min-height:35px;padding:3px 2px;font-size:.69rem;line-height:1.15;text-align:center;
 }
+
+/* Players controls use the same touch-sized paper and jade styling as the other tabs. */
+.fsffl-experience #market-ns-body .nx-rank-positions .ed-choice-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px}
+.fsffl-experience #market-ns-body .nx-rank-positions button{min-height:44px;padding:6px 4px;border-radius:7px;font:700 .9rem/1.2 system-ui;color:#213d51;background:#f4f8fa;border:1px solid #c5d6dd}
+.fsffl-experience #market-ns-body .nx-rank-positions button[aria-pressed=true]{color:#fff;background:#08644f;border-color:#08644f}
+.fsffl-experience #market-ns-body .market-ns-board-advanced{border:1px solid #c5d6dd;border-radius:8px;background:#f8fafb;margin:6px 0}
+.fsffl-experience #market-ns-body .market-ns-board-advanced>summary{display:flex;align-items:center;min-height:44px;padding:6px 10px;color:#0d5e4d;font:700 .87rem/1.2 system-ui}
+.fsffl-experience #market-ns-body .market-ns-board-advanced>summary::before{content:'+';margin-right:8px}
+.fsffl-experience #market-ns-body .market-ns-board-advanced[open]>summary::before{content:'−'}
+.fsffl-experience #market-ns-body .market-ns-board-controls select,.fsffl-experience #market-ns-body .ranking-controls :is(select,button){min-height:44px;font-size:.88rem}
+.fsffl-experience #market-ns-body>.nx-compare-tools{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;margin:0 0 6px}
+.fsffl-experience .nx-compare-tools .mf-search{margin:0;min-width:0}
+.fsffl-experience .nx-compare-tools .mf-search input{height:44px;margin:0;font-size:16px}
+.fsffl-experience .nx-compare-tools .mf-scout-filters>summary{display:flex;justify-content:center;min-height:44px;margin:0;padding:0 8px;border:1px solid #b9d3cc;border-radius:7px;background:#eef7f3;white-space:nowrap}
+.fsffl-experience #market-ns-body>.nx-compare-tools:has(details[open]){grid-template-columns:minmax(0,1fr)}
+.fsffl-experience .nx-compare-tools .mf-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:4px 0 0}
+.fsffl-experience .nx-compare-tools .mf-filter-row select{max-width:100%;min-width:0;min-height:40px}
+.fsffl-experience .nx-compare-tools .mf-clear{grid-column:1/-1;justify-self:start;min-height:36px}
+.fsffl-experience [data-compare-production]>.ed-production{margin:8px 0;padding:9px 0;border:0;border-block:1px solid #d7e4e6;border-radius:0;background:transparent}
+.fsffl-experience [data-compare-production] .ed-production h3{margin:0 0 5px}
+.fsffl-experience [data-compare-production] .ed-production-plot{padding:5px 0}
+.fsffl-experience [data-compare-production] :is(.nx-annual-evidence,.ed-forecast-key)>summary{min-height:39px;display:flex;align-items:center;color:#115f4d;font-weight:650;cursor:pointer}
+.fsffl-experience [data-compare-production] .nx-annual-evidence>summary::before,.fsffl-experience [data-compare-production] .ed-forecast-key>summary::before{content:'›';margin-right:6px}
+.fsffl-experience [data-compare-production] details[open]>summary::before{transform:rotate(90deg)}
+.fsffl-experience .nx-compare-subhead{margin:10px 0 2px}
+
+.fsffl-experience #market-ns-body:has(.ranking-list)>.board-search{width:100%;min-height:44px;padding:6px 10px;border:1px solid #c5d6dd;border-radius:7px;background:#f8fafb;color:#213d51;font:500 16px/1.2 system-ui}
+
+/* Trade Discover: one compact form, with the same controls in the open editor. */
+.fsffl-experience .ed-trade-plan.nx-trade-search{min-width:0;padding:12px;display:grid;gap:8px;align-content:start}
+.fsffl-experience .nx-trade-search>header{padding:0;margin:0;border:0;display:block}
+.fsffl-experience .nx-trade-search>header small{display:block;color:#226756;text-transform:uppercase;letter-spacing:.08em;font-weight:750;font-size:.7rem}
+.fsffl-experience .nx-trade-search>header h2{margin:2px 0 0;line-height:1.08}
+.fsffl-experience .ed-trade-plan .nx-search-goals>.ed-choice-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.fsffl-experience .ed-trade-plan .nx-search-goals button{min-height:44px;padding:3px;white-space:normal;font:700 .73rem/1.15 system-ui;border-radius:6px}
+.fsffl-experience .ed-trade-plan .nx-search-goals button[aria-pressed=true]{background:#08644f;color:white;border-color:#08644f}
+.fsffl-experience .ed-trade-plan .nx-search-partner label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin:0;min-width:0;font:650 .8rem system-ui}
+.fsffl-experience .ed-trade-plan :is(.nx-search-partner,.nx-search-grid) select{min-width:0;max-width:100%;width:100%;min-height:44px;padding:5px 7px;font-size:16px;background:#f5f9fa}
+.fsffl-experience .ed-trade-plan .nx-trade-filters{margin:0;padding:0;border:1px solid #cfdfdf;border-radius:6px;background:#f5f9f8;min-width:0}
+.fsffl-experience .ed-trade-plan :is(.nx-trade-filters,.nx-search-group)>summary{min-height:44px;display:flex;align-items:center;padding:5px 8px;color:#0d5c4d;font:700 .8rem/1.2 system-ui;cursor:pointer}
+.fsffl-experience .ed-trade-plan :is(.nx-trade-filters,.nx-search-group)>summary::before{content:'›';margin-right:6px;font-size:1.1rem}
+.fsffl-experience .ed-trade-plan :is(.nx-trade-filters,.nx-search-group)[open]>summary::before{transform:rotate(90deg)}
+.fsffl-experience .ed-trade-plan .nx-search-editor{display:grid;gap:7px;padding:0 7px 7px;min-width:0}
+.fsffl-experience .ed-trade-plan .nx-search-editor fieldset{min-width:0;border:1px solid #d5e3e5;border-radius:6px;background:#fff;padding:5px 7px 7px;margin:0}
+.fsffl-experience .ed-trade-plan .nx-search-editor legend{padding:0 3px;color:#1f4156;font:750 .76rem system-ui}
+.fsffl-experience .ed-trade-plan .nx-search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
+.fsffl-experience .ed-trade-plan .nx-search-grid label{display:grid;gap:3px;min-width:0;font:650 .73rem/1.2 system-ui}
+.fsffl-experience .ed-trade-plan .nx-search-grid label:last-child{grid-column:1/-1}
+.fsffl-experience .ed-trade-plan .nx-search-switches{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}
+.fsffl-experience .ed-trade-plan :is(.nx-search-check,.nx-search-switches>button){display:inline-flex;align-items:center;gap:5px;min-height:40px;margin:0;padding:4px 7px;border:1px solid #bcd3cf;border-radius:5px;background:#f6faf9;color:#1d4053;font:700 .72rem/1.2 system-ui;overflow-wrap:anywhere}
+.fsffl-experience .ed-trade-plan .nx-search-check input{appearance:auto;width:16px;height:16px;margin:0;flex:0 0 16px;accent-color:#08644f}
+.fsffl-experience .ed-trade-plan .nx-search-switches>button[aria-pressed=true]{background:#08644f;color:#fff}
+.fsffl-experience .ed-trade-plan .nx-search-protect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:0 6px 6px}
+.fsffl-experience .ed-trade-plan .nx-search-note{margin:3px 5px 6px;font:.73rem/1.35 system-ui;color:#355568}
+.fsffl-experience .ed-trade-plan .nx-search-editor>details{border:1px solid #d5e3e5;border-radius:6px}
+.fsffl-experience .ed-trade-plan button[data-se-run]{width:100%;min-height:44px;margin:0;border-radius:6px;font-weight:750}
+.fsffl-experience .ed-trade-plan .nx-applied-fields{display:grid;gap:8px}
+
+/* The package heading owns the partner selector when its scoped roster is ready. */
+.fsffl-experience .mf-trade-intro:has([data-deal-partner]) .deal-heading .deal-partner{display:none}
+.fsffl-experience .deal-ticket:has(.nx-deal-matchup)>header{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.fsffl-experience .deal-ticket .nx-deal-matchup{display:grid;grid-template-columns:minmax(0,.85fr) auto minmax(0,1.2fr);gap:6px;align-items:center;min-width:0}
+.fsffl-experience .deal-ticket .nx-deal-matchup b{overflow-wrap:anywhere}
+.fsffl-experience .deal-ticket .nx-deal-matchup select{min-width:0;width:100%;min-height:44px;padding:4px 7px;border:1px solid #b8d3cd;border-radius:6px;background:#f0f8f5;color:#0c594b;font:650 16px/1.2 system-ui}

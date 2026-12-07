@@ -120,12 +120,13 @@
     }
     const validHistory=history?.status==='ready'&&history.league_state_id===snapshot.state_id&&history.player_id===player.player_id&&
       (!history.publication_generation_id||history.publication_generation_id===snapshot.publication_generation_id);
-    const actual=validHistory?(history.seasons||[]).map(r=>({year:r.season,basis:'Actual',points:r.fantasy_points})):[];
+    const actual=validHistory?(history.seasons||[]).filter(r=>Number.isInteger(r.season)&&finite(r.fantasy_points)).map(r=>({year:r.season,basis:'Actual',points:r.fantasy_points})):[];
+    const historyState=validHistory?(actual.length?'ready':'empty'):history?.status==='loading'?'loading':'unavailable';
     const future=(profile.forecast?.rows||[]).filter(r=>r.year_index===1||profile.forecast.future_freshness?.status==='current');
     return {vintages:window.fsfflEdition.forecastVintages(profile),rows:actual.concat(future.flatMap(r=>[
       {year:r.target_season,basis:'Forecast median',points:r.uncertainty?.p50},
       {year:r.target_season,basis:'Forecast expected',points:r.fantasy_points}
-    ])),pending:history?.status==='loading'};
+    ])),historyState};
   }
   function wireProduction(container,players,pair) {
     const section=document.createElement('section');
@@ -137,13 +138,21 @@
     button.onclick=async()=>{
       const snapshot={...context()};
       const active=()=>section.isConnected&&['user_id','team_id','league_id','state_id','publication_generation_id'].every(k=>context()[k]===snapshot[k]);
-      button.disabled=true;result.textContent='Reading player seasons…';
+      if(!active()||button.disabled)return;
+      const lastBasis=result.querySelector('.ed-line-choice select')?.value;
+      const lastYear=result.querySelector('[data-ed-year]')?.value;
+      const existingChart=Boolean(result.querySelector('[data-ed-lines]'));
+      section.querySelector('[data-history-notice]')?.remove();
+      button.disabled=true;
+      if(existingChart)button.textContent='Checking historical seasons…';
+      else result.textContent='Reading player seasons…';
       try{
         const reports=await Promise.all(players.map(player=>readPlayerSeasons(player,snapshot)));
         if(!active())return;
         const names=players.map(p=>p.full_name),series=reports.map(r=>r.rows);
         result.innerHTML='<label class="ed-line-choice">Forecast line<select><option>Forecast median</option><option>Forecast expected</option></select></label><div data-ed-lines></div>';
         const select=result.querySelector('select');
+        select.value=lastBasis||(pair?'Forecast expected':'Forecast median');
         function draw(){
           const plotted=series.map(points=>points.filter(r=>r.basis==='Actual'||r.basis===select.value));
           const view=result.querySelector('[data-ed-lines]');
@@ -153,7 +162,7 @@
           view.innerHTML=window.fsfflEdition.productionChart(names,plotted,select.value)+
             (missingMedian?'<p class="ed-measure-note">Some seasons have an expected forecast only. Select Forecast expected to inspect them.</p>':'')+
             (pair&&years.length?'<label class="ed-line-choice">Inspect season<select data-ed-year>'+years.map(year=>'<option>'+year+'</option>').join('')+'</select></label><output class="ed-pair-season" aria-live="polite"></output>':'')+
-            (pair?window.fsfflEdition.annualComparison(names,plotted):'');
+            (pair?'<details class="nx-annual-evidence"><summary>See season-by-season values</summary>'+window.fsfflEdition.annualComparison(names,plotted)+'</details>':'');
           const yearControl=view.querySelector('[data-ed-year]');
           if(!yearControl)return;
           function inspectYear(){
@@ -163,7 +172,7 @@
               return '<div><b>'+esc(name)+'</b><span>'+ (readings.join('<br>')||'No observation')+'</span></div>';
             }).join('');
           }
-          yearControl.value=String(years.at(-1));yearControl.onchange=inspectYear;inspectYear();
+          yearControl.value=years.includes(Number(lastYear))?lastYear:String(years.at(-1));yearControl.onchange=inspectYear;inspectYear();
           view.querySelector('svg')?.addEventListener('click',e=>{
             const dot=e.target.closest('[data-chart-year]');
             if(dot){yearControl.value=dot.dataset.chartYear;inspectYear();}
@@ -173,33 +182,58 @@
         const vintages=document.createElement('details');vintages.className='ed-forecast-key';
         vintages.innerHTML='<summary>Forecast vintages</summary>'+reports.map((report,i)=>'<h4>'+esc(names[i])+'</h4>'+report.vintages).join('');
         result.append(vintages);
-        const pending=reports.some(r=>r.pending);
-        if(pending)result.insertAdjacentHTML('beforeend','<p>Historical seasons are loading. Check again for the full trajectory.</p>');
-        button.hidden=!pending;button.textContent='Check historical seasons';
-      }catch(error){if(active())result.textContent=error.message||'Season evidence unavailable.';}
+        const retry=reports.some(r=>['loading','unavailable'].includes(r.historyState));
+        const status={loading:'Historical seasons are loading.',unavailable:'Historical seasons couldn’t be loaded.',empty:'No recorded historical seasons.'};
+        const notes=reports.map((report,i)=>status[report.historyState]?'<li><b>'+esc(names[i])+':</b> '+status[report.historyState]+'</li>':'').join('');
+        if(notes)result.insertAdjacentHTML('beforeend','<ul class="ed-measure-note">'+notes+'</ul>');
+        button.hidden=!retry;button.textContent='Check historical seasons';
+      }catch(error){if(active()){
+        const message=error.message||'Season evidence unavailable.';
+        if(existingChart){const next=document.createElement('p');next.dataset.historyNotice='';next.className='ed-measure-note';next.setAttribute('role','status');next.textContent=message;result.after(next);}
+        else result.textContent=message;
+        button.hidden=false;button.textContent='Try season history again';
+      }}
       finally{if(active())button.disabled=false;}
     };
+    if(pair){
+      button.hidden=true;
+      result.textContent='Loading actual and projected seasons…';
+      // A changing search/filter can replace this view before the request starts.
+      setTimeout(()=>{if(section.isConnected)button.onclick();},300);
+    }
   }
   function wireAnnualComparison(body,rows) {
     const choices=[...body.querySelectorAll('[data-mf-compare]')];
-    if(choices.length===2)wireProduction(body,choices.map(choice=>rows.find(row=>row.player_id===choice.value)),true);
+    if(choices.length===2)wireProduction(body.querySelector('[data-compare-production]')||body,choices.map(choice=>rows.find(row=>row.player_id===choice.value)),true);
+  }
+  function scoutingGapShortlists(rows, managedTeamId) {
+    const hasTeam=managedTeamId!=null&&String(managedTeamId)!=='';
+    const isOwn=row=>hasTeam&&row.owner_team_id!=null&&String(row.owner_team_id)===String(managedTeamId);
+    const comparable=rows.filter(row=>[row.market_percentile,row.intrinsic_percentile].every(v=>finite(v)&&v>=0&&v<=1)&&finite(row.value_gap));
+    const canAcquire=row=>row.owner_team_id!=null?hasTeam&&!isOwn(row):row.roster_status==='available';
+    return {
+      buy:comparable.filter(row=>row.value_gap>0&&canAcquire(row)).sort((a,b)=>b.value_gap-a.value_gap).slice(0,3),
+      sell:comparable.filter(row=>row.value_gap<0&&isOwn(row)).sort((a,b)=>a.value_gap-b.value_gap).slice(0,3)
+    };
   }
   function scoutingBody(body){
     const m=window.fsfflMobile,rows=boardRows(),f=market.boardFilters;
-    const search='<label class="mf-field mf-search">Search players<input type="search" class="board-search" placeholder="Name, team or position" value="'+esc(f.query)+'"></label>';
+    const comparing=scoutingPage==='compare';
+    const expanded=comparing?Boolean(body.querySelector('.nx-compare-tools details')?.open):Boolean(f.position||f.owner);
+    const search='<label class="mf-field mf-search">'+(comparing?'':'Search players')+'<input type="search" aria-label="Search players" class="board-search" placeholder="'+(comparing?'Find players':'Name, team or position')+'" value="'+esc(f.query)+'"></label>';
     const positions=[...new Set(market.playerRows.map(r=>r.position).filter(Boolean))].sort();
     const owners=[...new Map(market.playerRows.filter(r=>r.owner_team_id).map(r=>[r.owner_team_id,r.owner_team_name])).entries()];
     const ownerFilter='<label class="mf-field">Franchise<select data-ed-owner><option value="">All franchises</option>'+owners.map(([id,name])=>'<option value="'+esc(id)+'" '+(id===f.owner?'selected':'')+'>'+esc(name||id)+'</option>').join('')+'</select></label>';
     const filters='<label class="mf-field">Position<select data-mf-position><option value="">All positions</option>'+positions.map(pos=>'<option '+(pos===f.position?'selected':'')+'>'+esc(pos)+'</option>').join('')+'</select></label>';
     const clear='<button type="button" class="mf-clear" data-mf-clear>Reset filters</button>';
-    const covered=scoutingPage==='compare'?[]:rows.filter(r=>[r.market_percentile,r.intrinsic_percentile].every(v=>finite(v)&&v>=0&&v<=1));
-    const spot=covered.sort((a,b)=>Math.abs(b.value_gap)-Math.abs(a.value_gap)).slice(0,3);
-    const spotlight=spot.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
+    const gaps=scoutingPage==='compare'?{buy:[],sell:[]}:scoutingGapShortlists(rows,context().team_id);
+    const gapRows=players=>players.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(row.owner_team_name||row.roster_status)+'</small></span>'+
       '<strong>'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
-    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
+    const toolbar='<div class="ed-searchbar'+(comparing?' nx-compare-tools':'')+'">'+search+'<details class="mf-scout-filters" '+(expanded?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+(comparing&&f.owner?' · Team':'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
     const discover=scoutingPage==='compare'?'':'<div class="ed-spread ed-scout-layout">'+m.playerPlot(rows,inspectedPlayer,playerActionContext)+'<aside class="ed-rail">'+
-      (spot.length?m.section('On the scouting board',spotlight,'Largest gaps · 3-Year minus Market percentile'):'')+
+      m.section('On the scouting board',gapRows(gaps.buy)||'<p>No acquisition candidates with a positive gap match these filters.</p>','Potential buys · 3-Year Intrinsic above Broad Market')+
+      (gaps.sell.length?m.section('Potential sells from your roster',gapRows(gaps.sell),'Broad Market above 3-Year Intrinsic'):'')+
       m.section('Explore players',m.link('mf-next','rankings','Player rankings','Order the field by a single measure')+m.link('mf-next','compare','Head to head','Compare production and independent values')+m.link('mf-next','free_agents','Available talent','Open your league’s free agents'))+'</aside></div>';
     body.innerHTML=toolbar+(scoutingPage==='compare'?m.comparePlayers(rows,comparedPlayers,playerActionContext):discover);
     body.querySelector('.board-search').oninput=e=>{const caret=e.target.selectionStart;f.query=e.target.value;scoutingBody(body);const next=body.querySelector('.board-search');next.focus({preventScroll:true});next.setSelectionRange(caret,caret);};

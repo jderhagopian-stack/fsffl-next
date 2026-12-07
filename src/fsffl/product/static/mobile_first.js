@@ -70,8 +70,8 @@ window.fsfflMobile = (() => {
       return '<button class="ed-profile-link" data-player-intelligence-id="'+esc(player.player_id)+'" '+contextAttrs(player)+
         '>Open '+esc(player.full_name)+' ↗</button>';
     }
-    return section('Head-to-head measures','<div class="mf-match">'+select(a,0)+select(b,1)+
-      '</div><p class="nx-compare-key"><span>'+esc(a.full_name)+'</span><span>'+esc(b.full_name)+'</span></p><div class="mf-compare">'+playerMeasures.map(([key,label])=>{
+    return section('Compare players','<div class="mf-match">'+select(a,0)+select(b,1)+
+      '</div><div data-compare-production></div><h4 class="nx-compare-subhead">Head-to-head measures</h4><p class="nx-compare-key"><span>'+esc(a.full_name)+'</span><span>'+esc(b.full_name)+'</span></p><div class="mf-compare">'+playerMeasures.map(([key,label])=>{
       const av=a[key],bv=b[key],max=Math.max(av||0,bv||0,1);
       const both=[av,bv].every(n=>Number.isFinite(n)&&n>=0);
       const fill=value=>both?'<i style="--fill:'+100*value/max+'%"></i>':'<i class="ed-no-bar"></i>';

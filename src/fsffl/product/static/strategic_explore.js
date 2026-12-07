@@ -40,6 +40,32 @@
     const positions=[...new Set((view.browser?.counterparties||[]).flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='player').map(a=>a.detail)).filter(Boolean))].sort();
     return `<details class="se-refine"${view.expanded?' open':''}><summary><span><b>Refine your search</b><small>Target or offer an asset, protect players, or choose a partner.</small></span><span aria-hidden="true">＋</span></summary><div class="se-refine-fields"><fieldset class="se-protect"><legend>Look for · combine with any priorities</legend><label><input type="checkbox" data-se-young${view.young?' checked':''}><span>Players age 26 &amp; under</span></label><label><input type="checkbox" data-se-picks${view.picks?' checked':''}><span>Draft picks</span></label></fieldset>${view.browserError?`<p role="alert">${esc(view.browserError)}</p>`:''}<label class="se-field"><span>Player position</span><select data-se-position${!view.browser?' disabled':''}>${option('','Any position',view.position)}${positions.map(p=>option(p,p,view.position)).join('')}</select></label><label class="se-field"><span>Trade partner</span><select data-se-partner${!view.browser?' disabled':''}>${option('','Across the league',view.partner)}${(view.browser?.counterparties||[]).map(t=>option(t.team_id,t.display_name,view.partner)).join('')}</select></label><label class="se-field"><span>Target an asset</span><select data-se-target${!view.browser?' disabled':''}>${option('','No specific target',view.target)}${assets.map(a=>option(a.asset_ref,a.label+' · '+a.team,view.target)).join('')}</select></label><label class="se-field"><span>Offer / shop an asset</span><select data-se-offer${!view.browser?' disabled':''}>${option('','No required outgoing asset',view.offer)}${(view.browser?.focal_team?.assets||[]).map(a=>option(a.asset_ref,a.label,view.offer)).join('')}</select></label><fieldset class="se-protect"><legend>Keep these players</legend><p>Protected players cannot be sent or included in required cuts.</p>${(view.browser?.focal_team?.assets||[]).filter(a=>a.player_id).map(a=>`<label><input type="checkbox" data-se-protect="${esc(a.player_id)}"${view.protected.includes(a.player_id)?' checked':''}><span>${esc(a.label)}</span></label>`).join('')}</fieldset></div></details>`;
   }
+  function compactSearchFields() {
+    const partners=view.browser?.counterparties||[],own=view.browser?.focal_team?.assets||[];
+    const positions=[...new Set(partners.flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='player').map(a=>a.detail)).filter(Boolean))].sort();
+    const targets=partners.filter(t=>!view.partner||t.team_id===view.partner).flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='pick'?view.picks||!view.young&&!view.position:(!view.picks||view.young)&&(!view.position||a.detail===view.position)&&(!view.young||finite(a.age_years)&&a.age_years>=0&&a.age_years<27)).map(a=>[a.asset_ref,a.label+' · '+t.display_name]));
+    const field=(key,label,placeholder,value,rows)=>'<label><span>'+label+'</span><select data-se-'+key+(!view.browser?' disabled':'')+'>'+
+      option('',placeholder,value)+rows.map(([id,label])=>option(id,label,value)).join('')+'</select></label>';
+    const chip=(attr,id,checked,label)=>'<label class="nx-search-check"><input type="checkbox" data-se-'+attr+(id?'="'+esc(id)+'"':'')+(checked?' checked':'')+'><span>'+esc(label)+'</span></label>';
+    const panel=(key,label,body)=>'<details class="nx-search-group" data-search-group="'+key+'"'+(host.querySelector('[data-search-group="'+key+'"]')?.open?' open':'')+'><summary>'+label+'</summary>'+body+'</details>';
+    const competitive=view.result?.competitive_context;
+    const priority=view.result?.priority_context;
+    const calculated=competitive?.calculated_competitive_state||(!priority?.explicitly_directed?priority?.calculated_competitive_state:null);
+    const outlook='<p class="nx-search-note">'+(calculated&&calculated!=='unknown'?'Calculated outlook: '+esc(stateNames[calculated]||calculated)+'. ':'')+
+      (competitive?'Playoffs '+pct(competitive.playoff_probability)+' · Title '+pct(competitive.championship_probability)+'. ':'')+
+      'Team outlook uses league-relative playoff and first-place odds: Contender → Win now; Competitive → Balanced; Developing → 3-Year; Rebuilding → Career. Balanced compares all three horizons without blending them. Championship odds are separate. The outlook is provisional, not evidence of an owner’s willingness to trade.</p>';
+    return '<div class="nx-search-editor"><fieldset class="nx-search-targets"><legend>Target &amp; offer</legend>'+
+      '<div class="nx-search-switches">'+chip('young','',view.young,'Age 26 & under')+chip('picks','',view.picks,'Draft picks')+'</div>'+
+      (view.browserError?'<p role="alert">'+esc(view.browserError)+'</p>':'')+
+      '<div class="nx-search-grid">'+field('position','Position','Any position',view.position,positions.map(v=>[v,v]))+
+      field('target','Target asset','Any asset',view.target,targets)+field('offer','Offer an asset','No required outgoing asset',view.offer,own.map(a=>[a.asset_ref,a.label]))+'</div></fieldset>'+
+      '<fieldset class="nx-search-priorities"><legend>Combine priorities</legend><div class="nx-search-switches" aria-label="Search direction">'+
+      [['automatic','Automatic'],['custom','Custom']].map(([mode,label])=>'<button type="button" data-se-mode="'+mode+'" aria-pressed="'+(view.mode===mode)+'">'+label+'</button>').join('')+
+      '</div>'+(view.mode==='custom'?'<div class="nx-search-switches">'+Object.entries(GOALS).map(([goal,label])=>chip('priority',goal,view.goals.includes(goal),label)).join('')+'</div>':'')+
+      panel('outlook','How Team outlook works',outlook)+'</fieldset>'+
+      panel('protected','Protect players'+(view.protected.length?' · '+view.protected.length:''),'<p class="nx-search-note">Protected players can’t be traded or included in required cuts.</p>'+
+        '<div class="nx-search-protect">'+own.filter(a=>a.player_id).map(a=>chip('protect',a.player_id,view.protected.includes(a.player_id),a.label)).join('')+'</div>')+'</div>';
+  }
   function metric(value){return `<td class="${finite(value)?(value>0?'se-gain':value<0?'se-loss':''):''}">${finite(value)?esc(signed(value)):'<span title="Evidence unavailable">—</span>'}</td>`;}
   function sideData(row,label){
     const assessment=row.objective_assessment?.[label],current=row.preliminary_decision_screen;
@@ -307,14 +333,15 @@
         view.target?(asset(view.target)?.label||'Specific target'):'',view.offer?(asset(view.offer)?.label||'Outgoing asset'):'',
         view.young?'Age 26 and under':'',view.picks?'Draft picks':'',
         view.protected.length?view.protected.length+' protected':''].filter(Boolean);
-      const stateLabel=view.dirty?'Updated settings · run to apply':view.started?'Submitted search':'Search settings';
-      const settings='<details class="search-instructions"'+(open||view.expanded?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>';
+      const filterCount=Number(Boolean(view.position))+Number(Boolean(view.target))+Number(Boolean(view.offer))+Number(view.young)+Number(view.picks)+view.protected.length;
+      const settings='<details class="search-instructions nx-trade-filters"'+(open||view.expanded?' open':'')+'><summary>Search filters'+(filterCount?' · '+filterCount:'')+'</summary>'+compactSearchFields()+'</details>';
+      const editor='<div class="nx-search-goals">'+priorities+'</div><div class="nx-search-partner">'+partnerField+'</div>'+settings+
+        (view.dirty&&view.started?'<p role="status" class="nx-search-note">Settings changed. Run a new search to apply them.</p>':'')+action;
       const condensed=Boolean(view.result&&!view.dirty&&!view.busy);
       const search=condensed?'<details class="ed-paper ed-trade-plan nx-applied-search"'+(host.querySelector('.nx-applied-search')?.open?' open':'')+'>'+
         '<summary><span><small>Applied search</small><strong>'+esc(tags.join(' · '))+'</strong></span><span>Edit search</span></summary>'+
-        '<div class="nx-applied-fields">'+priorities+partnerField+settings+action+'</div></details>':
-        '<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+
-        '<p class="nx-search-summary"><strong>'+esc(stateLabel)+'</strong> · '+esc(tags.join(' · '))+'</p>'+settings+action+'</section>';
+        '<div class="nx-applied-fields">'+editor+'</div></details>':
+        '<section class="ed-paper ed-trade-plan nx-trade-search"><header><small>Trade Discover</small><h2>Find a trade</h2></header>'+editor+'</section>';
       const work=(view.started?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
       body='<div class="ed-workspace">'+search+'<div>'+ (active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':'')+work+'</div></div>';
     }
@@ -352,7 +379,7 @@
     host.querySelectorAll('[data-se-mode]').forEach(b=>b.addEventListener('click',()=>{if(view.mode===b.dataset.seMode)return;view.mode=b.dataset.seMode;changed();}));
     host.querySelectorAll('[data-se-priority]').forEach(b=>b.addEventListener('change',()=>{const set=new Set(view.goals);b.checked?set.add(b.dataset.sePriority):set.delete(b.dataset.sePriority);view.goals=ALL.filter(g=>set.has(g));changed();}));
     for(const name of ['young','picks'])host.querySelector('[data-se-'+name+']')?.addEventListener('change',e=>{view[name]=e.target.checked;view.target='';changed();});
-    host.querySelector('.se-refine')?.addEventListener('toggle',e=>{if(e.target.isConnected)view.expanded=e.target.open;});
+    host.querySelector('.nx-trade-filters, .se-refine')?.addEventListener('toggle',e=>{if(e.target.isConnected)view.expanded=e.target.open;});
     for(const name of ['position','partner','target','offer'])host.querySelector('[data-se-'+name+']')?.addEventListener('change',e=>{view[name]=e.target.value;if(['position','partner'].includes(name))view.target='';changed();});
     host.querySelectorAll('[data-se-protect]').forEach(b=>b.addEventListener('change',()=>{const set=new Set(view.protected);b.checked?set.add(b.dataset.seProtect):set.delete(b.dataset.seProtect);view.protected=[...set];changed();}));
     host.querySelector('[data-se-run]')?.addEventListener('click',()=>run());

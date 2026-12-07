@@ -117,21 +117,19 @@ window.fsfflEdition = (() => {
         '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
-    if(hasStarters&&group==='starters'){
-      const slots=rows.filter(r=>r.p.projected_starter);
-      return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
-        '</small><h3>Starting lineup</h3></header><div class="nx-lineup-grid">'+slots.map(playerTile).join('')+
-        '</div><footer>Published starter assignments. Bars share a scale for the selected measure.</footer></section>';
-    }
-    const groups=[...rooms].sort(([a],[b])=>{
+    const byPosition=[...rooms].sort(([a],[b])=>{
       const order=['QB','RB','WR','TE','K','DEF'];
       return (order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||a.localeCompare(b);
     });
-    return '<section class="ed-field" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+'</small><h3>'+(!hasStarters||group==='all'?'Depth by position':group==='bench'?'Reserve depth':'Starting lineup')+'</h3></header>'+
-      (groups.map(([position,group])=>'<div class="ed-field-room"><b>'+esc(position)+'</b><div>'+
-        group.sort((a,b)=>Number(!!b.p.projected_starter)-Number(!!a.p.projected_starter)||(b.value??-Infinity)-(a.value??-Infinity)).map(playerTile).join('')+
-        '</div></div>').join('')||'<p>No players in this group.</p>')+
-      '<footer>'+(hasStarters?'Starter assignments follow the published lineup.':'Starter assignments unavailable.')+' Bars compare the selected measure across visible players.</footer></section>';
+    const grid=items=>'<div class="nx-lineup-grid">'+items.map(playerTile).join('')+'</div>';
+    const starters=hasStarters&&group==='starters';
+    const title=starters?'Starting lineup':hasStarters&&group==='bench'?'Reserve depth':'Depth by position';
+    return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
+      '</small><h3>'+title+'</h3></header>'+
+      (!rows.length?'<p>No players in this group.</p>':starters?grid(rows):
+        byPosition.map(([position,items])=>'<div class="nx-lineup-room"><h4>'+esc(position)+'</h4>'+grid(items.sort((a,b)=>Number(!!b.p.projected_starter)-Number(!!a.p.projected_starter)||(b.value??-Infinity)-(a.value??-Infinity)))+'</div>').join(''))+
+      '<footer>'+(hasStarters?'Published starter assignments.':'Starter assignments unavailable; showing the roster.')+
+      ' Bars share a scale for the selected measure.</footer></section>';
   }
 
   function seasonFraction(year, first, last) {
@@ -153,6 +151,7 @@ window.fsfflEdition = (() => {
     }).join('');
     const ticks=years.filter((year,i)=>i===0||i===years.length-1||
       ((year-first)%Math.max(1,Math.ceil((last-first)/5))===0&&last-year>=(last-first)/10));
+    let skippedBridge=false;
     const paths=data.map((rows,index)=>{
       const dots=rows.map(row=>'<circle data-chart-year="'+row.year+'" cx="'+x(row.year)+'" cy="'+y(row.points)+'" r="3.7" class="'+(row.basis==='Actual'?'actual':'future')+'"><title>'+
         esc(names[index])+' · '+row.year+' · '+esc(row.basis)+' · '+fmt(row.points,1)+' pts</title></circle>').join('');
@@ -161,14 +160,18 @@ window.fsfflEdition = (() => {
       function line(points,style){
         return '<path class="'+style+'" d="'+points.map((row,i)=>(i&&row.year===points[i-1].year+1?'L':'M')+x(row.year)+' '+y(row.points)).join(' ')+'"/>';
       }
-      const bridge=actuals.at(-1);
-      const projected=bridge&&future.length&&bridge.year===future[0].year-1?[bridge,...future]:future;
-      return '<g class="ed-series s'+index+'">'+line(actuals,'actual')+line(projected,'future')+dots+'</g>';
+      const forecastStart=future[0];
+      const actualEnd=forecastStart?actuals.filter(row=>row.year<forecastStart.year).at(-1):null;
+      if(actualEnd&&forecastStart.year-actualEnd.year>1)skippedBridge=true;
+      const bridge=actualEnd?'<path class="future" data-forecast-bridge="" d="M'+x(actualEnd.year)+' '+y(actualEnd.points)+' L'+
+        x(forecastStart.year)+' '+y(forecastStart.points)+'"/>':'';
+      return '<g class="ed-series s'+index+'">'+line(actuals,'actual')+bridge+line(future,'future')+dots+'</g>';
     }).join('');
     return '<div class="ed-production-plot"><div class="ed-series-key">'+names.map((name,i)=>'<b class="s'+i+'">'+esc(name)+'</b>').join('')+
       '</div><small>Season fantasy points · solid actuals, dashed '+esc(basis.toLowerCase())+'</small>'+
       '<svg viewBox="0 0 430 182" role="img" aria-label="'+esc(names.join(' and ')+' annual fantasy points, actual and '+basis)+'">'+axis+paths+
-      ticks.map(year=>'<text x="'+x(year)+'" y="175" text-anchor="middle">'+year+'</text>').join('')+'</svg></div>';
+      ticks.map(year=>'<text x="'+x(year)+'" y="175" text-anchor="middle">'+year+'</text>').join('')+'</svg>'+
+      (skippedBridge?'<p class="ed-measure-note">The dashed transition connects the last recorded actual to the first projection. Years without data have no point.</p>':'')+'</div>';
   }
 
   // Compare only matching annual observations. Keep actuals and forecast medians separate.
