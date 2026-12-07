@@ -3,7 +3,7 @@ function reportEsc(value){return String(value??'').replaceAll('&','&amp;').repla
 function reportNum(value,d=1){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(d):'—'}
 function reportPct(value,d=1){return typeof value==='number'&&Number.isFinite(value)?`${(value*100).toFixed(d)}%`:'—'}
 function reportSnapshotTable(label){if(!window.fsfflStudioEnabled)return '<div class="table-wrap"><table>';return '<p class="report-table-nudge">Swipe the table to see all columns.</p><div class="table-wrap report-snapshot-table" role="region" aria-label="'+reportEsc(label)+'" tabindex="0"><table>'}
-function reportPanel(){return document.querySelector('#generic-screen .panel')}
+function reportPanel(){if(window.fsfflStudioEnabled&&state?.route&&state.route!=='reports')return null;return document.querySelector('#generic-screen .panel')}
 function reportValueMap(){return new Map((fsfflReportState.values?.fsffl_cardinal_values||[]).map(item=>[item.asset_id,item]))}
 function reportMarketMap(){return new Map((fsfflReportState.values?.estimates||[]).map(item=>[item.asset_id,item]))}
 function reportValueNumber(id){const value=reportValueMap().get(id)?.score;return typeof value==='number'&&Number.isFinite(value)?value:null}
@@ -20,38 +20,63 @@ const reportEditions=[['team','My Team'],['trades','Trade Annual'],['championshi
 function reportLibrary(){
   const m=window.fsfflMobile,ctx=state.context||{};
   const publications=[['almanac','Preseason Almanac','The opening forecast and original rosters.','Opening edition'],['championship','Championship Magazine','The finalists, their lineups and the title game.','Season archive'],['trades','Trade Annual','Trace completed exchanges and the assets acquired.','Transaction archive'],['review','Year in Review','Follow the season from opening day to the final.','Season archive']];
-  return '<section class="edition-library press-library">'+window.fsfflEdition.masthead({section:'Publications · '+(ctx.season||'League editions'),title:'The intelligence library',context:ctx.league_name||'League publications'})+'<div class="press-spread">'+
+  return '<section class="edition-library press-library">'+reportsSectionHeading({section:'Publications · '+(ctx.season||'League editions'),title:'The intelligence library',context:ctx.league_name||'League publications'})+'<div class="press-spread">'+
     '<button type="button" class="edition-cover mf-weekly" data-report-kind="weekly"><small>Featured publication</small><strong>The Weekly</strong><span class="cover-form"></span><span>Read this edition →</span></button>'+
     '<section class="research-desk"><small>From the scorebook</small><h3>Behind the standings</h3><div data-weekly-discovery></div>'+m.link('report-kind','studio','Investigate in Analytics Studio')+'</section>'+
     '<section class="press-shelf"><header><h3>Season publications</h3></header>'+publications.map(([id,name,desc,vintage])=>'<button data-report-kind="'+id+'" class="book-spine '+id+'"><small>'+vintage+'</small><b>'+name+'</b><span>'+desc+'</span></button>').join('')+'</section></div>'+
     m.link('report-kind','history','Open a season in the record book','Champions, finalists and the regular-season field')+
     '<details class="mf-details"><summary>Team reports, rankings and sources</summary>'+reportEditions.filter(([key])=>['team','league','power','preseason','evidence'].includes(key)).map(([key,name])=>m.link('report-kind',key,name)).join('')+'</details></section>';
 }
+const reportsDestinations=[['library','Publications'],['studio','Analytics'],['history','History']];
 function reportSwitcher(){
-  const button=([key,label])=>`<button type="button" data-report-kind="${key}" class="${fsfflReportState.kind===key?'active':''}">${label}</button>`;
-  const editions='<div class="report-switcher">'+reportEditions.map(button).join('')+'</div>';
-  if(!window.fsfflStudioEnabled)return editions;
   const kind=fsfflReportState.kind;
-  const area=['studio','history'].includes(kind)?kind:'library';
-  return '<nav class="studio-destinations" aria-label="Reports and Analytics">'+
-    [['library','Publications'],['studio','Analytics'],['history','History']].map(([key,label])=>
-      '<button type="button" data-report-kind="'+key+'" aria-pressed="'+(area===key)+'">'+label+'</button>').join('')+
-    '</nav>'+(area==='library' && kind!=='library'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
+  const buttons=reportEditions.map(([key,label])=>`<button type="button" data-report-kind="${key}" class="${kind===key?'active':''}"${kind===key?' aria-current="page"':''}>${label}</button>`).join('');
+  const editions='<div class="report-switcher">'+buttons+'</div>';
+  if(!window.fsfflStudioEnabled)return editions;
+  return reportsDestinations.some(([key])=>key===kind)?'':'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>';
+}
+function reportsSectionHeading({section,title,context}){
+  return '<header class="nx-report-section-heading"><small>'+reportEsc(section)+'</small><h2>'+reportEsc(title)+'</h2><p>'+reportEsc(context)+'</p></header>';
+}
+window.fsfflReportSectionHeader=reportsSectionHeading;
+function chooseReportKind(kind){
+  if(kind===fsfflReportState.kind&&reportsDestinations.some(([key])=>key===kind))return;
+  fsfflReportState.kind=kind;
+  void loadReportKind();
 }
 function placeReportNavigation(){
-  if(!window.fsfflStudioEnabled)return;
-  const panel=reportPanel();
-  const nav=panel?.querySelector?.('nav.studio-destinations');
-  const banner=panel?.querySelector?.(':scope > .report-title, :scope > .edition-library > .ed-mast, :scope > .record-library > .ed-mast, :scope > .studio > .ed-mast, :scope > .weekly-edition > .weekly-cover, :scope > .annual > .annual-cover, .cm-cover, :scope > h2');
-  if(!nav||!banner?.after)return;
-  const chooser=panel.querySelector('.studio-editions');
-  banner.after(nav);
-  if(chooser)nav.after(chooser);
+  if(!window.fsfflStudioEnabled||state.route!=='reports')return;
+  const panel=reportPanel(),surface=panel?.closest('#generic-screen');
+  if(!surface||!window.fsfflEdition)return;
+  surface.setAttribute('data-nx-reports','');
+  let chrome=surface.querySelector(':scope > .nx-reports-chrome');
+  if(!chrome){
+    chrome=document.createElement('section');
+    chrome.className='nx-reports-chrome';
+    chrome.setAttribute('aria-label','Reports workspace');
+    chrome.innerHTML=window.fsfflEdition.masthead({section:'League publications',title:'Reports',context:state.context?.league_name||'League reports and analysis'})+
+      '<nav class="studio-destinations" aria-label="Reports and Analytics">'+reportsDestinations.map(([key,label])=>
+        '<button type="button" data-report-kind="'+key+'" aria-pressed="false">'+label+'</button>').join('')+'</nav>';
+    chrome.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-report-kind]');
+      if(button&&chrome.contains(button))chooseReportKind(button.dataset.reportKind);
+    });
+    panel.before(chrome);
+  }
+  const context=chrome.querySelector('.ed-mast-copy p'),text=state.context?.league_name||'League reports and analysis';
+  if(context&&context.textContent!==text)context.textContent=text;
+  const current=reportsDestinations.some(([key])=>key===fsfflReportState.kind)?fsfflReportState.kind:'library';
+  chrome.querySelectorAll('[data-report-kind]').forEach(button=>{
+    const pressed=String(button.dataset.reportKind===current);
+    if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+  });
 }
 function wireReportSwitcher(){
   placeReportNavigation();
-  document.querySelectorAll('[data-mf-exhibit]').forEach(button=>button.onclick=()=>openReportExhibit(button.dataset.mfExhibit));
-  document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
+  const panel=reportPanel();
+  panel?.querySelectorAll('[data-mf-exhibit]').forEach(button=>button.onclick=()=>openReportExhibit(button.dataset.mfExhibit));
+  panel?.querySelectorAll('[data-report-kind]').forEach(button=>{button.onclick=()=>chooseReportKind(button.dataset.reportKind);});
+}
 const mobileArchive=[
   ['rise','Rise and Fall of Franchises','Compare regular-season finishes across linked seasons.'],
   ['fingerprint','Championship Fingerprint','Compare champions, finalists and the field.'],
@@ -61,7 +86,7 @@ const mobileArchive=[
 function mobileRecordBook(){
   const m=window.fsfflMobile;
   const year=Number(state.context?.season);
-  const mast=window.fsfflEdition.masthead({section:'League archive',title:'Record Book',context:'Verified results, records and transaction history.'});
+  const mast=reportsSectionHeading({section:'League archive',title:'Record Book',context:'Verified results, records and transaction history.'});
   const shelf=([id,title,desc])=>m.link('mf-exhibit',id,title,desc);
   return '<section class="record-library nx-record-reference">'+mast+'<div class="ed-workspace ed-history-desk">'+
     '<section class="ed-paper nx-record-preview" data-nx-record-preview aria-live="polite" hidden></section>'+
@@ -877,4 +902,32 @@ window.renderFsfflReports=()=>{
   }
   return loadReportKind();
 };
-(function installReportStyles(){const style=document.createElement('style');style.textContent=`.report-switcher{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.report-switcher button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 12px;cursor:pointer}.report-switcher button.active{background:var(--accent);color:#07101c;border-color:var(--accent)}.report-title{margin-bottom:16px}.report-voice{border-left:2px solid var(--accent);padding:7px 0 7px 11px;line-height:1.45;overflow-wrap:anywhere}.publication-title{padding-bottom:12px;border-bottom:1px solid var(--line)}.report-kpis,.report-state-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.report-kpis>div,.report-state-strip>div,.report-source-grid>div{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:5px}.report-kpis span,.report-state-strip span,.report-state-strip small,.report-source-grid span,.report-source-grid small{color:var(--muted)}.report-kpis strong,.report-state-strip strong{font-size:1.35rem}.report-callout{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1120;margin:12px 0}.report-callout p{color:var(--muted);line-height:1.5}.report-section{margin:22px 0}.report-pick-list,.report-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.report-pick-list>div{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:10px}.capitalize{text-transform:capitalize}.managed-row{outline:1px solid rgba(87,166,255,.3)}.power-ranking-list{display:grid;gap:12px;margin:16px 0}.power-rank-card{display:grid;grid-template-columns:64px 1fr;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.power-rank-number{font-size:2.2rem;font-weight:800;line-height:1;color:var(--accent)}.power-rank-heading{display:flex;justify-content:space-between;gap:12px}.power-rank-heading h3{margin:0}.power-rank-heading span,.power-rank-heading small{color:var(--muted);display:block;margin-top:4px}.power-rank-metrics{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.power-rank-body p,.preseason-copy p{color:var(--muted);line-height:1.5;margin:6px 0 0}.managed-rank,.managed-guide{outline:1px solid rgba(87,166,255,.55)}.preseason-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.preseason-team{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.preseason-team-head{display:flex;justify-content:space-between;gap:12px}.preseason-team-head h3{margin:0}.preseason-team-head small{color:var(--accent)}.preseason-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.preseason-kpis span{color:var(--muted);font-size:12px}.preseason-kpis strong{display:block;color:var(--text);font-size:1rem;margin-top:3px}.preseason-copy{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}@media(max-width:760px){.report-kpis,.report-state-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.report-pick-list,.report-source-grid,.preseason-grid{grid-template-columns:1fr}.power-rank-card{grid-template-columns:44px 1fr}.power-rank-number{font-size:1.7rem}.preseason-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.report-kpis,.report-state-strip{grid-template-columns:1fr}.report-switcher button{flex:1 1 45%}.power-rank-heading{display:block}.power-rank-heading>strong{display:block;margin-top:8px}}`;style.textContent+=annualStyle;document.head.appendChild(style)})();
+(function installReportStyles(){const style=document.createElement('style');style.textContent=`.report-switcher{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.report-switcher button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:8px 12px;cursor:pointer}.report-switcher button.active{background:var(--accent);color:#07101c;border-color:var(--accent)}.report-title{margin-bottom:16px}.report-voice{border-left:2px solid var(--accent);padding:7px 0 7px 11px;line-height:1.45;overflow-wrap:anywhere}.publication-title{padding-bottom:12px;border-bottom:1px solid var(--line)}.report-kpis,.report-state-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.report-kpis>div,.report-state-strip>div,.report-source-grid>div{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:5px}.report-kpis span,.report-state-strip span,.report-state-strip small,.report-source-grid span,.report-source-grid small{color:var(--muted)}.report-kpis strong,.report-state-strip strong{font-size:1.35rem}.report-callout{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0a1120;margin:12px 0}.report-callout p{color:var(--muted);line-height:1.5}.report-section{margin:22px 0}.report-pick-list,.report-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.report-pick-list>div{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:10px}.capitalize{text-transform:capitalize}.managed-row{outline:1px solid rgba(87,166,255,.3)}.power-ranking-list{display:grid;gap:12px;margin:16px 0}.power-rank-card{display:grid;grid-template-columns:64px 1fr;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.power-rank-number{font-size:2.2rem;font-weight:800;line-height:1;color:var(--accent)}.power-rank-heading{display:flex;justify-content:space-between;gap:12px}.power-rank-heading h3{margin:0}.power-rank-heading span,.power-rank-heading small{color:var(--muted);display:block;margin-top:4px}.power-rank-metrics{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.power-rank-body p,.preseason-copy p{color:var(--muted);line-height:1.5;margin:6px 0 0}.managed-rank,.managed-guide{outline:1px solid rgba(87,166,255,.55)}.preseason-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.preseason-team{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0a1120}.preseason-team-head{display:flex;justify-content:space-between;gap:12px}.preseason-team-head h3{margin:0}.preseason-team-head small{color:var(--accent)}.preseason-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.preseason-kpis span{color:var(--muted);font-size:12px}.preseason-kpis strong{display:block;color:var(--text);font-size:1rem;margin-top:3px}.preseason-copy{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}@media(max-width:760px){.report-kpis,.report-state-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.report-pick-list,.report-source-grid,.preseason-grid{grid-template-columns:1fr}.power-rank-card{grid-template-columns:44px 1fr}.power-rank-number{font-size:1.7rem}.preseason-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.report-kpis,.report-state-strip{grid-template-columns:1fr}.report-switcher button{flex:1 1 45%}.power-rank-heading{display:block}.power-rank-heading>strong{display:block;margin-top:8px}}`;style.textContent+=annualStyle;style.textContent+=`
+/* Reports owns one stable shell, separate from re-rendered report bodies. */
+.fsffl-experience #generic-screen:not([data-nx-reports])>.nx-reports-chrome{display:none}
+.fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome{display:grid;gap:5px;margin:0 0 8px;min-width:0;overflow-anchor:none}
+.fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome>.studio-destinations{margin:0}
+.fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome>.studio-destinations>button{min-height:44px;flex:1 1 0;min-width:0;white-space:normal}
+.fsffl-experience #generic-screen[data-nx-reports]>.panel{min-width:0;padding:0;border:0;background:transparent;box-shadow:none;overflow-anchor:none}
+.fsffl-experience #generic-screen[data-nx-reports] .nx-report-section-heading{margin:0 0 8px;min-width:0;padding:2px 0;text-align:left}
+.fsffl-experience #generic-screen[data-nx-reports] .nx-report-section-heading small{color:#206451;font:750 .68rem/1.2 system-ui;letter-spacing:.075em;text-transform:uppercase}
+.fsffl-experience #generic-screen[data-nx-reports] .nx-report-section-heading h2{color:#172e48;font:700 clamp(1.30rem,4.9vw,1.9rem)/1.06 var(--nx-editorial,Georgia,serif);margin:2px 0;overflow-wrap:anywhere}
+.fsffl-experience #generic-screen[data-nx-reports] .nx-report-section-heading p{margin:3px 0 0;color:#405b6c;font:.78rem/1.31 system-ui}
+.fsffl-experience #generic-screen[data-nx-reports] .studio>nav[aria-label="Studio views"]{margin:0 0 7px;min-width:0}
+.fsffl-experience #generic-screen[data-nx-reports] .studio>nav[aria-label="Studio views"]>button{min-height:44px}
+.fsffl-experience #generic-screen[data-nx-reports] .studio-editions{margin:0 0 7px;padding:0 9px}
+.fsffl-experience #generic-screen[data-nx-reports] .studio-editions>summary{min-height:44px;box-sizing:border-box;padding-block:11px}
+@media(max-width:600px){
+  .fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome>.ed-mast{padding:10px 12px}
+  .fsffl-experience #generic-screen[data-nx-reports] .press-spread{gap:8px}
+  .fsffl-experience #generic-screen[data-nx-reports] .press-spread>.mf-weekly{min-height:0;padding:11px 12px}
+  .fsffl-experience #generic-screen[data-nx-reports] .press-spread>.mf-weekly>strong{font-size:clamp(1.85rem,7vw,2.55rem)}
+  .fsffl-experience #generic-screen[data-nx-reports] .press-library .mf-details{margin-top:8px}
+  .fsffl-experience #generic-screen[data-nx-reports] .record-library .ed-history-desk{gap:7px}
+  .fsffl-experience #generic-screen[data-nx-reports] .record-library .nx-record-season>summary{min-height:44px}
+  .fsffl-experience #generic-screen[data-nx-reports] .report-title{margin:0 0 9px;padding:10px 11px}
+  .fsffl-experience #generic-screen[data-nx-reports] .report-title h2{font-size:clamp(1.38rem,5.8vw,2rem);margin:2px 0 4px}
+  .fsffl-experience #generic-screen[data-nx-reports] .report-title :is(.eyebrow,.lead){margin:0}
+}
+@media print{.nx-reports-chrome{display:none!important}}
+`;document.head.appendChild(style)})();
