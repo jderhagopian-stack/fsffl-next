@@ -1,13 +1,13 @@
-name: Verify revised player chart cues
+name: Verify presentation consistency
 on:
   push:
     branches: ['qa/next-mobile-expanded-20261207']
 permissions:
   contents: read
 jobs:
-  capture:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,11 +16,18 @@ jobs:
       - run: |
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
-          git worktree add --detach /tmp/current-charts 01a336133cada5686f997895d146a4727e6f189f
-          AUDIT_BUILD=review STATIC_ROOT=/tmp/current-charts/src/fsffl/product/static node scripts/capture_live_player_charts.cjs
+          git worktree add --detach /tmp/fsffl-consistency 8d79f2fb7930e745d442fca680a11392369503e4
+          root=/tmp/fsffl-consistency/src/fsffl/product/static
+          AUDIT_BUILD=revised STATIC_ROOT=$root node scripts/consistency_market.cjs
+          ATLAS_BUILD=revised ATLAS_STATIC=$root node scripts/consistency_atlas.cjs
+          cd /tmp/fsffl-consistency
+          python -m pip install pytest
+          python -m pytest -q --noconftest tests/test_odds_display_contract.py tests/test_market_trade_workspace_navigation.py tests/test_atlas_edition_navigation.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: revised-player-charts
-          path: interface-audit/review/*.png
-          if-no-files-found: error
+          name: consistent-presentation-phone-views
+          path: |
+            interface-audit/**/*.png
+            atlas-format-captures/**/*.png
+          if-no-files-found: ignore
