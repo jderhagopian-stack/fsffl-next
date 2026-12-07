@@ -1456,9 +1456,16 @@
 
 
 /* Capital keeps valuation and outgoing ownership in one disclosure. */
-.fsffl-experience .league-atlas-content .atlas-capital-more>summary {padding-block:5px;min-height:44px;font-size:.91rem;line-height:1.25;}
+.fsffl-experience .league-atlas-content .atlas-capital-more>summary {
+  display:grid;grid-template-columns:.57rem minmax(0,1fr) auto;align-items:center;gap:.26rem;
+  list-style:none;padding-block:5px;min-height:44px;font-size:.83rem;line-height:1.23;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-more>summary::-webkit-details-marker {display:none}
+.fsffl-experience .league-atlas-content .atlas-capital-more>summary::before {content:"▸";font-size:.74rem;color:#14614e}
+.fsffl-experience .league-atlas-content .atlas-capital-more[open]>summary::before {content:"▾"}
+.fsffl-experience .league-atlas-content .atlas-capital-more>summary .atlas-capital-outgoing-count {justify-self:end}
 .fsffl-experience .league-atlas-content .atlas-capital-more>summary .atlas-capital-outgoing-count {
-  display:inline-block;margin-left:.48rem;color:#09634d;background:#e1f0e9;
+  display:inline-block;margin:0;color:#09634d;background:#e1f0e9;
   padding:.14rem .32rem;border-radius:.25rem;white-space:nowrap;font-size:.73rem;font-weight:750;
 }
 .fsffl-experience .league-atlas-content .atlas-capital-outgoing-list {
