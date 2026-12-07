@@ -173,7 +173,7 @@ def test_final_acceptance_overview_is_full_league_sortable_table() -> None:
     assert "atlas-race-team-sticky" in css
     assert "overflow-x:auto" in css
     assert "Preseason expectation → now" in source
-    assert "Most points a team could have scored with its eligible starters." in source
+    assert "Total points from a team’s best possible lineup each week. In Sleeper, bench and taxi players count." in source
     assert "laExpandedStandings(standings)" in source
 
 
