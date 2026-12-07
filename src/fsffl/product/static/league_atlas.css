@@ -1229,3 +1229,11 @@
 @media(max-width:420px) {
   .fsffl-experience .atlas-race-evidence > details { padding-inline:.4rem; }
 }
+.fsffl-experience .ed-race-board { min-width:0; }
+.fsffl-experience .ed-race-board table.ed-race-standings { table-layout:fixed; }
+.fsffl-experience .ed-race-standings thead th:nth-child(1) { width:7%; }
+.fsffl-experience .ed-race-standings thead th:nth-child(2) { width:35%; }
+.fsffl-experience .ed-race-standings thead th:nth-child(3) { width:18%; }
+.fsffl-experience .ed-race-standings thead th:nth-child(4) { width:21%; }
+.fsffl-experience .ed-race-standings thead th:nth-child(5) { width:19%; }
+.fsffl-experience .ed-race-standings :is(th,td) { padding-inline:3px; }
