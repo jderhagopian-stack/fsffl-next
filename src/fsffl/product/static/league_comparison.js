@@ -144,7 +144,7 @@ function laPairedValueRows(teamId){
   if(!rows.length)return '<p>No rostered player value evidence is available for the selected team.</p>';
   const point=(v,lane)=>v===null?'':'<i class="atlas-value-pair-point '+lane+'" style="left:'+v+'%"></i>';
   return '<p class="atlas-pair-caption">Player percentiles (0–100). A dash means that lens is unavailable.</p>'+
-    '<table class="atlas-value-pairs"><thead><tr><th scope="col">Player</th><th scope="col"><i class="atlas-value-key market"></i>Market</th><th scope="col"><i class="atlas-value-key intrinsic"></i>3-Year Intrinsic</th></tr></thead><tbody>'+
+    '<table class="atlas-value-pairs"><thead><tr><th scope="col">Player</th><th scope="col"><i class="atlas-value-key market"></i>Broad Market</th><th scope="col"><i class="atlas-value-key intrinsic"></i>3-Year Intrinsic</th></tr></thead><tbody>'+
     rows.map(r=>{
       const market=laPairedValuePercentile(r.broad_market_percentile),intrinsic=laPairedValuePercentile(r.intrinsic_percentile);
       const plot='<span class="atlas-value-pair-track" aria-hidden="true">'+point(market,'market')+point(intrinsic,'intrinsic')+'</span>';
@@ -167,13 +167,17 @@ function laAtlasValueCards(teamId,teamName,controls,teamChooser,payload){
     rows.map(r=>'<option value="'+laEsc(r.player_id)+'"'+(r===player?' selected':'')+'>'+laEsc(r.full_name)+(r.position?' · '+laEsc(r.position):'')+'</option>').join('')+'</select></label>':'';
   const paired=rows.filter(r=>laPairedValuePercentile(r.broad_market_percentile)!==null&&laPairedValuePercentile(r.intrinsic_percentile)!==null).length;
   const rosterOpen=Boolean(leagueComparisonPanel()?.querySelector('.nx-value-roster')?.open);
-  const plots=player?value('Broad Market percentile',player.broad_market_percentile,'market')+value('3-Year Intrinsic percentile',player.intrinsic_percentile,'intrinsic'):'<p>No rostered player value evidence is available for this franchise.</p>';
+  const career=player?.career_intrinsic_index;
+  const careerValue=typeof career==='number'&&Number.isFinite(career)?laValueIndex(career)+(player.career_index_overflow?'+':''):'Unavailable';
+  const plots=player?value('Broad Market percentile',player.broad_market_percentile,'market')+value('3-Year Intrinsic percentile',player.intrinsic_percentile,'intrinsic')+
+    '<div class="nx-value-line"><div><span>Career Intrinsic <small>· 0–10,000 index</small></span><strong>'+careerValue+'</strong></div></div>':
+    '<p>No rostered player value evidence is available for this franchise.</p>';
   return '<section class="league-section league-value-section nx-atlas-value-reference">'+
     '<article class="ed-paper nx-value-feature"><small>Franchise comparison · player values</small><h3>'+laEsc(teamName)+'</h3>'+
     '<div class="league-value-modes" role="group" aria-label="League value lens">'+controls+'</div>'+
     '<div class="nx-value-selectors">'+teamChooser+chooser+'</div>'+plots+
     '<details class="nx-value-roster"'+(rosterOpen?' open':'')+'><summary>Inspect roster and coverage <span>'+paired+' of '+rows.length+' paired</span></summary>'+
-    '<p>Market '+laEsc(payload?.broad_market?.status||'unavailable')+' · 3-Year '+laEsc(payload?.fsffl_intrinsic?.status||'unavailable')+'</p>'+laPairedValueRows(teamId)+'</details>'+
+    '<p>Broad Market '+laEsc(payload?.broad_market?.status||'unavailable')+' · 3-Year Intrinsic '+laEsc(payload?.fsffl_intrinsic?.status||'unavailable')+'</p>'+laPairedValueRows(teamId)+'</details>'+
     (player?'<button type="button" class="nx-value-inspect" data-player-intelligence-id="'+laEsc(player.player_id)+'">Inspect '+laEsc(player.full_name)+'’s values <span aria-hidden="true">›</span></button>':'')+'</article></section>';
 }
 function laValueLensSection(){
@@ -391,7 +395,7 @@ function laEvidenceDetail(){
     overview:[['Record','Completed wins, losses and ties.'],['Playoff, bye and title odds','Chances of making the playoffs, earning a first-round bye or winning the championship.'],['Expected wins','Projected final regular-season win total.'],['Max PF','Total points from a team’s best possible lineup each week. In Sleeper, bench and taxi players count.'],['—','Unavailable, not zero.']],
     map:[['Wins','Completed regular-season wins.'],['Expected wins','Projected final regular-season win total.'],['First-Round Picks','Picks the team owns in the displayed draft classes, regardless of projected slot.'],['Max PF','Total points from a team’s best possible lineup each week. In Sleeper, bench and taxi players count.'],['Median lines','The midpoint of each measure among the teams shown.']],
     positions:[['Position strength','Starter production for the selected slot, compared with the league. Current columns follow configured league starter slots.'],['Strength Index','100 is the league average for that slot or position.'],['Fixed slots','Fixed QB, RB, WR and TE slots exclude FLEX and SUPERFLEX.'],['Bench depth','Bench players with a forecast.'],['Biggest lineup drop','Largest projected drop in starter points if one player is unavailable.']],
-    value:[['Broad Market','How a player is valued across dynasty leagues.'],['3-Year Intrinsic','NEXT’s estimate of a player’s on-field contribution under this league’s rules over three seasons.'],['Player percentile','The selected player’s league-relative value from 0 to 100, not a franchise grade. Missing evidence is not zero.']],
+    value:[['Broad Market','How a player is valued across dynasty leagues.'],['3-Year Intrinsic','NEXT’s estimate of a player’s on-field contribution under this league’s rules over three seasons.'],['Career Intrinsic','NEXT’s career-horizon estimate on a 0–10,000 index, not a percentile.'],['Player percentile','The selected player’s league-relative value from 0 to 100, not a franchise grade. Missing evidence is not zero.']],
     picks:[['Owned picks','Picks a franchise currently owns, including acquired picks.'],['Projected slot','An estimate of where a pick will land, not a finalized draft position.']],
     owners:[['Completed trades','Trades recorded in the league’s history.'],['Trade network','Connections between owners who have traded with each other.']]
   }[fsfflLeagueStructureState.activeTab]||[];
@@ -418,6 +422,7 @@ function laRaceProbability(outcome,key){
   return !outcome?.[key.replace('_probability','_unavailability_reason')]&&Number.isFinite(value)&&value>=0&&value<=1?value:null;
 }
 function laRaceOdds(value){
+  if(window.fsfflMobile?.formatOdds)return window.fsfflMobile.formatOdds(value);
   if(!Number.isFinite(value)||value<0||value>1)return '—';
   if(value>0&&value<.001)return '<0.1%';
   if(value<1&&value>.999)return '>99.9%';
@@ -473,7 +478,11 @@ function bindLeagueRaceHeaderScroll(){
 }
 function laMove(row){const value=row?.movement_vs_current_rank;if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)<.25)return'→';return(value>0?'↑ ':'↓ ')+Math.abs(value).toFixed(1)}
 function laRankDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=pre-current;if(d===0)return'→';return(d>0?'↑ ':'↓ ')+Math.abs(d)}
-function laProbDelta(pre,current){if(typeof pre!=='number'||typeof current!=='number')return'—';const d=Math.round((current-pre)*100);if(d===0)return'→';return(d>0?'+':'')+d+' pts'}
+function laProbDelta(pre,current){
+  if(![pre,current].every(value=>Number.isFinite(value)&&value>=0&&value<=1))return'—';
+  if(window.fsfflMobile?.formatProbabilityDelta)return window.fsfflMobile.formatProbabilityDelta(current-pre);
+  const d=Number(((current-pre)*100).toFixed(1));return(d>0?'+':'')+d+' pp';
+}
 
 const laRaceLenses=[['standings','Standings'],['points_for','Scoring'],['expected_wins','Projected wins'],['playoff_probability','Playoffs'],['bye_probability','Bye'],['championship_probability','Title']];
 function laRaceBoard(standings){
@@ -547,7 +556,7 @@ function laOverview(){
   let preHtml='';
   if(pre.status==='ready'){
     const preByTeam=new Map((pre.teams||[]).map(row=>[row.team_id,row]));
-    preHtml='<div class="atlas-preseason-compare">'+standings.map(current=>{const before=preByTeam.get(current.team_id),now=laSimulation(current.team_id);if(!before)return'';return '<article class="atlas-preseason-row"><strong>'+laEsc(current.team_name)+'</strong><span><b>#'+before.rank+' → #'+current.rank+'</b><small>rank '+laRankDelta(before.rank,current.rank)+'</small></span><span><b>'+laProb(before.playoff_probability)+' → '+laEsc(laRaceOdds(laRaceProbability(now,'playoff_probability')))+'</b><small>playoffs '+laProbDelta(before.playoff_probability,laRaceProbability(now,'playoff_probability'))+'</small></span><span><b>'+laProb(before.championship_probability)+' → '+laEsc(laRaceOdds(laRaceProbability(now,'championship_probability')))+'</b><small>champ '+laProbDelta(before.championship_probability,laRaceProbability(now,'championship_probability'))+'</small></span></article>'}).join('')+'</div>';
+    preHtml='<div class="atlas-preseason-compare">'+standings.map(current=>{const before=preByTeam.get(current.team_id),now=laSimulation(current.team_id);if(!before)return'';return '<article class="atlas-preseason-row"><strong>'+laEsc(current.team_name)+'</strong><span><b>#'+before.rank+' → #'+current.rank+'</b><small>rank '+laRankDelta(before.rank,current.rank)+'</small></span><span><b>'+laEsc(laRaceOdds(laRaceProbability(before,'playoff_probability')))+' → '+laEsc(laRaceOdds(laRaceProbability(now,'playoff_probability')))+'</b><small>playoffs '+laProbDelta(before.playoff_probability,laRaceProbability(now,'playoff_probability'))+'</small></span><span><b>'+laEsc(laRaceOdds(laRaceProbability(before,'championship_probability')))+' → '+laEsc(laRaceOdds(laRaceProbability(now,'championship_probability')))+'</b><small>champ '+laProbDelta(before.championship_probability,laRaceProbability(now,'championship_probability'))+'</small></span></article>'}).join('')+'</div>';
   }else{
     preHtml='<div class="atlas-unavailable atlas-preseason-compact"><strong>'+laEsc(laAtlas()?.season||state.context?.season||'')+' preseason baseline unavailable</strong><p>'+'No saved preseason outlook is available.'+'</p></div>';
   }

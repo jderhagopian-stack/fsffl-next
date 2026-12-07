@@ -30,6 +30,7 @@
   }
   function leagueRace(standings, simulation, managed) {
     if(simulation?.status!=='ready')return '';
+    const format=value=>escape(window.fsfflMobile?.formatOdds?.(value)??(100*value).toFixed(1)+'%');
     const outlook=new Map((simulation.teams||[]).map(r=>[r.team_id,r.playoff_probability]));
     const rows=standings.filter(r=>Number.isFinite(r.points_for) && Number.isFinite(outlook.get(r.team_id)) &&
       outlook.get(r.team_id)>=0 && outlook.get(r.team_id)<=1);
@@ -39,15 +40,15 @@
     const leaders=[...rows].sort((a,b)=>b.points_for-a.points_for);
     const leader=leaders[0],chance=outlook.get(leader.team_id);
     const finding=rows.length>=6 && rows.length===standings.length && leader.points_for>leaders[1].points_for && chance<.5?
-      '<p class="comparison-discovery"><b>'+escape(leader.team_name)+'</b> leads '+rows.length+' franchises in points scored, with a '+(100*chance).toFixed(1)+'% simulated playoff chance.</p>':'';
+      '<p class="comparison-discovery"><b>'+escape(leader.team_name)+'</b> leads '+rows.length+' franchises in points scored, with a '+format(chance)+' simulated playoff chance.</p>':'';
     return finding+'<section class="league-landscape"><p class="figure-unit">Season to date · Simulated playoff chances</p><h3>The playoff picture</h3>'+
       '<div class="landscape-y">Playoffs · 100%</div><div class="landscape-plot">'+rows.map((r,i)=>{
         const odds=outlook.get(r.team_id)*100,points=r.points_for.toLocaleString(undefined,{maximumFractionDigits:1});
         const name=escape(r.team_name);
-        return '<button type="button" data-landscape-team="'+i+'" aria-label="'+name+' · '+points+' points scored · '+odds.toFixed(1)+'% playoffs" aria-pressed="'+(active===i)+'" style="left:'+100*(r.points_for-lo)/(hi-lo)+'%;bottom:'+odds+'%"></button>';
+        return '<button type="button" data-landscape-team="'+i+'" aria-label="'+name+' · '+points+' points scored · ' +format(outlook.get(r.team_id))+' playoffs" aria-pressed="'+(active===i)+'" style="left:'+100*(r.points_for-lo)/(hi-lo)+'%;bottom:'+odds+'%"></button>';
       }).join('')+'</div><div class="landscape-y">0%</div><div class="landscape-axis"><span>'+lo.toLocaleString()+'</span>Points scored<span>'+hi.toLocaleString()+'</span></div>'+
       '<label><select aria-label="Franchise in the playoff picture" data-landscape-select>'+rows.map((r,i)=>'<option value="'+i+'"'+(i===active?' selected':'')+'>'+escape(r.team_name)+'</option>').join('')+'</select></label>'+
-      '<div class="landscape-readout" aria-live="polite">'+rows.map((r,i)=>'<p data-landscape-readout'+(i===active?'':' hidden')+'><b>'+r.points_for.toLocaleString(undefined,{maximumFractionDigits:1})+'</b> points scored · <b>'+(outlook.get(r.team_id)*100).toFixed(1)+'%</b> playoff chance <button type="button" class="mf-owner-link" data-mf-owner-team="'+escape(r.team_id)+'">Scout this owner ↗</button></p>').join('')+'</div></section>';
+      '<div class="landscape-readout" aria-live="polite">'+rows.map((r,i)=>'<p data-landscape-readout'+(i===active?'':' hidden')+'><b>'+r.points_for.toLocaleString(undefined,{maximumFractionDigits:1})+'</b> points scored · <b>'+format(outlook.get(r.team_id))+'</b> playoff chance <button type="button" class="mf-owner-link" data-mf-owner-team="'+escape(r.team_id)+'">Scout this owner ↗</button></p>').join('')+'</div></section>';
   }
   function highlight(root,index) {
     root.querySelector('[data-landscape-select]').value=index;

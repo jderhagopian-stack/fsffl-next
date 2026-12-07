@@ -207,13 +207,13 @@
   }
   function valuationBoard(v) {
     const lenses = [
+      ['Broad Market',v.broad_market_value_index,false],
       ['3-Year Intrinsic',v.intrinsic_value_index,v.intrinsic_index_overflow],
-      ['Career Intrinsic',v.career_intrinsic_index,v.career_index_overflow],
-      ['Broad Market',v.broad_market_value_index,false]
+      ['Career Intrinsic',v.career_intrinsic_index,v.career_index_overflow]
     ];
     return '<section class="ed-dossier-values"><h3>Player valuations</h3><dl>'+
       lenses.map(([label,index,overflow])=>'<div><dt>'+label+'</dt><dd>'+(finite(index)?idx(index)+(overflow?'+':''):'—')+'</dd></div>').join('')+
-      '</dl><small>Independent indexes · 0–10,000 reference scale</small></section>';
+      '</dl><small>Independent indexes · 0–10,000 reference scale. A dash means unavailable.</small></section>';
   }
   function valueComparison(){
     const v=overview?.value||{},market=v.broad_market_percentile,intrinsic=v.intrinsic_percentile;
@@ -222,7 +222,7 @@
     if(finding){
       const ruler=(label,n)=>'<div><span>'+label+'</span><i aria-hidden="true"><em style="width:'+n+'%"></em></i><b>'+num(n,1)+'</b></div>';
       return '<section class="ed-value-divergence"><h3>Where the valuations diverge</h3><p>'+esc(finding.text)+'</p>'+
-        ruler('3-Year Intrinsic',finding.intrinsic)+ruler('Broad Market',finding.market)+'</section>';
+        ruler('Broad Market',finding.market)+ruler('3-Year Intrinsic',finding.intrinsic)+'</section>';
     }
     const gap=intrinsic-market,relative=Math.abs(gap),aligned=relative<.025,up=gap>0;
     const headline=aligned?'Broad Market and 3-Year Intrinsic are closely aligned.':`3-Year Intrinsic ${up?'above':'below'} Broad Market.`;
