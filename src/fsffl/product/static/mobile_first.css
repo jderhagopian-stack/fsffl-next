@@ -243,9 +243,10 @@
 
 /* One lineup tile system for all selections; evidence stays within the phone width. */
 .fsffl-experience .nx-lineup-room{margin-top:10px}
-.fsffl-experience .nx-lineup-room h4{margin:0 0 5px;color:#c0e5d7;font:750 .75rem/1.2 system-ui}
+.fsffl-experience .ed-depth-chart .nx-lineup.ed-field>header h3{color:#f4f9f7}
+.fsffl-experience .ed-depth-chart .nx-lineup-room h4{margin:0 0 5px;color:#c0e5d7;font:750 .75rem/1.2 system-ui}
 .fsffl-experience .nx-anatomy-evidence>details{margin-top:7px;border-top:1px solid #d6e2e9}
-.fsffl-experience .nx-anatomy-evidence .nx-evidence-table{table-layout:fixed;width:100%;border-collapse:collapse;font:.75rem/1.25 system-ui}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table{table-layout:fixed;width:100%;min-width:0;max-width:100%;border-collapse:collapse;font:.75rem/1.25 system-ui}
 .fsffl-experience .nx-evidence-table :is(th,td){padding:5px 3px;text-align:right;overflow-wrap:anywhere;border-bottom:1px solid #e0ebea;font-variant-numeric:tabular-nums}
 .fsffl-experience .nx-evidence-table :is(th,td):first-child{text-align:left}
 .fsffl-experience .nx-evidence-table thead th{color:#48616b;font-size:.68rem}
