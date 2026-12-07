@@ -182,7 +182,9 @@ def test_final_iphone_polish_uses_one_tappable_rank_strength_map_and_valid_value
     css = _source(ATLAS_CSS)
 
     assert source.count("league-edge-matrix league-edge-map") == 1
-    assert source.count("Position heat map") == 1
+    position_tab = source[source.index("function laPositionMatrix("):source.index("function laAtlasHeader(")]
+    assert position_tab.count("Position heat map") == 1
+    assert "positions:[\'Position heat map\'" in source
     assert "Where does each roster own an actual lineup edge?" not in source
     assert "league-edge-exact" not in source
     assert "positionLensMode:'rank'" in source
