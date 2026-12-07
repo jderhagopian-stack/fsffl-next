@@ -1,0 +1,32 @@
+name: NEXT mobile expanded controls review
+on:
+  push:
+    branches: ['qa/next-mobile-expanded-20261207']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          git worktree add --detach /tmp/next-current 1bb3b451130011c98d79a03c8d2244b6d2164b81
+          AUDIT_BUILD=current STATIC_ROOT=/tmp/next-current/src/fsffl/product/static node scripts/next_mobile_expanded_review.cjs
+          AUDIT_BUILD=revised node scripts/next_mobile_expanded_review.cjs
+          ATLAS_BUILD=revised node scripts/atlas_full_css_phone_review.cjs
+          ATLAS_BUILD=revised node scripts/fsffl_report_phone_review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-expanded-phone-captures
+          path: |
+            interface-audit/**/*.png
+            atlas-format-captures/**/*.png
+            report-phone-captures/**/*.png
+          if-no-files-found: ignore
