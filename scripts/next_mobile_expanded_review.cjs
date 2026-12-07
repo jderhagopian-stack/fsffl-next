@@ -43,8 +43,9 @@ const css=[...fs.readFileSync(root+'/index.html','utf8').matchAll(/href="\/stati
   await page.locator('.market-ns-board-advanced summary').click();
   const ranks=page.locator('.market-ns-board-advanced');
   await contained(ranks);
-  const board=page.locator('.market-ns-player-table');
-  assert(await board.evaluate(e=>e.scrollWidth>e.clientWidth&&e.getBoundingClientRect().right<=innerWidth+1),'Ranking data should scroll inside its own card');
+  const board=page.locator('.ranking-list');
+  assert(await board.locator('.field-player').count()>0);
+  await contained(board);
   if(build==='revised'){
    const vals=await ranks.locator('select').evaluateAll(es=>es.map(e=>[parseFloat(getComputedStyle(e).fontSize),e.getBoundingClientRect().height]));
    assert(vals.every(([f,h])=>f>=16&&h>=44),JSON.stringify({width,vals}));
@@ -59,7 +60,10 @@ const css=[...fs.readFileSync(root+'/index.html','utf8').matchAll(/href="\/stati
    window.fsfflStrategicExplore.render(document.querySelector('#audit-trades'),{status:'ready'},{directed:true});
   });
   const refinements=page.locator('.se-refine-fields');
-  await refinements.locator('[data-se-partner]').waitFor();
+  await refinements.locator('[data-se-partner]').waitFor({state:'attached',timeout:6000});
+  for(const details of ['.nx-applied-search','.search-instructions','.se-refine']) {
+   const fold=page.locator(details).first(); if(await fold.count()&&!(await fold.evaluate(e=>e.open)))await fold.locator(':scope > summary').click();
+  }
   await contained(refinements);
   assert(await viewport(),'Trade filters must not overflow viewport');
   await cap('trade-filters',refinements);

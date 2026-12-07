@@ -19,9 +19,12 @@ jobs:
           git worktree add --detach /tmp/next-current 1bb3b451130011c98d79a03c8d2244b6d2164b81
           AUDIT_BUILD=current STATIC_ROOT=/tmp/next-current/src/fsffl/product/static node scripts/next_mobile_expanded_review.cjs
           AUDIT_BUILD=revised node scripts/next_mobile_expanded_review.cjs
+          ATLAS_BUILD=revised node scripts/atlas_full_css_phone_review.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: next-expanded-phone-captures
-          path: interface-audit/**/*.png
+          path: |
+            interface-audit/**/*.png
+            atlas-format-captures/**/*.png
           if-no-files-found: ignore
