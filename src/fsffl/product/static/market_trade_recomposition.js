@@ -8,7 +8,7 @@
   const words=value=>String(value||'').replaceAll('_',' ');
   const finite=value=>typeof value==='number'&&Number.isFinite(value);
   const signed=(value,digits=1,suffix='')=>finite(value)?`${value>0?'+':''}${value.toFixed(digits)}${suffix}`:'—';
-  const pp=value=>finite(value)?signed(value*100,1,' pp'):'—';
+  const pp=value=>window.fsfflMobile?.formatProbabilityDelta?.(value)??(finite(value)?signed(value*100,1,' pp'):'—');
 
   function marketState(){try{return typeof fsfflOpportunityState!=='undefined'?fsfflOpportunityState:null}catch(_){return null}}
   function marketRows(){try{return typeof oppTradeRows==='function'?oppTradeRows():marketState()?.payload?.trade_discovery?.candidates||[]}catch(_){return[]}}
@@ -216,7 +216,7 @@
 
 
   function ensureTradeBuilder(){const screen=document.querySelector('#trade-center-screen'),grid=screen?.querySelector('.trade-builder-grid'),partner=screen?.querySelector('.trade-counterparty-row');if(!grid||!partner)return null;let builder=screen.querySelector('.tc-builder');if(!builder){builder=document.createElement('details');builder.className='tc-builder';builder.open=true;const summary=document.createElement('summary');summary.textContent='Choose players & picks';builder.appendChild(summary);partner.before(builder);builder.append(partner,grid)}return builder}
-  function openTradeBuilder(){const builder=ensureTradeBuilder();if(builder){builder.open=true;builder.scrollIntoView({behavior:'smooth',block:'start'})}}
+  function openTradeBuilder(){const builder=ensureTradeBuilder();if(builder){const screen=builder.closest('#trade-center-screen');if(screen)selectTradeStage(screen,'build');builder.open=true;builder.scrollIntoView({behavior:'smooth',block:'start'})}}
   function collapseTradeBuilder(){const builder=ensureTradeBuilder();if(builder){builder.open=false;builder.querySelector('summary').textContent='Edit players & picks'}}
   function installTrade(){
     if(tradeInstalled||typeof window.renderTradeAnalysis!=='function'||typeof window.renderTradeSimulationResult!=='function')return;tradeInstalled=true;
@@ -231,13 +231,57 @@
     document.addEventListener('click',event=>{const button=event.target?.closest?.('#analyze-trade');if(button)void runFullTradeEvaluation(event)},true)
   }
 
-  function markStage(screen){
-    const room=screen.querySelector('#ns2-trade-room');
-    const stage=room?(room.querySelector('.ns2-counter-result')?'negotiate':'evaluate'):'build';
-    if(screen.dataset.dealStage===stage)return;
+  function tradeTargets(screen){
+    const room=screen?.querySelector('#ns2-trade-room');
+    return {
+      room,
+      evaluate:room||screen?.querySelector('#analyze-trade:not(:disabled)'),
+      negotiate:room?.querySelector('#ns2-counter-zone:not(:empty),[data-ed-deal-terms],[data-ns2-counter]')
+    };
+  }
+  function syncTradeNavigation(nav,active,targets){
+    if(!nav)return;
+    for(const stage of ['discover','build','evaluate','negotiate']){
+      const button=nav.querySelector('[data-mf-'+stage+']');
+      if(!button)continue;
+      const pressed=String(stage===active);
+      if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+      if(stage==='evaluate'&&button.disabled===Boolean(targets.evaluate))button.disabled=!targets.evaluate;
+      if(stage==='negotiate'&&button.hidden===Boolean(targets.negotiate))button.hidden=!targets.negotiate;
+    }
+  }
+  function selectTradeStage(screen,stage){
     screen.dataset.dealStage=stage;
-    screen.querySelectorAll('.mf-trade-intro nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.hasAttribute('data-mf-'+stage))));
-    if(stage!=='build'&&state.route==='trade_center')room.scrollIntoView({block:'start',behavior:'auto'});
+    syncTradeNavigation(screen.querySelector('[data-trade-workspace-nav]'),stage,tradeTargets(screen));
+  }
+  function revealTradeTarget(screen,stage,fromDiscovery=false){
+    const targets=tradeTargets(screen),target=targets[stage];
+    if(!target)return;
+    if(fromDiscovery)window.setRoute('trade_center');
+    if(targets.room||stage==='negotiate')selectTradeStage(screen,stage);
+    if(!target.matches('button'))target.tabIndex=-1;
+    target.scrollIntoView({block:'center'});
+    target.focus({preventScroll:true});
+  }
+  window.fsfflTradeNavigation={
+    availability(){
+      const targets=tradeTargets(document.querySelector('#trade-center-screen'));
+      return {evaluate:Boolean(targets.evaluate),negotiate:Boolean(targets.negotiate)};
+    },
+    visit(stage){const screen=document.querySelector('#trade-center-screen');if(screen&&['evaluate','negotiate'].includes(stage))revealTradeTarget(screen,stage,true);}
+  };
+  function markStage(screen){
+    const targets=tradeTargets(screen),room=targets.room;
+    const automatic=room?(targets.negotiate&&room.querySelector('.ns2-counter-result')?'negotiate':'evaluate'):'build';
+    if(screen.dataset.dealStageAutomatic!==automatic){
+      screen.dataset.dealStageAutomatic=automatic;
+      selectTradeStage(screen,automatic);
+      if(room&&state.route==='trade_center')room.scrollIntoView({block:'start',behavior:'auto'});
+    }else{
+      const selection=screen.dataset.dealStage;
+      selectTradeStage(screen,selection==='negotiate'&&!targets.negotiate||selection==='evaluate'&&!targets.evaluate?automatic:selection);
+    }
+    syncTradeNavigation(document.querySelector('#generic-screen [data-trade-workspace-nav]'),'discover',targets);
   }
   function cleanTradeShell(){const screen=document.querySelector('#trade-center-screen');if(!screen)return;screen.classList.add('ns2-trade-center');ensureTradeBuilder();
     if(window.fsfflStudioEnabled&&!screen.querySelector('.mf-trade-intro')){
@@ -260,8 +304,8 @@
         });
       }
       const intro=document.createElement('section');intro.className='mf-trade-intro';
-      const banner=window.fsfflEdition.masthead({section:'Transaction desk',title:'Trade workspace',context:state?.context?.league_name||'Build and evaluate a trade.'});
-      intro.innerHTML=banner+'<nav class="mf-tabs" aria-label="Trade workspace"><button data-mf-discover>Discover</button><button data-mf-build>Build</button><button data-mf-evaluate>Evaluate</button><button data-mf-negotiate hidden>Negotiate</button></nav>'+
+      const banner=window.fsfflEdition.masthead({section:'Transaction desk',title:'Trade workspace',context:state?.context?.league_name||'Discover, build, and evaluate trades.'});
+      intro.innerHTML=banner+window.fsfflEdition.tradeNavigation('build')+
         '<div class="deal-heading"></div>'+'<div id="mf-active-package"></div>';
       screen.prepend(intro);
       const actions=screen.querySelector('.trade-hero .hero-actions');
@@ -270,23 +314,15 @@
       intro.querySelector('[data-mf-build]').onclick=openTradeBuilder;
       const picker=screen.querySelector('#counterparty-select');
       if(picker){const label=picker.closest('label');if(label){label.classList.add('deal-partner');intro.querySelector('.deal-heading').append(label);}}
-      function reveal(target){
-        if(!target)return;
-        if(!target.matches('button'))target.tabIndex=-1;
-        target.scrollIntoView({block:'center'});
-        target.focus({preventScroll:true});
-      }
-      intro.querySelector('[data-mf-evaluate]').onclick=()=>reveal(screen.querySelector('#ns2-trade-room')||screen.querySelector('#analyze-trade'));
-      intro.querySelector('[data-mf-negotiate]').onclick=()=>reveal(screen.querySelector('#ns2-counter-zone:not(:empty)')||screen.querySelector('[data-ns2-counter]'));
+      intro.querySelector('[data-mf-evaluate]').onclick=()=>revealTradeTarget(screen,'evaluate');
+      intro.querySelector('[data-mf-negotiate]').onclick=()=>revealTradeTarget(screen,'negotiate');
       refreshMobilePackage();
     }
     if(window.fsfflStudioEnabled)markStage(screen);
-    const negotiate=screen.querySelector('[data-mf-negotiate]');
-    if(negotiate)negotiate.hidden=!screen.querySelector('[data-ns2-counter],#ns2-counter-zone:not(:empty)');
     const hero=screen.querySelector('.trade-hero');if(hero){const h=hero.querySelector('h1'),p=hero.querySelector('.lead');if(h&&h.textContent!=='See what the trade changes.')h.textContent='See what the trade changes.';if(p&&p.textContent!=='Compare both teams, this season and beyond.')p.textContent='Compare both teams, this season and beyond.'}const button=screen.querySelector('#analyze-trade');if(button&&button.textContent!=='Analyze Trade')button.textContent='Analyze Trade';}
 
   function enhance(){queued=false;simplifyMarketModes();upgradeMarketFocus();installMarketEvaluationBoundary();marketKnownImpact();installTrade();cleanTradeShell()}
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(enhance)}
-  const observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true});
+  const observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
   document.addEventListener('DOMContentLoaded',schedule);window.addEventListener('fsffl:market-rendered',schedule);window.addEventListener('fsffl:market-intent-changed',schedule);window.addEventListener('fsffl:product-context-updated',schedule);schedule();
 })();
