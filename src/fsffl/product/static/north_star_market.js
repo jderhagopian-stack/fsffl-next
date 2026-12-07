@@ -120,12 +120,13 @@
     }
     const validHistory=history?.status==='ready'&&history.league_state_id===snapshot.state_id&&history.player_id===player.player_id&&
       (!history.publication_generation_id||history.publication_generation_id===snapshot.publication_generation_id);
-    const actual=validHistory?(history.seasons||[]).map(r=>({year:r.season,basis:'Actual',points:r.fantasy_points})):[];
+    const actual=validHistory?(history.seasons||[]).filter(r=>Number.isInteger(r.season)&&finite(r.fantasy_points)).map(r=>({year:r.season,basis:'Actual',points:r.fantasy_points})):[];
+    const historyState=validHistory?(actual.length?'ready':'empty'):history?.status==='loading'?'loading':'unavailable';
     const future=(profile.forecast?.rows||[]).filter(r=>r.year_index===1||profile.forecast.future_freshness?.status==='current');
     return {vintages:window.fsfflEdition.forecastVintages(profile),rows:actual.concat(future.flatMap(r=>[
       {year:r.target_season,basis:'Forecast median',points:r.uncertainty?.p50},
       {year:r.target_season,basis:'Forecast expected',points:r.fantasy_points}
-    ])),pending:history?.status==='loading'};
+    ])),historyState};
   }
   function wireProduction(container,players,pair) {
     const section=document.createElement('section');
@@ -138,14 +139,20 @@
       const snapshot={...context()};
       const active=()=>section.isConnected&&['user_id','team_id','league_id','state_id','publication_generation_id'].every(k=>context()[k]===snapshot[k]);
       if(!active()||button.disabled)return;
-      button.disabled=true;result.textContent='Reading player seasons…';
+      const lastBasis=result.querySelector('.ed-line-choice select')?.value;
+      const lastYear=result.querySelector('[data-ed-year]')?.value;
+      const existingChart=Boolean(result.querySelector('[data-ed-lines]'));
+      section.querySelector('[data-history-notice]')?.remove();
+      button.disabled=true;
+      if(existingChart)button.textContent='Checking historical seasons…';
+      else result.textContent='Reading player seasons…';
       try{
         const reports=await Promise.all(players.map(player=>readPlayerSeasons(player,snapshot)));
         if(!active())return;
         const names=players.map(p=>p.full_name),series=reports.map(r=>r.rows);
         result.innerHTML='<label class="ed-line-choice">Forecast line<select><option>Forecast median</option><option>Forecast expected</option></select></label><div data-ed-lines></div>';
         const select=result.querySelector('select');
-        if(pair)select.value='Forecast expected';
+        select.value=lastBasis||(pair?'Forecast expected':'Forecast median');
         function draw(){
           const plotted=series.map(points=>points.filter(r=>r.basis==='Actual'||r.basis===select.value));
           const view=result.querySelector('[data-ed-lines]');
@@ -165,7 +172,7 @@
               return '<div><b>'+esc(name)+'</b><span>'+ (readings.join('<br>')||'No observation')+'</span></div>';
             }).join('');
           }
-          yearControl.value=String(years.at(-1));yearControl.onchange=inspectYear;inspectYear();
+          yearControl.value=years.includes(Number(lastYear))?lastYear:String(years.at(-1));yearControl.onchange=inspectYear;inspectYear();
           view.querySelector('svg')?.addEventListener('click',e=>{
             const dot=e.target.closest('[data-chart-year]');
             if(dot){yearControl.value=dot.dataset.chartYear;inspectYear();}
@@ -175,10 +182,17 @@
         const vintages=document.createElement('details');vintages.className='ed-forecast-key';
         vintages.innerHTML='<summary>Forecast vintages</summary>'+reports.map((report,i)=>'<h4>'+esc(names[i])+'</h4>'+report.vintages).join('');
         result.append(vintages);
-        const pending=reports.some(r=>r.pending);
-        if(pending)result.insertAdjacentHTML('beforeend','<p>Historical seasons are loading. Check again for the full trajectory.</p>');
-        button.hidden=!pending;button.textContent='Check historical seasons';
-      }catch(error){if(active()){result.textContent=error.message||'Season evidence unavailable.';button.hidden=false;button.textContent='Try season history again';}}
+        const retry=reports.some(r=>['loading','unavailable'].includes(r.historyState));
+        const status={loading:'Historical seasons are loading.',unavailable:'Historical seasons couldn’t be loaded.',empty:'No recorded historical seasons.'};
+        const notes=reports.map((report,i)=>status[report.historyState]?'<li><b>'+esc(names[i])+':</b> '+status[report.historyState]+'</li>':'').join('');
+        if(notes)result.insertAdjacentHTML('beforeend','<ul class="ed-measure-note">'+notes+'</ul>');
+        button.hidden=!retry;button.textContent='Check historical seasons';
+      }catch(error){if(active()){
+        const message=error.message||'Season evidence unavailable.';
+        if(existingChart){const next=document.createElement('p');next.dataset.historyNotice='';next.className='ed-measure-note';next.setAttribute('role','status');next.textContent=message;result.after(next);}
+        else result.textContent=message;
+        button.hidden=false;button.textContent='Try season history again';
+      }}
       finally{if(active())button.disabled=false;}
     };
     if(pair){
