@@ -220,9 +220,24 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
   }
   function anatomyDrill(team,cohort,groups) {
-    const mix=anatomyDepth(team,cohort,groups);
-    return (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
-      '<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
+    const order=['QB','RB','WR','TE','K','DEF'];
+    const positions=Object.entries(team.lineup?.positions||{}).sort(([a],[b])=>
+      (order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||a.localeCompare(b));
+    const badge=pos=>'<span class="nx-evidence-pos" data-position="'+esc(pos)+'">'+esc(pos)+'</span>';
+    const ranked=[...cohort.rows].sort((a,b)=>b.points-a.points);
+    const depth=positions.length?'<details><summary>Roster depth by position</summary>'+
+      '<table class="nx-evidence-table nx-depth-ledger" aria-label="Roster depth by position">'+
+      '<thead><tr><th scope="col">Pos</th><th scope="col">Rostered</th><th scope="col">Starters</th><th scope="col">Proj. pts</th></tr></thead><tbody>'+
+      positions.map(([pos,n])=>'<tr><th scope="row">'+badge(pos)+'</th><td>'+num(n)+'</td><td>'+
+        cohort.rows.filter(p=>p.position===pos).length+'</td><td>'+num(groups.get(pos)??0)+'</td></tr>').join('')+
+      '</tbody></table></details>':'';
+    return depth+'<details><summary>Inspect starter contributions</summary>'+
+      '<table class="nx-evidence-table nx-starter-ledger" aria-label="Individual projected starter contributions">'+
+      '<thead><tr><th scope="col">Starter</th><th scope="col">Proj. pts</th><th scope="col">Share</th></tr></thead><tbody>'+
+      ranked.map(p=>'<tr><th scope="row"><button type="button" data-player-intelligence-id="'+esc(p.id)+
+        '" data-pi-owner-team-id="'+esc(team.id)+'">'+badge(p.position)+'<span>'+esc(p.name)+'</span></button></th><td>'+
+        num(p.points)+'</td><td>'+num(100*p.points/cohort.total)+'%</td></tr>').join('')+
+      '</tbody></table></details>';
   }
   function franchiseAnatomyEvidence(team){
     const cohort=production(team);
