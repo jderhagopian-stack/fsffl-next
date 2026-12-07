@@ -287,3 +287,41 @@ def test_compact_trade_search_keeps_all_refinements_and_request_contract():
       target_asset_kinds:['player','pick'],target_player_max_age:26});
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_trade_ticket_partner_picker_uses_visible_franchises_and_preserves_focal_assets():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser-script contract")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+    const slot={innerHTML:'',querySelector(){return this.picker;}};
+    slot.picker={value:'b',focus(){}};
+    const ctx={state:{context:{league_id:'l',state_id:'s',team_id:'a',publication_generation_id:'p'}},
+      qs:()=>null,qsa:()=>[], document:{querySelector:()=>slot},
+      Event:class{},window:{fsfflStudioEnabled:true,fsfflMobile:{esc:v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')},dispatchEvent(){}}};
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync('trade_center.js','utf8'),ctx);
+    const run=s=>vm.runInContext(s,ctx);
+    run(`
+      tradeUiState.browser={state_id:'s',focal_team:{team_id:'a',display_name:'Your team',assets:[{asset_ref:'player:1',label:'Your player'}]},
+        counterparties:[{team_id:'b',display_name:'A & B',assets:[]},{team_id:'c',display_name:'Other team',assets:[]}]};
+      tradeUiState.browserContextKey=tradeContextKey();tradeUiState.focalSelected.add('player:1');
+      refreshMobilePackage();
+    `);
+    assert.match(slot.innerHTML,/data-deal-partner/);
+    assert.match(slot.innerHTML,/<option value="">Select a partner<\/option>/);
+    assert.match(slot.innerHTML,/<option value="b">A &amp; B<\/option>/);
+    assert.doesNotMatch(slot.innerHTML,/<option value="a">/);
+    assert.doesNotMatch(run('mobileTradePackage(false)'),/data-deal-partner/);
+    slot.picker.onchange();
+    assert.equal(run('tradeUiState.counterpartyTeamId'),'b');
+    assert.equal(run('tradeUiState.focalSelected.has("player:1")'),true);
+    assert.match(slot.innerHTML,/<option value="b" selected>/);
+    slot.picker.value='stale-partner';slot.picker.onchange();
+    assert.equal(run('tradeUiState.counterpartyTeamId'),'b');
+    run('state.context.publication_generation_id="other";refreshMobilePackage()');
+    assert.equal(slot.innerHTML,'');
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
