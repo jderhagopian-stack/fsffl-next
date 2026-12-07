@@ -157,7 +157,7 @@ function laAtlasValueCards(teamId,teamName,controls,teamChooser,payload){
   const rows=laValuePlayers(teamId).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name)));
   const scope=laAtlasScope(),saved=fsfflLeagueStructureState.editionValuePlayer;
   const hasValue=r=>[r.broad_market_percentile,r.intrinsic_percentile].some(v=>laPairedValuePercentile(v)!==null);
-  const player=(saved?.scope===scope&&saved?.teamId===teamId&&rows.find(r=>String(r.player_id)===saved.id))||rows.find(hasValue)||rows[0];
+  const player=(saved?.scope===scope&&saved?.teamId===teamId&&rows.find(r=>String(r.player_id)===saved.id))||rows.find(r=>laPairedValuePercentile(r.broad_market_percentile)!==null&&laPairedValuePercentile(r.intrinsic_percentile)!==null)||rows.find(hasValue)||rows[0];
   const value=(label,raw,lane)=>{
     const v=laPairedValuePercentile(raw);
     return '<div class="nx-value-line '+lane+'"><div><span>'+laEsc(label)+'</span><strong>'+(v===null?'Unavailable':v+' / 100')+
@@ -565,14 +565,15 @@ function laPickDrawer(){
       const n=ownedRows.filter(row=>row.season===year&&row.round===round).length;
       return '<td class="'+(n?'ed-capital-held':'')+'">'+n+'</td>';
     }).join('')+'</tr>').join('');
-    const groups=seasons.map((year,i)=>{
+    const openedYear=seasons.includes(Number(fsfflLeagueStructureState.pickYear))?Number(fsfflLeagueStructureState.pickYear):seasons[0];
+    const groups=seasons.map(year=>{
       const owned=ownedRows.filter(row=>row.season===year),moved=tradedRows.filter(row=>row.season===year);
-      return '<details class="ed-right-season"'+(i===0?' open':'')+'><summary>'+year+' draft <span>'+owned.length+' held</span></summary>'+
+      return '<details class="ed-right-season"'+(year===openedYear?' open':'')+'><summary>'+year+' draft <span>'+owned.length+' held</span></summary>'+
         '<div class="atlas-pick-detail">'+renderPickRows(owned)+'</div>'+
         (moved.length?'<h4>Traded away</h4><div class="atlas-pick-detail">'+renderPickRows(moved)+'</div>':'')+'</details>';
     }).join('');
     return '<aside class="atlas-drawer ed-capital-drawer" aria-label="Draft rights"><button type="button" data-atlas-close class="atlas-drawer-close" aria-label="Close">×</button>'+
-      '<header><small>Franchise capital</small><h2>'+laEsc(team.team_name)+'</h2><p>'+ownedRows.length+' owned rights · '+team.first_round_count+' first-round picks</p></header>'+
+      '<header><small>Franchise capital</small><h2>'+laEsc(team.team_name)+'</h2><p>'+ownedRows.length+' owned rights · '+(team.first_round_count??ownedRows.filter(row=>row.round===1).length)+' first-round picks</p></header>'+
       (seasons.length?'<table class="ed-capital-grid"><caption>Rights held by draft and round</caption><thead><tr><th>Draft</th>'+
         rounds.map(r=>'<th>R'+r+'</th>').join('')+'</tr></thead><tbody>'+counts+'</tbody></table>':'<p>No future rights in this inventory.</p>')+
       '<button class="secondary-button" data-mf-owner-team="'+laEsc(id)+'">Scout this owner</button>'+groups+'</aside>';
