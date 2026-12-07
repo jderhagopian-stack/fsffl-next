@@ -27,7 +27,7 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-d933c436f525';
+const leagueAtlasStaticVersion='20261005-atlas-5664db203dc7';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
 const franchiseNorthStarStaticVersion='20261007-franchise-46b5ade7bf75';
 const ownerHistoryStaticVersion='20261205-partner-receipts';
@@ -112,7 +112,7 @@ function ensureLeagueComparisonScript(){
 }
 function ensureMyTeamScript(){return lazyProductScript('renderFsfflMyTeam','/static/my_team_dashboard.js','Unable to load Franchise presentation module',()=>myTeamScriptPromise,value=>myTeamScriptPromise=value,franchiseNorthStarStaticVersion)}
 function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value,'git-326510e32789')}
-function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value,'reports-4a1b054983e5')}
+function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value,'reports-5477196c2706')}
 function ensureOpportunitiesScript(){if(typeof window.renderFsfflOpportunities==='function')return Promise.resolve();if(opportunitiesScriptPromise)return opportunitiesScriptPromise;opportunitiesScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=`/static/opportunities.js?v=${opportunityHomeIntentStaticVersion}`;script.defer=true;script.onload=resolve;script.onerror=()=>reject(new Error('Unable to load Opportunity Engine presentation module'));document.head.appendChild(script)});return opportunitiesScriptPromise}
 function ensureBehavioralIntelligenceScript(){return lazyProductScript('renderFsfflBehavioralIntelligence','/static/behavioral_intelligence.js','Unable to load Behavioral Intelligence presentation module',()=>behavioralIntelligenceScriptPromise,value=>behavioralIntelligenceScriptPromise=value,ownerHistoryStaticVersion)}
 function ensureAnalyticsTerminalScript(){return lazyProductScript('renderFsfflAnalyticsTerminal','/static/analytics_terminal.js','Unable to load Analytics Terminal presentation module',()=>analyticsTerminalScriptPromise,value=>analyticsTerminalScriptPromise=value,'git-c9f1782c02d0')}
@@ -456,3 +456,4 @@ window.addEventListener('fsffl:product-context-updated',event=>{
 });
 window.addEventListener('fsffl:sync-state',()=>setTimeout(()=>fsfflRenderSharedReadiness(),0));
 injectMobileTouchFix();window.addEventListener('load',()=>{injectMobileTouchFix();rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness();fsfflStartSharedReadinessPolling();if(state?.context?.team_id&&state?.route==='league')setTimeout(()=>window.setRoute('my_team'),0)});window.addEventListener('fsffl:product-context-updated',()=>{rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness()});setTimeout(()=>{rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness();if(state?.context?.team_id&&state?.route==='league')window.setRoute?.('my_team')},0);
+

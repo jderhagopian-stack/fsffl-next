@@ -38,6 +38,11 @@
       '<p><strong>Draft flexibility:</strong> '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></section>'+
       '</div><footer>Fixed roster. Ranks use available forecasts; picks are not projected lineup points. No owner intent inferred.</footer></section>';
   }
+  function renderAtlas(team,profile) {
+    return '<div class="fp-atlas-summary"><div><small>This season</small><strong>'+esc(team.current.label)+(team.current.clinched?' · Clinched':'')+'</strong></div>'+
+      '<div><small>Dynasty outlook</small><strong>'+esc(team.dynasty.label)+(team.dynasty.provisional?' · Provisional':'')+'</strong></div></div>'+
+      '<details class="fp-atlas-evidence"><summary>Outlook details</summary>'+render(team,profile)+'</details>';
+  }
   function renderHq(team,profile){
     const d=team.dynasty;
     const count=profile.teams.length;
@@ -74,10 +79,11 @@
       const t=p.teams.find(x=>x.team_id===(this.dataset.team||c.team_id));
       if(!t)return;
       const hq=this.dataset.layout==='hq';
-      this.innerHTML=hq?renderHq(t,p):render(t,p);
+      this.innerHTML=hq?renderHq(t,p):this.dataset.layout==='atlas'?renderAtlas(t,p):render(t,p);
       if(hq)syncHq(this,t.current);
       this.hidden=false;
     }
   }
   customElements.define('fsffl-franchise-profile',FranchiseProfile);
 })();
+

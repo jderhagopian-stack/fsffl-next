@@ -11,8 +11,8 @@ def test_league_position_strength_is_owned_by_the_atlas_surface() -> None:
     assert "position_strengths" in source
     assert "strength_index" in source
     assert "league_rank" in source
-    assert "100 = league-average production for that slot" in source
-    assert "Fixed QB/RB/WR/TE exclude FLEX/SUPERFLEX contribution" in source
+    assert "100 is the league average for that slot or position" in source
+    assert "Fixed QB, RB, WR and TE slots exclude FLEX and SUPERFLEX" in source
     assert "build_league_relative_position_strengths" not in source
 
 

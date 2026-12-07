@@ -8,7 +8,7 @@ def test_league_structure_surface_uses_governed_race_position_value_pick_and_for
         "Preseason expectation → now",
         "What changed since the frozen baseline?",
         "Competitive shape",
-        "Depth / fragility",
+        "Depth &amp; Fragility",
         "Position & Depth",
         "Value Map",
         "Pick Map",
