@@ -1,0 +1,41 @@
+/* Franchise mobile details: constrain tables only on the Franchise Anatomy surface. */
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table {
+  min-width:0;max-width:100%;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table table {
+  width:100%;min-width:0;max-width:100%;table-layout:fixed;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table :is(th,td) {
+  padding:.4rem .3rem;text-align:right;
+  overflow-wrap:anywhere;white-space:normal;letter-spacing:normal;text-transform:none;
+  font:600 clamp(.68rem,2.7vw,.8rem)/1.22 system-ui;
+  font-variant-numeric:tabular-nums;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table th:first-child {
+  width:23%;text-align:left;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table td:first-child {text-align:left;}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table thead th {
+  color:#234356;background:#eaf1f4;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players {
+  display:grid;gap:.3rem;margin:.3rem 0;padding:0;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li {
+  display:grid;min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  align-items:center;gap:.3rem;margin:0;padding:0 .35rem;
+  border:1px solid #d8e6e5;border-radius:.35rem;background:#f3f8f6;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li button {
+  min-width:0;min-height:44px;padding:.25rem;white-space:normal;overflow-wrap:anywhere;
+  color:#145849;background:none;border:0;text-align:left;font:750 .8rem/1.2 system-ui;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li button:focus-visible {
+  outline:2px solid #146a52;outline-offset:-2px;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li span {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right;
+  color:#365369;font:600 .71rem/1.2 system-ui;font-variant-numeric:tabular-nums;
+}
+.fsffl-experience .ed-depth-chart .ed-board-tools .field-role {min-width:0;}
+.fsffl-experience .ed-depth-chart .ed-board-tools select {width:100%;min-width:0;max-width:100%;}

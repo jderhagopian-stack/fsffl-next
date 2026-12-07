@@ -1,0 +1,22 @@
+name: Franchise Anatomy mobile dropdown proof
+on:
+  push:
+    branches: ['qa/franchise-anatomy-format-20261207']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          node scripts/franchise_anatomy_format_review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: franchise-anatomy-phone-widths
+          path: franchise-format-artifacts/*.png
