@@ -211,3 +211,42 @@ def test_scouting_spotlights_positive_acquisitions_and_own_roster_sell_signals()
     assert.deepEqual(shortlist(rows.filter(r=>r.owner_team_id==='mine'),'mine').buy,[]);
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_compare_chart_marks_actual_forecast_transition_without_inventing_years():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser-script contract")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+    global.window={fsfflMobile:{esc:String,fmt:(n,d)=>Number.isFinite(n)?n.toFixed(d):'—'}};
+    vm.runInThisContext(fs.readFileSync('consumer_edition.js','utf8'));
+    const basis='Forecast expected',actual=(year,points)=>({year,points,basis:'Actual'}),expected=(year,points)=>({year,points,basis});
+    const series=[[actual(2022,140),actual(2024,190),expected(2026,270),expected(2027,280),expected(2029,225)],
+      [actual(2025,220),expected(2026,249),expected(2027,265)]];
+    const chart=window.fsfflEdition.productionChart(['Player A','Player B'],series,basis);
+    assert.equal([...chart.matchAll(/data-forecast-bridge=""/g)].length,2);
+    assert.match(chart,/data-chart-year="2026".*?Forecast expected/);
+    assert.match(chart,/data-chart-year="2027".*?Forecast expected/);
+    assert.doesNotMatch(chart,/data-chart-year="2023"|data-chart-year="2028"/);
+    assert.match(chart,/Years without data have no point/);
+    assert.match(chart,/<path class="future" d="M[^"]+ L[^"]+ M[^"]+"/);
+    assert.doesNotMatch(window.fsfflEdition.productionChart(['Rookie'],[[expected(2027,120)]],basis),/data-forecast-bridge/);
+    const src=fs.readFileSync('north_star_market.js','utf8');
+    const payload={league_state_id:'state',publication_generation_id:'pub',player:{player_id:'p'},forecast:{
+      future_freshness:{status:'current'},rows:[{year_index:1,target_season:2026,fantasy_points:250},
+        {year_index:2,target_season:2027,fantasy_points:230},{year_index:3,target_season:2028,fantasy_points:214}]}};
+    const hist={status:'ready',league_state_id:'state',publication_generation_id:'pub',player_id:'p',seasons:[{season:2025,fantasy_points:220}]};
+    window.fsfflEdition.forecastVintages=()=>'';
+    const read=Function('api',src.slice(src.indexOf('  async function readPlayerSeasons('),src.indexOf('  function wireProduction('))+';return readPlayerSeasons;')(async endpoint=>endpoint.endsWith('/history')?hist:payload);
+    (async()=>{
+      const snapshot={state_id:'state',publication_generation_id:'pub'};
+      const first=await read({player_id:'p'},snapshot);
+      assert.deepEqual(first.rows.filter(p=>Number.isFinite(p.points)).map(p=>[p.year,p.basis]),[[2025,'Actual'],[2026,basis],[2027,basis],[2028,basis]]);
+      payload.forecast.future_freshness.status='stale';
+      assert.deepEqual((await read({player_id:'p'},snapshot)).rows.filter(p=>Number.isFinite(p.points)).map(p=>p.year),[2025,2026]);
+      await assert.rejects(read({player_id:'p'},{...snapshot,publication_generation_id:'old'}),/publication changed/);
+    })().catch(e=>{console.error(e);process.exitCode=1;});
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
