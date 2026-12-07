@@ -1,0 +1,26 @@
+name: Franchise depth mobile proof
+on:
+  push:
+    branches: ['qa/franchise-depth-contrast-20261207']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser driver
+        run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Check 320, 390 and 430px fixture layouts
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          node scripts/franchise_depth_browser_qa.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: franchise-depth-mobile-proof
+          path: experience-captures/*.png
+          if-no-files-found: error
