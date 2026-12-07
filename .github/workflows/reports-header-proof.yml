@@ -1,0 +1,29 @@
+name: Reports header review proof
+on:
+  push:
+    branches: [qa/reports-header-proof-20261207]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Check real Reports subtab transitions at phone widths
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          mkdir -p /tmp/reports-before
+          git archive a535bd21923aba65a8dbd92c5392fc4064658356 src/fsffl/product/static | tar -x -C /tmp/reports-before
+          REPORTS_STATIC=/tmp/reports-before/src/fsffl/product/static REPORTS_OUT=reports-proof/before node scripts/reports_header_proof.cjs
+          REPORTS_ASSERT=1 REPORTS_OUT=reports-proof/after node scripts/reports_header_proof.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-header-review
+          path: reports-proof/
+          if-no-files-found: error
