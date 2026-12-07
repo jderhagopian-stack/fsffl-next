@@ -50,7 +50,7 @@ def test_report_voice_is_optional_stable_and_follows_available_evidence() -> Non
         pytest.skip("Node unavailable")
     script = r"""
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
-const panel = {};
+const panel = {querySelectorAll: () => []};
 const bank = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const context = vm.createContext({
   document: {createElement: () => ({}), head: {appendChild() {}},
