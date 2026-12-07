@@ -50,7 +50,7 @@ const root='src/fsffl/product/static';
   assert.equal(await chart.locator('[data-chart-year="2026"]').count(),2);
   assert.equal(await chart.locator('[data-chart-year="2028"]').count(),2);
   assert.equal(await chart.locator('[data-chart-year="2025"]').count(),2);
-  assert.equal(await page.locator('.ed-line-choice select').inputValue(),'Forecast expected');
+  assert.equal(await page.locator('.ed-line-choice select:not([data-ed-year])').inputValue(),'Forecast expected');
   assert.equal(await page.evaluate(()=>requests.length),4);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert((await chart.boundingBox()).y<(await page.locator('.nx-compare-subhead').boundingBox()).y);
