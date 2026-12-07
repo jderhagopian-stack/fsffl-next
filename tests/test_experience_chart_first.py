@@ -250,3 +250,29 @@ def test_compare_chart_marks_actual_forecast_transition_without_inventing_years(
     })().catch(e=>{console.error(e);process.exitCode=1;});
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_compact_trade_search_keeps_all_refinements_and_request_contract():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser-script contract")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const fs=require('node:fs'),assert=require('node:assert/strict');
+    const source=fs.readFileSync('strategic_explore.js','utf8');
+    const cut=(a,b)=>source.slice(source.indexOf('  function '+a+'('),source.indexOf('  function '+b+'('));
+    const GOALS={current_competitiveness:'Win now',three_year_contribution:'3-Year',career_contribution:'Career'};
+    const view={partner:'b',position:'WR',target:'player:1',offer:'player:2',young:true,picks:true,protected:['2'],
+      mode:'custom',goals:['career_contribution','current_competitiveness'],
+      browser:{counterparties:[{team_id:'b',display_name:'Other team',assets:[{asset_kind:'player',asset_ref:'player:1',label:'Target player',detail:'WR',age_years:24}]}],focal_team:{assets:[{player_id:'2',asset_ref:'player:2',label:'Own player'}]}}};
+    const evaluate=Function('view','host','GOALS','esc','finite','option','stateNames',cut('instructions','priorities')+cut('compactSearchFields','metric')+';return [compactSearchFields(),requestBody()];');
+    const [html,body]=evaluate(view,{querySelector:()=>null},GOALS,String,Number.isFinite,(id,text,chosen)=>'<option '+(id===chosen?'selected':'')+'>'+text+'</option>',{});
+    for(const key of ['young','picks','position','target','offer','priority','protect','mode'])assert(html.includes('data-se-'+key));
+    assert(!html.includes('data-se-partner'));
+    assert.match(html,/Target player · Other team/);
+    assert.match(html,/Protect players · 1/);
+    assert.deepEqual(body,{max_candidates:80,evaluation_budget:8,search_instructions:{objectives:['career_contribution','current_competitiveness'],protected_player_ids:['2']},
+      counterparty_team_id:'b',target_position:'WR',target_asset_ref:'player:1',offered_asset_ref:'player:2',
+      target_asset_kinds:['player','pick'],target_player_max_age:26});
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
