@@ -11,7 +11,7 @@ def test_sequential_batches_pause_resume_merge_and_shared_directed_search():
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const controls={},events={},pending=[],calls=[];let tab='for_you';
 const control=key=>({addEventListener:(event,fn)=>controls[key]=fn});
-const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>control(s),querySelectorAll:()=>[]};
+const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>s==='.nx-discover-sheet'?null:control(s),querySelectorAll:()=>[]};
 const c={state:{route:'opportunities',context:{user_id:'u',league_id:'l',team_id:'a',state_id:'s',publication_generation_id:'g'}},
 window:{fsfflMarketNorthStar:{activeTab:()=>tab},addEventListener:(key,fn)=>events[key]=fn},console,JSON,Set,Map,Promise,
 api:(path,options)=>{calls.push({path,options});return path.endsWith('/browser')?Promise.resolve({state_id:'s',focal_team:{team_id:'a',assets:[]},counterparties:[]}):new Promise(resolve=>pending.push(resolve));}};
@@ -90,7 +90,7 @@ def test_find_more_retains_eighty_screens_with_bounded_actions_and_concrete_expl
     script=r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const controls={},pending=[],calls=[];
-const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>({addEventListener:(event,fn)=>controls[s]=fn}),querySelectorAll:()=>[]};
+const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>s==='.nx-discover-sheet'?null:({addEventListener:(event,fn)=>controls[s]=fn}),querySelectorAll:()=>[]};
 const c={state:{route:'opportunities',context:{user_id:'u',league_id:'l',team_id:'a',state_id:'s',publication_generation_id:'g'}},window:{fsfflMarketNorthStar:{activeTab:()=> 'for_you'},addEventListener:()=>{}},JSON,Map,Set,Promise,
 api:(path,options)=>{if(path.endsWith('/browser'))return Promise.resolve({state_id:'s',focal_team:{team_id:'a',assets:[]},counterparties:[]});calls.push(JSON.parse(options.body));return new Promise(resolve=>pending.push(resolve));}};
 vm.createContext(c);vm.runInContext(fs.readFileSync('src/fsffl/product/static/strategic_explore.js','utf8'),c);
