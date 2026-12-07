@@ -1,13 +1,13 @@
-name: NEXT mobile expanded controls review
+name: Capture live player charts
 on:
   push:
     branches: ['qa/next-mobile-expanded-20261207']
 permissions:
   contents: read
 jobs:
-  review:
+  capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,19 +16,11 @@ jobs:
       - run: |
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
-          git worktree add --detach /tmp/next-current 1bb3b451130011c98d79a03c8d2244b6d2164b81
-          AUDIT_BUILD=current STATIC_ROOT=/tmp/next-current/src/fsffl/product/static node scripts/next_mobile_expanded_review.cjs
-          AUDIT_BUILD=revised node scripts/next_mobile_expanded_review.cjs
-          ATLAS_BUILD=revised node scripts/atlas_full_css_phone_review.cjs
-          ATLAS_BUILD=revised node scripts/fsffl_report_phone_review.cjs
-          ATLAS_BUILD=revised node scripts/atlas_capital_phone_review.cjs
+          git worktree add --detach /tmp/current-charts e999f0c3c5ea59152cde531fd804f87b5b0d85ed
+          AUDIT_BUILD=live STATIC_ROOT=/tmp/current-charts/src/fsffl/product/static node scripts/capture_live_player_charts.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: next-expanded-phone-captures
-          path: |
-            interface-audit/**/*.png
-            atlas-format-captures/**/*.png
-            report-phone-captures/**/*.png
-            atlas-review-captures/**/*.png
-          if-no-files-found: ignore
+          name: current-player-charts
+          path: interface-audit/live/*.png
+          if-no-files-found: error
