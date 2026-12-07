@@ -45,6 +45,7 @@ const names=['Hurts So Good','The Shish Kebob Boys','The Bodini Blitzers ğŸ†ğŸ
     return banner?.nextElementSibling===tabs;
   }),'League tabs must follow the banner');
   if(build==='revised')await assertLeagueOrder();
+  if(width===390) await page.screenshot({path:'atlas-format-captures/'+build+'/League - banner and tabs.png'});
   const race=page.locator('.ed-race-standings');
   assert.equal(await race.locator('tbody tr').count(),12);
   const raceFit=await tableFit(race);

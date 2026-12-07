@@ -52,6 +52,20 @@ const names=['An especially long franchise name with several words','Short Franc
     fsfflReportState.kind='history';
     await loadReportKind();
    });
+   if(width===390){
+    await page.screenshot({path:output+'/Reports - banner and tabs.png'});
+    await page.evaluate(()=>{
+      const panel=document.querySelector('#generic-screen .panel'),saved=panel.innerHTML;
+      window.__savedReportsForNav=saved;
+      fsfflMyTeamState.franchiseTab='overview';
+      panel.innerHTML='<div class="franchise-ns-shell">'+mobileFranchiseHeader({display_name:'Hurts So Good'},'Contender')+'</div>';
+    });
+    await page.locator('.franchise-ns-shell').screenshot({path:output+'/Franchise - banner and tabs.png'});
+    await page.evaluate(async()=>{
+      document.querySelector('#generic-screen .panel').innerHTML=window.__savedReportsForNav;
+      await loadReportKind();
+    });
+   }
    const chooser=page.locator('.nx-record-season');
    assert.equal(await page.locator('.record-library > .ed-mast + nav.studio-destinations').count(),1);
    await chooser.locator('summary').click();
