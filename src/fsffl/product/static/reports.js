@@ -38,7 +38,18 @@ function reportSwitcher(){
       '<button type="button" data-report-kind="'+key+'" aria-pressed="'+(area===key)+'">'+label+'</button>').join('')+
     '</nav>'+(area==='library' && kind!=='library'?'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>':'');
 }
+function placeReportNavigation(){
+  if(!window.fsfflStudioEnabled)return;
+  const panel=reportPanel();
+  const nav=panel?.querySelector?.('nav.studio-destinations');
+  const banner=panel?.querySelector?.(':scope > .report-title, :scope > .edition-library > .ed-mast, :scope > .record-library > .ed-mast, :scope > .studio > .ed-mast, :scope > .weekly-edition > .weekly-cover, :scope > .annual > .annual-cover, .cm-cover, :scope > h2');
+  if(!nav||!banner?.after)return;
+  const chooser=panel.querySelector('.studio-editions');
+  banner.after(nav);
+  if(chooser)nav.after(chooser);
+}
 function wireReportSwitcher(){
+  placeReportNavigation();
   document.querySelectorAll('[data-mf-exhibit]').forEach(button=>button.onclick=()=>openReportExhibit(button.dataset.mfExhibit));
   document.querySelectorAll('[data-report-kind]').forEach(button=>button.addEventListener('click',()=>{fsfflReportState.kind=button.dataset.reportKind;loadReportKind()}))}
 const mobileArchive=[
@@ -180,6 +191,7 @@ async function openReportExhibit(id,right=null,seasonFile=null,archiveYear=null)
   panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="League history">Reading league evidence…</article>';
   wireReportSwitcher();
   await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right,seasonFile,archiveYear);
+  placeReportNavigation();
 }
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -490,7 +502,7 @@ async function loadChampionshipMagazine(){
   if(fsfflReportState.kind==='championship')window.fsfflChampionshipMagazine.home();
 }
 
-function renderReportMessage(title,message){const panel=reportPanel();if(panel){panel.innerHTML=`${reportSwitcher()}<p class="eyebrow">Reports</p><h2>${reportEsc(title)}</h2><p class="lead">${reportEsc(message)}</p>`;wireReportSwitcher()}}
+function renderReportMessage(title,message){const panel=reportPanel();if(panel){panel.innerHTML=`${reportSwitcher()}<div class="report-title"><p class="eyebrow">Reports</p><h2>${reportEsc(title)}</h2><p class="lead">${reportEsc(message)}</p></div>`;wireReportSwitcher()}}
 async function loadReportKind(){const requested=fsfflReportState.kind;
   if(window.fsfflStudioEnabled && requested==='library'){
     const panel=reportPanel();
@@ -515,6 +527,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
     panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="Analytics Studio">Reading league evidence…</article>';
     wireReportSwitcher();
     await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,requested==='history');
+    placeReportNavigation();
     return;
   }
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
@@ -773,7 +786,7 @@ function printTradeEdition(article){
   doc.head.append(style);
   const copy=article.cloneNode(true);
   copy.querySelectorAll('details').forEach(row=>{row.hidden=false;row.open=true});
-  copy.querySelectorAll('.ledger-filter,.franchise-compare,.scorecard-switch').forEach(el=>el.remove());
+  copy.querySelectorAll('.ledger-filter,.franchise-compare,.scorecard-switch,.studio-destinations,.studio-editions').forEach(el=>el.remove());
   copy.querySelectorAll('button').forEach(button=>button.remove());
   doc.body.className='edition-print';
   doc.body.append(copy);

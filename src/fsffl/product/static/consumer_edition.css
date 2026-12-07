@@ -983,3 +983,7 @@ html.fsffl-experience{
     font:700 .72rem/1.23 system-ui;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere;
   }
 }
+
+/* Page identity appears before local navigation; exclude app tabs from print. */
+.fsffl-experience :is(.franchise-ns-shell,.league-atlas-north-star,.edition-library,.record-library,.studio) > .ed-mast + :is(.mf-tabs,.studio-destinations) {margin-block-start:0;}
+@media print {.studio-destinations,.studio-editions {display:none!important;}}

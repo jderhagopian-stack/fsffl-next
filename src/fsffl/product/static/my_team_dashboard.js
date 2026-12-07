@@ -695,8 +695,8 @@ function mobileFranchiseHeader(view,stateLabel){
   const titles={roster:'Roster & depth',assets:'Assets & picks',anatomy:'Franchise Anatomy'};
   const title=tab==='overview'?view.display_name:titles[tab];
   const context=tab==='overview'?['This season: '+stateLabel,outlook.label].filter(Boolean).join(' · '):view.display_name;
-  return nav+window.fsfflEdition.masthead({section:'Franchise HQ · '+(state.context?.season||'Current season'),
-    title,context,metrics,team:tab==='overview'});
+  return window.fsfflEdition.masthead({section:'Franchise HQ · '+(state.context?.season||'Current season'),
+    title,context,metrics,team:tab==='overview'})+nav;
 }
 function renderFranchiseNorthStar(){
   if(state?.route!=='my_team')return;

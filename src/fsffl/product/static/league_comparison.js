@@ -354,7 +354,7 @@ function laAtlasHeader(){
     const [title,context]=headlines[tab]||headlines.overview;
     const header=window.fsfflEdition.masthead({section:'League Atlas',title,context});
     const nav='<nav class="mf-tabs league-atlas-tabs" aria-label="League views">'+[['overview','Race'],['map','Map'],['positions','Positions'],['value','Values'],['picks','Capital'],['owners','Owners']].map(([key,label])=>laTabButton(key,label)).join('')+'</nav>';
-    return nav+header;
+    return header+nav;
   }
   return '<section class="league-atlas-header"><div><p class="eyebrow">League intelligence</p><h2>League Atlas</h2><p class="lead">'+(window.fsfflStudioEnabled?'The playoff race, position battles and future picks.':'See the whole league. Understand the landscape. Drill into governed evidence.')+'</p></div><span><small>STATE AS OF</small><b>'+(asOf?laEsc(new Date(asOf).toLocaleString()):'Unavailable')+'</b></span></section><nav class="league-atlas-tabs">'+laTabButton('overview','Overview')+laTabButton('positions','Position & Depth')+laTabButton('value','Value Map')+laTabButton('picks','Pick Map')+'</nav>';
 }
