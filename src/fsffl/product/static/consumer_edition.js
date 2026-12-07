@@ -17,6 +17,13 @@ window.fsfflEdition = (() => {
       '</h1><p>' + esc(context) + '</p></div>' + mark + metrics + '</header>';
   }
 
+  function tradeNavigation(active, {evaluate = false, negotiate = false} = {}) {
+    const steps = [['discover','Discover'],['build','Build'],['evaluate','Evaluate'],['negotiate','Negotiate']];
+    return '<nav class="mf-tabs" data-trade-workspace-nav aria-label="Trade workspace">'+steps.map(([key,label])=>
+      '<button type="button" data-mf-'+key+' aria-pressed="'+(key===active)+'"'+
+      (key==='evaluate'&&!evaluate?' disabled':'')+(key==='negotiate'&&!negotiate?' hidden':'')+'>'+label+'</button>').join('')+'</nav>';
+  }
+
   function choices(label,attribute,items,selected) {
     return '<div class="ed-choice-set" role="group" aria-label="'+esc(label)+'">'+items.map(([key,title])=>
       '<button type="button" data-'+attribute+'="'+esc(key)+'" aria-pressed="'+(key===selected)+'">'+esc(title)+'</button>').join('')+'</div>';
@@ -280,5 +287,5 @@ window.fsfflEdition = (() => {
     return '<p class="ed-comparison-basis">'+(regular===title?'Season and title odds use '+regular+'.':
       'Regular season uses '+regular+'. Title odds use '+title+'.')+'</p>';
   }
-  return {attachFranchiseFits, choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart, tradeImpact};
+  return {attachFranchiseFits, choices, seasonFraction, competitiveChart, resultComparison, forecastVintages, careerHorizon, comparisonBasis, masthead, positionRooms, lineupField, positionTile, annualComparison, productionChart, tradeImpact, tradeNavigation};
 })();
