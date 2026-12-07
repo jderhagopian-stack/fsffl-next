@@ -101,3 +101,27 @@
 .fsffl-experience .nt-evaluate .ed-waterfall {padding:.5rem 0}
 .fsffl-experience .nt-evaluate .ed-waterfall dl>div {padding:.14rem 0}
 .fsffl-experience .nt-evaluate .ed-waterfall header strong {font-size:1.05rem;color:#19475a}
+
+/* Keep the approved Evaluate order while spending less phone height on chrome. */
+@media (max-width:600px){
+  .fsffl-experience #trade-center-screen .nt-evaluate{gap:6px;margin-top:5px}
+  .fsffl-experience #trade-center-screen:has(.nt-evaluate) .mf-trade-intro .ed-mast{padding-block:10px}
+  .fsffl-experience #trade-center-screen .nt-eval-package{padding:5px 8px 7px;border-radius:10px}
+  .fsffl-experience #trade-center-screen .nt-eval-package header button{min-height:44px;font-weight:650;line-height:1.15}
+  .fsffl-experience #trade-center-screen .nt-package-terms{gap:6px}
+  .fsffl-experience #trade-center-screen .nt-package-terms>div{padding:5px 7px}
+  .fsffl-experience #trade-center-screen .nt-package-terms ul{line-height:1.24}
+  .fsffl-experience #trade-center-screen .nt-trade-read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 7px;padding:6px 8px}
+  .fsffl-experience #trade-center-screen .nt-trade-read>small{grid-area:1/1;align-self:end}
+  .fsffl-experience #trade-center-screen .nt-trade-read>h2{grid-area:2/1;align-self:start;line-height:1.05;margin:1px 0 0}
+  .fsffl-experience #trade-center-screen .nt-trade-read>p{grid-column:1/-1}
+  .fsffl-experience #trade-center-screen .nt-trade-read>details{display:contents}
+  .fsffl-experience #trade-center-screen .nt-trade-read summary{grid-area:1/2/span 2;align-self:center;display:list-item;box-sizing:border-box;min-height:44px;padding:13px 3px 9px;white-space:nowrap}
+  .fsffl-experience #trade-center-screen .nt-trade-read .nt-case{display:none;grid-column:1/-1;border-top:1px solid #c7ddd5;margin-top:5px}
+  .fsffl-experience #trade-center-screen .nt-trade-read details[open] .nt-case{display:block}
+  .fsffl-experience #trade-center-screen .nt-impact>header{gap:2px 8px;margin-bottom:5px}
+  .fsffl-experience #trade-center-screen .nt-impact h3{font:700 1.22rem/1.08 var(--nx-editorial,Georgia,serif)}
+  .fsffl-experience #trade-center-screen .nt-impact-team{padding:8px 9px}
+  .fsffl-experience #trade-center-screen .nt-title-odds{margin-top:5px;padding:6px 8px}
+  .fsffl-experience #trade-center-screen .nt-impact-row{padding-block:4px}
+}
