@@ -260,8 +260,9 @@
         });
       }
       const intro=document.createElement('section');intro.className='mf-trade-intro';
-      intro.innerHTML='<nav class="mf-tabs" aria-label="Trade workspace"><button data-mf-discover>Discover</button><button data-mf-build>Build</button><button data-mf-evaluate>Evaluate</button><button data-mf-negotiate hidden>Negotiate</button></nav>'+
-        '<div class="deal-heading"><small>Transaction desk</small><h2>Trade workspace</h2></div>'+'<div id="mf-active-package"></div>';
+      const banner=window.fsfflEdition.masthead({section:'Transaction desk',title:'Trade workspace',context:state?.context?.league_name||'Build and evaluate a trade.'});
+      intro.innerHTML=banner+'<nav class="mf-tabs" aria-label="Trade workspace"><button data-mf-discover>Discover</button><button data-mf-build>Build</button><button data-mf-evaluate>Evaluate</button><button data-mf-negotiate hidden>Negotiate</button></nav>'+
+        '<div class="deal-heading"></div>'+'<div id="mf-active-package"></div>';
       screen.prepend(intro);
       const actions=screen.querySelector('.trade-hero .hero-actions');
       if(actions){actions.classList.add('mf-package-actions');intro.after(actions);}

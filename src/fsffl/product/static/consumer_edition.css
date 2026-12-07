@@ -987,3 +987,26 @@ html.fsffl-experience{
 /* Page identity appears before local navigation; exclude app tabs from print. */
 .fsffl-experience :is(.franchise-ns-shell,.league-atlas-north-star,.edition-library,.record-library,.studio) > .ed-mast + :is(.mf-tabs,.studio-destinations) {margin-block-start:0;}
 @media print {.studio-destinations,.studio-editions {display:none!important;}}
+
+/* Page-level navigation follows the Franchise HQ treatment, not the inline filters. */
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) {
+  display:flex;align-items:stretch;box-sizing:border-box;flex-wrap:nowrap;gap:2px;
+  width:100%;min-width:0;max-width:100%;margin:0 0 8px;padding:2px;
+  overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain;
+  background:#fff;border:1px solid var(--nx-edge);border-radius:8px;box-shadow:var(--nx-rule);
+}
+.fsffl-experience .ed-mast:has(+ :is(nav.mf-tabs,nav.studio-destinations)) {margin-block-end:8px;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button {
+  position:relative;box-sizing:border-box;flex:1 0 auto;min-height:44px;
+  padding:6px clamp(4px,1vw,10px);white-space:nowrap;
+  background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px;
+  color:#435b70;font:700 clamp(.72rem,2.15vw,.9rem)/1.15 system-ui;
+}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button[hidden] {display:none;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button:is(.active,[aria-selected=true],[aria-pressed=true]) {
+  background:#e6f2ed;color:#075844;border-bottom-color:#11735a;
+  box-shadow:inset 0 0 0 1px #1874ad;font-weight:750;
+}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button.active::after {content:none;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button:focus-visible {outline:2px solid #1874ad;outline-offset:-3px;}
+.fsffl-experience .mf-trade-intro > .deal-heading:empty {display:none;}
