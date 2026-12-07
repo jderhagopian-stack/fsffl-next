@@ -28,7 +28,9 @@ def test_preseason_guide_keeps_forecast_value_and_simulation_separate() -> None:
     assert "Most valuable current assets" in source
     assert "Championship odds" in source
     assert "Expected production for the full NFL season." in source
-    assert "FSFFL Cardinal Value remains the authoritative NEXT-3 market-cardinal score" in source
+    assert "topAssets=preseasonTopAssets(view)" in source
+    assert "reportValue(row.player.player_id)" in source
+    assert "FSFFL Cardinal Value remains the authoritative NEXT-3 market-cardinal score" not in source
     assert "Average age of projected starters with a known age." in source
 
 
