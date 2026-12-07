@@ -1,0 +1,28 @@
+name: League Atlas six-tab phone comparison
+on:
+  push:
+    branches: ['qa/atlas-six-20261207']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Capture current and revised Atlas at matched sizes
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          git worktree add --detach /tmp/atlas-current e027645645303c48d510c9a27a4b6e651c368be8
+          ATLAS_BUILD=current ATLAS_STATIC=/tmp/atlas-current/src/fsffl/product/static node scripts/atlas_six_phone_comparison.cjs
+          ATLAS_BUILD=revised node scripts/atlas_six_phone_comparison.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-six-phone-captures
+          path: atlas-review-captures/**/*.png
+          if-no-files-found: error
