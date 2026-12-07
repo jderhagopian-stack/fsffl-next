@@ -39,6 +39,23 @@ f.atlas={league_state_id:'s',publication_generation_id:'pub',season:2026,last_co
 `);
 const race=run('laActiveTab()');
 assert.match(race,/This season/);
+assert.equal(run("f.raceBoard.metric"),'standings');
+assert.match(race,/<table class="ed-race-standings"/);
+assert.match(race,/<td>8-4<\/td><td>90%<\/td><td>30%<\/td>/);
+assert.ok(race.indexOf('ed-race-standings')<race.indexOf('Standings &amp; evidence'));
+assert.match(run("f.raceBoard.metric='points_for'; laActiveTab()"),/actual fantasy points/);
+assert.match(run("f.raceBoard.metric='playoff_probability';laActiveTab()"),/simulated odds/);
+run("f.atlas.simulation.teams[0].playoff_unavailability_reason='unavailable';f.raceBoard.metric='standings';");
+const unavailable=run("laActiveTab()");
+assert.match(unavailable,/<td>8-4<\/td><td>—<\/td><td>30%<\/td>/);
+assert.match(unavailable,/data-race-metric="playoff_probability">—<\/td>/);
+assert.doesNotMatch(run("f.raceBoard.metric='playoff_probability';laActiveTab()"),/data-ed-race-team="a"/);
+assert.equal(run("laRaceOdds(0)"),'0%');
+assert.equal(run("laRaceOdds(.0002)"),'<0.1%');
+assert.equal(run("laRaceOdds(.9998)"),'>99.9%');
+assert.equal(run("laRaceOdds(1)"),'100%');
+assert.equal(run("laRaceOdds(1.01)"),'—');
+run("delete f.atlas.simulation.teams[0].playoff_unavailability_reason;f.raceBoard.metric='standings';");
 assert.match(race,/Standings &amp; evidence/);
 assert.match(race,/data-ed-race-lens="bye_probability"/);
 assert.doesNotMatch(race,/fsffl-franchise-profile|Confirmed first-round rights|Competitive groups|Positional landscape|Inspect draft rights/);
@@ -72,6 +89,21 @@ run("f.atlas.publication_generation_id='pub';f.atlas.simulation.teams[0].expecte
 const fallback=run("f.atlas.pick_map.complete_ownership=false;laActiveTab()");
 assert.doesNotMatch(fallback,/atlas-map-median/);
 assert.match(fallback,/Points scored/);
+assert.match(fallback,/First-round rights are unavailable/);
+const roll=JSON.parse(run(`
+f.atlas.season=2027;f.atlas.pick_map.seasons=[2027,2028,2029];f.atlas.pick_map.complete_ownership=true;
+f.atlas.pick_map.teams.forEach((t,i)=>{
+ t.team_name=t.team_id.toUpperCase();
+ t.owned=[2028,2029].map(season=>({season,round:1,original_team_id:t.team_id,owner_team_id:t.team_id}));
+ if(i===0)t.owned.push(...['a','b'].map(original_team_id=>({season:2027,round:1,original_team_id,owner_team_id:'a'})));
+});
+f.pickYear=2027;
+JSON.stringify({map:laLandscapeRows('capital'),mapMarkup:laActiveTab(),capital:laGraphicCapital()});
+`));
+assert.deepEqual(roll.map.future,[2027,2028,2029]);
+assert.deepEqual(roll.map.measures.map(({x})=>x),[4,2]);
+assert.match(roll.mapMarkup,/2027 \/ 2028 \/ 2029/);
+assert.match(roll.capital,/data-pick-team="a"><b>A<\/b><span><i class="round-1">1<\/i><i class="round-1">1<\/i><\/span><strong>2<\/strong>/);
 assert.match(run("f.activeTab='owners';laActiveTab()"),/League directory/);
 assert.match(run("laActiveTab()"),/data-mf-owner-team="a"/);
 assert.doesNotMatch(run("laActiveTab()"),/data-atlas-open-trades/);
@@ -130,3 +162,4 @@ ctx.window.fsfflAttachArchiveExhibits=(host,payload,ids)=>{
 """, str(STATIC)],
         check=True,
     )
+

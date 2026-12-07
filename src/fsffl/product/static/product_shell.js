@@ -27,7 +27,7 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-d933c436f525';
+const leagueAtlasStaticVersion='20261005-atlas-702a7eea1428';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
 const franchiseNorthStarStaticVersion='20261007-franchise-46b5ade7bf75';
 const ownerHistoryStaticVersion='20261205-partner-receipts';
@@ -456,3 +456,4 @@ window.addEventListener('fsffl:product-context-updated',event=>{
 });
 window.addEventListener('fsffl:sync-state',()=>setTimeout(()=>fsfflRenderSharedReadiness(),0));
 injectMobileTouchFix();window.addEventListener('load',()=>{injectMobileTouchFix();rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness();fsfflStartSharedReadinessPolling();if(state?.context?.team_id&&state?.route==='league')setTimeout(()=>window.setRoute('my_team'),0)});window.addEventListener('fsffl:product-context-updated',()=>{rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness()});setTimeout(()=>{rebuildProductNavigation();renderMobileRecoveryControls();installExplorerSortSemantics();installProjectionPresentation();presentDownstreamReadiness();if(state?.context?.team_id&&state?.route==='league')window.setRoute?.('my_team')},0);
+
