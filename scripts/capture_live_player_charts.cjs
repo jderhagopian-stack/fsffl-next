@@ -8,8 +8,8 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
  try {
  fs.mkdirSync('interface-audit/'+build,{recursive:true});
- for(const width of [390]){
-  const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ for(const width of [320,390,1280]){
+  const page=await browser.newPage({viewport:{width,height:844},isMobile:width<620,hasTouch:width<620,deviceScaleFactor:2});
   page.setDefaultTimeout(7000);
   const faults=[];page.on('pageerror',e=>faults.push(e.message));
   await page.setContent('<!doctype html><html class="fsffl-experience"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="generic-screen" class="main-panel"><article class="panel"></article></main></body></html>');
@@ -23,7 +23,7 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
     if(path==='/api/league/team-views')return{league_state_id:'s',publication_generation_id:'g',team_views:[]};
     const person=path.match(/^\/api\/player-intelligence\/(p\d)(\/history)?$/);
     if(person){const player=raw.find(v=>v.player_id===person[1]);if(person[2])return {status:'ready',league_state_id:'s',publication_generation_id:'g',player_id:player.player_id,seasons:(person[1]==='p0'?[197,231,256]:[156,183,187]).map((fantasy_points,i)=>({season:2023+i,fantasy_points}))};
-      return {league_state_id:'s',publication_generation_id:'g',player,forecast:{future_freshness:{status:'current'},rows:(person[1]==='p0'?[259,268,244]:[199,211,219]).map((fantasy_points,i)=>({target_season:2026+i,year_index:i+1,fantasy_points,uncertainty:{p10:fantasy_points-80,p25:fantasy_points-53,p50:fantasy_points+10,p75:fantasy_points+57,p90:fantasy_points+78}}))}};
+      return {league_state_id:'s',publication_generation_id:'g',player,forecast:{future_freshness:{status:'current'},rows:(person[1]==='p0'?[259,268,244]:[199,211,219]).map((fantasy_points,i)=>({target_season:2026+i,year_index:i+1,fantasy_points,uncertainty:{p10:fantasy_points-80,p25:fantasy_points-53,p50:i===2?null:fantasy_points+10,p75:fantasy_points+57,p90:fantasy_points+78}}))}};
     }
     if(path==='/api/trade-center/browser')return {state_id:'s',focal_team:{team_id:'a',assets:[{asset_ref:'player:p0',label:raw[0].full_name,type:'player'}]},counterparties:[{team_id:'b',display_name:raw[1].owner_team_name,assets:[{asset_ref:'player:p1',label:raw[1].full_name,type:'player'}]}]};
     throw Error('Fixture has no '+path);
@@ -42,20 +42,41 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
   await page.getByRole('button',{name:'Compare annual points'}).click();
   const production=page.locator('.ed-production');
   await production.locator('svg').waitFor();
-  await production.locator('.ed-line-choice select').first().selectOption('Forecast expected');
+  const mode=production.locator('.ed-line-choice select').first();
+  assert.equal(await mode.inputValue(),'Forecast median');
+  assert.equal(await production.locator('[data-ed-year] option[value="2028"]').count(),0);
+  assert(!(await production.locator('[data-ed-year] option').allTextContents()).includes('2028'));
+  await production.locator('[data-ed-year]').selectOption('2027');
+  assert.match(await production.locator('.ed-pair-season').textContent(),/278\.0 pts/);
+  await mode.selectOption('Forecast expected');
+  assert((await production.locator('[data-ed-year] option').allTextContents()).includes('2028'));
   await production.locator('[data-ed-year]').selectOption('2027');
   assert.match(await production.textContent(),/268/);
   const compareStroke=await production.locator('path.future').first().evaluate(el=>getComputedStyle(el).strokeDasharray);
   assert.notEqual(compareStroke,'none');
-  await cap('01-Players Compare today',production);
+  await cap('01-Players Compare',production);
   await page.evaluate(()=>window.fsfflPlayerIntelligence.open('p0'));
   const profile=page.locator('.pi-trajectory-section:visible').first();
   await profile.locator('.pi-actual-line').waitFor();
   await profile.locator('.pi-expected-line').waitFor();
   await profile.locator('.pi-inspect-season select').selectOption({label:'2027 · Forecast · 268.0 pts'});
-  assert.match(await profile.textContent(),/268/);
-  assert.equal(await profile.locator('.pi-expected-line').first().evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
-  await cap('02-Player Profile today',profile);
+  async function verifyProfile(view){
+    const style=async sel=>view.locator(sel).first().evaluate(el=>getComputedStyle(el).strokeDasharray);
+    assert.equal(await style('.pi-actual-line'),'none');
+    assert.equal(await style('.pi-expected-line'),compareStroke);
+    assert.notEqual(await style('.pi-median-line'),compareStroke);
+    assert.notEqual(await style('.pi-median-line'),'none');
+    assert.equal(await view.locator('.pi-iqr-band').count(),1);
+    assert.equal(await view.locator('.pi-outer-band').count(),1);
+    await view.locator('.pi-inspect-season select').selectOption({label:'2027 · Forecast · 268.0 pts'});
+    assert.match(await view.locator('.ed-season-readout').textContent(),/Expected 268\.0 pts · Median 278\.0 pts · Middle 50% 215\.0–325\.0 pts · P10–P90 188\.0–346\.0 pts/);
+    for(const k of ['expected','median'])assert.match(await view.locator('.pi-chart-key i.'+k+'-line').evaluate(el=>getComputedStyle(el).backgroundImage),/repeating-linear-gradient/);
+  }
+  await verifyProfile(profile);
+  await cap('02-Player Profile revised',profile);
+  await page.locator('[data-pi-tab="career"]').click();
+  await verifyProfile(page.locator('.pi-career-hero:visible'));
+
   assert.deepEqual(faults,[]);
   console.log('Current rendering checked',width);
   await page.close();

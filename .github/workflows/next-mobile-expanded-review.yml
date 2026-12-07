@@ -1,4 +1,4 @@
-name: Capture live player charts
+name: Verify revised player chart cues
 on:
   push:
     branches: ['qa/next-mobile-expanded-20261207']
@@ -16,11 +16,11 @@ jobs:
       - run: |
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
-          git worktree add --detach /tmp/current-charts e999f0c3c5ea59152cde531fd804f87b5b0d85ed
-          AUDIT_BUILD=live STATIC_ROOT=/tmp/current-charts/src/fsffl/product/static node scripts/capture_live_player_charts.cjs
+          git worktree add --detach /tmp/current-charts 01a336133cada5686f997895d146a4727e6f189f
+          AUDIT_BUILD=review STATIC_ROOT=/tmp/current-charts/src/fsffl/product/static node scripts/capture_live_player_charts.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: current-player-charts
-          path: interface-audit/live/*.png
+          name: revised-player-charts
+          path: interface-audit/review/*.png
           if-no-files-found: error
