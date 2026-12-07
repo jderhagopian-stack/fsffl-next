@@ -925,3 +925,10 @@ html.fsffl-experience{
 .fsffl-experience .ed-trade-plan .nx-search-editor>details{border:1px solid #d5e3e5;border-radius:6px}
 .fsffl-experience .ed-trade-plan button[data-se-run]{width:100%;min-height:44px;margin:0;border-radius:6px;font-weight:750}
 .fsffl-experience .ed-trade-plan .nx-applied-fields{display:grid;gap:8px}
+
+/* The package heading owns the partner selector when its scoped roster is ready. */
+.fsffl-experience .mf-trade-intro:has([data-deal-partner]) .deal-heading .deal-partner{display:none}
+.fsffl-experience .deal-ticket:has(.nx-deal-matchup)>header{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.fsffl-experience .deal-ticket .nx-deal-matchup{display:grid;grid-template-columns:minmax(0,.85fr) auto minmax(0,1.2fr);gap:6px;align-items:center;min-width:0}
+.fsffl-experience .deal-ticket .nx-deal-matchup b{overflow-wrap:anywhere}
+.fsffl-experience .deal-ticket .nx-deal-matchup select{min-width:0;width:100%;min-height:44px;padding:4px 7px;border:1px solid #b8d3cd;border-radius:6px;background:#f0f8f5;color:#0c594b;font:650 16px/1.2 system-ui}
