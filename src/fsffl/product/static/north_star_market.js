@@ -184,6 +184,16 @@
     const choices=[...body.querySelectorAll('[data-mf-compare]')];
     if(choices.length===2)wireProduction(body,choices.map(choice=>rows.find(row=>row.player_id===choice.value)),true);
   }
+  function scoutingGapShortlists(rows, managedTeamId) {
+    const hasTeam=managedTeamId!=null&&String(managedTeamId)!=='';
+    const isOwn=row=>hasTeam&&row.owner_team_id!=null&&String(row.owner_team_id)===String(managedTeamId);
+    const comparable=rows.filter(row=>[row.market_percentile,row.intrinsic_percentile].every(v=>finite(v)&&v>=0&&v<=1)&&finite(row.value_gap));
+    const canAcquire=row=>row.owner_team_id!=null?hasTeam&&!isOwn(row):row.roster_status==='available';
+    return {
+      buy:comparable.filter(row=>row.value_gap>0&&canAcquire(row)).sort((a,b)=>b.value_gap-a.value_gap).slice(0,3),
+      sell:comparable.filter(row=>row.value_gap<0&&isOwn(row)).sort((a,b)=>a.value_gap-b.value_gap).slice(0,3)
+    };
+  }
   function scoutingBody(body){
     const m=window.fsfflMobile,rows=boardRows(),f=market.boardFilters;
     const search='<label class="mf-field mf-search">Search players<input type="search" class="board-search" placeholder="Name, team or position" value="'+esc(f.query)+'"></label>';
@@ -192,14 +202,14 @@
     const ownerFilter='<label class="mf-field">Franchise<select data-ed-owner><option value="">All franchises</option>'+owners.map(([id,name])=>'<option value="'+esc(id)+'" '+(id===f.owner?'selected':'')+'>'+esc(name||id)+'</option>').join('')+'</select></label>';
     const filters='<label class="mf-field">Position<select data-mf-position><option value="">All positions</option>'+positions.map(pos=>'<option '+(pos===f.position?'selected':'')+'>'+esc(pos)+'</option>').join('')+'</select></label>';
     const clear='<button type="button" class="mf-clear" data-mf-clear>Reset filters</button>';
-    const covered=scoutingPage==='compare'?[]:rows.filter(r=>[r.market_percentile,r.intrinsic_percentile].every(v=>finite(v)&&v>=0&&v<=1));
-    const spot=covered.sort((a,b)=>Math.abs(b.value_gap)-Math.abs(a.value_gap)).slice(0,3);
-    const spotlight=spot.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
+    const gaps=scoutingPage==='compare'?{buy:[],sell:[]}:scoutingGapShortlists(rows,context().team_id);
+    const gapRows=players=>players.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(row.owner_team_name||row.roster_status)+'</small></span>'+
       '<strong>'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
     const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
     const discover=scoutingPage==='compare'?'':'<div class="ed-spread ed-scout-layout">'+m.playerPlot(rows,inspectedPlayer,playerActionContext)+'<aside class="ed-rail">'+
-      (spot.length?m.section('On the scouting board',spotlight,'Largest gaps · 3-Year minus Market percentile'):'')+
+      m.section('On the scouting board',gapRows(gaps.buy)||'<p>No acquisition candidates with a positive gap match these filters.</p>','Potential buys · 3-Year Intrinsic above Broad Market')+
+      (gaps.sell.length?m.section('Potential sells from your roster',gapRows(gaps.sell),'Broad Market above 3-Year Intrinsic'):'')+
       m.section('Explore players',m.link('mf-next','rankings','Player rankings','Order the field by a single measure')+m.link('mf-next','compare','Head to head','Compare production and independent values')+m.link('mf-next','free_agents','Available talent','Open your league’s free agents'))+'</aside></div>';
     body.innerHTML=toolbar+(scoutingPage==='compare'?m.comparePlayers(rows,comparedPlayers,playerActionContext):discover);
     body.querySelector('.board-search').oninput=e=>{const caret=e.target.selectionStart;f.query=e.target.value;scoutingBody(body);const next=body.querySelector('.board-search');next.focus({preventScroll:true});next.setSelectionRange(caret,caret);};
