@@ -1,0 +1,24 @@
+name: Players Compare phone proof
+on:
+  push:
+    branches: ['qa/players-history-retry-20261207']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          node scripts/players_compare_browser_qa.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: players-compare-phone-proof
+          path: experience-captures/*.png
+          if-no-files-found: error
