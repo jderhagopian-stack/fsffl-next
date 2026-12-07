@@ -58,11 +58,14 @@ assert.equal(run("laRaceOdds(1.01)"),'—');
 run("delete f.atlas.simulation.teams[0].playoff_unavailability_reason;f.raceBoard.metric='standings';");
 assert.match(race,/Standings &amp; evidence/);
 assert.match(race,/data-ed-race-lens="bye_probability"/);
-assert.doesNotMatch(race,/fsffl-franchise-profile|Confirmed first-round rights|Competitive groups|Positional landscape|Inspect draft rights/);
+assert.doesNotMatch(race,/fsffl-franchise-profile|First-Round Picks|Competitive groups|Positional landscape|Inspect draft rights/);
 const other=run("f.raceBoard.id='b'; laActiveTab()");
 assert.match(other,/This season<\/small><h3>B<\/h3>/);
 const map=run("f.activeTab='map';laActiveTab()");
-assert.match(map,/Confirmed first-round rights/);
+assert.match(map,/<option value="capital" selected>First-Round Picks<\/option>/);
+assert.match(map,/>First-Round Picks<\/text>/);
+assert.match(map,/Counts picks each franchise owns, regardless of projected slot/);
+assert.doesNotMatch(map,/confirmed first-round rights/i);
 assert.match(map,/atlas-map-median/);
 assert.match(map,/data-team="a" data-source-state="s" data-generation="pub"/);
 assert.match(map,/Compare all chart values/);
@@ -76,7 +79,7 @@ assert.doesNotMatch(partial,/league medians/);
 assert.match(partial,/data-team="a" data-source-state="s" data-generation="pub"/);
 assert.match(partial,/<option value="a" selected>Hurts So Good<\/option>/);
 assert.match(partial,/not plotted because one of the measures is unavailable/);
-assert.match(partial,/\["Confirmed first-round rights","1"\]/);
+assert.match(partial,/\["First-Round Picks","1"\]/);
 assert.doesNotMatch(partial,/data-map-team="a"/);
 const noChart=run("f.atlas.simulation.teams[1].expected_wins=null; laActiveTab()");
 assert.match(noChart,/No franchises have both measures in this snapshot/);
@@ -89,7 +92,7 @@ run("f.atlas.publication_generation_id='pub';f.atlas.simulation.teams[0].expecte
 const fallback=run("f.atlas.pick_map.complete_ownership=false;laActiveTab()");
 assert.doesNotMatch(fallback,/atlas-map-median/);
 assert.match(fallback,/Points scored/);
-assert.match(fallback,/First-round rights are unavailable/);
+assert.match(fallback,/First-round pick counts are unavailable/);
 const roll=JSON.parse(run(`
 f.atlas.season=2027;f.atlas.pick_map.seasons=[2027,2028,2029];f.atlas.pick_map.complete_ownership=true;
 f.atlas.pick_map.teams.forEach((t,i)=>{

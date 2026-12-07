@@ -211,7 +211,7 @@ function laPressurePoint(){
 function laLandscapeRows(mode){
   const atlas=laAtlas(),map=atlas?.pick_map,teams=fsfflLeagueStructureState.views;
   const future=[...new Set((map?.seasons||[]).filter(y=>Number.isInteger(y)))].slice(0,3);
-  const labels={capital:'Confirmed first-round rights',age:'Average roster age',points:'Points scored'};
+  const labels={capital:'First-Round Picks',age:'Average roster age',points:'Points scored'};
   // Older publications omitted the coverage flag. Count a known zero only when every
   // franchise's original first can be located once in each displayed draft.
   const originalFirsts=new Set();
@@ -262,7 +262,7 @@ function laFranchisePlot(defaultMode){
     '<rect x="45" y="'+y(cutY)+'" width="'+(x(cutX)-45)+'" height="'+(163-y(cutY))+'" fill="#eaf2f8"/>'+
     '<rect x="'+x(cutX)+'" y="'+y(cutY)+'" width="'+(300-x(cutX))+'" height="'+(163-y(cutY))+'" fill="#deedf5"/>'+
     '<path d="M45 '+y(cutY)+'H300M'+x(cutX)+' 32V163" class="atlas-map-median"/>':'';
-  const cutoff=mode==='capital'&&rows.length?'<p class="atlas-map-key">Dashed lines: '+(partial?'medians of plotted franchises':'league medians')+' · '+m.fmt(cutY,1)+' expected wins and '+m.fmt(cutX,1)+' firsts. Higher wins are above; more firsts are to the right. Colors are not grades.</p>':'';
+  const cutoff=mode==='capital'&&rows.length?'<p class="atlas-map-key">Counts picks each franchise owns, regardless of projected slot. Dashed lines: '+(partial?'medians of plotted franchises':'league medians')+' · '+m.fmt(cutY,1)+' expected wins and '+m.fmt(cutX,1)+' firsts. Higher wins are above; more firsts are to the right. Colors are not grades.</p>':'';
   const chart=rows.length?'<svg class="club-plot" viewBox="0 0 325 211" role="img" aria-label="'+title+'"><rect x="45" y="32" width="255" height="131" fill="#edf5f3"/>'+quadrants+
     ticks(ymin,ymax).map(t=>'<path d="M45 '+y(t)+'h255"/><text x="40" y="'+(y(t)+3)+'" text-anchor="end">'+m.fmt(t,1)+'</text>').join('')+
     ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 32v131"/><text x="'+x(t)+'" y="178" text-anchor="middle">'+m.fmt(t,1)+'</text>').join('')+
@@ -275,7 +275,7 @@ function laFranchisePlot(defaultMode){
     franchises.map(t=>'<option value="'+m.esc(t.team_id)+'" '+(selected.team_id===t.team_id?'selected':'')+'>'+m.esc(t.display_name)+'</option>').join('')+
     '</select></label>':'';
   return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+coverage+chooser+
-    (!capability?'<p class="atlas-map-key">First-round rights are unavailable for this snapshot. The Map defaults to scoring instead.</p>':'')+
+    (!capability?'<p class="atlas-map-key">First-round pick counts are unavailable for this snapshot. The Map defaults to scoring instead.</p>':'')+
     (selected?m.stats([['Expected wins',m.fmt(selectedMeasures?.wins,1)],[labels[mode],m.fmt(selectedMeasures?.x,mode==='capital'?0:1)],
       ['Playoffs',laRaceOdds(selectedMeasures?.playoffs)]]):'')+
     (selected&&!point&&rows.length?'<p class="atlas-map-key">This franchise is not plotted because one of the measures is unavailable.</p>':'')+
