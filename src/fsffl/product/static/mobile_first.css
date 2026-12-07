@@ -240,3 +240,23 @@
   .fsffl-experience .nx-trade-impact{padding:9px}
   .fsffl-experience .nx-trade-impact table{font-size:.74rem}
 }
+
+/* One lineup tile system for all selections; evidence stays within the phone width. */
+.fsffl-experience .nx-lineup-room{margin-top:10px}
+.fsffl-experience .nx-lineup-room h4{margin:0 0 5px;color:#c0e5d7;font:750 .75rem/1.2 system-ui}
+.fsffl-experience .nx-anatomy-evidence>details{margin-top:7px;border-top:1px solid #d6e2e9}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table{table-layout:fixed;width:100%;border-collapse:collapse;font:.75rem/1.25 system-ui}
+.fsffl-experience .nx-evidence-table :is(th,td){padding:5px 3px;text-align:right;overflow-wrap:anywhere;border-bottom:1px solid #e0ebea;font-variant-numeric:tabular-nums}
+.fsffl-experience .nx-evidence-table :is(th,td):first-child{text-align:left}
+.fsffl-experience .nx-evidence-table thead th{color:#48616b;font-size:.68rem}
+.fsffl-experience .nx-starter-ledger thead th:first-child{width:58%}
+.fsffl-experience .nx-starter-ledger thead th:last-child{width:19%}
+.fsffl-experience .nx-evidence-pos{display:inline-block;border-radius:4px;padding:3px 4px;background:#36576d;color:#fff;font-size:.63rem;font-weight:750;text-align:center}
+.fsffl-experience .nx-evidence-pos[data-position="QB"]{background:#2b5994}
+.fsffl-experience .nx-evidence-pos[data-position="RB"]{background:#07725e}
+.fsffl-experience .nx-evidence-pos[data-position="WR"]{background:#644c88}
+.fsffl-experience .nx-evidence-pos[data-position="TE"]{background:#916026}
+.fsffl-experience .nx-starter-ledger th{padding-block:0}
+.fsffl-experience .nx-starter-ledger thead th{padding-block:5px}
+.fsffl-experience .nx-starter-ledger button{display:grid;grid-template-columns:minmax(26px,auto) minmax(0,1fr);align-items:center;gap:5px;width:100%;min-height:44px;padding:3px 0;border:0;background:none;text-align:left;color:#075a4a;font-weight:700}
+.fsffl-experience .nx-starter-ledger button span:last-child{overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
