@@ -977,3 +977,9 @@ html.fsffl-experience{
 
 .fsffl-experience .nx-record-reference [data-season-result] .record-row{grid-template-columns:2.5em minmax(0,1fr) max-content;min-width:0}
 .fsffl-experience .nx-record-reference [data-season-result] .record-row>span{min-width:0;overflow-wrap:anywhere}
+
+@media (max-width:600px) {
+  .fsffl-experience #generic-screen .chart-workbench .builder-result .studio-table thead th {
+    font:700 .72rem/1.23 system-ui;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere;
+  }
+}
