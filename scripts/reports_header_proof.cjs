@@ -9,7 +9,10 @@ const css=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/hre
  try{
   for(const width of [320,390,430,1280]){
    const page=await browser.newPage({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,deviceScaleFactor:2});
-   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+   page.setDefaultTimeout(8000);
+   await page.route('https://reports-review.invalid/**',route=>route.fulfill({body:'<!doctype html><title>Reports review</title>',contentType:'text/html'}));
+   await page.goto('https://reports-review.invalid/?experience=2');
    await page.setContent('<!doctype html><html class="fsffl-experience"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="generic-screen"><article class="panel"></article></main></body></html>');
    for(const f of new Set(css))await page.addStyleTag({path:path.join(root,f)});
    await page.addStyleTag({content:'#generic-screen{margin:12px auto;width:min(calc(100% - 24px),1180px);min-width:0}'});
