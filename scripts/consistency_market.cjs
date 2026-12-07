@@ -116,6 +116,7 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
     assert.deepEqual(await trade.locator('nav button:visible').allTextContents(),['Discover','Build','Evaluate']);
     assert(await trade.locator('nav [data-mf-negotiate]').isHidden());
     assert(await trade.locator('[data-mf-evaluate]').isDisabled());
+    assert.equal(await trade.locator('[data-mf-evaluate]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(245, 248, 249)');
     assert.equal(await trade.locator('nav + .deal-heading #counterparty-select').count(),1);
     if(width===390)await trade.screenshot({path:'interface-audit/revised/Trade Workspace - banner and tabs.png'});
     await page.evaluate(()=>{

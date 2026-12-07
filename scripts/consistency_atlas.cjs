@@ -92,6 +92,7 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
   await page.getByRole('button',{name:'Positions',exact:true}).click();
   await page.getByRole('button',{name:'Values',exact:true}).click();
   await page.locator('[data-atlas-value-player]').selectOption('wr0');
+  assert.deepEqual(await page.locator('.nx-value-feature .league-value-modes button').allTextContents(),['Paired','Broad Market','3-Year Intrinsic','Difference']);
   const lenses=page.locator('.nx-value-feature .nx-value-line');
   assert.deepEqual(await lenses.locator('div > span').allTextContents(),['Broad Market percentile','3-Year Intrinsic percentile','Career Intrinsic · 0–10,000 index']);
   assert.deepEqual(await lenses.locator('strong').allTextContents(),['0 / 100','Unavailable','8,130']);

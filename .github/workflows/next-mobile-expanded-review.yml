@@ -16,7 +16,7 @@ jobs:
       - run: |
           export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
-          git worktree add --detach /tmp/fsffl-consistency 8d79f2fb7930e745d442fca680a11392369503e4
+          git worktree add --detach /tmp/fsffl-consistency a2e89f63e0941a5f22e04a66df43245b4ef547dd
           root=/tmp/fsffl-consistency/src/fsffl/product/static
           AUDIT_BUILD=revised STATIC_ROOT=$root node scripts/consistency_market.cjs
           ATLAS_BUILD=revised ATLAS_STATIC=$root node scripts/consistency_atlas.cjs
