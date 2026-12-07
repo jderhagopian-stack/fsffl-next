@@ -1010,3 +1010,7 @@ html.fsffl-experience{
 .fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button.active::after {content:none;}
 .fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button:focus-visible {outline:2px solid #1874ad;outline-offset:-3px;}
 .fsffl-experience .mf-trade-intro > .deal-heading:empty {display:none;}
+
+.fsffl-experience .ed-mast + nav.mf-tabs[data-trade-workspace-nav] > button:disabled {
+  color:#657c8c;background:#f5f8f9;cursor:not-allowed;
+}
