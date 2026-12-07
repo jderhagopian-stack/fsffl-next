@@ -80,7 +80,7 @@ const css=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/hre
     await page.getByRole('button',{name:'Evidence & Sources',exact:true}).click();
     await page.getByRole('heading',{name:'What is powering this beta'}).waitFor();
     assert.equal(await nav.getByRole('button',{name:'Publications'}).getAttribute('aria-pressed'),'true');
-    assert.equal((await nav.boundingBox()).y,stats.publications.navTop);
+    assert.equal(await nav.evaluate(el=>el.getBoundingClientRect().y+window.scrollY),stats.publications.navTop);
     assert(await page.evaluate(()=>!calls.some(v=>v[0].includes('/record-book/championship')&&v[1]==='POST')));
    }
    fs.writeFileSync(out+'/'+width+'.json',JSON.stringify(stats,null,2));
