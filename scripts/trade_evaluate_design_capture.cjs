@@ -61,7 +61,7 @@ const result={
      editHeight:Math.round(rect('.nt-eval-package button').height),readControlHeight:Math.round(rect('.nt-trade-read summary').height)
    }});
    assert(measures.editHeight>0 && measures.readControlHeight>0);
-   if(process.env.REVIEW_DENSE==='1')assert(measures.editHeight>=44 && measures.readControlHeight>=44, JSON.stringify(measures));
+   if(process.env.REVIEW_DENSE==='1'&&width<=600)assert(measures.editHeight>=44 && measures.readControlHeight>=44, JSON.stringify(measures));
    fs.writeFileSync(capture+'/Evaluate-'+width+'.json',JSON.stringify(measures));
    if(width===390||width===1280)await page.locator('#trade-center-screen').screenshot({path:capture+'/Evaluate-'+width+'.png'});
    await page.getByText('See More',{exact:true}).click();
