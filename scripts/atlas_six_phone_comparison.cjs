@@ -78,7 +78,12 @@ const build=process.env.ATLAS_BUILD||'revised';
    await page.locator('.atlas-map-focus fsffl-franchise-profile:not([hidden])').waitFor();
    if(build==='revised')assert.match(await page.locator('.atlas-map-focus').textContent(),/This seasonContenderDynasty outlookSustained Contender/);
    if(width===390)await capture('map');
-   await page.locator('[data-map-group="c"] circle.hit').click({force:true});
+   await page.locator('[data-map-group="c"] circle.hit').evaluate(e=>{
+     const svg=e.ownerSVGElement,p=svg.createSVGPoint();
+     p.x=Number(e.getAttribute('cx'));p.y=Number(e.getAttribute('cy'));
+     const at=p.matrixTransform(svg.getScreenCTM());
+     e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:at.x,clientY:at.y}));
+   });
    assert.equal(await page.locator('.atlas-map-group-chooser button').count(),2);
    await page.locator('.atlas-map-group-chooser [data-map-team="d"]').click();
    assert.equal(await page.locator('.atlas-map-focus h4').textContent(),'Mocha Smev');
