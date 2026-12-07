@@ -1,0 +1,30 @@
+name: Trade design browser proof
+on:
+  push:
+    branches: [qa/trade-design-proof-20261207]
+  pull_request:
+    branches: [review/trade-workspace-design-20261207]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser driver
+        run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - name: Render phone and desktop review states
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then
+            /tmp/next-browser/node_modules/.bin/playwright install chromium
+          fi
+          node scripts/trade_evaluate_design_capture.cjs
+          node scripts/trade_discover_design_capture.cjs src/fsffl/product/static trade-design-captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trade-design-browser-proof
+          path: trade-design-captures/*.png
+          if-no-files-found: error
