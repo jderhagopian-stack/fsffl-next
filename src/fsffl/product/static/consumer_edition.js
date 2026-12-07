@@ -117,21 +117,19 @@ window.fsfflEdition = (() => {
         '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
-    if(hasStarters&&group==='starters'){
-      const slots=rows.filter(r=>r.p.projected_starter);
-      return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
-        '</small><h3>Starting lineup</h3></header><div class="nx-lineup-grid">'+slots.map(playerTile).join('')+
-        '</div><footer>Published starter assignments. Bars share a scale for the selected measure.</footer></section>';
-    }
-    const groups=[...rooms].sort(([a],[b])=>{
+    const byPosition=[...rooms].sort(([a],[b])=>{
       const order=['QB','RB','WR','TE','K','DEF'];
       return (order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||a.localeCompare(b);
     });
-    return '<section class="ed-field" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+'</small><h3>'+(!hasStarters||group==='all'?'Depth by position':group==='bench'?'Reserve depth':'Starting lineup')+'</h3></header>'+
-      (groups.map(([position,group])=>'<div class="ed-field-room"><b>'+esc(position)+'</b><div>'+
-        group.sort((a,b)=>Number(!!b.p.projected_starter)-Number(!!a.p.projected_starter)||(b.value??-Infinity)-(a.value??-Infinity)).map(playerTile).join('')+
-        '</div></div>').join('')||'<p>No players in this group.</p>')+
-      '<footer>'+(hasStarters?'Starter assignments follow the published lineup.':'Starter assignments unavailable.')+' Bars compare the selected measure across visible players.</footer></section>';
+    const grid=items=>'<div class="nx-lineup-grid">'+items.map(playerTile).join('')+'</div>';
+    const starters=hasStarters&&group==='starters';
+    const title=starters?'Starting lineup':hasStarters&&group==='bench'?'Reserve depth':'Depth by position';
+    return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
+      '</small><h3>'+title+'</h3></header>'+
+      (!rows.length?'<p>No players in this group.</p>':starters?grid(rows):
+        byPosition.map(([position,items])=>'<div class="nx-lineup-room"><h4>'+esc(position)+'</h4>'+grid(items.sort((a,b)=>Number(!!b.p.projected_starter)-Number(!!a.p.projected_starter)||(b.value??-Infinity)-(a.value??-Infinity)))+'</div>').join(''))+
+      '<footer>'+(hasStarters?'Published starter assignments.':'Starter assignments unavailable; showing the roster.')+
+      ' Bars share a scale for the selected measure.</footer></section>';
   }
 
   function seasonFraction(year, first, last) {
