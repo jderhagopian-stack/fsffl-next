@@ -1218,3 +1218,14 @@
 .fsffl-experience .club-map .club-plot g[data-map-group] circle:not(.hit) { fill:#246583; stroke:white; stroke-width:1.2; }
 .fsffl-experience .club-map .club-plot g[data-map-group].selected circle:not(.hit) { fill:#096b59; stroke:#16394d; }
 .fsffl-experience .club-map .club-plot circle.hit { fill:transparent; stroke:none; }
+@media(max-width:959px) {
+  .fsffl-experience :is(.atlas-race-layout,.atlas-map-layout) { grid-template-columns:minmax(0,1fr); }
+}
+.fsffl-experience .atlas-race-evidence :is(details,.atlas-expanded-standings,.atlas-expanded-standings article) {
+  box-sizing:border-box; width:100%; min-width:0; overflow-wrap:anywhere;
+}
+.fsffl-experience .atlas-race-evidence summary { white-space:normal; overflow-wrap:anywhere; }
+.fsffl-experience .atlas-expanded-standings { grid-template-columns:minmax(0,1fr); }
+@media(max-width:420px) {
+  .fsffl-experience .atlas-race-evidence > details { padding-inline:.4rem; }
+}
