@@ -947,6 +947,7 @@ def create_app(
     trade_intrinsic_provider: TradeIntrinsicProvider | None = None,
     trade_horizon_evidence_provider: TradeHorizonEvidenceProvider | None = None,
     discovery_horizon_provider: Callable | None = None,
+    trade_annual_forecast_provider: Callable | None = None,
     behavioral_coordinator: BehavioralRuntimeCoordinator | None = None,
     capability_readiness_reader: CapabilityReadinessReader | None = None,
     product_capability_reconciler: ProductCapabilityReconciler | None = None,
@@ -3236,6 +3237,7 @@ def create_app(
                 focal_team_id=runtime.selected_team_id,
                 simulation_loader=simulation_loader,
                 scenario_stage=request.scenario_stage,
+                annual_forecast_provider=trade_annual_forecast_provider,
             )
             result = with_trade_intrinsic(runtime, proposal, result)
             return with_trade_objectives(runtime, proposal, result, request.search_instructions)

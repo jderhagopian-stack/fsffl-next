@@ -121,6 +121,82 @@
     });
   }
 
+  const footballName=(result,id)=>result.trade_cut_names?.[id]||storyPlayerName(id);
+  const odds=value=>window.fsfflMobile?.formatOdds?.(value)??'—';
+  const valueText=value=>finite(value)?value.toLocaleString(undefined,{maximumFractionDigits:1}):'—';
+  const pointDelta=(value,digits=1)=>finite(value)?`${value>0?'+':''}${Number(value.toFixed(digits)).toLocaleString()}`:'—';
+  const changeTone=value=>finite(value)&&value!==0?(value>0?'good':'risk'):'neutral';
+  const displayTeam=(result,id)=> (id===result.focal_team_id?tradeUiState.browser?.focal_team?.display_name:null)||teamLabel(result,id);
+  function evaluatePackage(){
+    const leg=(label,side)=>`<div><small>${label}</small><ul>${(selectedLabels(side).length?selectedLabels(side):['No assets selected']).map(name=>`<li>${esc(name)}</li>`).join('')}</ul></div>`;
+    return `<section class="nt-eval-package"><header><h3>Active package</h3><button type="button" data-ns2-adjust class="text-button">Edit package</button></header><div class="nt-package-terms">${leg('You send','focal')}${leg('You receive','counterparty')}</div></section>`;
+  }
+  function seasonMovement(result,id,key){
+    const pair=result?.competitive_snapshots_by_team?.[id],a=pair?.baseline?.[key],b=pair?.scenario?.[key];
+    const reason=key.replace('_probability','_unavailability_reason');
+    const get=(v,row)=>finite(v)&&!row?.[reason]&&(key==='expected_wins'||v>=0&&v<=1)?v:null;
+    const before=get(a,pair?.baseline),after=get(b,pair?.scenario);
+    return {before,after,delta:before===null||after===null?null:after-before};
+  }
+  function horizonMovement(result,id,key){
+    const horizon=result.horizon_asset_economics?.[key];
+    const row=[horizon?.roster_adjusted?.side_a,horizon?.roster_adjusted?.side_b].find(side=>side?.team_id===id);
+    const legality=(result.roster_legality||[]).find(r=>r.team_id===id);
+    const expected=(legality?.cuts||[]).map(c=>c.player_id).sort();
+    const applied=[...(row?.cut_player_ids||[])].sort();
+    if(!legality||!['resolved','not_required'].includes(legality.status)||!Array.isArray(legality.cuts)||
+        legality.required_cut_count!==expected.length||JSON.stringify(expected)!==JSON.stringify(applied))return null;
+    return nativeDelta(result,key,id);
+  }
+  function tradeRead(result,{final,ready,status}){
+    let title=final?'Trade evaluation':'Checking both rosters';
+    if(ready){
+      const id=result.focal_team_id;
+      const now=seasonMovement(result,id,'championship_probability').delta;
+      const future=result.trade_annual_lineups?.[id]?.find(r=>finite(r.delta))?.delta;
+      const career=horizonMovement(result,id,'career'),three=horizonMovement(result,id,'three_year');
+      if(now>=.0005&&(finite(future)&&future<=-.5))title='Better now. Less runway later.';
+      else if(now>=.0005&&((finite(three)&&three<0)||(finite(career)&&career<0)))title='Better now. More value given up later.';
+      else if(now<=-.0005&&finite(future)&&future>=.5)title='Less help now. A stronger future lineup.';
+      else title=window.fsfflTradeFootballStory?.(result,id,pid=>footballName(result,pid))?.headline||actionTitle(disposition(result),result);
+    }else if(final)title='Trade evaluation incomplete';
+    const caseRows=final?[result.focal_team_id,result.counterparty_team_id].map(id=>{
+      const story=window.fsfflTradeFootballStory?.(result,id,pid=>footballName(result,pid));
+      const summary=story?.summary?.replace(/The trade (?:raises|lowers) [^.]*?playoff chances by [\d.]+ percentage points\.\s*/g,'').trim();
+      const notes=(story?.details||[]).filter(note=>!note.includes('rounds to zero'));
+      return `<section><h4>${esc(displayTeam(result,id))}</h4><p>${esc(summary||'No additional evidence on the football tradeoff for this team.')}</p>${notes.length?`<ul>${notes.map(note=>`<li>${esc(note)}</li>`).join('')}</ul>`:''}</section>`;
+    }).join(''):'';
+    return `<section class="nt-trade-read"><small>The Trade Read</small><h2>${esc(title)}</h2>${!final||status?.incomplete?`<p>${esc(final?(status?.detail||'Some evidence is still unavailable.'):'Checking the package and calculating the season impact.')}</p>`:''}${caseRows?`<details data-trade-read><summary><span class="nt-more">See More</span><span class="nt-less">See Less</span></summary><div class="nt-case">${caseRows}<p>These are football consequences, not a prediction of either owner’s decision.</p>${negotiationNote()}</div></details>`:''}</section>`;
+  }
+  function requiredCuts(result,id){
+    const row=(result.roster_legality||[]).find(r=>r.team_id===id);
+    if(!row)return '';
+    if(!Number.isInteger(row.required_cut_count)||row.required_cut_count<1)return '';
+    const cuts=(row.cuts||[]).map(c=>footballName(result,c.player_id)||'Name unavailable').join(', ');
+    const a=row.active_roster_before_resolution, limit=row.roster_limit;
+    return `<div class="nt-required-cut"><strong>${row.required_cut_count===1?'Required cut':'Required cuts'}</strong> <span>${esc(cuts||'Not available')}</span>${Number.isInteger(a)&&Number.isInteger(limit)?`<small>${a} / ${limit} → ${a-row.required_cut_count} / ${limit}</small>`:''}</div>`;
+  }
+  function evaluationImpact(result){
+    const ids=[result.focal_team_id,result.counterparty_team_id];
+    const row=(name,m,format,delta)=>`<div class="nt-impact-row"><dt>${name}</dt><dd>${m.before===null||m.after===null?'Unavailable':esc(format(m.before)+' → '+format(m.after))}</dd><dd data-tone="${changeTone(m.delta)}">${esc(delta(m.delta))}</dd></div>`;
+    const titleScale=1;
+    const teams=ids.map((id,i)=>{
+      const title=seasonMovement(result,id,'championship_probability');
+      const playoffs=seasonMovement(result,id,'playoff_probability');
+      const wins=seasonMovement(result,id,'expected_wins');
+      const annual=result.trade_annual_lineups?.[id];
+      const years=annual?.length?annual.map(r=>row(`${esc(r.year)} starter points`,r,valueText,n=>finite(n)?pointDelta(n)+' pts':'—')).join(''):
+        row('Future starter points',{before:null,after:null,delta:null},valueText,pointDelta);
+      const bars=title.before!==null&&title.after!==null?`<div class="nt-title-bars" aria-hidden="true"><i><b style="width:${100*title.before/titleScale}%"></b></i><i><b style="width:${100*title.after/titleScale}%"></b></i></div>`:'';
+      const intrinsic=[['3-Year','three_year'],['Career','career']].map(([label,h])=>{
+        const delta=horizonMovement(result,id,h);
+        return `<div><dt>${label}</dt><dd data-tone="${changeTone(delta)}">${finite(delta)?esc(pointDelta(delta)):'Unavailable'}</dd></div>`;
+      }).join('');
+      return `<article class="nt-impact-team"><header><h4>${esc(displayTeam(result,id))}</h4><small>${i?'Partner':'Your team'}</small></header><div class="nt-title-odds"><small>Title odds</small><div><strong>${title.before!==null&&title.after!==null?esc(odds(title.before)+' → '+odds(title.after)):'Unavailable'}</strong><span data-tone="${changeTone(title.delta)}">${esc(pp(title.delta))}</span></div>${bars}</div><dl class="nt-season-metrics">${row('Playoff odds',playoffs,odds,pp)}${row('Expected wins',wins,valueText,pointDelta)}${years}</dl><section class="nt-intrinsic"><h5>Intrinsic change <small>After cuts</small></h5><dl>${intrinsic}</dl></section>${requiredCuts(result,id)}</article>`;
+    }).join('');
+    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div><p class="nt-impact-note">pp = percentage points. Future points use legal starting lineups. Intrinsic measures asset value.</p></section>`;
+  }
+
   function editionDecision(result){
     const participants=[result.focal_team_id,result.counterparty_team_id];
     const evidence=result.horizon_asset_economics;
@@ -146,7 +222,7 @@
         return '<div><dt>'+name+'</dt><dd><i class="ed-delta-axis ed-step" aria-hidden="true" style="--zero:'+x(0)+'%">'+bar+'</i>'+signed(v,2)+'</dd></div>';
       }).join('');
       return '<section class="ed-waterfall"><header><h5>'+label+'</h5><strong>'+signed(net,2)+'</strong></header><dl>'+chart+'</dl>'+
-        (cuts.length?'<small>Required cuts · '+cuts.map(pid=>esc(storyPlayerName(pid)||pid)).join(', ')+'</small>':'')+'</section>';
+        (cuts.length?'<small>Required cuts · '+cuts.map(pid=>esc(footballName(result,pid)||"Name unavailable")).join(', ')+'</small>':'')+'</section>';
     }).join('');
     function objectiveReading(teamId){
       const assessment=result.objective_assessment;
@@ -159,17 +235,12 @@
       const directions=list('gains','Supports')+list('sacrifices','Costs');
       return directions?'<div class="ed-objective-reading"><small>Directional objective fit</small>'+directions+'</div>':'';
     }
-    const impact=window.fsfflEdition.tradeImpact(result,participants.map(id=>({
-      id,label:(id===result.focal_team_id?tradeUiState.browser?.focal_team?.display_name:null)||teamLabel(result,id)
-    })));
     const sides=participants.map((id,index)=>{
       const label=(id===result.focal_team_id?tradeUiState.browser?.focal_team?.display_name:null)||teamLabel(result,id);
-      const snapshots=result.competitive_snapshots_by_team?.[id];
-      const outlook=impact?'':window.fsfflEdition.competitiveChart(snapshots,'Current-season outlook','After trade');
       const terms=selectedLabels(index?'counterparty':'focal');
       return '<article class="ed-deal-side"><header><small>'+(index?'Counterparty':'Managed franchise')+'</small><h3>'+
         esc(label)+'</h3><p>Would send <b>'+esc(terms.join(' + ')||'No assets selected')+'</b></p></header>'+
-        outlook+'<div class="ed-ledger"><h4>Dynasty contribution after required cuts</h4>'+
+        '<div class="ed-ledger"><h4>Dynasty contribution after required cuts</h4>'+
         ledgers(id)+'<small>Raw Shapley contribution in each horizon</small></div>'+objectiveReading(id)+'</article>';
     }).join('');
     const proofs=result.simulation_counterfactual_deltas||[];
@@ -181,7 +252,7 @@
       :'Bilateral feasibility is unresolved for this package.';
     return '<section class="ed-deal-report"><header><small>Transaction review</small><h2>Both sides of the deal</h2><p>'+
       (finite(count)?number(count)+' simulated seasons · ':'')+(paired?'Paired regular season and postseason':'See simulation evidence for the comparison method')+
-      '</p></header>'+impact+'<div class="ed-deal-sides">'+sides+'</div><p class="ed-price-note">'+esc(detail)+
+      '</p></header>'+'<div class="ed-deal-sides">'+sides+'</div><p class="ed-price-note">'+esc(detail)+
       ' Counterparty results describe the football consequences. Acceptance requires the owner’s decision.</p></section>'+
       '<details class="ed-paired-detail"><summary>Compare gains and costs across franchises</summary>'+comparisonMarkup(result)+'</details>'+
       '<section class="ed-terms-desk" data-ed-deal-terms><h3>Negotiate this package</h3><div class="ed-choice-set">'+
@@ -199,15 +270,20 @@
       ?`<p>${esc(h.negotiationNote)}</p>`:'';
   }
   function renderTradeRoom(){
-    const root=ensureTradeRoot(),analysis=tradeAnalysis,sim=tradeSimulation;if(!root||!analysis)return;root.querySelector('#ns2-trade-room')?.remove();const final=Boolean(sim),status=window.fsfflTradeEvidenceStatus?.(sim),ready=final&&!status?.incomplete,action=disposition(sim),counterAction=['counter','counter_or_review','review','no_clear_advantage'].includes(action);const football=ready?window.fsfflTradeFootballStory?.(sim,sim.focal_team_id,storyPlayerName):null;const section=document.createElement('section');section.id='ns2-trade-room';section.className='ns2-trade-room tc-compact';
-    section.innerHTML=`<header><div><p class="eyebrow">${esc(ready?actionTitle(action,sim):'Your trade')}</p><h2>${esc(final?(status?.incomplete?'Decision incomplete':(action==='review'&&football?.headline?football.headline:actionTitle(action,sim))):'Finishing the trade evaluation')}</h2><p>${esc(final?resultCopy(sim):'Checking how the trade changes your season.')}</p>${negotiationNote()}</div><span class="ns2-status" data-ready="${ready?'true':'false'}">${final?(ready?'Evaluation complete':'Simulation complete · decision incomplete'):'Preliminary'}</span></header>${tradePackage()}${final?(window.fsfflStudioEnabled?editionDecision(sim):comparisonMarkup(sim)):'<p class="ns2-muted" role="status">Calculating wins and playoff chances…</p>'}<section class="ns2-next"><button type="button" class="secondary-button" data-ns2-adjust>Adjust package</button>${final&&counterAction?'<button type="button" class="primary-button" data-ns2-counter>Find a counteroffer</button>':''}</section><div id="ns2-counter-zone">${counterMarkup()}</div><details class="ns2-methods"><summary>How this is calculated</summary><p>Season results come from comparing simulated seasons before and after the trade. Long-term values come from the existing Intrinsic model and include required roster cuts. Market value is shown separately. Owner history does not predict whether someone will accept.</p>${(analysis.warnings||[]).length?`<ul>${analysis.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</details>`;
+    const root=ensureTradeRoot(),analysis=tradeAnalysis,sim=tradeSimulation;if(!root||!analysis)return;const wasReading=root.querySelector('[data-trade-read]')?.open===true;root.querySelector('#ns2-trade-room')?.remove();const final=Boolean(sim),status=window.fsfflTradeEvidenceStatus?.(sim),ready=final&&!status?.incomplete,action=disposition(sim),counterAction=['counter','counter_or_review','review','no_clear_advantage'].includes(action);const football=ready?window.fsfflTradeFootballStory?.(sim,sim.focal_team_id,storyPlayerName):null;const section=document.createElement('section');section.id='ns2-trade-room';section.className='ns2-trade-room tc-compact';
+    const actions=`<section class="ns2-next"><button type="button" class="secondary-button" data-ns2-adjust>Adjust package</button>${final&&counterAction?'<button type="button" class="primary-button" data-ns2-counter>Find a counteroffer</button>':''}</section><div id="ns2-counter-zone">${counterMarkup()}</div><details class="ns2-methods"><summary>How this is calculated</summary><p>Season results come from comparing simulated seasons before and after the trade. Long-term values come from the existing Intrinsic model and include required roster cuts. Market value is shown separately. Owner history does not predict whether someone will accept.</p>${(analysis.warnings||[]).length?`<ul>${analysis.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</details>`;
+    const legacy=`<header><div><p class="eyebrow">${esc(ready?actionTitle(action,sim):'Your trade')}</p><h2>${esc(final?(status?.incomplete?'Decision incomplete':(action==='review'&&football?.headline?football.headline:actionTitle(action,sim))):'Finishing the trade evaluation')}</h2><p>${esc(final?resultCopy(sim):'Checking how the trade changes your season.')}</p>${negotiationNote()}</div><span class="ns2-status" data-ready="${ready?'true':'false'}">${final?(ready?'Evaluation complete':'Simulation complete · decision incomplete'):'Preliminary'}</span></header>${tradePackage()}${final?(window.fsfflStudioEnabled?editionDecision(sim):comparisonMarkup(sim)):'<p class="ns2-muted" role="status">Calculating wins and playoff chances…</p>'}${actions}`;
+    if(window.fsfflStudioEnabled){
+      section.classList.add("nt-evaluate");
+      section.innerHTML=evaluatePackage()+tradeRead(sim,{final,ready,status})+
+        (final?evaluationImpact(sim)+editionDecision(sim):'')+actions;
+      section.querySelector("[data-trade-read]")?.toggleAttribute("open",wasReading);
+    }else{section.innerHTML=legacy;}
     root.prepend(section);
     if(window.fsfflStudioEnabled){
       if(final)editionNegotiation(section,sim);
-      section.querySelector('.ns2-trade-package')?.remove();
-      const header=section.querySelector('header');if(header)header.querySelector('.eyebrow')?.remove();
     }
-    section.querySelector('[data-ns2-adjust]')?.addEventListener('click',()=>openTradeBuilder());section.querySelector('[data-ns2-counter]')?.addEventListener('click',runCounterSearch);section.querySelectorAll('[data-ns2-load-counter]').forEach(button=>button.addEventListener('click',()=>{const point=counterPoints()[Number(button.dataset.ns2LoadCounter)];if(point)window.fsfflLoadCounterPackage?.(point,tradeFrontier)}))
+    section.querySelectorAll('[data-ns2-adjust]').forEach(button=>button.addEventListener('click',()=>openTradeBuilder()));section.querySelector('[data-ns2-counter]')?.addEventListener('click',runCounterSearch);section.querySelectorAll('[data-ns2-load-counter]').forEach(button=>button.addEventListener('click',()=>{const point=counterPoints()[Number(button.dataset.ns2LoadCounter)];if(point)window.fsfflLoadCounterPackage?.(point,tradeFrontier)}))
   }
 
   async function runFullTradeEvaluation(event){

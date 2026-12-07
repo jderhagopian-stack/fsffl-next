@@ -41,3 +41,52 @@
 #trade-center-screen .tc-focus{margin:0;padding:0 4px;color:var(--muted);font-size:13px;line-height:1.5}#trade-center-screen .tc-focus strong{color:var(--text);font-weight:600}
 
 #trade-center-screen .tc-builder{margin:10px 0;border:1px solid var(--line);border-radius:16px;background:var(--experience-paper, #0c202e);padding:0 14px}#trade-center-screen .tc-builder>summary{padding:15px 0;cursor:pointer;font-size:14px;color:var(--accent);font-weight:650}#trade-center-screen .tc-builder>.trade-counterparty-row{margin:0 0 12px}#trade-center-screen .tc-builder>.trade-builder-grid{margin-bottom:14px}#trade-center-screen .tc-compact h2,#trade-center-screen .tc-compact h3{color:var(--text)}
+
+/* Evaluate: package, editorial read, and governed evidence. */
+.fsffl-experience #trade-center-screen .nt-evaluate{display:grid;gap:.65rem;min-width:0}
+.fsffl-experience #trade-center-screen:has(.nt-evaluate)[data-deal-stage="evaluate"] #mf-active-package{display:none}
+.fsffl-experience .nt-eval-package,.fsffl-experience .nt-impact-team{min-width:0;padding:12px;background:var(--experience-paper,#fff);border:1px solid #cbdadd;border-radius:12px;color:#142d42}
+.fsffl-experience .nt-eval-package header,.fsffl-experience .nt-impact>header,.fsffl-experience .nt-impact-team header,.fsffl-experience .nt-title-odds div:first-of-type,.fsffl-experience .nt-intrinsic h5{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fsffl-experience .nt-eval-package h3,.fsffl-experience .nt-impact h3,.fsffl-experience .nt-impact-team h4{margin:0;color:#142d42}
+.fsffl-experience .nt-eval-package h3,.fsffl-experience .nt-trade-read>small,.fsffl-experience .nt-eval-package li+li,.fsffl-experience .nt-impact-team header>small,.fsffl-experience .nt-title-odds>small,.fsffl-experience .nt-package-terms small,.fsffl-experience .nt-intrinsic h5 small{font-size:.72rem}
+.fsffl-experience .nt-eval-package h3,.fsffl-experience .nt-trade-read>small,.fsffl-experience .nt-package-terms small{color:#0d654f;text-transform:uppercase;letter-spacing:.055em;font-weight:800}
+.fsffl-experience .nt-eval-package header button{min-height:38px;padding:0 .25rem;color:#0d654f}
+.fsffl-experience .nt-package-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fsffl-experience .nt-package-terms>div{min-width:0;padding:8px 10px;background:#f2f6f7;border:1px solid #d8e3e7;border-radius:8px}
+.fsffl-experience .nt-package-terms>div+div{background:#e8f2ee}
+.fsffl-experience .nt-package-terms ul{margin:3px 0 0;padding:0;list-style:none;color:#142d42;font-size:.87rem;line-height:1.36;font-weight:700;overflow-wrap:anywhere}
+.fsffl-experience .nt-package-terms li+li{font-size:inherit}
+.fsffl-experience .nt-trade-read{padding:11px 12px;background:#e6f3ee;border:1px solid #b9d8cb;border-left:4px solid #478e7c;border-radius:12px;color:#142d42;min-width:0}
+.fsffl-experience .nt-trade-read h2{margin:.18rem 0 .38rem;font:700 clamp(1.2rem,4.75vw,1.85rem)/1.16 Georgia,serif;color:#142d42;overflow-wrap:anywhere}
+.fsffl-experience .nt-trade-read details{border-top:1px solid #bfdacf}
+.fsffl-experience .nt-trade-read summary{cursor:pointer;width:max-content;max-width:100%;font-weight:750;color:#0a6350;font-size:.8rem;padding:.45rem 0 .35rem}
+.fsffl-experience .nt-trade-read p,.fsffl-experience .nt-case li{margin:.2rem 0;font-size:.82rem;line-height:1.45;color:#304e5c}
+.fsffl-experience .nt-case h4{margin:.65rem 0 .2rem;font-size:.88rem;color:#143747}
+.fsffl-experience .nt-case ul{margin:.25rem 0;padding-left:1.2rem}
+.fsffl-experience .nt-trade-read details:not([open]) .nt-less,.fsffl-experience .nt-trade-read details[open] .nt-more{display:none}
+.fsffl-experience .nt-impact>header{align-items:baseline;margin:0 0 .45rem;flex-wrap:wrap}
+.fsffl-experience .nt-impact h3{font-size:1.22rem}
+.fsffl-experience .nt-impact>header p,.fsffl-experience .nt-impact-note{margin:.1rem 0;color:#496575;font-size:.74rem}
+.fsffl-experience .nt-impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}
+.fsffl-experience .nt-impact-team header>small,.fsffl-experience .nt-title-odds>small,.fsffl-experience .nt-intrinsic h5 small{color:#486373;font-weight:750}
+.fsffl-experience .nt-impact-team h4{font-size:1.07rem;overflow-wrap:anywhere}
+.fsffl-experience .nt-title-odds{min-width:0;margin-top:8px;padding:9px 10px 8px;background:#eff5f5;border:1px solid #d7e4e6;border-radius:9px}
+.fsffl-experience .nt-title-odds strong{font-size:clamp(1.15rem,5vw,1.85rem);letter-spacing:-.03em}
+.fsffl-experience .nt-title-odds span{font-size:.86rem;font-weight:800;white-space:nowrap}
+.fsffl-experience .nt-title-bars{display:grid;gap:3px;margin-top:5px}
+.fsffl-experience .nt-title-bars i{display:block;background:#e0e9ed;height:4px;border-radius:3px;overflow:hidden}
+.fsffl-experience .nt-title-bars b{background:#94adbe;height:4px;display:block}
+.fsffl-experience .nt-title-bars i+i b{background:#16755f}
+.fsffl-experience .nt-impact-team:nth-child(2) .nt-title-bars i+i b{background:#366a84}
+.fsffl-experience .nt-season-metrics,.fsffl-experience .nt-intrinsic dl{margin:5px 0 0}
+.fsffl-experience .nt-impact-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(2.9rem,auto);gap:6px;align-items:baseline;padding:5px 0;border-bottom:1px solid #e0e8eb;font-size:.76rem}
+.fsffl-experience .nt-impact-team dt{color:#365467}
+.fsffl-experience .nt-impact-team dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:750}
+.fsffl-experience .nt-impact-team [data-tone="good"]{color:#0b654e}
+.fsffl-experience .nt-impact-team [data-tone="risk"]{color:#963a2f}
+.fsffl-experience .nt-intrinsic h5{font-size:.8rem;margin:8px 0 0;color:#142d42}
+.fsffl-experience .nt-intrinsic dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fsffl-experience .nt-intrinsic dl>div{display:flex;justify-content:space-between;gap:5px;border-radius:5px;background:#edf3f5;padding:5px 6px;font-size:.74rem}
+.fsffl-experience .nt-required-cut{display:flex;align-items:baseline;gap:5px 9px;flex-wrap:wrap;margin-top:8px;padding:7px;background:#f7efdf;border:1px solid #e6d5b9;border-radius:6px;color:#523c21;font-size:.76rem}
+.fsffl-experience .nt-required-cut small{margin-left:auto;color:#765023}
+.fsffl-experience .nt-impact-note{margin-top:7px}
