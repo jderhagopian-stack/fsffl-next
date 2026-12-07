@@ -568,14 +568,14 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       body.onchange=event=>{
         if(event.target.dataset.historyFocus){
           const key=event.target.dataset.historyFocus;
-          options.focus[key]=event.target.value;draw();body.querySelector('[data-history-focus="'+key+'"]')?.focus();return;
+          options.focus[key]=event.target.value;draw();window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-history-focus="'+key+'"]'));return;
         }
         for(const key of ['networkMode','assetType','championYear','dimension']){
           if(!Object.hasOwn(event.target.dataset,key))continue;
           if(key==='networkMode')delete options.focus.partner;
           options[key]=key==='championYear'?Number(event.target.value):event.target.value;
           const selector=event.target.getAttributeNames().find(name=>name.startsWith('data-'));
-          draw();body.querySelector('['+selector+']')?.focus();break;
+          draw();window.fsfflMobile?.restorePickerFocus?.(body.querySelector('['+selector+']'));break;
         }
       };
       body.addEventListener('click',event=>{
@@ -996,15 +996,17 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
 
       }
       const readingHistory=historyLanding&&q.tab==='Explore'&&q.id in history.titles;
+      const reportNav=root.querySelector(':scope > nav.studio-destinations');
       root.innerHTML=window.fsfflEdition.masthead({section:readingHistory?'Historical exhibit':'Research desk',title:readingHistory?exhibits[q.id]:'Analytics Studio',context:data.league+' · '+data.season+' · State as of '+data.asOf.slice(0,10)})+'<nav aria-label="Studio views">'+
         ['Discover','Explore','Create','Collect'].map(t=>'<button aria-pressed="'+(q.tab===t)+'" data-tab="'+t+'">'+t+'</button>').join('')+'</nav><section>'+body+'</section>';
+      if(reportNav)root.querySelector(':scope > .ed-mast')?.after(reportNav);
 
     }
     root.onchange=e=>{
       if(e.target.dataset.historyFocus){
         const key=e.target.dataset.historyFocus;
         if(key==='asset')delete focus.requestedRight;
-        focus[key]=e.target.value;render();root.querySelector('[data-history-focus="'+key+'"]')?.focus();return;
+        focus[key]=e.target.value;render();window.fsfflMobile?.restorePickerFocus?.(root.querySelector('[data-history-focus="'+key+'"]'));return;
       }
       if(e.target.matches('[data-scatter-select]')){
         const figure=e.target.closest('figure');
@@ -1022,10 +1024,10 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         if(e.target.hasAttribute('data-champion-year'))championYear=Number(e.target.value);
         else dimension=e.target.value;
         const control=e.target.hasAttribute('data-champion-year')?'[data-champion-year]':'[data-dimension]';
-        render();root.querySelector(control)?.focus();return;
+        render();window.fsfflMobile?.restorePickerFocus?.(root.querySelector(control));return;
       }
-      if(e.target.hasAttribute('data-asset-type')){delete focus.requestedRight;assetType=e.target.value;render();root.querySelector('[data-asset-type]')?.focus();return;}
-      if(e.target.hasAttribute('data-network-mode')){networkMode=e.target.value;delete focus.partner;render();root.querySelector('[data-network-mode]')?.focus();return;}
+      if(e.target.hasAttribute('data-asset-type')){delete focus.requestedRight;assetType=e.target.value;render();window.fsfflMobile?.restorePickerFocus?.(root.querySelector('[data-asset-type]'));return;}
+      if(e.target.hasAttribute('data-network-mode')){networkMode=e.target.value;delete focus.partner;render();window.fsfflMobile?.restorePickerFocus?.(root.querySelector('[data-network-mode]'));return;}
       if(e.target.hasAttribute('data-name')){
         const i=Number(e.target.dataset.name),name=e.target.value.trim().slice(0,80);void editShelf(items=>{items[i].name=name;});return;
       }
@@ -1038,7 +1040,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       if(e.target.dataset.choice==='group')q.subset='all';
       if(e.target.dataset.choice==='draftSource'){q.subset=q.group='all';sourceError='';}
       if(e.target.dataset.choice==='key'&&q.subject==='season'&&metrics[e.target.value]?.unit==='rank')q.order='low';
-      if(e.target.dataset.choice){advancedOpen=Boolean(root.querySelector('.studio-advanced')?.open);q[e.target.dataset.choice]=e.target.value;align();render();root.querySelector('[data-choice="'+e.target.dataset.choice+'"]')?.focus();}};
+      if(e.target.dataset.choice){advancedOpen=Boolean(root.querySelector('.studio-advanced')?.open);q[e.target.dataset.choice]=e.target.value;align();render();window.fsfflMobile?.restorePickerFocus?.(root.querySelector('[data-choice="'+e.target.dataset.choice+'"]'));}};
     root.onclick=async e=>{
       if(!active())return;
       const point=e.target.closest('[data-scatter-point]');

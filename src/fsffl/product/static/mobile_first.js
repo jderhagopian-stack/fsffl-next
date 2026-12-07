@@ -2,6 +2,21 @@
 window.fsfflMobile = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = (n,d=0) => Number.isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits:d}) : '—';
+  // A replacement native select can reopen if focused during a touch change.
+  // Keep desktop and hardware-keyboard navigation without reopening the phone picker.
+  let lastControlInput='';
+  if(typeof document!=='undefined'){
+    document.addEventListener?.('pointerdown',event=>{lastControlInput=event.pointerType||'mouse';},true);
+    document.addEventListener?.('keydown',event=>{
+      if(!event.altKey&&!event.ctrlKey&&!event.metaKey)lastControlInput='keyboard';
+    },true);
+  }
+  function restorePickerFocus(control) {
+    if(control?.tagName!=='SELECT')return;
+    const coarse=window.matchMedia?.('(pointer: coarse)')?.matches===true;
+    if(lastControlInput!=='keyboard'&&(lastControlInput==='touch'||lastControlInput==='pen'||coarse))return;
+    control.focus({preventScroll:true});
+  }
   function cover(section,title,caption,content='') {
     return `<header class="mf-cover"><small>${esc(section)}</small><h2>${esc(title)}</h2>${caption?'<p>'+esc(caption)+'</p>':''}${content}</header>`;
   }
@@ -78,5 +93,5 @@ window.fsfflMobile = (() => {
       return '<div><span>'+esc(label)+'</span><div class="mf-duel"><b>'+reading(a,key)+'</b>'+fill(av)+fill(bv)+'<b>'+reading(b,key)+'</b></div></div>';
     }).join('')+'</div><p>Each row has its own unit. A dash marks a missing observation.</p><div class="mf-match">'+profile(a)+profile(b)+'</div>', 'Same league snapshot');
   }
-  return {esc,fmt,cover,section,stats,link,playerPlot,comparePlayers};
+  return {esc,fmt,restorePickerFocus,cover,section,stats,link,playerPlot,comparePlayers};
 })();

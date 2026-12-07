@@ -868,3 +868,145 @@ html.fsffl-experience{
 .fsffl-experience .league-atlas-north-star .nx-atlas-value-reference .nx-value-feature .league-value-modes>button{
  min-width:0;width:100%;min-height:35px;padding:3px 2px;font-size:.69rem;line-height:1.15;text-align:center;
 }
+
+/* Reports / Analytics Studio disclosure and chart evidence, scoped away from the legacy Explorer and print. */
+@media screen {
+  .fsffl-experience #generic-screen .report-snapshot-table {
+    min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .fsffl-experience #generic-screen .report-snapshot-table > table {
+    min-width:44rem;width:100%;table-layout:auto;
+  }
+  .fsffl-experience #generic-screen .report-snapshot-table > table :is(th,td) {
+    white-space:normal;overflow-wrap:break-word;
+  }
+  .fsffl-experience #generic-screen .report-snapshot-table:focus-visible {
+    outline:2px solid #0d6956;outline-offset:-2px;
+  }
+  .fsffl-experience #generic-screen .report-table-nudge {
+    color:#41576c;font-size:.77rem;margin:.3rem 0;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) :is(.chart-settings,.builder-result,.studio-table) {
+    box-sizing:border-box;min-width:0;max-width:100%;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) .studio-table > table {
+    min-width:0;width:100%;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) .studio-table > table :is(th,td) {
+    white-space:normal;overflow-wrap:anywhere;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) .studio-table > table:has(>thead th:nth-child(5)) {
+    min-width:30rem;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) .studio-table:has(> .studio-power) {
+    overscroll-behavior-inline:contain;
+  }
+  .fsffl-experience #generic-screen .studio :is(.chart-settings,.ed-exhibit-controls) :is(input,select),
+  .fsffl-experience #generic-screen .nx-record-season :is(input,select) {
+    min-width:0;max-width:100%;width:100%;min-height:44px;
+  }
+  .fsffl-experience #generic-screen .nx-record-season > summary {
+    min-height:44px;overflow-wrap:anywhere;
+  }
+  .fsffl-experience #generic-screen .nx-record-season .ed-receipt :is(summary,article,p) {
+    min-width:0;overflow-wrap:anywhere;
+  }
+}
+@media screen and (min-width:761px) {
+  .fsffl-experience #generic-screen .report-table-nudge {display:none}
+}
+@media screen and (max-width:440px) {
+  .fsffl-experience #generic-screen .nx-record-season .nx-season-chooser,
+  .fsffl-experience #generic-screen .studio .chart-workbench .studio-filter-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .fsffl-experience #generic-screen .studio .chart-settings .builder-palette {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .fsffl-experience #generic-screen .studio :is(.chart-settings,.ed-exhibit-controls) :is(input,select),
+  .fsffl-experience #generic-screen .nx-record-season :is(input,select) {
+    font-size:16px;
+  }
+  .fsffl-experience #generic-screen .studio:has(> nav[aria-label="Studio views"]) .studio-table :is(th,td) {
+    padding:.35rem .42rem;
+  }
+}
+
+/* Franchise mobile details: constrain tables only on the Franchise Anatomy surface. */
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table {
+  min-width:0;max-width:100%;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table table {
+  width:100%;min-width:0;max-width:100%;table-layout:fixed;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table :is(th,td) {
+  padding:.4rem .3rem;text-align:right;
+  overflow-wrap:anywhere;white-space:normal;letter-spacing:normal;text-transform:none;
+  font:600 clamp(.68rem,2.7vw,.8rem)/1.22 system-ui;
+  font-variant-numeric:tabular-nums;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table th:first-child {
+  width:23%;text-align:left;
+}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table td:first-child {text-align:left;}
+.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table thead th {
+  color:#234356;background:#eaf1f4;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players {
+  display:grid;gap:.3rem;margin:.3rem 0;padding:0;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li {
+  display:grid;min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  align-items:center;gap:.3rem;margin:0;padding:0 .35rem;
+  border:1px solid #d8e6e5;border-radius:.35rem;background:#f3f8f6;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li button {
+  min-width:0;min-height:44px;padding:.25rem;white-space:normal;overflow-wrap:anywhere;
+  color:#145849;background:none;border:0;text-align:left;font:750 .8rem/1.2 system-ui;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li button:focus-visible {
+  outline:2px solid #146a52;outline-offset:-2px;
+}
+.fsffl-experience .nx-anatomy-evidence .studio-players li span {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right;
+  color:#365369;font:600 .71rem/1.2 system-ui;font-variant-numeric:tabular-nums;
+}
+.fsffl-experience .ed-depth-chart .ed-board-tools .field-role {min-width:0;}
+.fsffl-experience .ed-depth-chart .ed-board-tools select {width:100%;min-width:0;max-width:100%;}
+
+.fsffl-experience .nx-record-reference [data-season-result] .record-row{grid-template-columns:2.5em minmax(0,1fr) max-content;min-width:0}
+.fsffl-experience .nx-record-reference [data-season-result] .record-row>span{min-width:0;overflow-wrap:anywhere}
+
+@media (max-width:600px) {
+  .fsffl-experience #generic-screen .chart-workbench .builder-result .studio-table thead th {
+    font:700 .72rem/1.23 system-ui;letter-spacing:normal;text-transform:none;overflow-wrap:anywhere;
+  }
+}
+
+/* Page identity appears before local navigation; exclude app tabs from print. */
+.fsffl-experience :is(.franchise-ns-shell,.league-atlas-north-star,.edition-library,.record-library,.studio) > .ed-mast + :is(.mf-tabs,.studio-destinations) {margin-block-start:0;}
+@media print {.studio-destinations,.studio-editions {display:none!important;}}
+
+/* Page-level navigation follows the Franchise HQ treatment, not the inline filters. */
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) {
+  display:flex;align-items:stretch;box-sizing:border-box;flex-wrap:nowrap;gap:2px;
+  width:100%;min-width:0;max-width:100%;margin:0 0 8px;padding:2px;
+  overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain;
+  background:#fff;border:1px solid var(--nx-edge);border-radius:8px;box-shadow:var(--nx-rule);
+}
+.fsffl-experience .ed-mast:has(+ :is(nav.mf-tabs,nav.studio-destinations)) {margin-block-end:8px;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button {
+  position:relative;box-sizing:border-box;flex:1 0 auto;min-height:44px;
+  padding:6px clamp(4px,1vw,10px);white-space:nowrap;
+  background:transparent;border:0;border-bottom:3px solid transparent;border-radius:6px;
+  color:#435b70;font:700 clamp(.72rem,2.15vw,.9rem)/1.15 system-ui;
+}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button[hidden] {display:none;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button:is(.active,[aria-selected=true],[aria-pressed=true]) {
+  background:#e6f2ed;color:#075844;border-bottom-color:#11735a;
+  box-shadow:inset 0 0 0 1px #1874ad;font-weight:750;
+}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button.active::after {content:none;}
+.fsffl-experience :is(.ed-mast + nav.mf-tabs, nav.studio-destinations) > button:focus-visible {outline:2px solid #1874ad;outline-offset:-3px;}
+.fsffl-experience .mf-trade-intro > .deal-heading:empty {display:none;}

@@ -305,8 +305,13 @@ def test_league_atlas_pick_drawer_groups_owned_assets_before_traded_history() ->
         'class="atlas-pick-group atlas-traded-picks"><h4>Traded away</h4>'
     )
     assert "row.pick_id" not in drawer
-    assert "row.projected_slot" in drawer
-    assert "row.fsffl_intrinsic_pick_value" in drawer
+    pick_intel = source[
+        source.index("function laCapitalPickIntel(") :
+        source.index("function laCapitalOwnershipTable(")
+    ]
+    assert "laCapitalPickIntel(row)" in drawer
+    assert "row.projected_slot" in pick_intel
+    assert "row.fsffl_intrinsic_pick_value" in pick_intel
     assert "row.owner_team_name" in drawer
     assert "row.original_team_name" in drawer
     shell = Path("src/fsffl/product/static/product_shell.js").read_text(encoding="utf-8")

@@ -335,7 +335,7 @@
       host.querySelectorAll('[data-ed-trade-room]').forEach(b=>{if(b.dataset.edTradeRoom===pos)b.focus({preventScroll:true});});
     });
     const partner=host.querySelector('[data-ed-partner]');
-    if(partner)partner.onchange=()=>{view.partner=partner.value;view.target='';changed();host.querySelector('[data-ed-partner]')?.focus({preventScroll:true});};
+    if(partner)partner.onchange=()=>{view.partner=partner.value;view.target='';changed();window.fsfflMobile?.restorePickerFocus?.(host.querySelector('[data-ed-partner]'));};
     host.querySelectorAll('[data-se-price]').forEach(b=>b.onclick=()=>comparePrices(Number(b.dataset.sePrice),b.dataset.side));
     host.querySelectorAll('[data-se-term]').forEach(b=>b.onclick=()=>{
       if(view.dirty||view.key!==contextKey())return;

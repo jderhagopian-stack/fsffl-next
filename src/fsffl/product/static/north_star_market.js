@@ -197,14 +197,14 @@
     const spotlight=spot.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(row.owner_team_name||row.roster_status)+'</small></span>'+
       '<strong>'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
-    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
+    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner||body.querySelector('.mf-scout-filters')?.open?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
     const discover=scoutingPage==='compare'?'':'<div class="ed-spread ed-scout-layout">'+m.playerPlot(rows,inspectedPlayer,playerActionContext)+'<aside class="ed-rail">'+
       (spot.length?m.section('On the scouting board',spotlight,'Largest gaps · 3-Year minus Market percentile'):'')+
       m.section('Explore players',m.link('mf-next','rankings','Player rankings','Order the field by a single measure')+m.link('mf-next','compare','Head to head','Compare production and independent values')+m.link('mf-next','free_agents','Available talent','Open your league’s free agents'))+'</aside></div>';
     body.innerHTML=toolbar+(scoutingPage==='compare'?m.comparePlayers(rows,comparedPlayers,playerActionContext):discover);
     body.querySelector('.board-search').oninput=e=>{const caret=e.target.selectionStart;f.query=e.target.value;scoutingBody(body);const next=body.querySelector('.board-search');next.focus({preventScroll:true});next.setSelectionRange(caret,caret);};
-    body.querySelector('[data-mf-position]').onchange=e=>{f.position=e.target.value;scoutingBody(body);body.querySelector('[data-mf-position]').focus();};
-    body.querySelector('[data-ed-owner]').onchange=e=>{f.owner=e.target.value;scoutingBody(body);body.querySelector('[data-ed-owner]').focus();};
+    body.querySelector('[data-mf-position]').onchange=e=>{f.position=e.target.value;scoutingBody(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-mf-position]'));};
+    body.querySelector('[data-ed-owner]').onchange=e=>{f.owner=e.target.value;scoutingBody(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-ed-owner]'));};
     body.querySelector('[data-mf-clear]').onclick=()=>{Object.keys(f).forEach(k=>{f[k]='';});scoutingBody(body);body.querySelector('.board-search').focus();};
     function inspect(id){inspectedPlayer=id;scoutingBody(body);body.querySelector('[data-mf-inspect]')?.focus({preventScroll:true});}
     const picker=body.querySelector('[data-mf-inspect]');if(picker)picker.onchange=e=>inspect(e.target.value);
@@ -224,7 +224,7 @@
       const other=1-i;
       comparedPlayers=choices.map(c=>c.value);
       if(comparedPlayers[i]===comparedPlayers[other])comparedPlayers[other]=rows.find(r=>r.player_id!==comparedPlayers[i]).player_id;
-      scoutingBody(body);body.querySelector('[data-mf-compare="'+i+'"]').focus({preventScroll:true});
+      scoutingBody(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-mf-compare="'+i+'"]'));
     });
   }
   function tabNav(){
@@ -772,7 +772,7 @@
         el.setAttribute('aria-label',['Search free agents','Position','NFL team','Order by'][i]);
       });
       const lens=body.querySelector('[data-fit-lens]');
-      if(lens)lens.onchange=()=>{freeFitLens=lens.value;market.freeSort={key:'fit_gain',direction:'desc'};freePage=0;renderFreeAgents(body);body.querySelector('[data-fit-lens]')?.focus();};
+      if(lens)lens.onchange=()=>{freeFitLens=lens.value;market.freeSort={key:'fit_gain',direction:'desc'};freePage=0;renderFreeAgents(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-fit-lens]'));};
       body.querySelectorAll('[data-ed-collection]').forEach(button=>button.onclick=()=>{
         freeCollection=button.dataset.edCollection;
         if(freeCollection==='fit')market.freeSort={key:'fit_gain',direction:'desc'};
@@ -790,11 +790,11 @@
     body.querySelectorAll("[data-free-filter]").forEach(control=>control.addEventListener(control.tagName==="INPUT"?"input":"change",()=>{market.freeFilters[control.dataset.freeFilter]=control.value;freePage=0;
       const caret=control.type==='search'?control.selectionStart:null;renderFreeAgents(body);
       const next=body.querySelector('[data-free-filter="'+control.dataset.freeFilter+'"]');
-      next.focus({preventScroll:true});if(control.type==='search')next.setSelectionRange(caret,caret)}));
+      if(control.type==='search'){next.focus({preventScroll:true});next.setSelectionRange(caret,caret)}else window.fsfflMobile?.restorePickerFocus?.(next)}));
     sort?.addEventListener("change",()=>{freePage=0;market.freeSort={key:sort.value,direction:["age","position_rank"].includes(sort.value)?"asc":"desc"};renderFreeAgents(body)});
     body.querySelectorAll("[data-free-evaluate]").forEach(button=>button.addEventListener("click",()=>{market.waiverSeq++;market.waiverBusy=false;market.waiverPlayer=market.playerRows.find(row=>row.player_id===button.dataset.freeEvaluate)||null;market.waiverComparison=window.fsfflStudioEnabled?(freeCollection==='fit'?selectedFit(market.waiverPlayer):market.waiverPlayer?.franchiseFit):null;market.waiverDrop=market.waiverComparison?.reserveId||"";market.waiverResult=null;renderFreeAgents(body);document.querySelector(".market-ns-waiver")?.scrollIntoView({behavior:"smooth",block:"nearest"})}));
     body.querySelector("[data-waiver-close]")?.addEventListener("click",()=>{market.waiverSeq++;market.waiverBusy=false;market.waiverPlayer=null;market.waiverResult=null;renderFreeAgents(body)});
-    body.querySelector("[data-waiver-drop]")?.addEventListener("change",event=>{market.waiverDrop=event.target.value||"";market.waiverSeq++;market.waiverResult=null;market.waiverBusy=false;renderFreeAgents(body);body.querySelector("[data-waiver-drop]")?.focus({preventScroll:true})});
+    body.querySelector("[data-waiver-drop]")?.addEventListener("change",event=>{market.waiverDrop=event.target.value||"";market.waiverSeq++;market.waiverResult=null;market.waiverBusy=false;renderFreeAgents(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector("[data-waiver-drop]"))});
     body.querySelector("[data-waiver-run]")?.addEventListener("click",runWaiver);
   }
   async function runWaiver(){
