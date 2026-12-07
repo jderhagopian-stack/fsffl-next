@@ -68,13 +68,28 @@ function mobileTradePackage(editable=false){
     return {side,team:team?.display_name,terms};
   });
   if(sides.some(s=>!s)||!editable&&!sides.some(s=>s.terms.length))return '';
-  return '<section class="deal-ticket"><header><small>Active package</small><b>'+m.esc(tradeSideTeam('focal')?.display_name)+' ⇄ '+m.esc(tradeSideTeam('counterparty')?.display_name||'Select a partner')+'</b></header><div class="mf-package">'+
+  const focalName=m.esc(tradeSideTeam('focal')?.display_name);
+  const options=tradeUiState.browser.counterparties||[];
+  const opponent=editable?'<div class="nx-deal-matchup"><b>'+focalName+'</b><span aria-hidden="true">⇄</span>'+
+    '<select data-deal-partner aria-label="Select a trade partner"'+(options.length?'':' disabled')+'>'+
+    '<option value="">'+(options.length?'Select a partner':'No partners available')+'</option>'+
+    options.map(team=>'<option value="'+m.esc(team.team_id)+'"'+(team.team_id===tradeUiState.counterpartyTeamId?' selected':'')+'>'+m.esc(team.display_name)+'</option>').join('')+'</select></div>':
+    '<b>'+focalName+' ⇄ '+m.esc(tradeSideTeam('counterparty')?.display_name||'Select a partner')+'</b>';
+  return '<section class="deal-ticket"><header><small>Active package</small>'+opponent+'</header><div class="mf-package">'+
     sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.asset_kind==='pick'?'Draft right':a.detail||'Player')+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
     (editable?'<button type="button" data-deal-edit="'+s.side+'">+ Add or edit</button>':'')+'</article>').join('')+'</div></section>';
 }
 function refreshMobilePackage(){
   if(!window.fsfflStudioEnabled)return;
-  const slot=document.querySelector('#mf-active-package');if(slot)slot.innerHTML=mobileTradePackage(true);
+  const slot=document.querySelector('#mf-active-package');if(!slot)return;
+  slot.innerHTML=mobileTradePackage(true);
+  const picker=slot.querySelector('[data-deal-partner]');
+  if(picker)picker.onchange=()=>{
+    const next=picker.value;
+    if(next===tradeUiState.counterpartyTeamId||next&&!tradeUiState.browser?.counterparties?.some(team=>team.team_id===next))return;
+    chooseTradeCounterparty(next);
+    slot.querySelector('[data-deal-partner]')?.focus({preventScroll:true});
+  };
 }
 function renderTradeDraftSide(side){
   refreshMobilePackage();
