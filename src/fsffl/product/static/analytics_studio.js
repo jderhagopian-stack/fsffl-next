@@ -997,7 +997,9 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       }
       const readingHistory=historyLanding&&q.tab==='Explore'&&q.id in history.titles;
       const reportNav=root.querySelector(':scope > nav.studio-destinations');
-      root.innerHTML=window.fsfflEdition.masthead({section:readingHistory?'Historical exhibit':'Research desk',title:readingHistory?exhibits[q.id]:'Analytics Studio',context:data.league+' · '+data.season+' · State as of '+data.asOf.slice(0,10)})+'<nav aria-label="Studio views">'+
+      const heading={section:readingHistory?'Historical exhibit':'Research desk',title:readingHistory?exhibits[q.id]:'Analytics Studio',context:data.league+' · '+data.season+' · State as of '+data.asOf.slice(0,10)};
+      const embeddedReport=root.closest('#generic-screen[data-nx-reports]')&&typeof window.fsfflReportSectionHeader==='function';
+      root.innerHTML=(embeddedReport?window.fsfflReportSectionHeader({...heading,quiet:!readingHistory}):window.fsfflEdition.masthead(heading))+'<nav aria-label="Studio views">'+
         ['Discover','Explore','Create','Collect'].map(t=>'<button aria-pressed="'+(q.tab===t)+'" data-tab="'+t+'">'+t+'</button>').join('')+'</nav><section>'+body+'</section>';
       if(reportNav)root.querySelector(':scope > .ed-mast')?.after(reportNav);
 
