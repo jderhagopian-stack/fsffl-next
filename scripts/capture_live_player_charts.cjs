@@ -52,7 +52,7 @@ const shared=async nav=>{const q=await nav.evaluate(n=>{const s=getComputedStyle
   const profile=page.locator('.pi-trajectory-section:visible').first();
   await profile.locator('.pi-actual-line').waitFor();
   await profile.locator('.pi-expected-line').waitFor();
-  await profile.locator('.pi-inspect-season select').selectOption('2027');
+  await profile.locator('.pi-inspect-season select').selectOption({label:'2027 · Forecast · 268.0 pts'});
   assert.match(await profile.textContent(),/268/);
   assert.equal(await profile.locator('.pi-expected-line').first().evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
   await cap('02-Player Profile today',profile);
