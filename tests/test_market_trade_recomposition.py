@@ -58,7 +58,7 @@ def test_single_trade_room_surfaces_useful_evidence_before_methods() -> None:
     css = _read(CSS)
     for phrase in (
         "What changes for each team", "Expected wins", "Playoff chances",
-        "3-Year value", "Career value", "Find a counteroffer", "How this is calculated",
+        "3-Year value", "Career value", "Find a counteroffer", "The Trade Read", "See More", "<summary>Definitions</summary>",
     ):
         assert phrase in source
     assert "#trade-center-screen.ns2-trade-center .ns-trade-legacy" in css

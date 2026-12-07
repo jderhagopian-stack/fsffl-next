@@ -8,7 +8,7 @@ def test_card_reason_uses_same_state_purpose_and_observed_history_only():
     if not node:pytest.skip('Node unavailable')
     script=r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:()=>({addEventListener:()=>{}}),querySelectorAll:()=>[]};
+const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>s==='.nx-discover-sheet'?null:({addEventListener:()=>{}}),querySelectorAll:()=>[]};
 const p={kind:'observed_acquisition',team_id:'b',partner_team_id:'a',source_state_id:'s',position:'WR',interest_kind:'position',observed_trade_count:3,result:'observed_history_only'};
 const row={point_id:'p',focal_team_id:'a',counterparty_team_id:'b',send:[{asset_ref:'player:wr',label:'A receiver'}],receive:[{asset_ref:'player:rb',label:'A runner'}],discovery_purposes:[p],display_context:{group:'preliminary_fit'}};
 const response={league_state_id:'s',focal_team_id:'a',publication_generation_id:'g',candidate_packages:[row]};

@@ -26,3 +26,141 @@
 #generic-screen .strategic-explore .se-impact table{width:100%;min-width:0;max-width:100%;table-layout:fixed}
 
 .se-purpose{margin:10px 0;padding:9px 11px;border-left:2px solid var(--experience-line, #65d8d4);background:var(--experience-tint, rgba(75,180,190,.07));font-size:12px}.se-purpose b,.se-purpose span{display:block}.se-purpose span{margin-top:4px;color:var(--experience-muted, #a4bfce);line-height:1.4}
+
+
+/* NEXT Trade Discover: the controls remain visible; only advanced inputs use a sheet. */
+.fsffl-experience .strategic-explore .nx-discover-search {
+  display:grid; gap:10px; margin:0; min-width:0;
+}
+.fsffl-experience .strategic-explore .nx-discover-search :is(h2,p,.ed-choice-set,.ed-select-label) {margin:0}
+.fsffl-experience .nx-discover-search .nx-discover-label {color:#15364b;font-size:.84rem;font-weight:740}
+.fsffl-experience .nx-discover-search .ed-choice-set {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;
+}
+.fsffl-experience .nx-discover-search .ed-choice-set button {
+  width:100%; min-width:0; min-height:44px; margin:0; padding:5px 2px;
+  border-radius:7px; font-size:clamp(.68rem,2.9vw,.83rem); line-height:1.15; white-space:normal;
+}
+.fsffl-experience .nx-discover-search .ed-choice-set button[aria-pressed=true] {
+  background:#e2f0eb; border-color:#83b09e; color:#155848;
+}
+.fsffl-experience .nx-discover-controls {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:stretch;
+}
+.fsffl-experience .nx-discover-controls :is(.ed-select-label,.nx-discover-refine) {
+  display:grid; gap:4px; min-width:0; margin:0; font-size:.78rem; font-weight:740; color:#155848;
+}
+.fsffl-experience .strategic-explore .nx-discover-controls select,
+.fsffl-experience .nx-discover-refine button {
+  width:100%; min-width:0; max-width:100%; min-height:44px; margin:0; padding:8px;
+  font-size:.82rem; line-height:1.2; font-weight:690; color:#18384c;
+  border:1px solid #bfd2d9; border-radius:7px; background:#f3f7f7;
+}
+.fsffl-experience .nx-discover-refine button {display:flex;align-items:center;justify-content:space-between;gap:3px;text-align:left}
+.fsffl-experience .nx-discover-refine button span {color:#146552}
+.fsffl-experience .nx-discover-search .mf-action {width:100%;min-height:44px;margin:0}
+.fsffl-experience .nx-discover-active {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:3px 10px;
+  margin:7px 0 0; padding:5px 9px; border-radius:7px; background:#e6f1ed;
+  color:#154f44; font-size:.76rem; font-weight:690; overflow-wrap:anywhere;
+}
+.fsffl-experience .nx-discover-active button {min-height:36px;margin:0;padding:4px 0;color:#0d624f;text-decoration:underline}
+.fsffl-experience .nx-discover-sheet {
+  box-sizing:border-box; inset:auto 0 0; width:min(calc(100% - 12px),34rem); max-width:none; max-height:85dvh;
+  margin:0 auto; padding:0; border:1px solid #bdcfd7; border-radius:14px 14px 0 0;
+  background:#fff; color:#133349; box-shadow:0 12px 35px #0b263750; overscroll-behavior:contain;
+  color-scheme:light;
+}
+.fsffl-experience .nx-discover-sheet:not(:modal)[open] {position:fixed; z-index:1500}
+.fsffl-experience .nx-discover-sheet::backdrop {background:#15324677}
+.fsffl-experience .nx-discover-sheet-title {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px;
+  position:sticky; z-index:1; top:0; background:#fff; border-bottom:1px solid #d9e6e6;
+}
+.fsffl-experience .nx-discover-sheet-title h2 {margin:0;font:700 clamp(1.26rem,5vw,1.6rem)/1.08 Georgia,serif;color:#132c45}
+.fsffl-experience .nx-discover-sheet-title button {
+  width:44px; min-height:44px; background:#eff5f4; border:1px solid #c3d6d7; border-radius:7px;
+  font-size:1.35rem; color:#155848;
+}
+.fsffl-experience .nx-discover-sheet-scope {margin:8px 12px;font-size:.78rem;color:#416272}
+.fsffl-experience .nx-discover-sheet-fields {display:grid;gap:10px;padding:0 12px 12px;min-width:0}
+.fsffl-experience .nx-discover-options {display:grid;gap:5px;min-width:0;margin:0;padding:8px;border:1px solid #dce6e9;border-radius:9px}
+.fsffl-experience .nx-discover-options legend,
+.fsffl-experience .nx-discover-field span {font-size:.79rem;font-weight:745;color:#175a49}
+.fsffl-experience .nx-discover-options p {margin:0;font-size:.76rem;color:#4d6170}
+.fsffl-experience .nx-discover-chips,.fsffl-experience .nx-discover-toggles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.fsffl-experience .nx-discover-chips button,
+.fsffl-experience .nx-discover-toggles label,
+.fsffl-experience .nx-discover-roster label {
+  display:flex;align-items:center;gap:5px;min-width:0;min-height:44px;padding:5px 7px;
+  background:#f4f7f8;border:1px solid #cbdce0;border-radius:6px;
+  color:#17354a;font-size:.79rem;line-height:1.21;overflow-wrap:anywhere;
+}
+.fsffl-experience .nx-discover-chips button {justify-content:center;text-align:center}
+.fsffl-experience .nx-discover-chips button[aria-pressed=true],
+.fsffl-experience .nx-discover-toggles label:has(:checked) {background:#e2f0eb;border-color:#8fb6aa;color:#105246;font-weight:720}
+.fsffl-experience .nx-discover-options input {flex:none;accent-color:#146552}
+.fsffl-experience .nx-discover-field {min-width:0;display:grid;gap:3px}
+.fsffl-experience .nx-discover-field select {width:100%;max-width:100%;min-width:0;min-height:44px;padding:5px 8px;background:#f4f7f8;color:#17354a;border:1px solid #cbdce0;border-radius:6px;font-size:.88rem}
+.fsffl-experience .nx-discover-roster {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:12rem;overflow:auto;overscroll-behavior:contain}
+.fsffl-experience .nx-discover-sheet-actions {
+  position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+  background:#fff;border-top:1px solid #d9e6e6;
+}
+.fsffl-experience .nx-discover-sheet-actions button {min-height:44px;margin:0}
+
+.fsffl-experience .strategic-explore .nx-discover-evidence-note {margin:0 0 7px;color:#405d70;font-size:.79rem}
+.fsffl-experience .strategic-explore article.nx-discover-card {margin:8px 0;border-color:#ccdce2;border-radius:10px;color:#15364b}
+.fsffl-experience .strategic-explore article.nx-discover-card > header {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;
+  padding:7px 10px;background:#fff;border-bottom:1px solid #d9e5e7;
+}
+.fsffl-experience .strategic-explore article.nx-discover-card > header h2 {margin:0;color:#15364b;overflow-wrap:anywhere}
+.fsffl-experience .strategic-explore article.nx-discover-card > header small {font-size:.72rem;color:#426274;font-weight:700}
+.fsffl-experience .strategic-explore .nx-discover-card .se-card-body {padding:7px 10px}
+.fsffl-experience .strategic-explore .nx-discover-card .se-package-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.fsffl-experience .strategic-explore .nx-discover-card .se-package-grid section {
+  margin:0;padding:6px;background:#f2f6f7;border:1px solid #d4e2e5;border-radius:6px;min-width:0;overflow-wrap:anywhere;
+}
+.fsffl-experience .strategic-explore .nx-discover-card .se-package-grid section:nth-child(2) {background:#e7f2ed}
+.fsffl-experience .strategic-explore .nx-discover-card .se-package-grid .eyebrow {color:#195748}
+.fsffl-experience .strategic-explore .nx-discover-card .se-asset {margin:3px 0}
+.fsffl-experience .strategic-explore .nx-discover-card .se-asset :is(b,button) {font-size:.81rem;overflow-wrap:anywhere}
+.fsffl-experience .strategic-explore .nx-discover-card .se-impact {margin:4px 0 0;padding:0;border:0;background:transparent}
+.fsffl-experience .strategic-explore .nx-discover-impact caption {text-align:left;padding:3px 0;font-size:.74rem;font-weight:740;color:#425d6c}
+.fsffl-experience .strategic-explore .nx-discover-impact :is(th,td) {padding:3px 1px;text-align:right;font-size:.78rem;font-variant-numeric:tabular-nums}
+.fsffl-experience .strategic-explore .nx-discover-impact th:first-child {width:56%;text-align:left}
+.fsffl-experience .strategic-explore .nx-discover-proof {font-size:.76rem;color:#345165}
+.fsffl-experience .strategic-explore .nx-discover-proof :is(div,p) {margin:5px 0}
+.fsffl-experience .strategic-explore .nx-discover-card .se-evaluate {min-height:44px;margin:5px 0 0}
+@media (max-width:350px){
+  .fsffl-experience .nx-discover-controls {grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:680px){
+  .fsffl-experience .nx-discover-sheet {inset:0;margin:auto;border-radius:14px}
+}
+
+.fsffl-experience .strategic-explore article.nx-discover-card > header .nx-discover-partner {display:block;color:#15364b;font-size:1.08rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.fsffl-experience .strategic-explore article.nx-discover-card .se-evaluate {background:#0d654f;color:white}
+.fsffl-experience .strategic-explore article.nx-discover-card .text-button {color:#0d654f}
+
+/* Fit the actual decision controls and the first offer on more of the screen. */
+@media (max-width:600px){
+  .fsffl-experience #generic-screen:has(.nx-discover-search) .ed-mast{padding-block:10px}
+  .fsffl-experience .strategic-explore .nx-discover-search{padding:7px 9px 8px;gap:6px}
+  .fsffl-experience .strategic-explore .nx-discover-search h2{font:700 clamp(1.08rem,4.9vw,1.32rem)/1.08 var(--nx-editorial,Georgia,serif);margin:0 0 1px}
+  .fsffl-experience .nx-discover-search .ed-choice-set{gap:4px;grid-template-columns:1.45fr 1fr .87fr .87fr}
+  .fsffl-experience .nx-discover-search .ed-choice-set button{font-size:clamp(.71rem,3.05vw,.81rem);padding-inline:1px}
+  .fsffl-experience .nx-discover-controls :is(.ed-select-label,.nx-discover-refine){gap:2px}
+  .fsffl-experience .nx-discover-active{margin-top:4px;padding:0 8px}
+  .fsffl-experience .nx-discover-active button{min-height:44px}
+  .fsffl-experience .strategic-explore:has(.nx-discover-search) .se-results{margin-top:10px}
+  .fsffl-experience .strategic-explore:has(.nx-discover-search) .se-results>h2{font:700 1.26rem/1.12 var(--nx-editorial,Georgia,serif);margin:0 0 4px}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-package-grid section{padding:5px 6px}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-asset{margin:1px 0;line-height:1.25}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-asset>div{min-width:0}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-asset b+small{display:inline-block;margin:0 0 0 4px;font-size:.65rem}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-asset .pi-player-link{line-height:1.25}
+  .fsffl-experience .strategic-explore .nx-discover-card .se-accounting{margin:4px 0}
+}

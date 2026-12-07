@@ -811,8 +811,18 @@ def _published_discovery_horizon_provider(context, player_ids):
     )
 
 
+def _saved_trade_annual_forecast(runtime):
+    # Read the exact retained connected projection. Never start a Forecast job.
+    return read_exact_saved_future(
+        _persistence_store, runtime,
+        _player_future_forecast_cache._continuity_model_version(),
+        VNEXT_FORECAST_VERSION,
+    )
+
+
 app = _webapp.create_app(
     runtime_store=_runtime_store,
+    trade_annual_forecast_provider=_saved_trade_annual_forecast,
     trade_horizon_evidence_provider=_published_trade_intrinsic_provider,
     discovery_horizon_provider=_published_discovery_horizon_provider,
     behavioral_coordinator=_behavioral_coordinator,

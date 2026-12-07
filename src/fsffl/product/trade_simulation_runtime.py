@@ -82,6 +82,7 @@ def build_post_trade_simulation_comparison(
     focal_team_id: str,
     simulation_loader: SimulationLoader,
     scenario_stage: ScenarioComputationStage = ScenarioComputationStage.CONFIRMATION,
+    annual_forecast_provider: Callable[[Any], Any] | None = None,
 ) -> dict[str, object]:
     """Compare baseline and legal changed-roster outcomes and produce NEXT-5 disposition.
 
@@ -309,6 +310,19 @@ def build_post_trade_simulation_comparison(
     from .owner_history_runtime import build_trade_owner_history
     owner_history=build_trade_owner_history(runtime,proposal,
         profiles={focal_team_id:focal_profile,counterparty_team_id:counterparty_profile})
+    annual_lineups = None
+    cut_names = None
+    if annual_forecast_provider is not None and computation.authoritative:
+        cut_ids = {cut.player_id for row in trade_team_resolutions for cut in row.cuts}
+        cut_names = {p.player_id: p.full_name for p in league_state.players if p.player_id in cut_ids}
+        try:
+            from .trade_annual_lineup import annual_trade_lineups
+            annual_lineups = annual_trade_lineups(
+                league_state, legal_after, annual_forecast_provider(runtime),
+                (side_a_id, side_b_id))
+        except Exception as exc:
+            # Presentation evidence is optional; it may not interrupt evaluation.
+            _logger.warning("Trade annual lineup presentation unavailable: %s", type(exc).__name__)
     postprocessed = monotonic()
     _logger.info(
         "FSFFL post-trade Simulation phases preparation=%.3fs simulation_or_reuse=%.3fs postprocessing=%.3fs total=%.3fs cache_hit=%s state=%s",
@@ -349,6 +363,8 @@ def build_post_trade_simulation_comparison(
             side_a_id: competitive_snapshots(baseline_a, changed_a),
             side_b_id: competitive_snapshots(baseline_b, changed_b),
         },
+        **({"trade_annual_lineups": annual_lineups, "trade_cut_names": cut_names}
+           if annual_forecast_provider is not None else {}),
         "positional_context": positional_context,
         "simulation_counterfactual_deltas": [
             simulation_delta_by_team[team_id].model_dump(mode="json")

@@ -8,7 +8,7 @@
   const signed=(v,d=1)=>{if(!finite(v))return 'Unavailable';const rounded=Number(v.toFixed(d));return(rounded>0?'+':'')+(rounded===0?0:v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});};
   const ctx=()=>typeof state!=='undefined'?state.context||{}:{};
   const contextKey=()=>JSON.stringify([ctx().user_id,ctx().league_id,ctx().team_id,ctx().state_id,ctx().capability_readiness?.publication?.generation_id||ctx().publication_generation_id]);
-  const fresh=()=>({key:contextKey(),prices:new Map(),priceBusy:false,sequence:0,result:null,browser:null,busy:false,inFlight:false,pauseRequested:false,pendingBatch:null,started:false,error:'',browserError:'',browserLoading:false,mode:'automatic',goals:[ALL[0]],young:false,picks:false,partner:'',position:'',target:'',offer:'',protected:[],directed:false,expanded:false,dirty:false});
+  const fresh=()=>({key:contextKey(),prices:new Map(),priceBusy:false,sequence:0,result:null,browser:null,busy:false,inFlight:false,pauseRequested:false,pendingBatch:null,started:false,error:'',browserError:'',browserLoading:false,mode:'automatic',goals:[ALL[0]],young:false,picks:false,partner:'',position:'',target:'',offer:'',protected:[],directed:false,expanded:false,sheet:null,dirty:false});
   let view=fresh(),host=null;
   function reconcile(){if(view.key!==contextKey())view=fresh();}
   function visibleHost(){return host?.isConnected&&typeof state!=='undefined'&&state.route==='opportunities'&&host.id==='market-ns-body'&&['for_you','trade_finder'].includes(window.fsfflMarketNorthStar?.activeTab?.());}
@@ -40,7 +40,84 @@
     const positions=[...new Set((view.browser?.counterparties||[]).flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='player').map(a=>a.detail)).filter(Boolean))].sort();
     return `<details class="se-refine"${view.expanded?' open':''}><summary><span><b>Refine your search</b><small>Target or offer an asset, protect players, or choose a partner.</small></span><span aria-hidden="true">＋</span></summary><div class="se-refine-fields"><fieldset class="se-protect"><legend>Look for · combine with any priorities</legend><label><input type="checkbox" data-se-young${view.young?' checked':''}><span>Players age 26 &amp; under</span></label><label><input type="checkbox" data-se-picks${view.picks?' checked':''}><span>Draft picks</span></label></fieldset>${view.browserError?`<p role="alert">${esc(view.browserError)}</p>`:''}<label class="se-field"><span>Player position</span><select data-se-position${!view.browser?' disabled':''}>${option('','Any position',view.position)}${positions.map(p=>option(p,p,view.position)).join('')}</select></label><label class="se-field"><span>Trade partner</span><select data-se-partner${!view.browser?' disabled':''}>${option('','Across the league',view.partner)}${(view.browser?.counterparties||[]).map(t=>option(t.team_id,t.display_name,view.partner)).join('')}</select></label><label class="se-field"><span>Target an asset</span><select data-se-target${!view.browser?' disabled':''}>${option('','No specific target',view.target)}${assets.map(a=>option(a.asset_ref,a.label+' · '+a.team,view.target)).join('')}</select></label><label class="se-field"><span>Offer / shop an asset</span><select data-se-offer${!view.browser?' disabled':''}>${option('','No required outgoing asset',view.offer)}${(view.browser?.focal_team?.assets||[]).map(a=>option(a.asset_ref,a.label,view.offer)).join('')}</select></label><fieldset class="se-protect"><legend>Keep these players</legend><p>Protected players cannot be sent or included in required cuts.</p>${(view.browser?.focal_team?.assets||[]).filter(a=>a.player_id).map(a=>`<label><input type="checkbox" data-se-protect="${esc(a.player_id)}"${view.protected.includes(a.player_id)?' checked':''}><span>${esc(a.label)}</span></label>`).join('')}</fieldset></div></details>`;
   }
-  function metric(value){return `<td class="${finite(value)?(value>0?'se-gain':value<0?'se-loss':''):''}">${finite(value)?esc(signed(value)):'<span title="Evidence unavailable">—</span>'}</td>`;}
+  const FILTER_FIELDS=['mode','goals','young','picks','position','target','offer','protected'];
+  const emptyRefinements=()=>({young:false,picks:false,position:'',target:'',offer:'',protected:[]});
+  function filterSnapshot(){return Object.fromEntries(FILTER_FIELDS.map(key=>[key,Array.isArray(view[key])?[...view[key]]:view[key]]));}
+  function filterTags(){
+    return [view.position,view.young?'26 & under':'',view.picks?'Draft picks':'',
+      view.target?'Target: '+(asset(view.target)?.label||'specific asset'):'',
+      view.offer?'Offer: '+(asset(view.offer)?.label||'specific asset'):'',
+      view.protected.length?view.protected.length+' protected':''].filter(Boolean);
+  }
+  function sheetFields(draft){
+    const partners=(view.browser?.counterparties||[]).filter(t=>!view.partner||t.team_id===view.partner);
+    const theirAssets=partners.flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='pick'?draft.picks||!draft.young&&!draft.position:(!draft.picks||draft.young)&&(!draft.position||a.detail===draft.position)&&(!draft.young||finite(a.age_years)&&a.age_years>=0&&a.age_years<27)).map(a=>({...a,team:t.display_name})));
+    const positions=[...new Set((view.browser?.counterparties||[]).flatMap(t=>(t.assets||[]).filter(a=>a.asset_kind==='player').map(a=>a.detail)).filter(Boolean))].sort();
+    const mine=view.browser?.focal_team?.assets||[];
+    const check=(key,value,label,checked)=>`<label><input type="checkbox" data-nx-${key}="${esc(value)}"${checked?' checked':''}><span>${esc(label)}</span></label>`;
+    const select=(key,label,options)=>`<label class="nx-discover-field"><span>${label}</span><select data-nx-field="${key}"${view.browser?'':' disabled'}>${options}</select></label>`;
+    const inferred=view.result?.priority_context;
+    const applied=inferred&&!inferred.explicitly_directed&&inferred.objectives?.length?priorities(inferred):'';
+    return `<fieldset class="nx-discover-options"><legend>Priorities</legend><div class="nx-discover-chips" role="group" aria-label="Search direction">${[['automatic','Automatic'],['custom','Set priorities']].map(([key,label])=>`<button type="button" data-nx-mode="${key}" aria-pressed="${draft.mode===key}">${label}</button>`).join('')}</div>
+      ${draft.mode==='custom'?`<div class="nx-discover-toggles">${Object.entries(GOALS).map(([key,label])=>check('objective',key,label,draft.goals.includes(key))).join('')}</div>`:applied?`<p>Last search: ${esc(applied)}</p>`:''}</fieldset>
+      <fieldset class="nx-discover-options"><legend>Look for</legend><div class="nx-discover-toggles">${check('toggle','young','26 & under',draft.young)}${check('toggle','picks','Draft picks',draft.picks)}</div></fieldset>
+      ${view.browserError?`<p role="alert">${esc(view.browserError)}</p>`:''}
+      ${select('position','Player position',option('','Any position',draft.position)+positions.map(pos=>option(pos,pos,draft.position)).join(''))}
+      ${select('target','Target an asset',option('','Any eligible asset',draft.target)+theirAssets.map(a=>option(a.asset_ref,a.label+' · '+a.team,draft.target)).join(''))}
+      ${select('offer','Offer an asset',option('','No required outgoing asset',draft.offer)+mine.map(a=>option(a.asset_ref,a.label,draft.offer)).join(''))}
+      <fieldset class="nx-discover-options"><legend>Protect players</legend><p>These players cannot be sent or cut.</p>
+      <div class="nx-discover-roster">${mine.filter(a=>a.player_id).map(a=>check('protected',a.player_id,a.label,draft.protected.includes(a.player_id))).join('')||'<p>Roster unavailable.</p>'}</div></fieldset>`;
+  }
+  function filterSheet(){
+    if(!view.sheet)return '';
+    return `<dialog class="nx-discover-sheet" aria-labelledby="nx-refine-title">
+      <div class="nx-discover-sheet-title"><h2 id="nx-refine-title">Refine search</h2><button type="button" data-nx-close aria-label="Close filters" autofocus>×</button></div>
+      <p class="nx-discover-sheet-scope">Trade partner: <strong>${esc(view.partner?teamName(view.partner):'Entire league')}</strong></p>
+      <div class="nx-discover-sheet-fields">${sheetFields(view.sheet)}</div>
+      <div class="nx-discover-sheet-actions"><button type="button" class="text-button" data-nx-reset>Clear filters</button><button type="button" class="mf-action" data-nx-apply>Apply filters</button></div>
+      </dialog>`;
+  }
+  function openFilters(){view.sheet=filterSnapshot();paint();}
+  function closeFilters({commit=false}={}){
+    const draft=view.sheet;if(!draft)return;
+    view.sheet=null;
+    if(commit&&JSON.stringify(draft)!==JSON.stringify(filterSnapshot())){Object.assign(view,draft);changed();}
+    else paint();
+    host.querySelector('[data-nx-refine]')?.focus({preventScroll:true});
+  }
+  function wireFilterSheet(){
+    const dialog=host.querySelector('.nx-discover-sheet');if(!dialog)return;
+    const fields=dialog.querySelector('.nx-discover-sheet-fields');
+    const apply=dialog.querySelector('[data-nx-apply]');
+    dialog.addEventListener('cancel',e=>{e.preventDefault();closeFilters();});
+    dialog.addEventListener('click',e=>{
+      const btn=e.target.closest('button');
+      if(btn?.hasAttribute('data-nx-close'))return closeFilters();
+      if(btn===apply)return closeFilters({commit:true});
+      if(btn?.hasAttribute('data-nx-reset')){Object.assign(view.sheet,emptyRefinements());refresh();return;}
+      if(btn?.dataset.nxMode){view.sheet.mode=btn.dataset.nxMode;refresh(btn);return;}
+      if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeFilters();}
+    });
+    fields.addEventListener('change',e=>{
+      const input=e.target, d=view.sheet;
+      if(input.hasAttribute('data-nx-toggle')){d[input.dataset.nxToggle]=input.checked;d.target='';refresh(input);}
+      else if(input.hasAttribute('data-nx-field')){const key=input.dataset.nxField;d[key]=input.value;if(key==='position'){d.target='';refresh(input);}}
+      else if(input.hasAttribute('data-nx-objective')){const selected=new Set(d.goals);input.checked?selected.add(input.dataset.nxObjective):selected.delete(input.dataset.nxObjective);d.goals=ALL.filter(g=>selected.has(g));availability();}
+      else if(input.hasAttribute('data-nx-protected')){const selected=new Set(d.protected);input.checked?selected.add(input.dataset.nxProtected):selected.delete(input.dataset.nxProtected);d.protected=[...selected];}
+    });
+    function availability(){apply.disabled=view.inFlight||(view.sheet.mode==='custom'&&!view.sheet.goals.length);}
+    function refresh(input){
+      const match=['data-nx-field','data-nx-toggle','data-nx-mode'].find(a=>input?.hasAttribute(a));
+      const value=match?input.getAttribute(match):'';
+      fields.innerHTML=sheetFields(view.sheet);availability();
+      const next=match&&Array.from(fields.querySelectorAll('['+match+']')).find(el=>el.getAttribute(match)===value);
+      if(next?.tagName==='SELECT')window.fsfflMobile?.restorePickerFocus?.(next);else next?.focus({preventScroll:true});
+    }
+    availability();
+    if(typeof dialog.showModal==='function'){dialog.showModal();}
+    else{dialog.setAttribute('open','');dialog.setAttribute('aria-modal','true');dialog.querySelector('[data-nx-close]').focus();}
+  }
+  function metric(value){return `<td class="${finite(value)?(value>0?'se-gain':value<0?'se-loss':''):''}">${finite(value)?esc(signed(value)):'<span title="Evidence unavailable" aria-label="Evidence unavailable">—</span>'}</td>`;}
   function sideData(row,label){
     const assessment=row.objective_assessment?.[label],current=row.preliminary_decision_screen;
     const screened=row.evidence_status==='pre_simulation_screened';
@@ -66,17 +143,32 @@
   }
   function weeklyAccounting(row,team){const p=row.current_roster_points;if(p?.basis!=='remaining_regular_season_weekly_mean')return '';const before=p.before_weekly_means?.[team],after=p.after_weekly_means?.[team],total=p.remaining_totals?.[team],weeks=p.weeks_by_team?.[team]||[],details=p.weekly_details?.[team]||[];if(!finite(before)||!finite(after)||!weeks.length)return '';return `<p>Current lineup: <b>${before.toFixed(1)} → ${after.toFixed(1)}</b> pts / week across ${weeks.length} remaining regular-season week${weeks.length===1?'':'s'}${finite(total)?` · ${esc(signed(total))} total points`:''}.</p>${details.length?`<details><summary>Week-by-week lineup points</summary><ul>${details.map(w=>`<li>Week ${esc(w.week)}: ${w.before.toFixed(1)} → ${w.after.toFixed(1)} (${esc(signed(w.delta))})</li>`).join('')}</ul></details>`:''}`}
   function irPlacement(row,team){const ids=(row.roster_legality||[]).find(r=>r.team_id===team)?.ir_placements||[];const assets=[...(row.send||[]),...(row.receive||[])];return ids.length?`<p>Move ${ids.map(id=>esc(assets.find(a=>a.asset_ref==='player:'+id)?.label||id)).join(', ')} to the available IR ${ids.length===1?'spot':'spots'}.</p>`:'';}
-  function impact(row,name){
+  function impact(row,name,compact=false,packageEvidence=''){
     const sides=[['side_a','You'],['side_b',name]].map(([key,title])=>({...sideData(row,key),title}));
     const weekly=row.preliminary_decision_screen?.current_points_basis==='remaining_regular_season_weekly_mean';
-    const chart=window.fsfflStudioEnabled?window.fsfflVisuals.bilateral('Impact on both teams',[
+    const chart=window.fsfflStudioEnabled&&!compact?window.fsfflVisuals.bilateral('Impact on both teams',[
       {label:weekly?'Projected points per week':'Projected lineup points',key:'points'},{label:'3-Year contribution',key:'three'},{label:'Career contribution',key:'career'}
     ].map(({label,key})=>({label,values:sides.map(side=>side[key]),format:v=>(v>0?'+':'')+v.toFixed(1)})),sides.map(side=>side.title),{stacked:true}):'';
     const focal=sides[0];
     const split=window.fsfflStudioEnabled && weekly && Number.isFinite(focal.points) && Number.isFinite(focal.three) &&
       Math.abs(focal.points)>=1 && Math.abs(focal.three)>=1 && Math.sign(focal.points)!==Math.sign(focal.three);
-    const finding=split?`<p class="comparison-discovery"><b>Two horizons, opposite directions.</b> Your projected lineup ${focal.points>0?'gains':'gives up'} ${Math.abs(focal.points).toFixed(1)} points per week. Your three-year contribution ${focal.three>0?'rises':'falls'} by ${Math.abs(focal.three).toFixed(1)}.</p>`:'';
-    return `<div class="se-impact">${chart}${finding}${chart?'<details><summary>All package effects</summary>':''}<table><caption>Change after trade</caption><thead><tr><th scope="col">Franchise</th><th scope="col">Current<small>${weekly?'pts / week':'lineup pts'}</small></th><th scope="col">3-Year<small>contribution</small></th><th scope="col">Career<small>contribution</small></th></tr></thead><tbody>${sides.map(d=>`<tr><th scope="row">${esc(d.title)}</th>${metric(d.points)}${metric(d.three)}${metric(d.career)}</tr>`).join('')}</tbody></table>${chart?'</details>':''}</div>${sides.filter(d=>d.market?.required_cut_count||d.assessment?.protected_players_lost?.length).map(d=>`<p class="${d.assessment?.protected_players_lost?.length?'se-caution':'se-cut'}">${esc(d.title)}: ${d.assessment?.protected_players_lost?.length?'a protected player would be lost.':esc(d.market.required_cut_count)+' required roster cut(s).'}</p>`).join('')}<details class="se-evidence se-accounting"><summary>Team context & accounting</summary>${sides.map(d=>`<section><b>${esc(d.title)}</b><p>${esc(stateNames[d.calculated]||d.calculated)} · ${esc(priorities(d.assessment?.context))}</p>${irPlacement(row,d.teamId)}${weeklyAccounting(row,d.teamId)}${d.teamId===row.counterparty_team_id?(window.fsfflOwnerHistoryFacts?.(row.owner_history,d.teamId,view.result?.league_state_id)||[]).map((fact,index)=>`<p>${index===0?'<b>Trading history</b><br>':''}${esc(fact)}</p>`).join(''):''}${d.rationale?`<p>${esc(d.rationale[0].toUpperCase()+d.rationale.slice(1))}</p>`:''}<p>Net Market change after cuts: <b>${esc(signed(d.marketDelta,0))}</b></p></section>`).join('')}<p>3-Year and Career show raw Shapley contribution, with required cuts included. They overlap and must not be added. Current averages use each team’s own replacements, byes and required cuts. Simulation supplies competitive outcomes. A dash means evidence is unavailable.</p></details>`;
+    const finding=split&&!compact?`<p class="comparison-discovery"><b>Two horizons, opposite directions.</b> Your projected lineup ${focal.points>0?'gains':'gives up'} ${Math.abs(focal.points).toFixed(1)} points per week. Your three-year contribution ${focal.three>0?'rises':'falls'} by ${Math.abs(focal.three).toFixed(1)}.</p>`:'';
+    const compactRows=[['Projected lineup points'+(weekly?' / week':''),'points'],['3-Year Intrinsic','three'],['Career Intrinsic','career']];
+    const compactTable=`<table class="nx-discover-impact"><caption>Projected change</caption><thead><tr><th scope="col">Measure</th><th scope="col">You</th><th scope="col">Partner</th></tr></thead><tbody>${compactRows.map(([label,key])=>`<tr><th scope="row">${label}</th>${sides.map(side=>metric(side[key])).join('')}</tr>`).join('')}</tbody></table>`;
+    function cuts(side,index){
+      const key=index?'side_b':'side_a';
+      const ids=[...new Set(['three_year','career'].flatMap(h=>{
+        const item=row.horizon_asset_economics?.[h]?.roster_adjusted?.[key];
+        return item?.status==='complete'&&item.team_id===side.teamId?(item.cut_player_ids||[]):[];
+      }))];
+      const count=side.market?.required_cut_count;
+      if(side.assessment?.protected_players_lost?.length)return `<p class="se-caution">${esc(side.title)}: a protected player would be lost.</p>`;
+      if(!ids.length&&!count)return '';
+      const total=Number.isInteger(count)&&count>=ids.length?count:ids.length;
+      const named=total===ids.length?ids.map(id=>asset('player:'+id)?.label):[];
+      return `<p class="se-cut">${esc(side.title)}: ${total} required ${total===1?'cut':'cuts'}${named.length&&named.every(Boolean)?' · '+esc(named.join(', ')):''}.</p>`;
+    }
+    return `<div class="se-impact">${chart}${finding}${compact?compactTable:`${chart?'<details><summary>All package effects</summary>':''}<table><caption>Change after trade</caption><thead><tr><th scope="col">Franchise</th><th scope="col">Current<small>${weekly?'pts / week':'lineup pts'}</small></th><th scope="col">3-Year<small>contribution</small></th><th scope="col">Career<small>contribution</small></th></tr></thead><tbody>${sides.map(d=>`<tr><th scope="row">${esc(d.title)}</th>${metric(d.points)}${metric(d.three)}${metric(d.career)}</tr>`).join('')}</tbody></table>${chart?'</details>':''}`}</div>${sides.map(cuts).join('')}<details class="se-evidence se-accounting"><summary>${compact?'Trade details':'Team context & accounting'}</summary>${packageEvidence}${sides.map(d=>`<section><b>${esc(d.title)}</b><p>${esc(stateNames[d.calculated]||d.calculated)} · ${esc(priorities(d.assessment?.context))}</p>${irPlacement(row,d.teamId)}${weeklyAccounting(row,d.teamId)}${d.teamId===row.counterparty_team_id?(window.fsfflOwnerHistoryFacts?.(row.owner_history,d.teamId,view.result?.league_state_id)||[]).map((fact,index)=>`<p>${index===0?'<b>Trading history</b><br>':''}${esc(fact)}</p>`).join(''):''}${d.rationale?`<p>${esc(d.rationale[0].toUpperCase()+d.rationale.slice(1))}</p>`:''}<p>Net Market change after cuts: <b>${esc(signed(d.marketDelta,0))}</b></p></section>`).join('')}<p>3-Year and Career show raw Shapley contribution, with required cuts included. They overlap and must not be added. Current averages use each team’s own replacements, byes and required cuts. Simulation supplies competitive outcomes. A dash means evidence is unavailable.</p></details>`;
   }
   function pickSlotRange(pick){
     const ranges=pick.intrinsic_slot_ranges||{};
@@ -218,6 +310,19 @@
     const related=rows.filter(other=>other.point_id!==row.point_id&&((row.shortlist_quality?.alternative_point_ids||[]).includes(other.point_id)||(row.linked_prior_point_ids||[]).includes(other.point_id)||lineages.some(l=>l.root_point_id===other.point_id||l.parent_point_id===other.point_id)||(other.repair_lineages||[]).some(l=>l.root_point_id===row.point_id||l.parent_point_id===row.point_id)));
     const blocked=['side_a','side_b'].some(s=>row.objective_assessment?.[s]?.protected_players_lost?.length);
     const comparing=Boolean(view.prices.get(row.point_id)?.result?.negotiating_terms?.opening)&&!view.dirty;
+    if(window.fsfflStudioEnabled){
+      const status=row.screen_confirmation?.status==='not_worthwhile'?'Season check: no clear gain':row.evidence_status==='pre_simulation_screened'?'Screened estimate':'Evidence incomplete';
+      const label=row.display_context?.group==='priority_tradeoff'?'Tradeoff · '+status:status;
+      const packageTerms=`<div class="se-package-grid"><section><p class="eyebrow">You send</p>${packageAssets(row.send)}</section><section><p class="eyebrow">You receive</p>${packageAssets(row.receive)}</section></div>`;
+      const proof=choiceSummary(row,name), purpose=purposeMarkup(row);
+      const warning=row.screen_confirmation?.status==='not_worthwhile'?proof:'';
+      const evidence=(warning?'':proof)+purpose;
+      return `<article class="se-card nx-discover-card" data-se-group="${esc(row.display_context?.group||'needs_evidence')}"><header><h3 class="nx-discover-partner">${esc(name)}</h3><small>${esc(label)}</small></header><div class="se-card-body">${packageTerms}${impact(row,name,true,evidence)}
+        ${warning?`<div class="nx-discover-proof">${warning}</div>`:''}
+        ${related.length?`<details class="se-alternatives"><summary>Linked alternatives</summary>${related.map(other=>`<div><b>You give:</b> ${esc((other.send||[]).map(a=>a.label).join(' + '))}<br><b>You get:</b> ${esc((other.receive||[]).map(a=>a.label).join(' + '))}<p>${esc(other.evidence_status==='pre_simulation_screened'?'Preliminary effects are shown in its own card.':'Effects are incomplete; no benefit is assumed.')}</p><button type="button" class="text-button" data-se-compare="${rows.indexOf(other)}">View this alternative</button></div>`).join('')}</details>`:''}
+        ${priceMarkup(row,index)}
+        <button type="button" class="primary-button se-evaluate" data-se-evaluate="${index}"${blocked?' disabled':''}>Review in Build →</button></div></article>`;
+    }
     return `<article class="se-card" data-se-group="${esc(row.display_context?.group||'needs_evidence')}"><header><div class="se-row"><span class="eyebrow">${row.display_context?.group==='priority_tradeoff'?'Tradeoff':'Preliminary'}</span><small>${esc(name)}</small></div><h2>${row.receive?.length===1?'Explore '+esc(row.receive[0].label||row.receive[0].asset_ref):esc(row.send?.length||0)+' for '+esc(row.receive?.length||0)+' package'}</h2></header><div class="se-card-body">${comparing?'<details class="se-original"><summary>Original Explore offer and season outlook</summary>':''}<div class="se-package-grid"><section><p class="eyebrow">You receive · ${esc(row.receive?.length||0)}</p>${packageAssets(row.receive)}</section><section><p class="eyebrow">You send · ${esc(row.send?.length||0)}</p>${packageAssets(row.send)}</section></div>${window.fsfflStudioEnabled?impact(row,name):''}${window.fsfflStudioEnabled?compactPackageEvidence(row,name)+(comparing?'':priceMarkup(row,index)):choiceSummary(row,name)+purposeMarkup(row)+(comparing?'':priceMarkup(row,index))}${window.fsfflStudioEnabled?'':impact(row,name)}${related.length?`<details class="se-alternatives"><summary>Compare linked package alternatives</summary>${related.map(other=>`<div><b>You give:</b> ${esc((other.send||[]).map(a=>a.label).join(' + '))}<br><b>You get:</b> ${esc((other.receive||[]).map(a=>a.label).join(' + '))}<p>${esc(other.evidence_status==='pre_simulation_screened'?'Preliminary effects are shown in its own card.':'Effects are incomplete; no benefit is assumed.')}</p><button type="button" class="text-button" data-se-compare="${rows.indexOf(other)}">View this alternative</button></div>`).join('')}</details>`:''}<button type="button" class="primary-button se-evaluate" data-se-evaluate="${index}"${blocked?' disabled':''}>Evaluate in Trade Center →</button>${comparing?'</details>':''}${comparing?priceMarkup(row,index):''}</div></article>`;
   }
   function compactPackageEvidence(row,name){
@@ -273,8 +378,8 @@
     const concerns=rows.filter(r=>r.display_context?.group==='priority_concern');
     const others=rows.filter(r=>r.shortlist_quality?.status==='alternative'||(r.shortlist_quality?.status==='review'&&!['priority_tradeoff','priority_concern'].includes(r.display_context?.group))||!['preliminary_fit','priority_tradeoff','priority_concern','depth_conversion_hypothesis'].includes(r.display_context?.group));
     const compact=window.fsfflStudioEnabled;
-    const heading=fits.length?'Packages worth a closer look':'Search results';
-    return `${compact?'':progressMarkup()}<section class="se-results"><h2>${compact?heading:'See the upside. Know the cost.'}</h2>${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details>${compact?progressMarkup():''}</section>`;
+    const heading=fits.length?'Trade opportunities':'Search results';
+    return `${compact?'':progressMarkup()}<section class="se-results"><h2>${compact?heading:'See the upside. Know the cost.'}</h2>${compact?'<p class="nx-discover-evidence-note">Screened estimates. Full evaluation comes next.</p>':''}${fits.length?fits.slice(0,4).map(r=>card(r,rows)).join(''):emptyResult()}${fits.length>4?`<details class="se-more"><summary>${fits.length-4} more directions to explore</summary>${fits.slice(4).map(r=>card(r,rows)).join('')}</details>`:''}${tradeoffs.length?`<details class="se-more" data-se-tradeoffs><summary>${tradeoffs.length} ${tradeoffs.length===1?'tradeoff':'tradeoffs'} needing a closer look</summary>${tradeoffs.map(r=>card(r,rows)).join('')}</details>`:''}${concerns.length?`<details class="se-more" data-se-concerns><summary>${concerns.length} packages needing better terms</summary>${concerns.map(r=>card(r,rows)).join('')}</details>`:''}${others.length?`<details class="se-more"><summary>${others.length} additional candidates to review</summary>${others.map(r=>card(r,rows)).join('')}</details>`:''}<details class="se-evidence"><summary>Search coverage</summary><p>Up to 80 packages per search, checked in batches. Find More continues the same search. Player and pick packages are included, with up to 10 assets combined. Package adjustments can include players and draft picks.</p><p>Fits follow the selected priorities; tradeoffs show the costs. The strongest Current cases get a season check. Trade Center shows the full analysis.</p></details>${compact?progressMarkup():''}</section>`;
   }
 
   function partnerInventory(partners){
@@ -291,39 +396,32 @@
     if(!visibleHost())return;
     const controls=window.fsfflStudioEnabled?'':`${direction()}${refinements()}<button type="button" class="primary-button se-search" data-se-run${view.busy?' disabled':''}>${view.busy?'Discovering…':'Find opportunities'}</button>`;
     const compact=window.fsfflStudioEnabled;
-    const open=compact && host.querySelector('.search-instructions')?.open;
     const action='<button type="button" class="mf-action" data-se-run'+(view.busy?' disabled':'')+'>'+(view.busy?'Finding packages…':'Find opportunities')+'</button>';
     const active=compact&&typeof mobileTradePackage==='function'?mobileTradePackage():'';
     let body=controls+results();
     if(compact){
       const selected=view.mode==='automatic'?'automatic':view.goals.length===1?view.goals[0]:'';
-      const priorities=window.fsfflEdition.choices('Discovery priority','ed-trade-goal',
-        [['automatic','Team outlook'],[ALL[0],'Win now'],[ALL[1],'Three years'],[ALL[2],'Career']],selected);
+      const choices=window.fsfflEdition.choices('Search focus','ed-trade-goal',
+        [['automatic','Team outlook'],[ALL[0],'Win now'],[ALL[1],'3-Year'],[ALL[2],'Career']],selected);
       const partners=view.browser?.counterparties||[];
-      const partnerField=partners.length?'<label class="ed-select-label">Trade partner<select data-ed-partner>'+
-        option('','Entire league',view.partner)+partners.map(t=>option(t.team_id,t.display_name,view.partner)).join('')+'</select></label>':'';
-      const tags=[view.mode==='automatic'?'Automatic':view.goals.map(g=>GOALS[g]).join(' + ')||'Choose a priority',
-        view.partner?teamName(view.partner):'Entire league',view.position,
-        view.target?(asset(view.target)?.label||'Specific target'):'',view.offer?(asset(view.offer)?.label||'Outgoing asset'):'',
-        view.young?'Age 26 and under':'',view.picks?'Draft picks':'',
-        view.protected.length?view.protected.length+' protected':''].filter(Boolean);
-      const stateLabel=view.dirty?'Updated settings · run to apply':view.started?'Submitted search':'Search settings';
-      const settings='<details class="search-instructions"'+(open||view.expanded?' open':'')+'><summary>Search priorities and filters</summary>'+direction()+refinements()+'</details>';
-      const condensed=Boolean(view.result&&!view.dirty&&!view.busy);
-      const search=condensed?'<details class="ed-paper ed-trade-plan nx-applied-search"'+(host.querySelector('.nx-applied-search')?.open?' open':'')+'>'+
-        '<summary><span><small>Applied search</small><strong>'+esc(tags.join(' · '))+'</strong></span><span>Edit search</span></summary>'+
-        '<div class="nx-applied-fields">'+priorities+partnerField+settings+action+'</div></details>':
-        '<section class="ed-paper ed-trade-plan"><small>Search brief</small><h2>What should a trade improve?</h2>'+priorities+partnerField+
-        '<p class="nx-search-summary"><strong>'+esc(stateLabel)+'</strong> · '+esc(tags.join(' · '))+'</p>'+settings+action+'</section>';
-      const work=(view.started?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
+      const partnerField='<label class="ed-select-label">Trade partner<select data-ed-partner'+(view.browser?'':' disabled')+'>'+
+        option('','Entire league',view.partner)+partners.map(t=>option(t.team_id,t.display_name,view.partner)).join('')+'</select></label>';
+      const tags=filterTags(), custom=view.mode==='custom'&&view.goals.length!==1;
+      const activeFilters=tags.length||custom?`<div class="nx-discover-active"><span>${custom?esc(view.goals.map(g=>GOALS[g]).join(' + '))+(tags.length?' · ':''):''}${tags.length?'Active: '+esc(tags.join(' · ')):''}</span>${tags.length?'<button type="button" class="text-button" data-nx-clear>Clear filters</button>':''}</div>`:'';
+      const search=`<div><section class="ed-paper ed-trade-plan nx-discover-search"><small>Search brief</small><h2>Find trade opportunities</h2>${choices}
+        <div class="nx-discover-controls">${partnerField}<div class="nx-discover-refine"><span>Filters</span><button type="button" data-nx-refine aria-haspopup="dialog"${view.inFlight?' disabled':''}>Refine search${tags.length?' · '+tags.length:''} <span aria-hidden="true">›</span></button></div></div>
+        ${view.browserError?`<p role="alert">${esc(view.browserError)}</p>`:''}${action}</section>${activeFilters}${filterSheet()}</div>`;
+      const work=(view.started||view.error?results():'')+(!view.result||view.dirty?partnerInventory(partners):'');
       body='<div class="ed-workspace">'+search+'<div>'+ (active?active+'<button class="mf-action" data-mf-build>Resume package in Build</button>':'')+work+'</div></div>';
     }
     host.innerHTML='<div class="strategic-explore">'+body+'</div>';
     host.querySelectorAll('[data-mf-build]').forEach(b=>b.onclick=()=>setRoute('trade_center'));
-    wire();
+    wire();wireFilterSheet();
   }
   function changed(){view.prices.clear();view.expanded=host?.querySelector('.se-refine')?.open??view.expanded;view.sequence+=1;view.dirty=true;paint();}
   function wire(){
+    host.querySelector('[data-nx-refine]')?.addEventListener('click',openFilters);
+    host.querySelector('[data-nx-clear]')?.addEventListener('click',()=>{Object.assign(view,emptyRefinements());changed();host.querySelector('[data-nx-refine]')?.focus({preventScroll:true});});
     host.querySelectorAll('[data-ed-trade-goal]').forEach(button=>button.onclick=()=>{
       const key=button.dataset.edTradeGoal;
       view.mode=key==='automatic'?'automatic':'custom';
@@ -445,3 +543,4 @@
   window.fsfflStrategicExplore={render,run,priorities,applyIntent};
   window.addEventListener('fsffl:product-context-updated',()=>{reconcile();});
 })();
+

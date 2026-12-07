@@ -69,7 +69,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const handlers={},pending=[],calls=[];
 const priority={dataset:{sePriority:'career_contribution'},checked:true,addEventListener:(e,f)=>handlers.priority=f};
 const mode={dataset:{seMode:'custom'},addEventListener:(e,f)=>handlers.custom=f};
-const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>({addEventListener:(e,f)=>handlers[s]=f}),querySelectorAll:s=>s==='[data-se-priority]'?[priority]:s==='[data-se-mode]'?[mode]:[]};
+const host={id:'market-ns-body',isConnected:true,innerHTML:'',querySelector:s=>s==='.nx-discover-sheet'?null:({addEventListener:(e,f)=>handlers[s]=f}),querySelectorAll:s=>s==='[data-se-priority]'?[priority]:s==='[data-se-mode]'?[mode]:[]};
 const c={state:{route:'opportunities',context:{user_id:'u',league_id:'l',team_id:'a',state_id:'s',publication_generation_id:'g'}},window:{fsfflMarketNorthStar:{activeTab:()=> 'trade_finder'},addEventListener:()=>{}},JSON,Set,Map,Promise,
 api:(path,opts)=>{if(path.endsWith('/browser'))return Promise.resolve({state_id:'s',focal_team:{team_id:'a',assets:[]},counterparties:[]});calls.push(JSON.parse(opts.body));return new Promise(resolve=>pending.push(resolve));}};
 vm.createContext(c);vm.runInContext(fs.readFileSync('src/fsffl/product/static/strategic_explore.js','utf8'),c);
