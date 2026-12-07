@@ -24,7 +24,7 @@ const names=['Hurts So Good','The Shish Kebob Boys','The Bodini Blitzers ðŸ†ðŸ
    const pick_map={rounds:[1,2,3],seasons,complete_ownership:true,teams:views.map((v,i)=>({team_id:v.team_id,team_name:v.display_name,total_owned_picks:9,first_round_count:3,by_year:seasons.map(season=>({season,total_picks:3,round_counts:{1:1,2:1,3:1}})),owned:seasons.flatMap(season=>[1,2,3].map(round=>({season,round,owner_team_id:v.team_id,original_team_id:v.team_id,original_team_name:v.display_name,status:'retained'})))}))};
    const slots=['QB','RB','WR','TE','FLEX','SUPERFLEX'];
    Object.assign(fsfflLeagueStructureState,{views,managedTeamId:'a',activeTab:'overview',pickYear:2027,
-    currentPositionDepth:{status:'ready',slot_order:slots,strengths:views.flatMap((v,i)=>slots.map(slot=>({team_id:v.team_id,slot,status:'ready',league_rank:i+1,team_count:12,strength_index:123-i*4,expected_points:742-i*15})))},
+    currentPositionDepth:{status:'ready',slot_order:slots,slots:slots.map(slot=>({slot,eligible_positions:[slot]})),strengths:views.flatMap((v,i)=>slots.map(slot=>({team_id:v.team_id,slot,status:'ready',league_rank:i+1,team_count:12,strength_index:123-i*4,expected_points:742-i*15})))},
     valueStatus:'ready',valueLenses:{players:views[0].players.map((p,i)=>({player_id:p.player_id,owner_team_id:'a',intrinsic_value_index:4550-i*130,broad_market_value_index:4820-i*130,career_intrinsic_index:8130-i*300}))},
     atlas:{league_state_id:'s',publication_generation_id:'g',season:2026,as_of:'2026-12-07',last_completed_week:12,simulation:{status:'ready',teams:sim},standings,pick_map}});
    renderLeagueComparison();
