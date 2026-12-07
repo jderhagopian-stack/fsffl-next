@@ -138,3 +138,50 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     })().catch(error=>{console.error(error);process.exitCode=1;});
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_depth_filters_and_anatomy_evidence_are_consistent():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser-script contract")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+    global.window={fsfflStudioHistory:{titles:{}}, fsfflMobile:{
+      esc:v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+      fmt:(v,d)=>Number.isFinite(v)?v.toFixed(d):'—'
+    }};
+    global.location={search:'?experience=2'};
+    global.document={documentElement:{classList:{add(){}}},addEventListener(){},getElementById(){return {};},querySelector(){return null;},createElement(){return {};},head:{appendChild(){}}};
+    vm.runInThisContext(fs.readFileSync('consumer_edition.js','utf8'));
+    vm.runInThisContext(fs.readFileSync('analytics_studio.js','utf8'));
+    global.document.getElementById=()=>true;
+    vm.runInThisContext(fs.readFileSync('my_team_dashboard.js','utf8'));
+    const players=[
+      {player_id:'q',full_name:'Starter <QB>',position:'QB',projected_starter:true,projected_lineup_slot:'QB',season_fantasy_points_projection:200},
+      {player_id:'w',full_name:'Flex WR',position:'WR',projected_starter:true,projected_lineup_slot:'FLEX',season_fantasy_points_projection:100},
+      {player_id:'b',full_name:'Reserve WR',position:'WR',projected_starter:false,roster_slot:'BN',season_fantasy_points_projection:50},
+      {player_id:'i',full_name:'IR back',position:'RB',projected_starter:false,roster_slot:'IR',season_fantasy_points_projection:null}
+    ];
+    const team={team_id:'t',display_name:'Sample Franchise',players};
+    for(const group of ['starters','bench','all'])for(const pos of ['','QB','WR','RB'])for(const lens of ['production','market','intrinsic','career']){
+      Object.assign(fsfflMyTeamState,{franchiseRosterFilter:group,rosterPosition:pos,rosterLens:lens});
+      const html=franchiseTalentBoard(team,false);
+      assert.match(html,/ed-field nx-lineup/);
+      assert.doesNotMatch(html,/ed-field-room/);
+      const ids=[...html.matchAll(/data-player-intelligence-id="([^"]+)"/g)].map(r=>r[1]).sort();
+      const expected=players.filter(p=>(!pos||p.position===pos)&&(group==='all'||p.projected_starter===(group==='starters')));
+      assert.deepEqual(ids,expected.map(p=>p.player_id).sort());
+      if(expected.length)assert.match(html,/nx-lineup-grid/);
+      else assert.match(html,/No players in this group/);
+    }
+    const html=window.fsfflStudioFranchise(team,{inFranchise:true});
+    assert.match(html,/nx-evidence-table nx-depth-ledger/);
+    assert.match(html,/nx-evidence-table nx-starter-ledger/);
+    assert.doesNotMatch(html,/studio-table|studio-players/);
+    assert.match(html,/Starter &lt;QB&gt;<\/span><\/button><\/th><td>200<\/td><td>66.7%/);
+    assert.match(html,/data-player-intelligence-id="w" data-pi-owner-team-id="t"/);
+    assert.doesNotMatch(html,/Reserve WR|IR back/);
+    assert.match(html,/>RB<\/span><\/th><td>1<\/td><td>0<\/td><td>0<\/td>/);
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
