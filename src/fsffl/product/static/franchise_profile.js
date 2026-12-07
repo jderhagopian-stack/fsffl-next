@@ -3,7 +3,7 @@
   let last;
   const esc = value => String(value ?? '').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const number = value => Number.isFinite(value) ? value.toLocaleString(undefined,{maximumFractionDigits:0}) : 'Unavailable';
-  const percent = value => Number.isFinite(value) ? (value*100).toLocaleString(undefined,{maximumFractionDigits:1})+'%' : 'Unavailable';
+  const percent = value => window.fsfflMobile?.formatOdds?.(value,'Unavailable') ?? 'Unavailable';
   const matches=(a,b)=>a?.user_id===b?.user_id&&a?.state_id===b?.state_id&&a?.publication_generation_id===b?.publication_generation_id&&a?.team_id===b?.team_id&&a?.league_id===b?.league_id;
   const row=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>';
   function read(c){

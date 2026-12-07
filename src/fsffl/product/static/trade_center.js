@@ -130,7 +130,7 @@ function tradeTeamName(teamId){
   return(tradeUiState.browser?.counterparties||[]).find(team=>team.team_id===teamId)?.display_name||teamId;
 }
 function signedTradeNumber(value,digits=2){if(typeof value!=='number')return'—';const n=value.toFixed(digits);return value>0?`+${n}`:n}
-function signedTradePercentPoints(value,digits=1){return typeof value==='number'?`${signedTradeNumber(value*100,digits)} pp`:'—'}
+function signedTradePercentPoints(value,digits=1){return window.fsfflMobile?.formatProbabilityDelta?.(value,digits)??(Number.isFinite(value)?`${signedTradeNumber(value*100,digits)} pp`:'—')}
 function tradeDirectionText(value){return value?value.replaceAll('_',' '):'unavailable'}
 function analysisSide(result,teamId){
   const evaluation=[result.evaluation?.side_a,result.evaluation?.side_b].find(side=>side?.team_id===teamId)||null;
