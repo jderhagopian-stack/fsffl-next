@@ -1399,3 +1399,50 @@
 .fsffl-experience .league-atlas-content .atlas-owner-network>p {margin:4px 0 8px;font-size:.79rem;line-height:1.35}
 .fsffl-experience .league-atlas-content .atlas-owner-network [data-atlas-trade-status]:empty {margin:0}
 .fsffl-experience .league-atlas-content .atlas-owner-network .mf-action {min-height:40px;font-size:.78rem}
+
+/* Capital review: the verified inventory and owner trail share one mobile flow. */
+.fsffl-experience .league-atlas-content .atlas-capital-flow {display:grid;gap:.65rem;min-width:0}
+.fsffl-experience .league-atlas-content .atlas-capital-dock {
+  position:sticky;top:calc(var(--atlas-safe-top,0px) + var(--atlas-tabs-height,48px) + 5px);z-index:12;
+  display:grid;grid-template-columns:minmax(0,1fr) 6.75rem;align-items:center;gap:.65rem;
+  background:#eff7f3;color:#112a43;border:1px solid #bed7d0;border-radius:.55rem;padding:.42rem .64rem;
+  box-shadow:0 2px 4px #17384c0b;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-dock small,
+.fsffl-experience .league-atlas-content .atlas-capital-focus>small {
+  display:block;color:#096550;font:750 .66rem/1.25 system-ui;letter-spacing:.05em;text-transform:uppercase;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-dock strong {display:block;font:700 1.11rem/1.13 var(--nx-editorial,Georgia),serif}
+.fsffl-experience .league-atlas-content .atlas-capital-dock .field-role {margin:0;padding:0;width:100%;min-width:0;font-size:.69rem}
+.fsffl-experience .league-atlas-content .atlas-capital-dock .field-role select {margin:2px 0 0;width:100%;min-height:34px;padding-block:4px}
+.fsffl-experience .league-atlas-content .atlas-capital-focus {padding:.65rem;min-width:0}
+.fsffl-experience .league-atlas-content .atlas-capital-focus h3 {
+  font:700 1.36rem/1.12 var(--nx-editorial,Georgia),serif;margin:.13rem 0 .18rem;overflow-wrap:anywhere;
+  scroll-margin-top:calc(var(--atlas-safe-top,0px) + var(--atlas-tabs-height,48px) + 70px);
+}
+.fsffl-experience .league-atlas-content .atlas-capital-focus .atlas-capital-source {
+  margin:0 0 .55rem;color:#4a6072;font-size:.7rem;line-height:1.25;overflow-wrap:anywhere;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table {border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table :is(th,td) {
+  padding:7px 4px;text-align:left;line-height:1.16;font-size:.76rem;overflow-wrap:anywhere;white-space:normal;vertical-align:middle;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table thead th {background:#eaf1f4;color:#244357;font-weight:750;font-size:.677rem}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table thead th:first-child {width:15%;border-radius:5px 0 0 5px}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table thead th:last-child {width:24%;border-radius:0 5px 5px 0}
+.fsffl-experience .league-atlas-content .atlas-capital-trail-table tbody :is(th,td) {border-bottom:1px solid #e7eef0}
+.fsffl-experience .league-atlas-content .atlas-capital-status {
+  display:inline-block;border-radius:4px;padding:3px 4px;color:#294456;background:#edf3f6;font-weight:700;font-size:.65rem;white-space:normal;
+}
+.fsffl-experience .league-atlas-content .atlas-capital-status.acquired {background:#dcefe5;color:#09634d}
+.fsffl-experience .league-atlas-content .atlas-capital-status.unverified {background:#f7efd9;color:#634d1f}
+.fsffl-experience .league-atlas-content .atlas-capital-empty {margin:.45rem 0}
+.fsffl-experience .league-atlas-content .capital-ledger .rights-team[aria-pressed="true"] {background:#e8f4ee;box-shadow:inset 3px 0 #188266}
+.fsffl-experience .league-atlas-content .capital-ledger .rights-team {min-height:40px}
+.fsffl-experience .league-atlas-content .atlas-capital-history {min-width:0;overflow-wrap:anywhere;padding:.35rem .45rem .55rem}
+.fsffl-experience .league-atlas-content .atlas-capital-history .ed-capital-grid {width:100%;table-layout:fixed}
+.fsffl-experience .league-atlas-content .atlas-capital-history .atlas-pick-detail {min-width:0}
+@media (min-width:760px) {
+  .fsffl-experience .league-atlas-content .atlas-capital-dock {top:calc(var(--atlas-safe-top,0px) + 53px)}
+  .fsffl-experience .league-atlas-content .atlas-capital-trail-table :is(th,td) {font-size:.85rem;padding-inline:8px}
+}
