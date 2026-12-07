@@ -1236,5 +1236,5 @@
 .fsffl-experience .atlas-map-layout { grid-template-columns:minmax(0,1fr); }
 .fsffl-experience .club-map .club-plot { max-width:680px; margin-inline:auto; }
 @media(max-width:480px) {
-  .fsffl-experience .club-map .club-plot { width:calc(100% + 12px); max-width:none; margin-inline:-6px; }
+  .fsffl-experience .club-map .club-plot { width:calc(100% + 24px); max-width:none; margin-inline:-12px; }
 }
