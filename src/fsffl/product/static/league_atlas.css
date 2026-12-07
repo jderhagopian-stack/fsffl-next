@@ -1399,3 +1399,83 @@
 .fsffl-experience .league-atlas-content .atlas-owner-network>p {margin:4px 0 8px;font-size:.79rem;line-height:1.35}
 .fsffl-experience .league-atlas-content .atlas-owner-network [data-atlas-trade-status]:empty {margin:0}
 .fsffl-experience .league-atlas-content .atlas-owner-network .mf-action {min-height:40px;font-size:.78rem}
+
+
+/* Atlas disclosures and drawers inherit the light Experience surface, not the legacy cards. */
+.fsffl-experience .league-atlas-north-star .atlas-drawer :is(.atlas-room-summary,.atlas-depth-summary) > span,
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button {
+  background:#f0f6f4;color:#18333b;border-color:#c9d9d4;
+}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button {
+  grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));
+  gap:.4rem;align-items:start;text-align:start;min-height:44px;
+}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button > span {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:inherit;
+}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-room-summary {grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));gap:.35rem;}
+.fsffl-experience .league-atlas-north-star .atlas-drawer :is(.atlas-room-summary,.atlas-depth-summary,.atlas-player-room) small {
+  color:#36556a;font-size:.69rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-long-term-evidence {color:#36556a!important;}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room b {font-size:.83rem;font-variant-numeric:tabular-nums;}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room strong {font-size:.83rem;}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button:hover {background:#e1f0e8;}
+.fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button:focus-visible {outline:2px solid #096852;outline-offset:-2px;}
+@media (max-width:540px) {
+  .fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .fsffl-experience .league-atlas-north-star .atlas-drawer .atlas-player-room > button > span:first-child {grid-column:1/-1;}
+}
+.fsffl-experience .league-atlas-north-star .atlas-year-tabs {flex-wrap:wrap;overflow:visible;}
+.fsffl-experience .league-atlas-north-star .atlas-year-tabs button {
+  min-height:44px;padding:.35rem .7rem;color:#203a50;background:#f3f7f8;border-color:#b8cbd3;font-size:.84rem;font-weight:700;
+}
+.fsffl-experience .league-atlas-north-star .atlas-year-tabs button.active {color:#0c4a3d;background:#dff0e7;border-color:#4c8e79;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row {background:#f4f8f8;color:#18344b;border-color:#cbd9df;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row.header {background:#e8f0f3;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row :is(strong,b,small) {color:#234356;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row strong {font-size:.84rem;white-space:normal;overflow-wrap:anywhere;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row small {font-size:.67rem;white-space:normal;overflow-wrap:anywhere;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row > i {background:#e6edf0;border-color:#cbd9df;}
+.fsffl-experience .league-atlas-north-star .atlas-pick-table .atlas-pick-row > i > b {background:#4d967f;}
+.fsffl-experience .league-atlas-north-star .ed-capital-drawer .ed-capital-grid {min-width:0!important;width:100%;table-layout:fixed;}
+.fsffl-experience .league-atlas-north-star .ed-capital-drawer :is(th,td) {padding:.3rem;white-space:normal;overflow-wrap:anywhere;}
+
+
+/* The shared Explorer sheet gives #generic-screen tables a 720–760px floor.
+   Override it only for these two intentionally phone-width Atlas tables. */
+.fsffl-experience #generic-screen .league-atlas-north-star :is(.ed-race-board table.ed-race-standings,.atlas-plot-table table) {
+  box-sizing:border-box;display:table;width:100%;min-width:0;max-width:100%;table-layout:fixed;
+  border-collapse:collapse;margin-inline:0;font-variant-numeric:tabular-nums;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star :is(.ed-race-standings,.atlas-plot-table table) :is(th,td) {
+  box-sizing:border-box;min-width:0;width:auto;vertical-align:middle;text-align:right;
+  padding:4px 3px;border-bottom:1px solid #d3e0e3;
+  font:650 clamp(10px,2.8vw,13px)/1.2 system-ui;letter-spacing:normal;text-transform:none;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star :is(.ed-race-standings,.atlas-plot-table table) thead th {
+  white-space:normal;overflow-wrap:normal;background:#edf3f6;color:#405965;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings thead th:nth-child(1) {width:7%}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings thead th:nth-child(2) {width:38%}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings thead th:nth-child(3) {width:17%}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings thead th:nth-child(n+4) {width:19%}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings tr > :nth-child(2) {
+  padding-left:4px;text-align:left;white-space:normal;overflow-wrap:anywhere;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star .ed-race-standings tbody th button {
+  min-width:0;max-width:100%;width:100%;min-height:44px;text-align:left;
+  white-space:normal;overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table {
+  box-sizing:border-box;min-width:0;max-width:100%;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table thead th:first-child {width:50%}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table thead th:nth-child(2) {width:24%}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table thead th:nth-child(3) {width:26%}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table tr > :first-child {
+  text-align:left;white-space:normal;overflow-wrap:anywhere;
+}
+.fsffl-experience #generic-screen .league-atlas-north-star .atlas-plot-table tbody :is(td,th) {
+  padding-block:6px;
+}
