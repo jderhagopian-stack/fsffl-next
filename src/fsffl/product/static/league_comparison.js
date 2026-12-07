@@ -259,13 +259,16 @@ function laFranchisePlot(defaultMode){
   const partial=rows.length<franchises.length;
   const pick=(attr,label,options,chosen)=>'<label class="atlas-compact-control"><span>'+label+'</span><select data-'+attr+'>'+options.map(([key,name])=>'<option value="'+key+'" '+(key===chosen?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
   const controls='<div class="atlas-map-controls">'+pick('map-wins','Plot',Object.entries(yLabels),yMode)+pick('map-mode','Against',Object.entries(labels).filter(([key])=>key!=='capital'||capability),mode)+'</div>';
-  const fmtX=v=>Number.isFinite(v)?m.fmt(v,mode==='capital'?0:1)+(['playoffs','bye','title'].includes(mode)?'%':''):'—';
+  const oddsAxis=['playoffs','bye','title'].includes(mode);
+  const fmtX=v=>oddsAxis?laRaceOdds(v/100):Number.isFinite(v)?m.fmt(v,mode==='capital'?0:1):'—';
+  const tickX=v=>oddsAxis?m.fmt(v,Number.isInteger(v)?0:1)+'%':fmtX(v);
   const grouped=new Map();
   for(const r of rows){const key=r.x+'/'+r.wins;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}
   const groups=[...grouped.values()].sort((a,b)=>Number(a.includes(point))-Number(b.includes(point)));
   const title='The league landscape';
   const extent=values=>{if(!values.length)return [0,1];const low=Math.floor(Math.min(...values)),high=Math.ceil(Math.max(...values));return [Math.max(0,low-1),Math.max(low+1,high+1)];};
-  const [xmin,xmax]=extent(rows.map(r=>r.x)),[ymin,ymax]=extent(rows.map(r=>r.wins));
+  const [xmin,paddedXmax]=extent(rows.map(r=>r.x)),[ymin,ymax]=extent(rows.map(r=>r.wins));
+  const xmax=oddsAxis?Math.min(100,paddedXmax):paddedXmax;
   const x=n=>35+277*(n-xmin)/(xmax-xmin),y=n=>234-208*(n-ymin)/(ymax-ymin);
   const ticks=(lo,hi)=>[lo,(lo+hi)/2,hi];
   const median=values=>{const ordered=[...values].sort((a,b)=>a-b),i=Math.floor(ordered.length/2);return (ordered[i]+ordered[Math.floor((ordered.length-1)/2)])/2;};
@@ -277,8 +280,8 @@ function laFranchisePlot(defaultMode){
     '<path d="M35 '+y(cutY)+'H312M'+x(cutX)+' 26V234" class="atlas-map-median"/>':'';
   
   const chart=rows.length?'<svg class="club-plot" viewBox="0 0 330 278" role="img" aria-label="'+title+'"><rect x="35" y="26" class="atlas-map-field" width="277" height="208" fill="#edf5f3"/>'+quadrants+
-    ticks(ymin,ymax).map(t=>'<path d="M45 '+y(t)+'h277"/><text x="30" y="'+(y(t)+3)+'" text-anchor="end">'+m.fmt(t,1)+'</text>').join('')+
-    ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 26v208"/><text x="'+x(t)+'" y="249" text-anchor="middle">'+fmtX(t)+'</text>').join('')+
+    ticks(ymin,ymax).map(t=>'<path d="M35 '+y(t)+'h277"/><text x="30" y="'+(y(t)+3)+'" text-anchor="end">'+m.fmt(t,1)+'</text>').join('')+
+    ticks(xmin,xmax).map(t=>'<path d="M'+x(t)+' 26v208"/><text x="'+x(t)+'" y="249" text-anchor="middle">'+tickX(t)+'</text>').join('')+
     '<text x="35" y="15">'+yLabels[yMode]+'</text><text x="174" y="271" text-anchor="middle">'+labels[mode]+'</text>'+
     groups.map(group=>{const r=group[0],selected=group.includes(point),cx=x(r.x),cy=y(r.wins);
       return '<g '+(group.length===1?'data-map-team="'+m.esc(r.id)+'"':'data-map-group="'+m.esc(r.id)+'"')+' class="'+(selected?'selected':'')+'"><title>'+m.esc(group.map(t=>t.name).join(', '))+'</title><circle cx="'+cx+'" cy="'+cy+'" r="'+(group.length>1?9:selected?6:4)+'"/><circle class="hit" cx="'+cx+'" cy="'+cy+'" r="13"/>'+(group.length>1?'<text class="atlas-map-count" x="'+cx+'" y="'+(cy+3)+'" text-anchor="middle">'+group.length+'</text>':'')+'</g>';
@@ -286,7 +289,7 @@ function laFranchisePlot(defaultMode){
   const groupChoice=groups.find(g=>g.length>1&&g[0].id===choice.group);
   const groupHTML=groupChoice?'<div class="atlas-map-group-chooser"><strong>'+groupChoice.length+' teams share this point</strong>'+groupChoice.map(t=>'<button type="button" data-map-team="'+m.esc(t.id)+'">'+m.esc(t.name)+'</button>').join('')+'</div>':'';
   const chartTable=rows.length?'<details class="mf-details atlas-plot-table"><summary>Compare all chart values</summary><table><thead><tr><th scope="col">Franchise</th><th scope="col">'+yLabels[yMode]+'</th><th scope="col">'+m.esc(labels[mode])+'</th></tr></thead><tbody>'+
-    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+fmtX(row.x)+'</td></tr>').join('')+'</tbody></table></details>':'';
+    rows.map(row=>'<tr><th scope="row">'+m.esc(row.name)+'</th><td>'+m.fmt(row.wins,1)+'</td><td>'+m.esc(fmtX(row.x))+'</td></tr>').join('')+'</tbody></table></details>':'';
   const coverage=partial&&rows.length?'<p class="atlas-map-key">Showing '+rows.length+' of '+franchises.length+' franchises with both measures.</p>':'';
   const chooser=selected?'<label class="atlas-compact-control"><span>Find team</span><select data-map-club>'+
     franchises.map(t=>'<option value="'+m.esc(t.team_id)+'" '+(selected.team_id===t.team_id?'selected':'')+'>'+m.esc(t.display_name)+'</option>').join('')+
@@ -294,7 +297,7 @@ function laFranchisePlot(defaultMode){
   return '<section class="field-board club-map" data-map-page="'+m.esc(defaultMode)+'"><header><div><small>'+m.esc(mode==='capital'?future.join(' / '):'Current league snapshot')+'</small><h3>'+title+'</h3></div></header>'+controls+chart+groupHTML+coverage+chooser+
     (!capability?'<p class="atlas-map-key">First-round pick counts are unavailable in this snapshot.</p>':'')+
     (selected?m.stats([[yLabels[yMode],m.fmt(selectedMeasures?.wins,yMode==='actual'?0:1)],[labels[mode],fmtX(selectedMeasures?.x)],
-      ['Playoffs',laRaceOdds(selectedMeasures?.playoffs)]]):'')+
+      ...(mode==='playoffs'?[]:[['Playoffs',laRaceOdds(selectedMeasures?.playoffs)]])]):'')+
     (selected&&!point&&rows.length?'<p class="atlas-map-key">This franchise is not plotted because one of the measures is unavailable.</p>':'')+
     (selected?'<div class="atlas-map-focus"><small>Franchise in focus</small><h4 tabindex="-1">'+m.esc(selected.display_name)+'</h4>'+
     '<fsffl-franchise-profile hidden data-team="'+laEsc(selected.team_id)+'" data-source-state="'+laEsc(laAtlas().league_state_id)+'" data-generation="'+laEsc(laAtlas().publication_generation_id)+'"></fsffl-franchise-profile>'+
@@ -333,8 +336,8 @@ function laDepthStructure(){
 }
 function laEvidenceDetail(){
   const entries={
-    overview:[['Record','Completed wins, losses and ties.'],['Playoff, bye and title odds','Chances of making the playoffs, earning a first-round bye or winning the championship.'],['Expected wins','Projected final regular-season win total.'],['Max PF','Most points a team could have scored with its eligible starters.'],['—','Unavailable, not zero.']],
-    map:[['Wins','Completed regular-season wins.'],['Expected wins','Projected final regular-season win total.'],['First-Round Picks','Picks the team owns in the displayed draft classes, regardless of projected slot.'],['Max PF','Most points a team could have scored with its eligible starters.'],['Median lines','The midpoint of each measure among the teams shown.']],
+    overview:[['Record','Completed wins, losses and ties.'],['Playoff, bye and title odds','Chances of making the playoffs, earning a first-round bye or winning the championship.'],['Expected wins','Projected final regular-season win total.'],['Max PF','Total points from a team’s best possible lineup each week. In Sleeper, bench and taxi players count.'],['—','Unavailable, not zero.']],
+    map:[['Wins','Completed regular-season wins.'],['Expected wins','Projected final regular-season win total.'],['First-Round Picks','Picks the team owns in the displayed draft classes, regardless of projected slot.'],['Max PF','Total points from a team’s best possible lineup each week. In Sleeper, bench and taxi players count.'],['Median lines','The midpoint of each measure among the teams shown.']],
     positions:[['Position strength','Starter production for the selected slot, compared with the league. Current columns follow configured league starter slots.'],['Strength Index','100 is the league average for that slot or position.'],['Fixed slots','Fixed QB, RB, WR and TE slots exclude FLEX and SUPERFLEX.'],['Bench depth','Bench players with a forecast.'],['Biggest lineup drop','Largest projected drop in starter points if one player is unavailable.']],
     value:[['Broad Market','How a player is valued across dynasty leagues.'],['3-Year Intrinsic','NEXT’s estimate of a player’s on-field contribution under this league’s rules over three seasons.']],
     picks:[['Owned picks','Picks a franchise currently owns, including acquired picks.'],['Projected slot','An estimate of where a pick will land, not a finalized draft position.']],
