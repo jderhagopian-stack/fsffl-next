@@ -185,3 +185,29 @@ def test_depth_filters_and_anatomy_evidence_are_consistent():
     assert.match(html,/>RB<\/span><\/th><td>1<\/td><td>0<\/td><td>0<\/td>/);
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_scouting_spotlights_positive_acquisitions_and_own_roster_sell_signals():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser-script contract")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    script = r"""
+    const fs=require('node:fs'),assert=require('node:assert/strict');
+    const src=fs.readFileSync('north_star_market.js','utf8');
+    const shortlist=Function('finite',src.slice(src.indexOf('  function scoutingGapShortlists('),src.indexOf('  function scoutingBody('))+';return scoutingGapShortlists;')(Number.isFinite);
+    const row=(id,owner,m,i,status='rostered')=>({player_id:id,owner_team_id:owner,market_percentile:m,intrinsic_percentile:i,
+      value_gap:m==null||i==null?null:100*(i-m),roster_status:status});
+    const rows=[row('wrong-direction','other',.99,.01),row('buy-second','other',.2,.5),
+      row('buy-first','other',0,.8),row('owned-buy','mine',0,.99),row('sell','mine',.9,.4),
+      row('free',null,.1,.2,'available'),row('even','other',.4,.4),row('missing','other',null,.9),
+      row('unknown-owner',null,0,.9),row('invalid','other',-.1,.9)];
+    const ids=xs=>xs.map(x=>x.player_id);
+    const x=shortlist(rows,'mine');
+    assert.deepEqual(ids(x.buy),['buy-first','buy-second','free']);
+    assert.deepEqual(ids(x.sell),['sell']);
+    assert.deepEqual(ids(shortlist(rows,null).buy),['free']);
+    assert.deepEqual(shortlist(rows,null).sell,[]);
+    assert.deepEqual(shortlist(rows.filter(r=>r.owner_team_id==='mine'),'mine').buy,[]);
+    """
+    subprocess.run([node, "-e", script], cwd=static, check=True)
