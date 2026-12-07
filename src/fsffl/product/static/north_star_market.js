@@ -197,7 +197,7 @@
     const spotlight=spot.map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(row.owner_team_name||row.roster_status)+'</small></span>'+
       '<strong>'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
-    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
+    const toolbar='<div class="ed-searchbar">'+search+'<details class="mf-scout-filters" '+(f.position||f.owner||body.querySelector('.mf-scout-filters')?.open?'open':'')+'><summary>Filters'+(f.position?' · '+esc(f.position):'')+'</summary><div class="mf-filter-row">'+filters+ownerFilter+clear+'</div></details></div>';
     const discover=scoutingPage==='compare'?'':'<div class="ed-spread ed-scout-layout">'+m.playerPlot(rows,inspectedPlayer,playerActionContext)+'<aside class="ed-rail">'+
       (spot.length?m.section('On the scouting board',spotlight,'Largest gaps · 3-Year minus Market percentile'):'')+
       m.section('Explore players',m.link('mf-next','rankings','Player rankings','Order the field by a single measure')+m.link('mf-next','compare','Head to head','Compare production and independent values')+m.link('mf-next','free_agents','Available talent','Open your league’s free agents'))+'</aside></div>';

@@ -460,3 +460,21 @@
   .league-connect-dialog input { font: inherit; min-height: 44px; min-width: 0; }
   .league-connect-dialog form > div { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }
 }
+
+
+/* Keep mobile controls aligned with their dynamic content; do not resize unrelated fields. */
+@media(max-width:600px){
+  .fsffl-experience :is(.mf-scout-filters,.market-ns-board-advanced,.market-ns-free-controls,.se-refine,.trade-counterparty-row) {min-width:0;max-width:100%;box-sizing:border-box}
+  .fsffl-experience :is(.mf-scout-filters,.market-ns-board-advanced,.market-ns-free-controls,.se-refine-fields,.trade-counterparty-row,.trade-filter-row) :is(select,input:not([type=checkbox]):not([type=radio])) {
+    min-width:0;max-width:100%;box-sizing:border-box;min-height:44px;font-size:16px;color-scheme:light;
+  }
+  .fsffl-experience :is(.market-ns-board-advanced,.se-refine)>summary{
+    min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:.4rem;white-space:normal;overflow-wrap:anywhere;
+  }
+  .fsffl-experience .market-ns-board-advanced{
+    background:#f4f8fa;border-color:#cad9e2;color:#17344b;
+  }
+  .fsffl-experience .market-ns-board-advanced>summary{font-size:.85rem;color:#245067;font-weight:700;}
+  .fsffl-experience :is(.market-ns-board-advanced,.se-refine-fields) label{min-width:0;}
+  .fsffl-experience .market-ns-player-table {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
+}
