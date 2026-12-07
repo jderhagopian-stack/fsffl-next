@@ -1,0 +1,31 @@
+name: Atlas Race and Map phone review
+on:
+  push:
+    branches: ['qa/atlas-pick-label-20261207']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production source for outdated labels
+        run: |
+          if git grep -inE 'confirmed[[:space:]]+first[ -]round[[:space:]]+rights' -- src; then
+            echo 'Outdated wording remains in product source.'
+            exit 1
+          else
+            code=$?
+            test "$code" -eq 1
+          fi
+      - run: npm install --prefix /tmp/next-browser playwright@1.58.2
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME_BIN" ]; then /tmp/next-browser/node_modules/.bin/playwright install chromium; fi
+          node scripts/atlas_race_map_phone_review.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-race-map-phone-review
+          path: atlas-review-captures/*.png
+          if-no-files-found: error
