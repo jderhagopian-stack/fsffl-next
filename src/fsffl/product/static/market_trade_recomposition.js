@@ -155,9 +155,12 @@
       const now=seasonMovement(result,id,'championship_probability').delta;
       const future=result.trade_annual_lineups?.[id]?.find(r=>finite(r.delta))?.delta;
       const career=horizonMovement(result,id,'career'),three=horizonMovement(result,id,'three_year');
-      if(now>=.0005&&(finite(future)&&future<=-.5))title='Better now. Less runway later.';
-      else if(now>=.0005&&((finite(three)&&three<0)||(finite(career)&&career<0)))title='Better now. More value given up later.';
-      else if(now<=-.0005&&finite(future)&&future>=.5)title='Less help now. A stronger future lineup.';
+      // These cutoffs control headline wording only, not evaluation or the charts.
+      const minTitleChange=.005,minSeasonPoints=5,minIntrinsic=1;
+      const titleMove=finite(now)?Math.round(now*1e6)/1e6:null;
+      if(finite(titleMove)&&titleMove>=minTitleChange&&(finite(future)&&future<=-minSeasonPoints))title='Better now. Less runway later.';
+      else if(finite(titleMove)&&titleMove>=minTitleChange&&((finite(three)&&three<=-minIntrinsic)||(finite(career)&&career<=-minIntrinsic)))title='Better now. More value given up later.';
+      else if(finite(titleMove)&&titleMove<=-minTitleChange&&finite(future)&&future>=minSeasonPoints)title='Less help now. A stronger future lineup.';
       else title=window.fsfflTradeFootballStory?.(result,id,pid=>footballName(result,pid))?.headline||actionTitle(disposition(result),result);
     }else if(final)title='Trade evaluation incomplete';
     const caseRows=final?[result.focal_team_id,result.counterparty_team_id].map(id=>{

@@ -74,3 +74,34 @@ def test_counter_result_stays_at_launch_point_and_recomposition_does_not_call_ap
     assert "await runner()" in source
     assert "fetch(" not in source
     assert "/api/" not in source
+
+
+def test_trade_read_does_not_oversell_small_movements() -> None:
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node required for Trade Read contract")
+    script = r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const context={tradeUiState:{},window:{addEventListener(){},fsfflTradeEvidenceStatus:()=>({recommendation:'Review before acting'})},
+  document:{addEventListener(){}},MutationObserver:class{observe(){}},requestAnimationFrame(){}};
+vm.createContext(context);
+vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'window.testTradeRead=tradeRead;})();'),context);
+const r={focal_team_id:'a',counterparty_team_id:'b',competitive_snapshots_by_team:{a:{baseline:{championship_probability:.2},scenario:{championship_probability:.2009}}},trade_annual_lineups:{a:[{delta:-20}]}};
+const read=()=>context.window.testTradeRead(r,{final:true,ready:true,status:{}});
+assert.match(read(),/<h2>Review before acting<\/h2>/);
+r.competitive_snapshots_by_team.a.scenario.championship_probability=.205;
+r.trade_annual_lineups.a[0].delta=-.9;
+assert.match(read(),/<h2>Review before acting<\/h2>/);
+r.trade_annual_lineups.a[0].delta=-5;
+assert.match(read(),/<h2>Better now\. Less runway later\.<\/h2>/);
+r.competitive_snapshots_by_team.a.scenario.championship_probability=null;
+assert.match(read(),/<h2>Review before acting<\/h2>/);
+"""
+    result = subprocess.run([node, "-e", script, str(SCRIPT)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr

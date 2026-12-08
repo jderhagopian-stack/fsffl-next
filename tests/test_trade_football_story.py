@@ -67,6 +67,15 @@ x.objective_assessment.side_a.transaction_strategy.depth_conversion_candidate=tr
 story=explain(x,'a',names);assert.equal(story.headline,'Trade depth for the future');assert.match(story.details.join(' '),/also receive a draft pick/);
 x=JSON.parse(before);x.positional_context[0].starter_replacements[0].replacement_was_already_starting=true;x.positional_context[0].starter_replacements[0].replacement_player_id='bucky';assert(!explain(x,'a',names).details.join(' ').includes('Bucky Irving'));assert.match(explain(x,'a',names).details.join(' '),/Josh Downs comes off your bench/);
 x=JSON.parse(before);x.positional_context[0].positions[0].incoming_player_ids=['bucky','bench'];x.positional_context[0].positions[0].after_starter_ids=['bucky','bench'];assert.match(explain(x,'a',names).summary,/Bucky Irving and Young WR strengthen/);
+x=JSON.parse(before);
+x.positional_context[0].positions=[{position:'RB',expected_points_delta:0.04},{position:'WR',expected_points_delta:-4.9}];
+x.horizon_asset_economics.career.roster_adjusted.side_a.roster_adjusted_intrinsic_delta=0.4;
+x.horizon_asset_economics.three_year.roster_adjusted.side_a.roster_adjusted_intrinsic_delta=-0.4;
+story=explain(x,'a',names);
+assert.equal(story.headline,'');
+assert.doesNotMatch(story.summary,/production|careers|long run|three seasons/);
+x.positional_context[0].positions[1].expected_points_delta=5;
+assert.equal(explain(x,'a',names).headline,'More help at WR');
 assert(!/acceptance|will accept|wants to|surplus|significant|negligible/.test(JSON.stringify(a)+JSON.stringify(b)));
 """
     result=subprocess.run([node,'-e',script,'src/fsffl/product/static/trade_football_story.js'],capture_output=True,text=True)
