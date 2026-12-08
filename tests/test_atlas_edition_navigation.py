@@ -17,12 +17,13 @@ def test_atlas_edition_routes_and_completed_trade_receipts():
 const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
 const src=process.argv[1];
 let rosterOpen=false;
+const capitalDisclosures={'.atlas-capital-more':false,'.atlas-capital-estimates':false};
 const ctx={document:{querySelector(selector){
   assert.equal(selector,'#generic-screen .panel');
   return {querySelector(key){
     if(key==='.nx-value-roster') return {open:rosterOpen};
-    assert.ok(['.atlas-capital-more','.atlas-capital-estimates'].includes(key),key);
-    return null;
+    assert.ok(Object.hasOwn(capitalDisclosures,key),key);
+    return {open:capitalDisclosures[key]};
   }};
 }},state:{route:'league_comparison',context:{user_id:'owner',league_id:'league',team_id:'a',state_id:'s',publication_generation_id:'pub',season:2026}},
   window:{fsfflStudioEnabled:true,addEventListener(){},fsfflEdition:{choices:(_,attr,choices)=>choices.map(([k,label])=>'<button data-'+attr+'="'+k+'">'+label+'</button>').join('')},
@@ -126,6 +127,16 @@ assert.deepEqual(roll.map.future,[2027,2028,2029]);
 assert.deepEqual(roll.map.measures.map(({x})=>x),[4,2]);
 assert.match(roll.mapMarkup,/2027 \/ 2028 \/ 2029/);
 assert.match(roll.capital,/data-pick-team="a"><b>A<\/b><span><i class="round-1">1<\/i><i class="round-1">1<\/i><\/span><strong>2<\/strong>/);
+const capital=run(`f.atlas.pick_map.teams[0].traded_away_original_picks=[{season:2027,round:1,original_team_id:'a',owner_team_id:'b'}];laGraphicCapital()`);
+assert.match(capital,/class="mf-details atlas-capital-more atlas-capital-outgoing">/);
+assert.match(capital,/class="mf-details atlas-capital-estimates">/);
+capitalDisclosures['.atlas-capital-more']=true;
+assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-more atlas-capital-outgoing" open>/);
+assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-estimates">/);
+capitalDisclosures['.atlas-capital-more']=false;
+capitalDisclosures['.atlas-capital-estimates']=true;
+assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-estimates" open>/);
+assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-more atlas-capital-outgoing">/);
 assert.match(run("f.activeTab='owners';laActiveTab()"),/Owner directory/);
 assert.match(run("laActiveTab()"),/data-mf-owner-team="a"/);
 assert.doesNotMatch(run("laActiveTab()"),/data-atlas-open-trades/);

@@ -51,7 +51,10 @@
     const rows=position?.positions||[],summary=[],details=[];
     const names=ids=>join((ids||[]).map(id=>playerName(id)).filter(Boolean));
     const plural=ids=>(ids||[]).filter(id=>playerName(id)).length>1;
-    const gains=rows.filter(r=>finite(r.expected_points_delta)&&r.expected_points_delta>0),losses=rows.filter(r=>finite(r.expected_points_delta)&&r.expected_points_delta<0);
+    // Reserve directional prose for moves of at least five season starter points.
+    // The comparison charts still show the original numbers, including small changes.
+    const minSeasonPoints=5;
+    const gains=rows.filter(r=>finite(r.expected_points_delta)&&r.expected_points_delta>=minSeasonPoints),losses=rows.filter(r=>finite(r.expected_points_delta)&&r.expected_points_delta<=-minSeasonPoints);
     const positions=rs=>join(rs.map(r=>r.position));
     let headline='';
     if(gains.length&&losses.length)headline=`Stronger at ${positions(gains)}, weaker at ${positions(losses)}`;
@@ -103,7 +106,8 @@
       else details.push(`The change in ${possessive} playoff chances rounds to zero at the precision shown.`);
     }
     const horizon=name=>{const evidence=result?.horizon_asset_economics;if(evidence?.source?.league_state_id!==result.state_id_before)return null;const h=evidence?.[name];const side=[h?.roster_adjusted?.side_a,h?.roster_adjusted?.side_b].find(s=>s?.team_id===teamId);return side?.status==='complete'&&finite(side.roster_adjusted_intrinsic_delta)?side.roster_adjusted_intrinsic_delta:null};
-    const three=horizon('three_year'),career=horizon('career');
+    const materialValue=value=>finite(value)&&Math.abs(value)>=1?value:null;
+    const three=materialValue(horizon('three_year')),career=materialValue(horizon('career'));
     if(career!==null&&career<0)summary.push(`The longer-term cost: ${focal?'you’re':'they’re'} giving up more value than ${focal?'you get':'they get'} back over the players’ careers.`);
     else if(career!==null&&career>0)summary.push(three!==null&&three<0?`${subject} gain value further down the road, but give up value over the next three seasons.`:`${subject} come away with more value for the long run.`);
     else if(three!==null&&three<0)summary.push(`${subject} give up value over the next three seasons.`);

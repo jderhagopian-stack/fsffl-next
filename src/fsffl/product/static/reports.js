@@ -35,14 +35,16 @@ function reportSwitcher(){
   if(!window.fsfflStudioEnabled)return editions;
   return reportsDestinations.some(([key])=>key===kind)?'':'<details class="studio-editions"><summary>Choose publication</summary>'+editions+'</details>';
 }
-function reportsSectionHeading({section,title,context,quiet=false}){
-  return '<header class="nx-report-section-heading'+(quiet?' nx-report-section-quiet':'')+'"><small>'+reportEsc(section)+'</small><h2>'+reportEsc(title)+'</h2><p>'+reportEsc(context)+'</p></header>';
+function reportsSectionHeading({section,title,context,quiet=false,returnFocus=false}){
+  return '<header class="nx-report-section-heading'+(quiet?' nx-report-section-quiet':'')+'"><small>'+reportEsc(section)+'</small><h2'+(returnFocus?' tabindex="-1"':'')+'>'+reportEsc(title)+'</h2><p>'+reportEsc(context)+'</p></header>';
 }
 window.fsfflReportSectionHeader=reportsSectionHeading;
 function chooseReportKind(kind){
-  if(kind===fsfflReportState.kind&&reportsDestinations.some(([key])=>key===kind))return;
+  const leavingExhibit=kind==='history'&&reportPanel()?.querySelector('[data-report-exhibit]');
+  if(!leavingExhibit&&kind===fsfflReportState.kind&&reportsDestinations.some(([key])=>key===kind))return;
   fsfflReportState.kind=kind;
   void loadReportKind();
+  if(leavingExhibit)reportPanel()?.querySelector('.nx-report-section-heading h2')?.focus();
 }
 function placeReportNavigation(){
   if(!window.fsfflStudioEnabled||state.route!=='reports')return;
@@ -86,7 +88,7 @@ const mobileArchive=[
 function mobileRecordBook(){
   const m=window.fsfflMobile;
   const year=Number(state.context?.season);
-  const mast=reportsSectionHeading({section:'League archive',title:'Record Book',context:'Verified results, records and transaction history.'});
+  const mast=reportsSectionHeading({section:'League archive',title:'Record Book',context:'Verified results, records and transaction history.',returnFocus:true});
   const shelf=([id,title,desc])=>m.link('mf-exhibit',id,title,desc);
   return '<section class="record-library nx-record-reference">'+mast+'<div class="ed-workspace ed-history-desk">'+
     '<section class="ed-paper nx-record-preview" data-nx-record-preview aria-live="polite" hidden></section>'+
@@ -213,10 +215,12 @@ async function openReportExhibit(id,right=null,seasonFile=null,archiveYear=null)
   if(!mobileArchive.some(entry=>entry[0]===id))return;
   fsfflReportState.kind='history';
   const panel=reportPanel();if(!panel)return;
-  panel.innerHTML=reportSwitcher()+'<article class="studio" aria-label="League history">Reading league evidence…</article>';
+  panel.innerHTML=reportSwitcher()+'<button type="button" class="secondary-button nx-exhibit-back" data-report-kind="history">← Back to Record Book</button>'+
+    '<article class="studio" data-report-exhibit aria-label="League history">Reading league evidence…</article>';
   wireReportSwitcher();
-  await window.fsfflOpenStudio(panel.querySelector('.studio'),state.context,true,id,right,seasonFile,archiveYear);
-  placeReportNavigation();
+  const exhibit=panel.querySelector('[data-report-exhibit]');
+  await window.fsfflOpenStudio(exhibit,state.context,true,id,right,seasonFile,archiveYear);
+  if(exhibit.isConnected)placeReportNavigation();
 }
 function managedTeamId(){return state?.context?.team_id||null}
 
@@ -907,6 +911,7 @@ window.renderFsfflReports=()=>{
 .fsffl-experience #generic-screen:not([data-nx-reports])>.nx-reports-chrome{display:none}
 .fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome{display:grid;gap:4px;margin:0 0 7px;min-width:0;overflow-anchor:none}
 .fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome>.studio-destinations{margin:0}
+.fsffl-experience .nx-exhibit-back{min-height:44px;margin-bottom:.5rem}
 .fsffl-experience #generic-screen[data-nx-reports]>.nx-reports-chrome>.studio-destinations>button{min-height:44px;flex:1 1 0;min-width:0;white-space:normal}
 .fsffl-experience #generic-screen[data-nx-reports]>.panel{min-width:0;padding:0;border:0;background:transparent;box-shadow:none;overflow-anchor:none}
 .fsffl-experience #generic-screen[data-nx-reports] .nx-report-section-heading{margin:0 0 8px;min-width:0;padding:2px 0;text-align:left}
