@@ -79,9 +79,11 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert edition["matchups"][0]["b_scoring"] is None
     assert edition["matchups"][0]["a_win_estimate"] is None
 
-    opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110})
+    opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110,
+                                         "model_version": "fixture:explicit_unfilled_zero"})
     preparation.forward_weekly_scoring = (scoring, opponent)
     ranked = build_weekly_report(state, simulation)
+    assert ranked["ranking_scoring_basis"] == ["fixture"]
     matchup = ranked["matchups"][0]
     assert 0.23 < matchup["a_win_estimate"] < 0.25
     b, a = ranked["teams"]
@@ -195,7 +197,12 @@ const result = vm.runInContext(`
   const bubble = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},
     ()=>'The odds favor {team}. {other} still get a vote.');
   const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
-  JSON.stringify({full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
+  const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
+    {winner:'A',loser:'E',winner_points:155,loser_points:100},
+    {winner:'C',loser:'D',winner_points:334,loser_points:95},
+    {winner:'B',loser:'F',winner_points:120,loser_points:95},
+  ]},map,n=>String(n),String);
+  JSON.stringify({prose, full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
     take, withoutPlayers,level,bubble});
 `, context);
@@ -207,6 +214,9 @@ assert.equal(actual.take, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and L
 assert.equal(actual.withoutPlayers, '');
 assert.equal(actual.bubble.detail,'The odds favor B. E still get a vote.');
 assert.equal(actual.level.title, 'Call it a coin flip');
+assert.match(actual.prose, /A winning 155–100/);
+assert.match(actual.prose, /<strong>334<\/strong>/);
+assert.match(actual.prose, /This path assumes overall record/);
 """
     result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
