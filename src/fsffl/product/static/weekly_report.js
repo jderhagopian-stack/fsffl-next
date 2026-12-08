@@ -509,6 +509,14 @@ function weeklyRecapTakes(issue, teams, faceplant, scoringLeader) {
       if (firstWin && issue.recap_week>=3) {
         offer('first-win',2,'The zero is gone',`It took ${issue.recap_week} weeks, but ${winner.name} finally got one. Their first win came at ${loser.name}’s expense.`,issue.recap_week);
       }
+      for (const pitch of game.story_pitches??[]) {
+        if (pitch.winner!==winner.id || pitch.loser!==loser.id || typeof pitch.player!=='string') continue;
+        const tally = reportNum(pitch.points,2);
+        if (pitch.cue==='trade-reunion') offer(pitch.cue,2.1,'The trade comes home',
+          `${loser.name} used to have ${pitch.player} on their side. This week they had to watch those ${tally} points go up on ${winner.name}’s side of the scorecard.`,pitch.points);
+        if (pitch.cue==='waiver-rescue') offer(pitch.cue,2.2,'The waiver wire gets the game ball',
+          `${winner.name} didn’t have to make a trade for this one. They claimed ${pitch.player} and got ${tally} points in a win by ${reportNum(margin,2)}.`,pitch.points);
+      }
       if (upset) offer('upset',3,'The standings can wait',
         `${winner.name} got win No. ${winner.record[0]} at the expense of the team with the most wins. Funny how the standings don’t spot you any points.`);
       if (previousRun>=4) offer('streak-end',4,'The streak ends here',
@@ -671,6 +679,24 @@ function weeklyLongestShot(shot, teams, pct, h) {
     <p>${shot.ahead_count} teams would finish ahead of ${h(focus.name)}. ${h(condition)}</p><p>Playoff odds: ${pct(focus.playoff_odds)}${pct(focus.playoff_odds)==='100.0%'?' (rounded)':''}.</p></aside>`;
 }
 
+function weeklyLateRace(story, teams, h) {
+  if (!story || !teams.has(story.team)) return '';
+  const n = id => h(teams.get(id)?.name??'');
+  const team = n(story.team);
+  if (story.cue==='clinch') {
+    const opponent = n(story.game.find(id=>id!==story.team));
+    if (!opponent) return '';
+    const help = story.help_winner ? ` and get ${n(story.help_winner)} over ${n(story.help_loser)}` : '';
+    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">Two weeks left</p><h4>A ticket without the tiebreaker</h4><p>${team} can put this away a week early. Beat ${opponent}${help}, and no points tiebreak can keep ${team} out.</p></article>`;
+  }
+  if (story.cue==='rooting-interest') {
+    const rival=n(story.rival), helper=n(story.help_winner), opponent=n(story.opponent);
+    if (!rival || !helper || !opponent) return '';
+    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">The game within the game</p><h4>Three teams have a rooting interest</h4><p>${team} have their own game against ${opponent}, but they’ll be watching ${helper} against ${rival}, too. If ${team} and ${helper} both win, ${team} ${story.moves_ahead?'move ahead of':'pull even with'} ${rival} on record. If ${rival} win, they stay ahead either way.</p></article>`;
+  }
+  return '';
+}
+
 function weeklyReportMarkup(issue, voiceBank = {}) {
   const h = reportEsc;
   const teams = new Map(issue.teams.map(team => [team.id, team]));
@@ -826,7 +852,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   if (lateRace && bubble.length>1) {
     stories.unshift(['The bubble','The teams still in the chase',bubble.map(t=>`${t.name} ${pct(t.playoff_odds)}`).join(' · ')]);
   }
-  const paths = lateRace && bubble.length ? bubble.slice(0,3).map(team=>{
+  const paths = left===1 && bubble.length ? bubble.slice(0,3).map(team=>{
     const game=issue.matchups.find(g=>g.a===team.id||g.b===team.id);
     if (!game) return '';
     const other=teams.get(game.a===team.id?game.b:game.a);
@@ -841,7 +867,8 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   }).join('') : '';
   const shot=issue.longest_shot;
   const longestShot=weeklyLongestShot(shot,teams,pct,h);
-  const closer=(paths||longestShot) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${paths}</div>${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
+  const earlyRace=weeklyLateRace(issue.late_race_story,teams,h);
+  const closer=(paths||longestShot||earlyRace) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Print or save PDF</button></header>

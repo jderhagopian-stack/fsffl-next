@@ -1,0 +1,11 @@
+# The Weekly: stories beyond the scorecard
+
+This is stacked on, but not part of, the Weekly print and recap candidate in #668. Do not merge or deploy this follow-up with the print release. No ranking, odds, forecast, roster policy, migration, or data-license change.
+
+- **The trade comes home:** Balanced retained trade receipt, matching franchise identities, a verified starter, former club actually on the other sideline, and starter points above the margin in a win. Scope: completed receipts up to 35 days before the matchup week. No claim that a hypothetical replacement would have lost.
+- **Waiver wire game ball:** Verified completed claim by that franchise within 14 days, verified start in a win, and points above the margin; a pickup after the week's first game cannot earn the story. Free-agent signings are not labeled waiver claims. Both beats enter the existing one-angle-per-slate recap selector, without displacing Hardware.
+- **The Final Stretch:** Three weeks out, identify a game close to the cut that changes another team's place *on record*. At two weeks, prefer a sufficient clinch combination only when a pessimistic count of rivals who could still tie or pass proves it without Points For. Otherwise the record-only rooting-interest story may run. Require all remaining regular-season slates and supported seeding. Leave uncertain odds in Pulse rather than suggesting a clinch. Finale's existing verified paths stay unchanged.
+
+Enrichment reads existing saved behavioral activity on a qualified authenticated POST with verified starter boxes, never performs a new transaction scan or writes a new artifact. The existing schedule provider supplies kickoff dates, cached for two seasons; no cached receipts beyond the existing publications. No extra work on GET. Missing enrichment returns the ordinary Weekly. No private evidence is committed. Same-day transfers are deliberately omitted.
+
+Focused checks exercise the story conditions, invalid receipts and transition through the renderer. Before promotion, replay at least one private historical issue for each subject and verify the page layouts and authenticated export. Rookie eruption still requires a same-season rookie marker; injury stories require dated injury and box-score evidence. Do not infer either from today's player metadata.

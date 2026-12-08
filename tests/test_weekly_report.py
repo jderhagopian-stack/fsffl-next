@@ -215,6 +215,12 @@ const result = vm.runInContext(`
     recap:[[150,70],[144,99],[141,102],[134,108],[118,104],[130,130]]
       .map(([a,b],i)=>matchup(String(i*2),String(i*2+1),a,b))});
   const fourthWinnerCount = withTie.find(row=>row.game.a==='8');
+  const withReceipts=recaps({...slate,recap:slate.recap.map(game=>game.a==='2' || game.a==='4'
+    ? {...game,story_pitches:[{winner:game.a,loser:game.b,player:'The Starter',points:31.25,
+        cue:game.a==='2'?'trade-reunion':'waiver-rescue'}]} : game)});
+  const rootingInterest=weeklyLateRace({cue:'rooting-interest',team:'B',opponent:'C',
+    rival:'D',help_winner:'E',moves_ahead:false},map,String);
+  const clinch=weeklyLateRace({cue:'clinch',team:'B',game:['B','C'],help_winner:'E',help_loser:'F'},map,String);
   const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
   const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
     {winner:'A',loser:'E',winner_points:155,loser_points:100},
@@ -224,7 +230,7 @@ const result = vm.runInContext(`
   map.get('E').playoff_odds = .01;
   JSON.stringify({prose, full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
-    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete,fourthWinnerCount});
+    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete,fourthWinnerCount,withReceipts,rootingInterest,clinch});
 `, context);
 const actual = JSON.parse(result);
 assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
@@ -244,6 +250,10 @@ assert.equal(cues.filter(x=>x==='loser-below').length,1);
 assert.match(actual.sixGames.find(x=>x.cue==='first-win').take,/took 6 weeks.*HUNGRY DAWGS/);
 assert(!actual.incomplete.some(x=>x.cue==='first-win'));
 assert.match(actual.fourthWinnerCount.take,/lower than 4 other game winners/);
+assert.match(actual.withReceipts.find(row=>row.cue==='trade-reunion').take,/The Starter.*31.25/);
+assert.match(actual.withReceipts.find(row=>row.cue==='waiver-rescue').take,/claimed The Starter/);
+assert.match(actual.rootingInterest,/pull even with D on record/);
+assert.match(actual.clinch,/Beat C and get E over F/);
 assert.match(actual.prose, /Give A a 155–100 win/);
 assert.match(actual.prose, /100.0% \(rounded\)/);
 assert.match(actual.prose, /<strong>334<\/strong>/);

@@ -17,6 +17,7 @@ from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins, winning_run
 from .trade_edition_boxes import verified_lineups
 from .weekly_edition_evidence import final_week_evidence, final_week_routes
+from .weekly_story_expansion import late_race_story, player_recap_pitches
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
 
@@ -191,6 +192,7 @@ def build_weekly_report(
     *,
     franchise_names: dict[str, str] | None = None,
     lineup_loader=None,
+    receipt_loader=None,
 ) -> dict:
     aliases = franchise_names or {}
     names = {team.team_id: aliases.get(team.team_id, team.display_name) for team in state.teams}
@@ -254,14 +256,27 @@ def build_weekly_report(
         "a_points": game.team_a_points, "b_points": game.team_b_points,
     } for game in slates.get(cutoff, ())]
     pairs = lineup_loader(slates, cutoff) if lineup_loader and recap else {}
-    features = weekly_features(histories, names, cutoff, pairs,
-                               {p.player_id: p.full_name for p in state.players}, (state_id,cutoff))
+    player_names = {p.player_id: p.full_name for p in state.players}
+    features = weekly_features(histories, names, cutoff, pairs, player_names, (state_id,cutoff))
+    if pairs and receipt_loader:
+        pitches = player_recap_pitches(recap, {team: pair[1] for team, pair in pairs.items()},
+                                      receipt_loader(cutoff), player_names)
+        for game in recap:
+            if findings := pitches.get((game["a"], game["b"])):
+                game["story_pitches"] = findings
     previews = [_preview_game(game, week_points) for game in preview_games]
     by_id = {team["id"]: team for team in teams}
     if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
     playoff_rules = resolved_playoff_rules_from_league_state(state)
     left = max(0, season_end - completed) if season_end is not None and completed is not None else None
+    late_story = None
+    if left in (2, 3) and not missing:
+        remaining = {number: [] for number in range(cutoff + 1, season_end + 1)}
+        for game in state.matchups:
+            if game.week in remaining and game.team_a_points is None and game.team_b_points is None:
+                remaining[game.week].append((game.team_a_id, game.team_b_id))
+        late_story = late_race_story(teams, list(remaining.values()), left, rules.playoff_team_count, playoff_rules)
     longest_shot = final_week_evidence(teams, previews, cutoff, rules.playoff_team_count, playoff_rules) if (
         left == 1 and not missing and outcomes and preparation is not None
     ) else None
@@ -269,7 +284,7 @@ def build_weekly_report(
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,
         "recap_week": cutoff if recap else None, "preview_week": preview_week,
-        "regular_season_left": left, "longest_shot": longest_shot,
+        "regular_season_left": left, "longest_shot": longest_shot, "late_race_story": late_story,
         "playoff_routes": final_week_routes(teams, previews, rules.playoff_team_count, playoff_rules)
         if left == 1 and not missing else {},
         "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}),
