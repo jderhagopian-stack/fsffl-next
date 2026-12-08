@@ -211,6 +211,10 @@ const result = vm.runInContext(`
   const recaps = input=>weeklyRecapTakes(input,slateMap,false,null).map(row=>row.recap??row);
   const sixGames = recaps(slate);
   const incomplete = recaps({...slate,missing_weeks:[3]});
+  const withTie = recaps({...slate,missing_weeks:[3],
+    recap:[[150,70],[144,99],[141,102],[134,108],[118,104],[130,130]]
+      .map(([a,b],i)=>matchup(String(i*2),String(i*2+1),a,b))});
+  const fourthWinnerCount = withTie.find(row=>row.game.a==='8');
   const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
   const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
     {winner:'A',loser:'E',winner_points:155,loser_points:100},
@@ -220,7 +224,7 @@ const result = vm.runInContext(`
   map.get('E').playoff_odds = .01;
   JSON.stringify({prose, full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
-    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete});
+    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete,fourthWinnerCount});
 `, context);
 const actual = JSON.parse(result);
 assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
@@ -239,6 +243,7 @@ assert.equal(new Set(cues).size,cues.length);
 assert.equal(cues.filter(x=>x==='loser-below').length,1);
 assert.match(actual.sixGames.find(x=>x.cue==='first-win').take,/took 6 weeks.*HUNGRY DAWGS/);
 assert(!actual.incomplete.some(x=>x.cue==='first-win'));
+assert.match(actual.fourthWinnerCount.take,/lower than 4 other game winners/);
 assert.match(actual.prose, /Give A a 155–100 win/);
 assert.match(actual.prose, /100.0% \(rounded\)/);
 assert.match(actual.prose, /<strong>334<\/strong>/);

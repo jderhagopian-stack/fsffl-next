@@ -527,7 +527,7 @@ function weeklyRecapTakes(issue, teams, faceplant, scoringLeader) {
         `That’s ${run} straight for ${winner.name}. The win over ${loser.name} keeps it going.`,run);
       if (complete && below>=10) offer('loser-below',10,'Quiet where it counted',
         `${loser.name} finished about ${reportNum(below)} points short of their usual Sunday. ${winner.name} made it count.`,below);
-      const tougherDraws = issue.recap.filter(other=>other!==game &&
+      const tougherDraws = issue.recap.filter(other=>other!==game && other.a_points!==other.b_points &&
         Math.max(other.a_points,other.b_points)>winningScore).length;
       const beatenWinners = issue.recap.filter(other=>other!==game && other.a_points!==other.b_points &&
         Math.max(other.a_points,other.b_points)<losingScore).length;
