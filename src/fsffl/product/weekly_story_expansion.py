@@ -58,6 +58,20 @@ def receipt_evidence(state, record, rosters, week):
     # A known local calendar date is enough to prove a receipt on a prior date.
     # Same-day moves are deliberately omitted; their order relative to kickoff can be ambiguous.
     qualified = {}
+    continuity = {}
+    for profile, activity in profiles:
+        if activity.cutoff.date() < kickoff or activity.missing_completion_count:
+            continue
+        recent = activity.recent_moves
+        for rid, owner in owners.items():
+            if owner != profile.owner_id or rid not in rosters:
+                continue
+            earliest = min((m.completed_at for m in recent), default=None)
+            continuity[rosters[rid]] = (earliest if len(recent) >= 12 else None, recent)
+
+    def add(team, player, when, cue, former=None):
+        qualified.setdefault((team, player), []).append((when, cue, former))
+
     for trade in trades:
         if not kickoff - timedelta(days=35) <= trade[0].completed_at.date() < kickoff:
             continue
@@ -68,27 +82,42 @@ def receipt_evidence(state, record, rosters, week):
             for asset in move.event.acquired:
                 sender = senders.get(asset.asset_ref)
                 if asset.kind == "player" and rid in rosters and sender in rosters and sender != rid:
-                    qualified.setdefault((rosters[rid], asset.asset_ref), []).append(
-                        (move.completed_at, "trade-reunion", rosters[sender]))
+                    add(rosters[rid], asset.asset_ref, move.completed_at, "trade-reunion", rosters[sender])
 
-    for profile, activity in profiles:
-        for move in (*activity.recent_moves, *activity.waiver_examples):
+    for team, (_, recent) in continuity.items():
+        for move in recent:
             event = move.event
-            rid = event.roster_id
-            if (event.kind != "waiver" or rid not in rosters or
-                    event.owner_id != profile.owner_id or owners.get(rid) != profile.owner_id or
-                    not kickoff - timedelta(days=14) <= move.completed_at.date() < kickoff):
+            if (rosters.get(event.roster_id) != team or owners.get(event.roster_id) != event.owner_id or
+                    move.completed_at.date() > kickoff):
                 continue
-            for asset in event.acquired:
+            day = move.completed_at.date()
+            for asset in event.disposed:
                 if asset.kind == "player":
-                    qualified.setdefault((rosters[rid], asset.asset_ref), []).append(
-                        (move.completed_at, "waiver-rescue", None))
+                    add(team, asset.asset_ref, move.completed_at, None)
+            for asset in event.acquired:
+                if asset.kind != "player":
+                    continue
+                if event.kind == "trade" and any(
+                        row[1] == "trade-reunion" and row[0] == move.completed_at
+                        for row in qualified.get((team, asset.asset_ref), ())) and day < kickoff:
+                    continue  # The balanced receipt already describes this same acquisition.
+                waiver = event.kind == "waiver" and kickoff-timedelta(days=14) <= day < kickoff
+                add(team, asset.asset_ref, move.completed_at, "waiver-rescue" if waiver else None)
+
     receipts = {}
     for key, rows in qualified.items():
+        team, _ = key
+        if team not in continuity:
+            continue
+        earliest, _ = continuity[team]
         latest = max(row[0] for row in rows)
+        if earliest is not None and latest < earliest:
+            continue  # The bounded ledger does not prove continuity back to the acquisition.
         matches = {row[1:] for row in rows if row[0] == latest}
         if len(matches) == 1:
-            receipts[key] = matches.pop()
+            move = matches.pop()
+            if move[0]:
+                receipts[key] = move
     return receipts
 
 
@@ -132,7 +161,8 @@ def late_race_story(teams, schedule, left, spots, rules):
         seen = [i for pair in slate for i in pair]
         if len(seen) != len(ids) or set(seen) != ids:
             return None
-    credit = {t["id"]: 2*t["record"][0]+t["record"][2] for t in teams}
+    records = {t["id"]: t["record"] for t in teams}
+    credit = {i: 2*r[0]+r[2] for i, r in records.items()}
     cut = sorted(credit.values(), reverse=True)[spots-1]
     near_cut = lambda i: abs(credit[i]-cut) <= 2
     games = schedule[0]
@@ -150,8 +180,10 @@ def late_race_story(teams, schedule, left, spots, rules):
                         drops |= set(other)-{help_winner}
                     still_in_range = sum(credit[j]+(2 if j in drops else 4) >= credit[i]+2 for j in ids-{i})
                     if still_in_range < spots:
+                        wins, losses, ties = records[i]
                         return dict(cue="clinch", team=i, game=list(own), help_winner=help_winner,
-                                    help_loser=next((j for j in other or () if j!=help_winner), None))
+                                    help_loser=next((j for j in other or () if j!=help_winner), None),
+                                    proof=dict(floor=[wins+1, losses+1, ties], spots=spots, rivals=still_in_range))
     choices = []
     for game, other in combinations(games, 2):
         for pair, third_game in ((game, other), (other, game)):

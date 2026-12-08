@@ -220,7 +220,7 @@ const result = vm.runInContext(`
         cue:game.a==='2'?'trade-reunion':'waiver-rescue'}]} : game)});
   const rootingInterest=weeklyLateRace({cue:'rooting-interest',team:'B',opponent:'C',
     rival:'D',help_winner:'E',moves_ahead:false},map,String);
-  const clinch=weeklyLateRace({cue:'clinch',team:'B',game:['B','C'],help_winner:'E',help_loser:'F'},map,String);
+  const clinch=weeklyLateRace({cue:'clinch',team:'B',game:['B','C'],help_winner:'E',help_loser:'F',proof:{floor:[9,5,0],spots:6,rivals:5}},map,String);
   const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
   const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
     {winner:'A',loser:'E',winner_points:155,loser_points:100},
@@ -254,6 +254,8 @@ assert.match(actual.withReceipts.find(row=>row.cue==='trade-reunion').take,/The 
 assert.match(actual.withReceipts.find(row=>row.cue==='waiver-rescue').take,/claimed The Starter/);
 assert.match(actual.rootingInterest,/pull even with D on record/);
 assert.match(actual.clinch,/Beat C and get E over F/);
+assert.match(actual.clinch,/9–5/);
+assert.match(actual.clinch,/Rivals who could match or beat it/);
 assert.match(actual.prose, /Give A a 155–100 win/);
 assert.match(actual.prose, /100.0% \(rounded\)/);
 assert.match(actual.prose, /<strong>334<\/strong>/);

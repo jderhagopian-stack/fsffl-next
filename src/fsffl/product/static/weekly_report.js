@@ -86,6 +86,11 @@ const weeklyReportStyle = `
 .weekly-game-list .weekly-game>div:last-child .weekly-score,.weekly-win-labels span:last-child{color:#9d3719}
 .weekly-game-list .weekly-card{padding:12px 14px}
 .weekly-recap-list{display:grid;gap:7px;margin-top:11px}
+.weekly-clinch-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 3px}
+.weekly-clinch-proof div{min-width:0;padding:7px 9px;border-top:2px solid var(--copper);background:#f6f2e8}
+.weekly-clinch-proof strong,.weekly-clinch-proof span{display:block}
+.weekly-clinch-proof strong{font:700 1.3em/1.2 Georgia,serif;color:var(--green);font-variant-numeric:tabular-nums}
+.weekly-clinch-proof span{font-size:.72em;margin-top:3px}
 .weekly-recap-list .weekly-card,.weekly-game-list .weekly-card{background:#fffefa}
 .weekly-final{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:baseline;margin:5px 0}
 .weekly-final strong{overflow-wrap:anywhere}.weekly-final b{text-align:right;font-variant-numeric:tabular-nums}
@@ -687,7 +692,13 @@ function weeklyLateRace(story, teams, h) {
     const opponent = n(story.game.find(id=>id!==story.team));
     if (!opponent) return '';
     const help = story.help_winner ? ` and get ${n(story.help_winner)} over ${n(story.help_loser)}` : '';
-    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">Two weeks left</p><h4>A ticket without the tiebreaker</h4><p>${team} can put this away a week early. Beat ${opponent}${help}, and no points tiebreak can keep ${team} out.</p></article>`;
+    const p=story.proof;
+    const rail=p && Array.isArray(p.floor) ? `<div class="weekly-clinch-proof">${[
+      [p.floor.slice(0,p.floor[2]?3:2).join('–'),'Worst possible finish'],
+      [p.spots,'Playoff spots'],
+      [p.rivals,'Rivals who could match or beat it'],
+    ].map(([value,label])=>`<div><strong>${h(value)}</strong><span>${h(label)}</span></div>`).join('')}</div>` : '';
+    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">Two weeks left</p><h4>A ticket without the tiebreaker</h4><p>${team} can put this away a week early. Beat ${opponent}${help}, and no points tiebreak can keep ${team} out.</p>${rail}</article>`;
   }
   if (story.cue==='rooting-interest') {
     const rival=n(story.rival), helper=n(story.help_winner), opponent=n(story.opponent);

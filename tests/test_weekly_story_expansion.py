@@ -41,7 +41,8 @@ def test_two_week_clinch_counts_every_points_tiebreak_as_a_risk():
     teams = [dict(id=i, record=[w, 12-w, 0]) for i,w in zip("ABCD", (9, 6, 5, 5))]
     slate = [[("A", "D"), ("B", "C")], [("A", "B"), ("C", "D")]]
     result = late_race_story(teams, slate, 2, 2, rules)
-    assert result == dict(cue="clinch", team="B", game=["B", "C"], help_winner="A", help_loser="D")
+    assert result == dict(cue="clinch", team="B", game=["B", "C"], help_winner="A", help_loser="D",
+                          proof=dict(floor=[7, 7, 0], spots=2, rivals=1))
     teams[-1]["record"] = [6, 6, 0]  # D could tie B even with the named help.
     assert (late_race_story(teams, slate, 2, 2, rules) or {}).get("cue") != "clinch"
 
@@ -67,7 +68,7 @@ def test_receipts_reject_future_same_day_and_wrong_owner():
         move("waiver", 17, "after"), move("waiver", 14, "wrong-owner", owner="m2"),
     )
     activity = SimpleNamespace(season=2026, league_external_id="123", cutoff=at(20),
-                               recent_moves=recent, waiver_examples=(recent[0],))
+                               recent_moves=recent, waiver_examples=(recent[0],), missing_completion_count=0)
     profile = SimpleNamespace(league_family_id="fam", owner_id="m1", as_of=at(20), current_season_activity=activity)
     state = SimpleNamespace(as_of=at(20), league=SimpleNamespace(
         season=2026, provider_refs=[SimpleNamespace(provider="sleeper", external_id="123")]))
@@ -84,5 +85,13 @@ def test_receipts_reject_future_same_day_and_wrong_owner():
             ("A", "valid"): ("waiver-rescue", None),
             ("A", "returning"): ("trade-reunion", "B"),
         }
+        activity.recent_moves = (*recent, move("drop", 15, "valid", dispose=True))
+        assert ("A", "valid") not in expansion.receipt_evidence(state, record, {1: "A", 2: "B"}, 6)
+        activity.recent_moves = (*activity.recent_moves, move("free_agent", 15, "valid"))
+        assert ("A", "valid") not in expansion.receipt_evidence(state, record, {1: "A", 2: "B"}, 6)
+        activity.recent_moves = recent
+        activity.missing_completion_count = 1
+        assert expansion.receipt_evidence(state, record, {1: "A", 2: "B"}, 6) == {}
+        activity.missing_completion_count = 0
         record.sleeper_league_external_id = "999"
         assert expansion.receipt_evidence(state, record, {1: "A", 2: "B"}, 6) == {}
