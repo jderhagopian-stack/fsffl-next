@@ -95,3 +95,50 @@ def test_receipts_reject_future_same_day_and_wrong_owner():
         activity.missing_completion_count = 0
         record.sleeper_league_external_id = "999"
         assert expansion.receipt_evidence(state, record, {1: "A", 2: "B"}, 6) == {}
+
+
+def test_whole_playoff_field_distinguishes_clinched_path_in_play_and_out():
+    from fsffl.product.weekly_story_expansion import playoff_race_field
+
+    rules = SimpleNamespace(qualification_unavailability_reason=lambda: None)
+    ids = "ABCDEF"
+    teams = [dict(id=i, record=r) for i,r in zip(ids,
+        [(10,2,0),(8,4,0),(7,5,0),(6,5,1),(6,6,0),(0,12,0)])]
+    remaining = [[("A","F"),("B","E"),("C","D")], [("A","B"),("C","E"),("D","F")]]
+    result = playoff_race_field(teams, remaining, 13, 3, rules)
+    assert "A" in result["clinched"]
+    assert result["eliminated"] == ["F"]
+    assert {t["team"] for t in result["paths"]} | set(result["clinched"]) == set(ids)-{"F"}
+    b = next(t for t in result["paths"] if t["team"]=="B")
+    assert b["status"]=="clinch_this_week" and b["opponent"]=="E"
+    # Missing a future game cannot yield an official-looking record path.
+    assert playoff_race_field(teams, [remaining[0],remaining[1][:-1]], 13, 3, rules) is None
+    assert playoff_race_field(teams, remaining, 13, 3, None) is None
+
+
+def test_a_rival_who_could_tie_counts_against_a_guarantee():
+    from fsffl.product.weekly_story_expansion import playoff_race_field
+
+    rules = SimpleNamespace(qualification_unavailability_reason=lambda: None)
+    teams = [dict(id=i, record=[w, 13-w,0]) for i,w in zip("ABCD", [9,7,7,6])]
+    field = playoff_race_field(teams, [[("A","B"),("C","D")]], 14,2,rules)
+    # D can draw level with B if B loses, but still cannot be proven out on record.
+    assert not field["eliminated"]
+    d=next(row for row in field["paths"] if row["team"]=="D")
+    assert d["status"] == "in_play"
+
+
+def test_sleeper_handle_is_not_used_as_a_publication_alias():
+    from fsffl.product.weekly_report import build_weekly_report
+
+    ida,idb="sleeper:42:team:1","sleeper:42:team:2"
+    state=SimpleNamespace(
+        teams=[SimpleNamespace(team_id=ida,display_name="privateHandle1"),
+               SimpleNamespace(team_id=idb,display_name="privateHandle2")],
+        league=SimpleNamespace(name="Sample",season=2026,rules=SimpleNamespace(
+            fantasy_regular_season_end_week=14,playoff_team_count=None,
+            playoff_rules=None,playoff_start_week=None)),
+        matchups=[],as_of=__import__("datetime").datetime(2026,12,1),
+        completed_through_week=None,state_id="test",players=[])
+    edition=build_weekly_report(state,None,franchise_names={ida:"Chef Niners"})
+    assert {r["name"] for r in edition["teams"]}=={"Chef Niners","Team 2"}

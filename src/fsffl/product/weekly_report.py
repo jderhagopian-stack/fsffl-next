@@ -14,10 +14,10 @@ from fsffl.team_utility.simulation import (
 
 from fsffl.providers.sleeper_live import SleeperLiveSource
 from .periodical_stories import scorecard_story
-from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins, winning_run
+from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins
 from .trade_edition_boxes import verified_lineups
 from .weekly_edition_evidence import final_week_evidence, final_week_routes
-from .weekly_story_expansion import late_race_story, player_recap_pitches
+from .weekly_story_expansion import late_race_story, player_recap_pitches, playoff_race_field
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
 
@@ -154,9 +154,14 @@ def weekly_features(histories, names, week, pairs, player_names, seed):
             continue
         latest = games[-1]
         run = trailing_wins(games)
-        story = winning_run(bank, (seed,team), names[team], run)
-        if story:
-            runs.append((len(run), team, story))
+        if len(run) >= 3:
+            mean = fmean(game["points"] for game in run)
+            margin = round(latest["points"] - latest["opposingPoints"], 2)
+            line = f"{names[team]} have won {len(run)} straight, averaging {mean:.1f} points in that stretch."
+            if 0 < margin <= 7:
+                line = (f"{names[team]} made it {len(run)} straight with a {margin:.2f}-point win "
+                        f"over {latest['opponent']}.")
+            runs.append((len(run), team, {"headline": "Still rolling", "body": line}))
         recap = scorecard_story(bank,(seed,team),names[team],games)
         if recap:
             recaps.append((abs(latest["points"]-latest["opposingPoints"]),team,recap))
@@ -195,7 +200,14 @@ def build_weekly_report(
     receipt_loader=None,
 ) -> dict:
     aliases = franchise_names or {}
-    names = {team.team_id: aliases.get(team.team_id, team.display_name) for team in state.teams}
+    # Resolve one set of labels before any story is built. Sleeper State's display name
+    # can be an owner's account handle; it is not a safe league publication fallback.
+    def label(team):
+        prefix, _, roster = team.team_id.rpartition(":team:")
+        fallback = f"Team {roster}" if prefix.startswith("sleeper:") and roster.isdecimal() else team.display_name
+        return aliases.get(team.team_id) or fallback
+
+    names = {team.team_id: label(team) for team in state.teams}
     team_ids = set(names)
     rules = state.league.rules
     season_end = rules.fantasy_regular_season_end_week
@@ -271,12 +283,15 @@ def build_weekly_report(
     playoff_rules = resolved_playoff_rules_from_league_state(state)
     left = max(0, season_end - completed) if season_end is not None and completed is not None else None
     late_story = None
-    if left in (2, 3) and not missing:
+    race_field = None
+    if left in (1, 2, 3) and not missing:
         remaining = {number: [] for number in range(cutoff + 1, season_end + 1)}
         for game in state.matchups:
             if game.week in remaining and game.team_a_points is None and game.team_b_points is None:
                 remaining[game.week].append((game.team_a_id, game.team_b_id))
-        late_story = late_race_story(teams, list(remaining.values()), left, rules.playoff_team_count, playoff_rules)
+        schedule = list(remaining.values())
+        late_story = late_race_story(teams, schedule, left, rules.playoff_team_count, playoff_rules)
+        race_field = playoff_race_field(teams, schedule, cutoff+1, rules.playoff_team_count, playoff_rules)
     longest_shot = final_week_evidence(teams, previews, cutoff, rules.playoff_team_count, playoff_rules) if (
         left == 1 and not missing and outcomes and preparation is not None
     ) else None
@@ -284,7 +299,7 @@ def build_weekly_report(
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,
         "recap_week": cutoff if recap else None, "preview_week": preview_week,
-        "regular_season_left": left, "longest_shot": longest_shot, "late_race_story": late_story,
+        "regular_season_left": left, "longest_shot": longest_shot, "late_race_story": late_story, "playoff_race_field": race_field,
         "playoff_routes": final_week_routes(teams, previews, rules.playoff_team_count, playoff_rules)
         if left == 1 and not missing else {},
         "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}),

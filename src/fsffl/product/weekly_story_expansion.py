@@ -200,3 +200,87 @@ def late_race_story(teams, schedule, left, spots, rules):
         return dict(cue="rooting-interest", team=subject, rival=rival, help_winner=needed,
                     opponent=opponent, moves_ahead=credit[subject]+2>credit[rival])
     return None
+
+
+def playoff_race_field(teams, schedule, first_week, spots, rules):
+    """A conservative record-only path for every club, not picks from modeled odds.
+
+    Equal final records count against any guarantee. A club is ruled out only
+    when enough rivals are already strictly above its best possible record.
+    Bounded search tests a next-game win or winning out, plus up to two outside
+    results. For immediate clinches, the help must be this week. Other games can tie.
+    """
+    left = len(schedule)
+    if (left not in (1, 2, 3) or not rules or rules.qualification_unavailability_reason()
+            or not 0 < (spots or 0) < len(teams) <= 16):
+        return None
+    ids = {t["id"] for t in teams}
+    records = {t["id"]: t["record"] for t in teams}
+    if len(ids) != len(teams) or any(
+            not r or len(r) != 3 or any(type(n) is not int or n < 0 for n in r)
+            or sum(r) != first_week-1 for r in records.values()):
+        return None
+    games = {}
+    for w, slate in enumerate(schedule, first_week):
+        seen = [i for game in slate for i in game]
+        if len(seen) != len(ids) or set(seen) != ids or any(len(pair) != 2 for pair in slate):
+            return None
+        games.update({(w, n): tuple(pair) for n, pair in enumerate(slate)})
+
+    base = {i: 2*r[0]+r[2] for i,r in records.items()}
+    clauses = []
+    out = []
+    safe = []
+    for team in sorted(ids, key=lambda i:(-base[i], i)):
+        others = ids-{team}
+        own = [key for key,pair in games.items() if team in pair]
+        opening = own[0]
+        opponent = next(t for t in games[opening] if t!=team)
+        best = base[team]+2*left
+
+        def rivals(conditions):
+            floor = base[team] + 2*sum(winner==team for winner in conditions.values())
+            caps = {i: base[i] for i in others}
+            for key,pair in games.items():
+                possible = (conditions[key],) if key in conditions else pair
+                for j in possible:
+                    if j!=team:
+                        caps[j] += 2
+            return sum(value>=floor for value in caps.values())
+
+        if rivals({}) < spots:
+            safe.append(team)
+            continue
+        if sum(base[j]>best for j in others) >= spots:
+            out.append(team)
+            continue
+        def help_options(keys):
+            yield ()
+            for k in keys:
+                for a in games[k]:
+                    yield ((k,a),)
+            for k,l in combinations(keys,2):
+                for a in games[k]:
+                    for b in games[l]:
+                        yield ((k,a),(l,b))
+
+        done = False
+        for status, locks in (("clinch_this_week",{opening:team}),
+                              ("win_out",{key:team for key in own})):
+            help_games = [k for k in games if k not in locks
+                          and (status=="win_out" or k[0]==first_week)]
+            for help_ in help_options(help_games):
+                limit = rivals({**locks, **dict(help_)})
+                if limit < spots:
+                    clauses.append(dict(team=team, status=status, opponent=opponent, rivals=limit,
+                                        help=[dict(week=k[0], winner=winner, loser=next(i for i in games[k] if i!=winner))
+                                              for k,winner in help_]))
+                    done = True
+                    break
+            if done:
+                break
+        if not done:
+            w,l,t = records[team]
+            clauses.append(dict(team=team, status="in_play", opponent=opponent,
+                                best_record=[w+left,l,t]))
+    return dict(spots=spots,left=left,week=first_week,clinched=safe,eliminated=out,paths=clauses)

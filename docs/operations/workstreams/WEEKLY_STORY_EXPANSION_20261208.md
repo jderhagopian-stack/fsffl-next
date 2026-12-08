@@ -9,3 +9,11 @@ This is stacked on, but not part of, the Weekly print and recap candidate in #66
 Enrichment reads existing saved behavioral activity on a qualified authenticated POST with verified starter boxes, never performs a new transaction scan or writes a new artifact. The existing schedule provider supplies kickoff dates, cached for two seasons; no cached receipts beyond the existing publications. No extra work on GET. Missing enrichment returns the ordinary Weekly. No private evidence is committed. Same-day transfers are deliberately omitted.
 
 Focused checks exercise the story conditions, invalid receipts and transition through the renderer. Before promotion, replay at least one private historical issue for each subject and verify the page layouts and authenticated export. Rookie eruption still requires a same-season rookie marker; injury stories require dated injury and box-score evidence. Do not infer either from today's player metadata.
+
+## Whole-field playoff coverage and cover names
+
+Resolve league-wide franchise labels before any narrative is assembled. If the authenticated Sleeper name directory is unavailable, use a neutral roster label instead of displaying an owner handle from the saved State. This also applies to stand-alone replay tooling. The Weekly run line now leads on the streak and uses a close latest win only when it adds a concrete end to the story.
+
+With three regular-season weeks left, the closer includes all clubs in supported complete head-to-head leagues: already in on record, a possible immediate clinch, a guaranteed win-out route, still in the mix without a verified record-only route, or strictly eliminated on record. It searches a guaranteed immediate win or win-out route plus up to two games elsewhere. Assume every team that can tie a subject on record wins the points tiebreak against it. A lack of a record-only route is not elimination. All weeks of help are labeled when they're not the upcoming week. Existing final-week dramatic witness remains separate from guaranteed paths.
+
+Focused suite: 25 passed. Private exact-score replays verified every offered Week 13 and Week 14 path against all remaining win/loss/tie outcomes, 531,441 and 729 combinations. Week 13 contains six named paths; Week 14 contains five. No playoff odds or forecast changes, saved inputs, or production writes.

@@ -86,6 +86,15 @@ const weeklyReportStyle = `
 .weekly-game-list .weekly-game>div:last-child .weekly-score,.weekly-win-labels span:last-child{color:#9d3719}
 .weekly-game-list .weekly-card{padding:12px 14px}
 .weekly-recap-list{display:grid;gap:7px;margin-top:11px}
+.weekly-race-field{margin:12px 0 0}
+.weekly-race-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:6px 0}
+.weekly-race-row{padding:6px 2px;border-top:1px solid var(--rule);break-inside:avoid}
+.weekly-race-row h4{font-size:.87em;margin-bottom:2px}
+.weekly-race-row p,.weekly-race-note{font-size:.78em}
+.weekly-race-row .weekly-kicker{font-size:.66em}
+.weekly-race-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px}
+.weekly-race-meta p{font-size:.74em}
+@media screen and (max-width:460px){.weekly-race-list,.weekly-race-meta{grid-template-columns:1fr}}
 .weekly-clinch-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 3px}
 .weekly-clinch-proof div{min-width:0;padding:7px 9px;border-top:2px solid var(--copper);background:#f6f2e8}
 .weekly-clinch-proof strong,.weekly-clinch-proof span{display:block}
@@ -708,6 +717,26 @@ function weeklyLateRace(story, teams, h) {
   return '';
 }
 
+function weeklyRaceField(field, teams, h) {
+  if (!field) return '';
+  const name=id=>teams.get(id)?.name??'';
+  const rec=r=>r.slice(0,r[2]?3:2).join('–');
+  const help=row=>row.help.length ? ` and get ${row.help.map(r=>`${name(r.winner)} over ${name(r.loser)}${r.week!==field.week?` in Week ${r.week}`:''}`).join(' plus ')}` : '';
+  const rows=field.paths.map(row=>{
+    const verdict=row.status==='clinch_this_week'?'Can clinch this week':row.status==='win_out'?'Path on record':'Still in the mix';
+    const detail=row.status==='clinch_this_week'
+      ? `Beat ${name(row.opponent)}${help(row)}.`
+      : row.status==='win_out'
+        ? `Win out${help(row)}.`
+        : `Beat ${name(row.opponent)} to stay on pace for a ${rec(row.best_record)} finish. Could still need help or a points tiebreaker.`;
+    return `<article class="weekly-race-row"><p class="weekly-kicker">${verdict}</p><h4>${h(name(row.team))}</h4><p>${h(detail)}</p></article>`;
+  }).join('');
+  const group=(label,ids)=>ids.length ? `<div><p class="weekly-kicker">${label}</p><p>${ids.map(id=>h(name(id))).join(' · ')}</p></div>` : '';
+  return `<div class="weekly-race-field"><p class="weekly-kicker">Playoff paths · ${field.spots} spots</p>
+    <div class="weekly-race-list">${rows}</div><div class="weekly-race-meta">${group('Already in on record',field.clinched)}${group('Out on record',field.eliminated)}</div>
+    <p class="weekly-race-note">The clinch and win-out paths shown work without a points tiebreaker. Other routes can depend on points or more help.</p></div>`;
+}
+
 function weeklyReportMarkup(issue, voiceBank = {}) {
   const h = reportEsc;
   const teams = new Map(issue.teams.map(team => [team.id, team]));
@@ -863,7 +892,8 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   if (lateRace && bubble.length>1) {
     stories.unshift(['The bubble','The teams still in the chase',bubble.map(t=>`${t.name} ${pct(t.playoff_odds)}`).join(' · ')]);
   }
-  const paths = left===1 && bubble.length ? bubble.slice(0,3).map(team=>{
+  const raceField=weeklyRaceField(issue.playoff_race_field,teams,h);
+  const paths = !raceField && left===1 && bubble.length ? bubble.slice(0,3).map(team=>{
     const game=issue.matchups.find(g=>g.a===team.id||g.b===team.id);
     if (!game) return '';
     const other=teams.get(game.a===team.id?game.b:game.a);
@@ -879,7 +909,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const shot=issue.longest_shot;
   const longestShot=weeklyLongestShot(shot,teams,pct,h);
   const earlyRace=weeklyLateRace(issue.late_race_story,teams,h);
-  const closer=(paths||longestShot||earlyRace) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
+  const closer=(paths||longestShot||earlyRace||raceField) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${raceField}${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Print or save PDF</button></header>
