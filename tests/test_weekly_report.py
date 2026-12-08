@@ -196,15 +196,31 @@ const result = vm.runInContext(`
   const withoutPlayers = weeklyLineupWatch(map.get('B'),map.get('E'));
   const bubble = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},
     ()=>'The odds favor {team}. {other} still get a vote.');
+  map.get('E').playoff_odds = .9999;
+  const nearLock = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},()=> 'Do not use this line');
+  const otherFavored = weeklyGameAngle({...preview,a_win_estimate:.41,b_win_estimate:.59},map,{...issue,regular_season_left:1});
+  const slateTeams = Array.from({length:12},(_,i)=>({
+    id:String(i),name:i===8?'HUNGRY DAWGS':String(i),record:[3,3,0],
+    history:Array.from({length:6},(_,w)=>({
+      week:w+1,result:w===5?(i%2?'L':'W'):(i===8?'L':w%2?'W':'L'),points:i%2?125:100
+    }))
+  }));
+  const slate = {...issue,teams:slateTeams,recap_week:6,regular_season_left:8,matchups:[],
+    recap:Array.from({length:6},(_,i)=>matchup(String(i*2),String(i*2+1),[151,121,118,110,88.22,105][i],[95,98,96,93,70.02,100][i]))};
+  const slateMap = new Map(slateTeams.map(t=>[t.id,t]));
+  const recaps = input=>weeklyRecapTakes(input,slateMap,false,null).map(row=>row.recap??row);
+  const sixGames = recaps(slate);
+  const incomplete = recaps({...slate,missing_weeks:[3]});
   const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
   const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
     {winner:'A',loser:'E',winner_points:155,loser_points:100},
     {winner:'C',loser:'D',winner_points:334,loser_points:95},
     {winner:'B',loser:'F',winner_points:120,loser_points:95},
-  ]},map,n=>String(n),String);
+  ]},map,n=>reportPct(n,1),String);
+  map.get('E').playoff_odds = .01;
   JSON.stringify({prose, full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
-    take, withoutPlayers,level,bubble});
+    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete});
 `, context);
 const actual = JSON.parse(result);
 assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
@@ -214,7 +230,17 @@ assert.equal(actual.take, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and L
 assert.equal(actual.withoutPlayers, '');
 assert.equal(actual.bubble.detail,'The odds favor B. E still get a vote.');
 assert.equal(actual.level.title, 'Call it a coin flip');
-assert.match(actual.prose, /A winning 155–100/);
+assert.match(actual.nearLock.detail,/B have the edge on Sunday and more to lose/);
+assert.match(actual.otherFavored.detail,/E are favored on Sunday/);
+assert.equal(actual.sixGames.length,6);
+assert.equal(new Set(actual.sixGames.map(row=>row.title)).size,6);
+const cues = actual.sixGames.map(row=>row.cue).filter(Boolean);
+assert.equal(new Set(cues).size,cues.length);
+assert.equal(cues.filter(x=>x==='loser-below').length,1);
+assert.match(actual.sixGames.find(x=>x.cue==='first-win').take,/took 6 weeks.*HUNGRY DAWGS/);
+assert(!actual.incomplete.some(x=>x.cue==='first-win'));
+assert.match(actual.prose, /Give A a 155–100 win/);
+assert.match(actual.prose, /100.0% \(rounded\)/);
 assert.match(actual.prose, /<strong>334<\/strong>/);
 assert.match(actual.prose, /This path assumes overall record/);
 """

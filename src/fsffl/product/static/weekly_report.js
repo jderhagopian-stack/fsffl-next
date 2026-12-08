@@ -473,13 +473,11 @@ function weeklyRecapTakes(issue, teams, faceplant, scoringLeader) {
   const scores = issue.recap.flatMap(game=>[game.a_points,game.b_points]);
   const highest = Math.max(...scores);
   const widest = Math.max(...issue.recap.map(game=>Math.abs(game.a_points-game.b_points)));
-  const nextOpponents = new Map(issue.matchups.flatMap(game=>[[game.a,teams.get(game.b)],[game.b,teams.get(game.a)]]));
   const complete = issue.missing_weeks.length === 0;
   const mostWins = Math.max(...issue.teams.map(team=>team.record?.[0]??0));
   const points = value => reportNum(value,2);
-  const odds = team => reportPct(team.playoff_odds,1);
 
-  const recaps = issue.recap.map(game => {
+  const candidates = issue.recap.map(game => {
     const homeWon = game.a_points > game.b_points;
     const winner = teams.get(homeWon?game.a:game.b), loser = teams.get(homeWon?game.b:game.a);
     const winningScore = Math.max(game.a_points,game.b_points), losingScore = Math.min(game.a_points,game.b_points);
@@ -494,67 +492,70 @@ function weeklyRecapTakes(issue, teams, faceplant, scoringLeader) {
     const upset = complete && loser.record?.[0]===mostWins && (winner.record?.[0]??mostWins)<=mostWins-2;
     const stillInIt = issue.regular_season_left>0 && issue.regular_season_left<=3 &&
       winner.playoff_odds>=.05 && winner.playoff_odds<=.85;
-    let order=7, title, take;
+    const history = winner.history.filter(row=>row.week<=issue.recap_week);
+    const firstWin = complete && history.length===issue.recap_week &&
+      history.every((row,index)=>row.week===index+1 && (row.week===issue.recap_week ? row.result==='W' : ['L','T'].includes(row.result)));
+    const run = weeklyTrailing(winner,issue.recap_week,'W');
+    const leads = [];
+    const offer = (cue,order,title,take,strength=margin) => leads.push({cue,order,title,take,strength});
     if (margin === 0) {
-      title = 'No daylight';
-      take = `${winner.name} and ${loser.name} both got to ${points(winningScore)}. Neither gets to call it a win.`;
-    } else if (winningScore===highest && scores.filter(score=>score===highest).length===1) {
-      title = stillInIt ? 'The spoiler special' : 'Set the bar';
-      take = stillInIt
-        ? `${winner.name} picked the right week to wake up. The best score on the board kept the playoff conversation going.`
-        : `Everybody had a number to chase this week. ${winner.name} put it up.`;
-      order = 1;
-    } else if (previousRun>=4) {
-      title = 'The streak ends here';
-      take = `${loser.name} came in with ${previousRun} straight wins. ${winner.name} sent them home without a fifth.`
-        .replace('a fifth',previousRun===4?'a fifth':'another');
-      order = 4;
-    } else if (margin<1) {
-      title = 'Down to the decimal';
-      take = complete && loser.record?.[0]<=1
-        ? `${loser.name} were less than a point away from win No. ${loser.record[0]+1}. ${winner.name} had just enough to make them wait.`
-        : `One more point would’ve changed the winner. ${winner.name} had the luxury of not needing it.`;
-      order = 6;
-    } else if (upset) {
-      title = 'The standings can wait';
-      take = `${winner.name} got win No. ${winner.record[0]} at the expense of the team with the most wins. Funny how the standings don’t spot you any points.`;
-      order = 3;
-    } else if (margin===widest) {
-      title = 'The shortest Sunday';
-      take = losingScore===Math.min(...scores)
-        ? `${loser.name} brought the lowest score on the slate. ${winner.name} were happy to take the least complicated win of the week.`
-        : `Nobody had more room to breathe than ${winner.name}. Even their margin led the league.`;
-      order = 5;
-    } else if (faceplant && loser===scoringLeader) {
-      title = 'Even the best have a floor';
-      take = `A rare quiet week from the season’s scoring leader. ${winner.name} weren’t about to give it back.`;
-    } else if (complete && above>=12 && above>=below) {
-      title = 'The wrong week to draw them';
-      take = `${winner.name} beat their pregame average by ${reportNum(above)} points. ${loser.name} caught the version nobody wanted to play.`;
-    } else if (complete && below>=10) {
-      title = 'Quiet where it counted';
-      take = `${loser.name} left about ${reportNum(below)} points behind their usual pace. ${winner.name} didn’t leave the door open.`;
-    } else if (margin<8) {
-      title = 'One play from a different story';
-      take = `A swing of ${points(margin+.01)} points changes the ending. Instead, ${winner.name} get to call it a win.`;
+      offer('tie',6,'No daylight',`${winner.name} and ${loser.name} both got to ${points(winningScore)}. Neither gets to call it a win.`);
     } else {
-      const run=weeklyTrailing(winner,issue.recap_week,'W');
-      title = run>=2 ? 'Make that a run' : 'No points for the chase';
-      take = run>=2
-        ? `That’s ${run} in a row for ${winner.name}. ${loser.name} weren’t the ones to stop it.`
-        : `${winner.name} got the result and got out. ${loser.name} will want a better box score to look at next week.`;
+      if (winningScore===highest && scores.filter(score=>score===highest).length===1) {
+        offer('high',1,stillInIt?'The spoiler special':'Set the bar',stillInIt
+          ? `${winner.name} picked the right week to wake up. The best score on the board kept the playoff conversation going.`
+          : `Everybody had a number to chase this week. ${winner.name} put it up.`);
+      }
+      if (firstWin && issue.recap_week>=3) {
+        offer('first-win',2,'The zero is gone',`It took ${issue.recap_week} weeks, but ${winner.name} finally got one. Their first win came at ${loser.name}’s expense.`,issue.recap_week);
+      }
+      if (upset) offer('upset',3,'The standings can wait',
+        `${winner.name} got win No. ${winner.record[0]} at the expense of the team with the most wins. Funny how the standings don’t spot you any points.`);
+      if (previousRun>=4) offer('streak-end',4,'The streak ends here',
+        `${loser.name} came in with ${previousRun} straight wins. ${winner.name} sent them home without another.`,previousRun);
+      if (margin===widest) offer('runaway',5,'The shortest Sunday',
+        losingScore===Math.min(...scores)
+          ? `${loser.name} brought the lowest score on the slate. ${winner.name} had the least complicated win of the week.`
+          : `Nobody had more room to breathe than ${winner.name}. Even their margin led the league.`);
+      if (margin<8) offer('close',margin<1?6:9,margin<1?'Down to the decimal':'One play from a different story',
+        `${loser.name} came within ${points(margin)} points of tying it. ${winner.name} get the same win in the standings as if it had been 40.`,-margin);
+      if (faceplant && loser===scoringLeader) offer('leader-off',7,'Even the best have a floor',
+        `The league’s scoring leader went quiet. ${winner.name} picked a good week to be across the field.`);
+      if (complete && above>=12) offer('winner-above',8,'The wrong week to draw them',
+        `${winner.name} found ${reportNum(above)} more points than they usually put up. Tough week for ${loser.name} to see them on the schedule.`,above);
+      if (run>=2) offer('win-run',9,'Make that a run',
+        `That’s ${run} straight for ${winner.name}. The win over ${loser.name} keeps it going.`,run);
+      if (complete && below>=10) offer('loser-below',10,'Quiet where it counted',
+        `${loser.name} finished about ${reportNum(below)} points short of their usual Sunday. ${winner.name} made it count.`,below);
+      const tougherDraws = issue.recap.filter(other=>other!==game &&
+        Math.max(other.a_points,other.b_points)>winningScore).length;
+      const beatenWinners = issue.recap.filter(other=>other!==game && other.a_points!==other.b_points &&
+        Math.max(other.a_points,other.b_points)<losingScore).length;
+      if (beatenWinners) offer('wrong-opponent',11,'Good score, wrong address',
+        `${loser.name} outscored ${beatenWinners} of this week’s winners. Unfortunately, none of them were ${winner.name}.`,beatenWinners);
+      if (tougherDraws) offer('schedule-break',12,'Right name on the schedule',
+        `${winner.name} got the win with a score that was lower than ${tougherDraws} other game winners. The schedule only asks you to beat one team at a time.`,tougherDraws);
     }
-    return {game,margin,title,take,order,winningScore};
-  }).sort((a,b)=>a.order-b.order||b.winningScore-a.winningScore);
-  const labels = new Set();
-  for (const row of recaps) {
-    if (labels.has(row.title)) {
-      const won = row.game.a_points>row.game.b_points ? row.game.a : row.game.b;
-      const winner=teams.get(won);
-      row.title = row.margin ? `${winner.name} get the last word` : 'Another dead heat';
-    }
-    labels.add(row.title);
+    const score = points(winningScore);
+    const fallback = margin===0
+      ? {order:13,title:`${winner.name} and ${loser.name} split it`,take:`Both clubs got to ${score}. Neither side could turn it into a win.`}
+      : {order:13,title:`${winner.name} over ${loser.name}`,take:`${winner.name} banked the win. ${loser.name} have ${points(margin)} points to think about before the next one.`};
+    return {game,margin,winningScore,leads,fallback};
+  });
+  // Assign leads across the entire slate. A different title does not make recycled copy a different story.
+  const used = new Set(), assignments = new Map();
+  const choices = candidates.flatMap(row=>row.leads.map(lead=>({row,lead})))
+    .sort((a,b)=>a.lead.order-b.lead.order||b.lead.strength-a.lead.strength);
+  for (const {row,lead} of choices) {
+    if (assignments.has(row) || used.has(lead.cue)) continue;
+    assignments.set(row,lead);
+    used.add(lead.cue);
   }
+  const recaps = candidates.map(candidate=>{
+    const {game,margin,winningScore,fallback} = candidate;
+    return {game,margin,winningScore,...(assignments.get(candidate)??fallback)};
+  })
+    .sort((a,b)=>a.order-b.order||b.winningScore-a.winningScore);
   const awards = weeklyRecapSuperlatives(issue,recaps,teams,faceplant,scoringLeader);
   return recaps.map(row=>{
     const award = awards.get(row);
@@ -591,6 +592,18 @@ function weeklyGameAngle(game, teams, issue, line = () => '') {
     .sort((x,y)=>y.playoff_odds-x.playoff_odds);
   if (late && bubble.length) {
     const team=bubble[0], other=team===a?b:a;
+    if (bubble.length===1 && other.playoff_odds>=.95) {
+      const teamWin = team===a ? game.a_win_estimate : game.b_win_estimate;
+      const otherWin = team===a ? game.b_win_estimate : game.a_win_estimate;
+      const favorite = Number.isFinite(teamWin) && Number.isFinite(otherWin) && teamWin!==otherWin
+        ? (teamWin>otherWin?team:other) : null;
+      const detail = favorite===team
+        ? `${team.name} have the edge on Sunday and more to lose if it goes wrong. ${other.name} have room to take a loss.`
+        : favorite===other
+          ? `${other.name} are favored on Sunday. It’s ${team.name} who might be watching the other games by the end of it.`
+          : `${team.name} have more riding on this one. ${other.name} have room to take a loss.`;
+      return {weight:33+team.playoff_odds,title:'Playoff bubble',detail};
+    }
     const detail = bubble.length===2 ? `${a.name} and ${b.name} both have a ticket to chase. Neither can do the other a favor.`
       : team.playoff_odds>=.5 ? `${team.name} are on the right side of the odds. ${other.name} still gets a vote.`
       : other.playoff_odds>=.9 ? `${team.name} need an opening in the race. First they have to get past ${other.name}.`
@@ -653,10 +666,9 @@ function weeklyLongestShot(shot, teams, pct, h) {
     : 'This path runs through the season-points tiebreaker.';
   return `<aside class="weekly-long-shot"><p class="weekly-kicker">The longest shot</p>
     <h4>How ${h(focus.name)} could miss</h4>
-    <p>${pct(focus.playoff_odds)} to make the playoffs, according to the model. There’s still one way to ruin Sunday.</p>
-    <p>Start with ${show(first.winner)} winning ${first.winner_points}–${first.loser_points}. ${extra.length?`Then give ${extra.map(game=>`${show(game.winner)} a win over ${show(game.loser)}`).join(' and ')}.`:''}</p>
-    <div class="weekly-shot-accent"><strong>${swing.winner_points}</strong><p>The score ${show(swing.winner)} would need against ${show(swing.loser)} in this example. No, that’s not a typo.</p></div>
-    <p>${shot.ahead_count} teams would finish ahead of ${h(focus.name)}. ${h(condition)}</p></aside>`;
+    <p>Give ${show(first.winner)} a ${first.winner_points}–${first.loser_points} win. ${extra.length?`Give ${extra.map(game=>`${show(game.winner)} a win over ${show(game.loser)}`).join(' and ')}. `:''}That’s the easy part.</p>
+    <div class="weekly-shot-accent"><strong>${swing.winner_points}</strong><p>That’s what ${show(swing.winner)} would have to put up against ${show(swing.loser)} to make this particular nightmare work.</p></div>
+    <p>${shot.ahead_count} teams would finish ahead of ${h(focus.name)}. ${h(condition)}</p><p>Playoff odds: ${pct(focus.playoff_odds)}${pct(focus.playoff_odds)==='100.0%'?' (rounded)':''}.</p></aside>`;
 }
 
 function weeklyReportMarkup(issue, voiceBank = {}) {
