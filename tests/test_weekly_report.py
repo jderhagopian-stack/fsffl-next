@@ -189,22 +189,24 @@ const result = vm.runInContext(`
   map.get('B').listed_players = [{name:'Lead QB',position:'QB'},{name:'Second QB',position:'QB'},{name:'Lead RB',position:'RB'}];
   map.get('E').listed_players = [{name:'Lead WR',position:'WR'},{name:'Lead TE',position:'TE'}];
   const preview = {a:'B',b:'E',a_scoring:{mean:120},b_scoring:{mean:116},a_win_estimate:.55,b_win_estimate:.45};
-  const take = weeklyMatchupTake(preview,map,1,130,2,5);
+  const take = weeklyLineupWatch(map.get('B'),map.get('E'));
   map.get('E').listed_players = [];
-  const withoutPlayers = weeklyMatchupTake(preview,map,1,130,2,5);
-  const level = weeklyMatchupTake({a:'C',b:'D',a_scoring:{mean:110.001},b_scoring:{mean:110}},map,1,130,0,5);
+  const withoutPlayers = weeklyLineupWatch(map.get('B'),map.get('E'));
+  const bubble = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},
+    ()=>'The odds favor {team}. {other} still get a vote.');
+  const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
   JSON.stringify({full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
-    take, withoutPlayers,level});
+    take, withoutPlayers,level,bubble});
 `, context);
 const actual = JSON.parse(result);
 assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
 assert(!actual.withoutSchedule.includes('Spoiler special'));
 assert.deepEqual(actual.ties, ['No daylight']);
-assert.equal(actual.take.names, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and Lead TE');
-assert.equal(actual.withoutPlayers.names, '');
-assert.match(actual.take.detail, /B at 57.0%.*E have a 45% shot/);
-assert.equal(actual.level.title, 'Too close to call');
+assert.equal(actual.take, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and Lead TE');
+assert.equal(actual.withoutPlayers, '');
+assert.equal(actual.bubble.detail,'The odds favor B. E still get a vote.');
+assert.equal(actual.level.title, 'Call it a coin flip');
 """
     result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

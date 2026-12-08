@@ -16,6 +16,7 @@ from fsffl.providers.sleeper_live import SleeperLiveSource
 from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins, winning_run
 from .trade_edition_boxes import verified_lineups
+from .weekly_edition_evidence import final_week_evidence, final_week_routes
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
 
@@ -260,11 +261,18 @@ def build_weekly_report(
     if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
     playoff_rules = resolved_playoff_rules_from_league_state(state)
+    left = max(0, season_end - completed) if season_end is not None and completed is not None else None
+    longest_shot = final_week_evidence(teams, previews, cutoff, rules.playoff_team_count, playoff_rules) if (
+        left == 1 and not missing and outcomes and preparation is not None
+    ) else None
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
         "season": state.league.season, "week": preview_week or cutoff or None,
         "recap_week": cutoff if recap else None, "preview_week": preview_week,
-        "regular_season_left": max(0, season_end - completed) if season_end is not None and completed is not None else None,
+        "regular_season_left": left, "longest_shot": longest_shot,
+        "playoff_routes": final_week_routes(teams, previews, rules.playoff_team_count, playoff_rules)
+        if left == 1 and not missing else {},
+        "ranking_scoring_basis": sorted({row.model_version for row in weekly_scoring}),
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
         "has_playoff_byes": bool(playoff_rules and playoff_rules.bye_seeds),
         "teams": teams, "features": features, "recap": recap, "matchups": previews,
