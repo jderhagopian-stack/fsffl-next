@@ -314,3 +314,47 @@ def test_verified_weekly_changes_join_the_same_franchise_and_completed_weeks(mon
     third[1]["new"] = 45
     pair = weekly_report.weekly_lineup_pair(state,"123",rosters,slates,3)
     assert set(pair) == {"team:b"}
+
+
+def test_weekly_race_sections_name_help_weeks_without_counting_odds_as_clinches():
+    if not shutil.which("node"):
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js").resolve()
+    script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({window:{},document:{createElement:()=>({}),head:{append(){}}},
+  reportEsc:String,reportNum:n=>n??'—',reportPct:n=>n==null?'—':(n*100).toFixed(0)+'%',
+  reportLinePicker:()=>()=>''});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const {early,final,cover,late,post}=vm.runInContext(`
+  const teams=[1,1,1,.99,.92,.54,.28,.18,0,0,0,0].map((playoff_odds,i)=>({
+    id:String(i),name:'Team '+i,record:[8,5,0],history:[],playoff_odds
+  }));
+  const map=new Map(teams.map(t=>[t.id,t]));
+  const field={week:13,spots:6,clinched:['0','1','2'],eliminated:['10','11'],paths:[
+    {team:'3',status:'clinch_this_week',opponent:'5',help:[{week:13,winner:'6',loser:'7'}]},
+    {team:'4',status:'win_out',help:[{week:13,winner:'5',loser:'3'},{week:14,winner:'8',loser:'9'}]},
+    {team:'9',status:'in_play',opponent:'8',best_record:[9,5,0]},
+  ]};
+  const issue={season:2026,week:14,as_of:'2026-12-08T17:00:00Z',league:'Test league',
+    preview_week:14,regular_season_left:1,playoff_spots:6,missing_weeks:[],recap:[],
+    matchups:[],teams,playoff_race_field:{...field,week:14}};
+  ({
+    early:weeklyRaceField(field,map,String,2),final:weeklyRaceField(field,map,String,1),
+    cover:weeklyReportMarkup(issue),post:weeklyReportMarkup({...issue,regular_season_left:0}),
+    late:weeklyLateRace({cue:'clinch',team:'3',game:['3','5'],help_winner:'6',help_loser:'7'},map,String,13)
+  });
+`,context);
+for (const header of ['Already In','Already Out','Can Clinch This Week','Path on Record','Still in the Mix']) {
+  assert(early.includes('<section class="weekly-race-status"><h4>'+header+'</h4>'), header);
+}
+assert.match(early,/Beat Team 5 in Week 13 and get Team 6 over Team 7 in Week 13/);
+assert.match(early,/Team 5 over Team 3 in Week 13 plus Team 8 over Team 9 in Week 14/);
+assert.match(late,/Beat Team 5 in Week 13 and get Team 6 over Team 7 in Week 13/);
+assert.doesNotMatch(final,/ in Week /);
+assert.match(cover,/<h3>The last tickets<\/h3>/);
+assert.match(cover,/Where the odds are closest/);
+assert.doesNotMatch(cover,/One spot. Three teams.|All eyes are on the last ticket/);
+assert.match(post,/<h3>The regular season, in the books<\/h3>/);
+"""
+    subprocess.run(["node", "-e", script, str(source)], check=True)

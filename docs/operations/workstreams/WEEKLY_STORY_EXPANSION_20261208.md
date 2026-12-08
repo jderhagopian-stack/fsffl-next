@@ -17,3 +17,9 @@ Resolve league-wide franchise labels before any narrative is assembled. If the a
 With three regular-season weeks left, the closer includes all clubs in supported complete head-to-head leagues: already in on record, a possible immediate clinch, a guaranteed win-out route, still in the mix without a verified record-only route, or strictly eliminated on record. It searches a guaranteed immediate win or win-out route plus up to two games elsewhere. Assume every team that can tie a subject on record wins the points tiebreak against it. A lack of a record-only route is not elimination. All weeks of help are labeled when they're not the upcoming week. Existing final-week dramatic witness remains separate from guaranteed paths.
 
 Focused suite: 25 passed. Private exact-score replays verified every offered Week 13 and Week 14 path against all remaining win/loss/tie outcomes, 531,441 and 729 combinations. Week 13 contains six named paths; Week 14 contains five. No playoff odds or forecast changes, saved inputs, or production writes.
+
+## Playoff section hierarchy and dates
+
+The stacked draft groups live teams by scenario and gives Already In and Already Out the same heading treatment. On slates with two or three weeks remaining, required outcomes say which week each game is played; the last-week list omits redundant dates. The final-week cover no longer uses a forecast odds threshold to count clinches. No scenario, ranking, or odds logic changed.
+
+Focused checks: 26 tests passed. Replayed the archived Week 13 and 14 reports through the renderer at a 390 px viewport and printed both at native 480 × 720 pt, 11 pages each; checked the final sections visually and confirmed both Week 13 and Week 14 appear in the two-slate help clause. A separate rules-and-scores replay covered the complete 12-team Week 12 playoff field without requiring a simulation. Physical iPhone Safari and the exact stable-head full suite remain open. No deployment.

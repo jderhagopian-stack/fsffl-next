@@ -87,11 +87,12 @@ const weeklyReportStyle = `
 .weekly-game-list .weekly-card{padding:12px 14px}
 .weekly-recap-list{display:grid;gap:7px;margin-top:11px}
 .weekly-race-field{margin:12px 0 0}
-.weekly-race-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:6px 0}
+.weekly-race-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:2px 0}
 .weekly-race-row{padding:6px 2px;border-top:1px solid var(--rule);break-inside:avoid}
-.weekly-race-row h4{font-size:.87em;margin-bottom:2px}
+.weekly-race-status{margin-top:5px;break-inside:avoid}
+.weekly-race-status h4{font-size:.85em;margin:0 0 2px}
+.weekly-race-row h5{font-size:.83em;margin:0 0 2px}
 .weekly-race-row p,.weekly-race-note{font-size:.78em}
-.weekly-race-row .weekly-kicker{font-size:.66em}
 .weekly-race-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px}
 .weekly-race-meta p{font-size:.74em}
 @media screen and (max-width:460px){.weekly-race-list,.weekly-race-meta{grid-template-columns:1fr}}
@@ -693,47 +694,54 @@ function weeklyLongestShot(shot, teams, pct, h) {
     <p>${shot.ahead_count} teams would finish ahead of ${h(focus.name)}. ${h(condition)}</p><p>Playoff odds: ${pct(focus.playoff_odds)}${pct(focus.playoff_odds)==='100.0%'?' (rounded)':''}.</p></aside>`;
 }
 
-function weeklyLateRace(story, teams, h) {
+function weeklyLateRace(story, teams, h, week) {
   if (!story || !teams.has(story.team)) return '';
   const n = id => h(teams.get(id)?.name??'');
   const team = n(story.team);
   if (story.cue==='clinch') {
     const opponent = n(story.game.find(id=>id!==story.team));
     if (!opponent) return '';
-    const help = story.help_winner ? ` and get ${n(story.help_winner)} over ${n(story.help_loser)}` : '';
+    const atWeek = week ? ` in Week ${week}` : '';
+    const help = story.help_winner ? ` and get ${n(story.help_winner)} over ${n(story.help_loser)}${atWeek}` : '';
     const p=story.proof;
     const rail=p && Array.isArray(p.floor) ? `<div class="weekly-clinch-proof">${[
       [p.floor.slice(0,p.floor[2]?3:2).join('–'),'Worst possible finish'],
       [p.spots,'Playoff spots'],
       [p.rivals,'Rivals who could match or beat it'],
     ].map(([value,label])=>`<div><strong>${h(value)}</strong><span>${h(label)}</span></div>`).join('')}</div>` : '';
-    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">Two weeks left</p><h4>A ticket without the tiebreaker</h4><p>${team} can put this away a week early. Beat ${opponent}${help}, and no points tiebreak can keep ${team} out.</p>${rail}</article>`;
+    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">Two weeks left</p><h4>A ticket without the tiebreaker</h4><p>${team} can put this away a week early. Beat ${opponent}${atWeek}${help}, and no points tiebreak can keep ${team} out.</p>${rail}</article>`;
   }
   if (story.cue==='rooting-interest') {
     const rival=n(story.rival), helper=n(story.help_winner), opponent=n(story.opponent);
     if (!rival || !helper || !opponent) return '';
-    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">The game within the game</p><h4>Three teams have a rooting interest</h4><p>${team} have their own game against ${opponent}, but they’ll be watching ${helper} against ${rival}, too. If ${team} and ${helper} both win, ${team} ${story.moves_ahead?'move ahead of':'pull even with'} ${rival} on record. If ${rival} win, they stay ahead either way.</p></article>`;
+    return `<article class="weekly-card weekly-route"><p class="weekly-kicker">The game within the game</p><h4>Three teams have a rooting interest</h4><p>${team} have their own game against ${opponent}${week?` in Week ${week}`:''}, but they’ll be watching ${helper} against ${rival}, too. If ${team} and ${helper} both win, ${team} ${story.moves_ahead?'move ahead of':'pull even with'} ${rival} on record. If ${rival} win, they stay ahead either way.</p></article>`;
   }
   return '';
 }
 
-function weeklyRaceField(field, teams, h) {
+function weeklyRaceField(field, teams, h, weeksLeft) {
   if (!field) return '';
   const name=id=>teams.get(id)?.name??'';
   const rec=r=>r.slice(0,r[2]?3:2).join('–');
-  const help=row=>row.help.length ? ` and get ${row.help.map(r=>`${name(r.winner)} over ${name(r.loser)}${r.week!==field.week?` in Week ${r.week}`:''}`).join(' plus ')}` : '';
-  const rows=field.paths.map(row=>{
-    const verdict=row.status==='clinch_this_week'?'Can clinch this week':row.status==='win_out'?'Path on record':'Still in the mix';
+  const atWeek=week=>weeksLeft>1?` in Week ${week}`:'';
+  const help=row=>row.help.length ? ` and get ${row.help.map(r=>`${name(r.winner)} over ${name(r.loser)}${atWeek(r.week)}`).join(' plus ')}` : '';
+  const rowMarkup=row=>{
     const detail=row.status==='clinch_this_week'
-      ? `Beat ${name(row.opponent)}${help(row)}.`
+      ? `Beat ${name(row.opponent)}${atWeek(field.week)}${help(row)}.`
       : row.status==='win_out'
         ? `Win out${help(row)}.`
-        : `Beat ${name(row.opponent)} to stay on pace for a ${rec(row.best_record)} finish. Could still need help or a points tiebreaker.`;
-    return `<article class="weekly-race-row"><p class="weekly-kicker">${verdict}</p><h4>${h(name(row.team))}</h4><p>${h(detail)}</p></article>`;
-  }).join('');
-  const group=(label,ids)=>ids.length ? `<div><p class="weekly-kicker">${label}</p><p>${ids.map(id=>h(name(id))).join(' · ')}</p></div>` : '';
+        : `Beat ${name(row.opponent)}${atWeek(field.week)} to stay on pace for a ${rec(row.best_record)} finish. Could still need help or a points tiebreaker.`;
+    return `<article class="weekly-race-row"><h5>${h(name(row.team))}</h5><p>${h(detail)}</p></article>`;
+  };
+  const section=(label,body)=>body?`<section class="weekly-race-status"><h4>${label}</h4>${body}</section>`:'';
+  const group=(status,label)=>{
+    const rows=field.paths.filter(row=>row.status===status).map(rowMarkup).join('');
+    return section(label,rows?`<div class="weekly-race-list">${rows}</div>`:'');
+  };
+  const settled=(label,ids)=>section(label,ids.length?`<p>${ids.map(id=>h(name(id))).join(' · ')}</p>`:'');
   return `<div class="weekly-race-field"><p class="weekly-kicker">Playoff paths · ${field.spots} spots</p>
-    <div class="weekly-race-list">${rows}</div><div class="weekly-race-meta">${group('Already in on record',field.clinched)}${group('Out on record',field.eliminated)}</div>
+    ${group('clinch_this_week','Can Clinch This Week')}${group('win_out','Path on Record')}${group('in_play','Still in the Mix')}
+    <div class="weekly-race-meta">${settled('Already In',field.clinched)}${settled('Already Out',field.eliminated)}</div>
     <p class="weekly-race-note">The clinch and win-out paths shown work without a points tiebreaker. Other routes can depend on points or more help.</p></div>`;
 }
 
@@ -862,12 +870,11 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const thanksgiving = 22+(4-new Date(Date.UTC(published.getUTCFullYear(),10,22)).getUTCDay()+7)%7;
   const holidayPreview = issue.preview_week && published.getUTCMonth()===10 &&
       published.getUTCDate()>=thanksgiving-5 && published.getUTCDate()<=thanksgiving;
-  let lead = holidayPreview ? 'The Thanksgiving Reckoning' : left === 0 ? 'The regular season, in the books' : left === 1 ? 'The last playoff ticket' : left > 0 && left <= 3 ? 'The playoff race tightens' : 'The week ahead';
+  const lead = holidayPreview ? 'The Thanksgiving Reckoning' : left === 0 ? 'The regular season, in the books' : left === 1 ? 'The last tickets' : left > 0 && left <= 3 ? 'The playoff race tightens' : 'The week ahead';
   const completeOdds = issue.teams.length && issue.teams.every(team=>team.playoff_odds!=null);
   const strong = completeOdds ? issue.teams.filter(team=>team.playoff_odds>=.9).length : null;
   const bubble = completeOdds ? issue.teams.filter(team=>team.playoff_odds>=.05&&team.playoff_odds<=.85)
     .sort((a,b)=>b.playoff_odds-a.playoff_odds) : [];
-  if (left===1 && issue.playoff_spots-strong===1 && bubble.length===3 && completeOdds) lead='One spot. Three teams.';
   const raceTake = completeOdds && strong>0 && issue.playoff_spots
     ? `${strong} teams sit at 90% or better for ${issue.playoff_spots} spots.${bubble.length>=2?` ${bubble[0].name} is at ${pct(bubble[0].playoff_odds)}. ${bubble[1].name} is at ${pct(bubble[1].playoff_odds)}.`:''}` : '';
   const raceLine = raceTake && left>0 && left<=3 && bubble.length>=2 && strong<issue.playoff_spots
@@ -890,9 +897,9 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const lateRace = left>0 && left<=3;
   const showPulse = lateRace || (left===0 && completeOdds);
   if (lateRace && bubble.length>1) {
-    stories.unshift(['The bubble','The teams still in the chase',bubble.map(t=>`${t.name} ${pct(t.playoff_odds)}`).join(' · ')]);
+    stories.unshift(['The bubble','Where the odds are closest',bubble.map(t=>`${t.name} ${pct(t.playoff_odds)}`).join(' · ')]);
   }
-  const raceField=weeklyRaceField(issue.playoff_race_field,teams,h);
+  const raceField=weeklyRaceField(issue.playoff_race_field,teams,h,left);
   const paths = !raceField && left===1 && bubble.length ? bubble.slice(0,3).map(team=>{
     const game=issue.matchups.find(g=>g.a===team.id||g.b===team.id);
     if (!game) return '';
@@ -908,12 +915,12 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   }).join('') : '';
   const shot=issue.longest_shot;
   const longestShot=weeklyLongestShot(shot,teams,pct,h);
-  const earlyRace=weeklyLateRace(issue.late_race_story,teams,h);
+  const earlyRace=weeklyLateRace(issue.late_race_story,teams,h,left>1?(issue.playoff_race_field?.week??issue.preview_week):null);
   const closer=(paths||longestShot||earlyRace||raceField) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${raceField}${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Print or save PDF</button></header>
-    <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.${lead==='One spot. Three teams.'?' All eyes are on the last ticket.':''}</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">The order · Power / 100</p><div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
+    <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">The order · Power / 100</p><div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
     ${profilePages}
     <section class="weekly-section" data-weekly-section="The landscape"><p class="weekly-kicker">The landscape</p><h3>Standings vs. strength</h3><p class="weekly-note">Standings count the opponent you drew. All-play compares your score with everyone else that week.</p>${landscape}<h4 class="weekly-subhead">The schedule effect</h4><p class="weekly-note">Actual wins minus all-play expected wins. Ties count as half a win.</p>${schedule||'<p class="weekly-note">No complete scored weeks.</p>'}${scheduleTake?`<p class="weekly-chart-source">${h(scheduleTake)}</p>`:''}</section>
     ${showPulse?`<section class="weekly-section" data-weekly-section="The pulse"><p class="weekly-kicker">The pulse</p><h3>Playoff pulse</h3>${raceLine?`<p>${h(raceLine)}</p>`:''}<table class="weekly-pulse" aria-label="Playoff pulse"><thead><tr><th scope="col">Team<span class="weekly-pulse-compact-record">Record</span></th><th scope="col" class="weekly-pulse-number weekly-pulse-record">Record</th><th scope="col" class="weekly-pulse-number" aria-label="Projected final regular-season wins">Proj. wins</th><th scope="col" class="weekly-pulse-number weekly-pulse-playoff">Playoff</th>${showByes?'<th scope="col" class="weekly-pulse-number">Bye</th>':''}<th scope="col" class="weekly-pulse-number">Title</th></tr></thead><tbody>${race}</tbody></table>${raceNote?`<p class="weekly-note">${raceNote}</p>`:''}</section>`:''}
