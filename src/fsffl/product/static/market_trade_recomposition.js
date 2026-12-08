@@ -153,14 +153,20 @@
     if(ready){
       const id=result.focal_team_id;
       const now=seasonMovement(result,id,'championship_probability').delta;
-      const future=result.trade_annual_lineups?.[id]?.find(r=>finite(r.delta))?.delta;
       const career=horizonMovement(result,id,'career'),three=horizonMovement(result,id,'three_year');
       // These cutoffs control headline wording only, not evaluation or the charts.
       const minTitleChange=.005,minSeasonPoints=5,minIntrinsic=1;
       const titleMove=finite(now)?Math.round(now*1e6)/1e6:null;
-      if(finite(titleMove)&&titleMove>=minTitleChange&&(finite(future)&&future<=-minSeasonPoints))title='Better now. Less runway later.';
-      else if(finite(titleMove)&&titleMove>=minTitleChange&&((finite(three)&&three<=-minIntrinsic)||(finite(career)&&career<=-minIntrinsic)))title='Better now. More value given up later.';
-      else if(finite(titleMove)&&titleMove<=-minTitleChange&&finite(future)&&future>=minSeasonPoints)title='Less help now. A stronger future lineup.';
+      const up=finite(titleMove)&&titleMove>=minTitleChange,down=finite(titleMove)&&titleMove<=-minTitleChange;
+      const annual=(result.trade_annual_lineups?.[id]||[]).filter(r=>Number.isInteger(r?.year)&&finite(r.delta)&&!r.reason);
+      const yearsFor=sign=>[...new Set(annual.filter(r=>sign*r.delta>=minSeasonPoints).map(r=>r.year))].sort((a,b)=>a-b);
+      const gains=yearsFor(1),losses=yearsFor(-1);
+      const values=[['3-Year',three],['Career',career]].filter(([,delta])=>finite(delta)&&Math.abs(delta)>=minIntrinsic);
+      const valueLosses=values.filter(([,delta])=>delta<0).map(([label])=>label);
+      if((up||down)&&gains.length&&losses.length)title=`${up?'Better':'Lower'} title odds now. Mixed future lineup impact.`;
+      else if(up&&losses.length)title=`Better title odds now. Fewer starter points in ${losses.join(' and ')}.`;
+      else if(down&&gains.length)title=`Lower title odds now. More starter points in ${gains.join(' and ')}.`;
+      else if(up&&valueLosses.length)title=valueLosses.length<values.length?'Better title odds now. Mixed Intrinsic value changes.':`Better title odds now. Less ${valueLosses.join(' and ')} Intrinsic value.`;
       else title=window.fsfflTradeFootballStory?.(result,id,pid=>footballName(result,pid))?.headline||actionTitle(disposition(result),result);
     }else if(final)title='Trade evaluation incomplete';
     const caseRows=final?[result.focal_team_id,result.counterparty_team_id].map(id=>{
