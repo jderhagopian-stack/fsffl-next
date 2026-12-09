@@ -220,9 +220,25 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       Object.entries(positions).map(([pos,n])=>[pos,n,cohort.rows.filter(p=>p.position===pos).length,num(groups.get(pos)||0)])):'';
   }
   function anatomyDrill(team,cohort,groups) {
-    const mix=anatomyDepth(team,cohort,groups);
-    return (mix?'<details><summary>Roster depth by position</summary>'+mix+'</details>':'')+
-      '<details><summary>Inspect starter contributions</summary>'+playerList(team,cohort)+'</details>';
+    const order=['QB','RB','WR','TE','K','DEF','DST'];
+    const rank=pos=>order.includes(pos)?order.indexOf(pos):order.length;
+    const positions=Object.entries(team.lineup?.positions||{}).sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b));
+    const band=pos=>'<span class="nx-evidence-pos pos-'+(['QB','RB','WR','TE'].includes(pos)?pos.toLowerCase():'other')+'">'+esc(pos)+'</span>';
+    const header=(name,short=name)=>'<th scope="col"'+(short!==name?' aria-label="'+esc(name)+'"':'')+'>'+esc(short)+'</th>';
+    const table=(className,label,head,body)=>'<table class="nx-evidence-table '+className+'" aria-label="'+label+
+      '"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>';
+    const depth=positions.length?'<details><summary>Roster depth by position</summary>'+
+      table('nx-depth-ledger','Roster depth by position',header('Position','Pos')+header('Rostered')+
+        header('Projected starters','Starters')+header('Projected points','Proj. pts'),
+        positions.map(([pos,n])=>'<tr><th scope="row">'+band(pos)+'</th><td>'+num(n)+'</td><td>'+
+          cohort.rows.filter(p=>p.position===pos).length+'</td><td>'+num(groups.get(pos)??0)+'</td></tr>').join(''))+'</details>':'';
+    const ranked=[...cohort.rows].sort((a,b)=>b.points-a.points||String(a.name??'').localeCompare(String(b.name??'')));
+    return depth+'<details><summary>Inspect starter contributions</summary>'+
+      table('nx-starter-ledger','Individual projected starter contributions',
+        header('Starter')+header('Projected points','Proj. pts')+header('Share of starter points','Share'),
+        ranked.map(p=>'<tr><th scope="row"><button type="button" data-player-intelligence-id="'+esc(p.id)+
+          '" data-pi-owner-team-id="'+esc(team.id)+'">'+band(p.position)+'<span>'+esc(p.name)+'</span></button></th><td>'+
+          num(p.points)+'</td><td>'+num(100*p.points/cohort.total)+'%</td></tr>').join(''))+'</details>';
   }
   function franchiseAnatomyEvidence(team){
     const cohort=production(team);

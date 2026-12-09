@@ -605,25 +605,26 @@ function franchiseTalentBoard(view,assets){
   const metric={production:'Projected season pts',market:'Broad Market index',intrinsic:'3-Year Intrinsic index',career:'Career Intrinsic index'}[key];
   const group=fsfflMyTeamState.franchiseRosterFilter||'starters';
   const members=view.players||[],hasStarters=members.some(franchiseNSProjectedStarter);
-  const selected=assets||group==='all'||!hasStarters?members:members.filter(p=>franchiseNSProjectedStarter(p)===(group==='starters'));
   const careers=new Map((myTeamCareerMatchesView(fsfflMyTeamState.careerIntrinsic)?fsfflMyTeamState.careerIntrinsic.estimates||[]:[]).map(v=>[v.player_id,v]));
   const position=assets?'':fsfflMyTeamState.rosterPosition||'';
   const rooms=[...new Set(members.map(p=>p.position).filter(Boolean))].sort();
   const roomFilter=assets?'':'<label class="field-role">Position<select data-ed-room><option value="">All rooms</option>'+
     rooms.map(room=>'<option '+(position===room?'selected':'')+'>'+m.esc(room)+'</option>').join('')+'</select></label>';
-  const rows=myTeamRosterRows(selected).filter(p=>!position||p.position===position).map(p=>{
+  const rosterRows=myTeamRosterRows(members).map(p=>{
     const v=lenses.get(p.player_id),c=v?.career_status==='ready'&&Number.isFinite(v.career_intrinsic_index)?v:careers.get(p.player_id);
     const value=key==='production'?(franchiseNSSeasonProjection(p)??p.season_fantasy_points_projection):key==='market'?v?.broad_market_value_index:key==='intrinsic'?v?.intrinsic_value_index:c?.career_intrinsic_index;
     return {p,value,overflow:key==='career'?c?.career_index_overflow:key==='intrinsic'&&v?.intrinsic_index_overflow};
   });
+  const rows=assets?rosterRows:rosterRows.filter(({p})=>(!position||p.position===position)&&
+    (group==='all'||!hasStarters||franchiseNSProjectedStarter(p)===(group==='starters')));
   if(assets||key!=='production')rows.sort((a,b)=>(Number.isFinite(b.value)?b.value:-Infinity)-(Number.isFinite(a.value)?a.value:-Infinity));
-  const high=rows.reduce((max,r)=>Number.isFinite(r.value)?Math.max(max,r.value):max,0);
+  const high=rosterRows.reduce((max,r)=>Number.isFinite(r.value)?Math.max(max,r.value):max,0);
   const lensNav='<div class="field-lenses" role="group" aria-label="Player measure">'+options.map(([id,label])=>'<button data-'+(assets?'franchise-asset-lens':'roster-lens')+'="'+id+'" aria-pressed="'+(id===key)+'">'+label+'</button>').join('')+'</div>';
   const role=assets?'':'<label class="field-role">Lineup<select data-roster-group>'+[['starters','Starters'],['bench','Bench'],['all','All players']].map(([k,l])=>'<option value="'+k+'" '+(k===group?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
   if(!assets){
     return '<section class="ed-depth-chart field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>Depth chart</h3></div></header>'+
       '<div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+
-      window.fsfflEdition.lineupField(view,rows,key,metric,hasStarters,group)+'</section>';
+      window.fsfflEdition.lineupField(view,rows,key,metric,hasStarters,group,high)+'</section>';
   }
   const leaders=rows.filter(row=>Number.isFinite(row.value)).slice(0,3);
   const flex=rows.filter(({p,value})=>p.projected_starter===false&&!['IR','TAXI'].includes(p.roster_slot)&&Number.isFinite(value)).slice(0,3);
@@ -744,7 +745,7 @@ function renderFranchiseNorthStar(){
   panel.querySelectorAll('[data-roster-lens]').forEach(b=>b.onclick=()=>{fsfflMyTeamState.rosterLens=b.dataset.rosterLens;renderFranchiseNorthStar();});
   const room=panel.querySelector('[data-ed-room]');
   if(room)room.onchange=()=>{fsfflMyTeamState.rosterPosition=room.value;renderFranchiseNorthStar();window.fsfflMobile?.restorePickerFocus?.(panel.querySelector('[data-ed-room]'));};
-  const group=panel.querySelector('[data-roster-group]');if(group)group.onchange=()=>{fsfflMyTeamState.franchiseRosterFilter=group.value;renderFranchiseNorthStar();};
+  const group=panel.querySelector('[data-roster-group]');if(group)group.onchange=()=>{fsfflMyTeamState.franchiseRosterFilter=group.value;renderFranchiseNorthStar();window.fsfflMobile?.restorePickerFocus?.(panel.querySelector('[data-roster-group]'));};
   if(window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='roster'){
     const players=(view.players||[]).filter(p=>p.projected_starter&&(!fsfflMyTeamState.rosterPosition||p.position===fsfflMyTeamState.rosterPosition)&&!['IR','TAXI'].includes(String(p.roster_slot||'').toUpperCase()));
     if(players.length){
