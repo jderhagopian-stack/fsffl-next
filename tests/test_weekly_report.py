@@ -375,7 +375,7 @@ class Element {
 }
 const context = vm.createContext({window:{},document:{createElement:()=>new Element(),head:{append(){}}}});
 vm.runInContext(source, context);
-const {style} = vm.runInContext('({stage:stageWeeklyPrint, style:weeklyReportStyle})', context);
+const {style} = vm.runInContext('({stage:stageWeeklyPrint, style:weeklyDisplayStyle})', context);
 const stage = vm.runInContext('stageWeeklyPrint', context);
 const cover = new Element(), sections = Array.from({length:11}, (_,i)=>{
   const section = new Element();
@@ -385,9 +385,11 @@ const cover = new Element(), sections = Array.from({length:11}, (_,i)=>{
 const article = new Element(), clone = new Element();
 clone.dataset = {weeklyDate:'Dec 8', weeklyIssue:'2026 · Week 14'};
 clone.querySelector = selector => selector === '.weekly-cover' ? cover : {remove(){}};
-clone.querySelectorAll = () => sections;
+const controls = Array.from({length:3}, () => ({removed:false,remove(){this.removed = true;}}));
+clone.querySelectorAll = selector => selector === ':scope > section' ? sections : controls;
 article.cloneNode = () => clone;
 const staged = stage(article);
+assert.ok(controls.every(control => control.removed));
 assert.equal(staged.children[0].children.length, 11);
 for (const [i, page] of staged.children[0].children.entries()) {
   assert.equal(page.children[1], sections[i]);

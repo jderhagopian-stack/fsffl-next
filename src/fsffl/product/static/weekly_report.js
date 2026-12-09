@@ -10,7 +10,7 @@ const weeklyReportStyle = `
 .weekly-cover h3{border-top:2px solid #eabb60;padding-top:12px;margin-bottom:5px}
 .weekly-kicker{color:var(--copper);font:750 .72rem/1.35 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase}
 .weekly-date{font-size:.85rem;color:#ffd17a!important}
-.weekly-print{background:#143430;color:#fff;border:1px solid #b2bdb1;padding:7px 12px;margin-top:12px;border-radius:4px;min-height:42px;cursor:pointer}
+.weekly-print{display:inline-flex;align-items:center;text-decoration:none;background:#143430;color:#fff;border:1px solid #b2bdb1;padding:7px 12px;margin-top:12px;border-radius:4px;min-height:42px;cursor:pointer}
 .weekly-section{padding:18px clamp(14px,4vw,34px);border-bottom:1px solid var(--rule)}
 .weekly-edition .weekly-note{color:var(--dim);font-size:.8em;margin:5px 0 9px}
 .weekly-stories{display:grid;margin:12px 0 0}
@@ -68,6 +68,9 @@ const weeklyReportStyle = `
 .weekly-shot-accent strong{color:#f1c798;font:700 29px/1 Georgia,serif;font-variant-numeric:tabular-nums}.weekly-shot-accent p{margin:0}
 .weekly-long-shot .weekly-kicker{color:#f1c798}.weekly-long-shot ol{padding-left:18px;margin:7px 0}.weekly-long-shot li{margin:4px 0}
 .weekly-edition .weekly-matchup-detail{color:#166c5b;font-weight:680}
+
+`;
+const weeklyScreenOnlyStyle = `
 @media screen{.weekly-print-sheet{display:none}}
 .weekly-chart-bar.centered i{position:absolute}
 .weekly-game{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin:5px 0}
@@ -124,7 +127,8 @@ const weeklyReportStyle = `
   .weekly-pulse-record{display:none}
 }
 @media screen and (max-width:680px){.weekly-trend-side{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:7px}.weekly-trend-side>strong{grid-column:2}.weekly-trend-side>small{grid-column:2}.weekly-trend-side>.weekly-trend{grid-column:1;grid-row:1/span 2}}
-@media print{
+`;
+const weeklyPrintLayoutStyle = `
   @page weekly-edition{size:480pt 720pt;margin:0}
   html:has(body.weekly-print-active),body.weekly-print-active{background:#f6f2e8!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
   body.weekly-print-active > :not(.weekly-print-sheet){display:none!important}
@@ -189,8 +193,8 @@ const weeklyReportStyle = `
   .weekly-long-shot p{font-size:9.5pt;line-height:1.34}
   .weekly-long-shot .weekly-kicker{font-size:8.3pt}
   .weekly-long-shot .weekly-shot-accent strong{font-size:27pt}
-}
 `;
+const weeklyDisplayStyle = weeklyReportStyle + weeklyScreenOnlyStyle + "\n@media print{"+weeklyPrintLayoutStyle+"}";
 
 function weeklyChartImage(width, height, label, draw) {
   const canvas = document.createElement('canvas');
@@ -922,7 +926,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const closer=(paths||longestShot||earlyRace||raceField) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${raceField}${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
-  return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Print or save PDF</button></header>
+  return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>
     <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">The order · Power / 100</p><div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
     ${profilePages}
     <section class="weekly-section" data-weekly-section="The landscape"><p class="weekly-kicker">The landscape</p><h3>Standings vs. strength</h3><p class="weekly-note">Standings count the opponent you drew. All-play compares your score with everyone else that week.</p>${landscape}<h4 class="weekly-subhead">The schedule effect</h4><p class="weekly-note">Actual wins minus all-play expected wins. Ties count as half a win.</p>${schedule||'<p class="weekly-note">No complete scored weeks.</p>'}${scheduleTake?`<p class="weekly-chart-source">${h(scheduleTake)}</p>`:''}</section>
@@ -936,7 +940,7 @@ function stageWeeklyPrint(article, doc = document) {
   const frame = doc.createElement('main');
   frame.className = 'weekly-print-sheet';
   const copy = article.cloneNode(true);
-  copy.querySelector('[data-print-weekly]')?.remove();
+  copy.querySelectorAll('[data-print-weekly], .weekly-pdf-status, a.weekly-print').forEach(node => node.remove());
   const cover = copy.querySelector('.weekly-cover');
   const sections = [...copy.querySelectorAll(':scope > section')];
   const rail = (className, left, right) => {
@@ -982,5 +986,8 @@ function printWeeklyReport(article) {
 
 window.fsfflWeeklyReportMarkup = weeklyReportMarkup;
 const weeklyReportStyles = document.createElement('style');
-weeklyReportStyles.textContent = weeklyReportStyle;
+weeklyReportStyles.textContent = weeklyDisplayStyle;
+window.fsfflWeeklyPdfStyles = () => weeklyReportStyle +
+  weeklyScreenOnlyStyle.replace(/@media screen[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, "") + weeklyPrintLayoutStyle;
+window.fsfflStageWeeklyPrint = stageWeeklyPrint;
 document.head.append(weeklyReportStyles);

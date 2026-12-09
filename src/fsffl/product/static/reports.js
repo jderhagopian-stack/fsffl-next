@@ -561,6 +561,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
   }
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
 let weeklyEditionScriptPromise = null;
+let weeklyPdfScriptPromise = null;
 async function loadWeeklyEdition() {
   const panel = reportPanel();
   const loading = panel?.querySelector('.lead');
@@ -571,14 +572,31 @@ async function loadWeeklyEdition() {
       api('/api/reports/weekly', {method:'POST'}),
       loadReportVoice(),
       lazyProductScript('fsfflWeeklyReportMarkup', '/static/weekly_report.js', 'Unable to open The Weekly',
-        () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value, 'weekly-print-20261209')
+        () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value, 'weekly-fixed-pdf-20261209')
         .catch(error => {weeklyEditionScriptPromise = null; throw error}),
     ]);
     if (!active()) return;
     panel.innerHTML = reportSwitcher() + window.fsfflWeeklyReportMarkup(issue, voiceBank);
     wireReportSwitcher();
     const article = panel.querySelector('.weekly-edition');
-    article.querySelector('[data-print-weekly]').onclick = () => printWeeklyReport(article);
+    const pdfButton = article.querySelector('[data-print-weekly]');
+    pdfButton.onclick = async () => {
+      if (pdfButton.disabled) return;
+      pdfButton.disabled = true;
+      pdfButton.textContent = 'Preparing PDF…';
+      try {
+        await lazyProductScript('fsfflSaveWeeklyPdf', '/static/weekly_pdf.js',
+          'Unable to load the Weekly PDF exporter',
+          () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, 'weekly-fixed-pdf-20261209');
+        pdfButton.textContent = 'Save PDF';
+        pdfButton.disabled = false;
+        await window.fsfflSaveWeeklyPdf(article, pdfButton);
+      } catch (error) {
+        weeklyPdfScriptPromise = null;
+        pdfButton.textContent = 'Retry PDF';
+        pdfButton.disabled = false;
+      }
+    };
   } catch (error) {
     if (active()) throw error;
   }
