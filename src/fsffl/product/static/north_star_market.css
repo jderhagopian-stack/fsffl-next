@@ -137,3 +137,34 @@
     padding-top:max(10px,env(safe-area-inset-top))!important;
   }
 }
+
+/* Players Experience 2.0. Keep the common masthead and native picker behavior. */
+.fsffl-experience .ed-mast .nx-scout-eyebrow{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:8px}
+.fsffl-experience .ed-mast .nx-scout-eyebrow small{font-size:.7rem;line-height:1.2;text-transform:uppercase}
+.fsffl-experience .ed-mast .nx-scout-eyebrow select{max-width:100%;min-height:44px;box-sizing:border-box;font:700 1rem/1.2 system-ui;border:1px solid #9dc1b7;border-radius:7px;background:#e7f3ee;color:#124f40;padding:0 7px}
+.fsffl-experience .nx-scout-board{margin:10px 0;padding:12px 13px}
+.nx-scout-board>header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.nx-scout-board>header small{color:#4c6172;font-size:.72rem;text-align:left}
+.fsffl-experience .nx-scout-board h3{margin:0;font-size:.84rem;text-transform:uppercase;letter-spacing:.04em;color:#125647}
+.nx-scout-groups{display:grid;gap:8px 18px}
+.fsffl-experience .nx-scout-board h4{margin:5px 0 0;color:#132d48;font-size:.96rem}
+.fsffl-experience .nx-scout-board p{font-size:.76rem;margin:6px 0;color:#4c6172}
+.nx-scout-board .ed-scout-row{min-height:44px;padding:6px 0}
+.nx-scout-board .ed-scout-row b{overflow-wrap:anywhere}
+.nx-scout-board .ed-scout-row strong{white-space:nowrap}
+.nx-scout-board .ed-scout-row .nx-scout-positive{color:#0d604c}
+.nx-scout-board .ed-scout-row .nx-scout-negative{color:#8b421e}
+.fsffl-experience .nx-player-rank-filters .market-ns-board-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:8px 0 3px}
+.fsffl-experience .nx-player-rank-filters .market-ns-board-controls select{min-height:44px;font:500 1rem/1.2 system-ui;border:1px solid #bdccd7;border-radius:7px;background:#f2f6f8;color:#18354b;padding:0 9px}
+.fsffl-experience .nx-player-rank-filters summary{padding-block:8px}
+.nx-compare-status{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin-top:6px}
+.nx-compare-status .mf-action{min-height:44px}
+@media(min-width:760px){.nx-scout-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.fsffl-experience .nx-player-rank-filters .market-ns-board-controls{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep inherited Rankings filters legible and removable in Players. */
+.nx-board-filter-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 9px;min-width:0}
+.nx-board-filter-chips button{min-height:44px;max-width:100%;box-sizing:border-box;border:1px solid #bdd6e3;border-radius:8px;padding:5px 10px;background:#e5f0f6;color:#0a5275;font:700 .84rem/1.25 system-ui;overflow-wrap:anywhere;text-align:left;cursor:pointer}
+.nx-board-filter-chips button span{margin-left:3px}
+.nx-board-filter-chips button[data-board-clear]{background:transparent;border-color:transparent;margin-left:auto}
+.nx-board-filter-chips button:focus-visible{outline:2px solid #245d88;outline-offset:2px}

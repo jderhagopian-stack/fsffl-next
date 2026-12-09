@@ -125,3 +125,29 @@
   .fsffl-experience #trade-center-screen .nt-title-odds{margin-top:5px;padding:6px 8px}
   .fsffl-experience #trade-center-screen .nt-impact-row{padding-block:4px}
 }
+
+/* Build uses the original native selector, outside the dynamically redrawn package. */
+.fsffl-experience #trade-center-screen .mf-trade-intro .deal-heading > .deal-partner{
+  display:flex;
+  flex:1 1 16rem;
+  flex-direction:column;
+  gap:5px;
+  min-inline-size:0;
+  max-inline-size:26rem;
+}
+.fsffl-experience #trade-center-screen .deal-partner > select{
+  box-sizing:border-box;
+  inline-size:100%;
+  max-inline-size:100%;
+  min-inline-size:0;
+  min-block-size:44px;
+  border-color:#a8c7bf;
+  background-color:#e8f3ef;
+  color:#124a40;
+  font-size:1rem;
+  font-weight:600;
+}
+.fsffl-experience #trade-center-screen .deal-partner > select:focus-visible{
+  outline:2px solid #176d5c;
+  outline-offset:2px;
+}

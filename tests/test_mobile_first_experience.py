@@ -26,8 +26,9 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
     assert.match(plot,/&lt;second&gt;/);
     assert.doesNotMatch(plot,/data-mf-point="missing"|data-mf-point="invalid"|<second>/);
     assert.match(playerPlot(field.slice(2)),/unavailable/);
-    assert.match(comparePlayers(field.slice(0,1),[]),/Two players are needed/);
-    const compare=comparePlayers(field,['second','second']);
+    assert.match(comparePlayers(field.slice(0,1),[]),/Choose two different players/);
+    assert.match(comparePlayers(field,['second','second']),/Choose two different players/);
+    const compare=comparePlayers(field.slice(2),['second','first'],undefined,field);
     assert.deepEqual([...compare.matchAll(/value="([^"]+)" selected/g)].map(m=>m[1]),['second','first']);
     assert.match(compare,/—/);
     assert.doesNotMatch(compare,/NaN|undefined|null/);
@@ -59,6 +60,12 @@ def test_player_discovery_and_comparison_respect_evidence_and_identity():
       [{year:2025,basis:'Actual',points:-1}]];
     const chart=productionChart(['A','B'],observations,'Forecast median');
     assert.match(chart,/class="actual" d="M[^"]+M/);
+    const bridge=productionChart(['A','B'],[[
+      {year:2025,basis:'Actual',points:10},
+      {year:2026,basis:'Forecast expected',points:20},
+      {year:2028,basis:'Forecast expected',points:24}
+    ],[]],'Forecast expected');
+    assert.match(bridge,/class="future" d="M[^"]+L[^"]+M/);
     assert.match(chart,/A · 2025 · Actual · 0 pts/);
     assert.match(chart,/B · 2025 · Actual · -1 pts/);
     assert.match(chart,/A · 2027 · Forecast median · 20 pts/);

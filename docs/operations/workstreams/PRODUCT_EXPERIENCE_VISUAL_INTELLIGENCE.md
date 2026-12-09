@@ -1,5 +1,16 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## Experience 2.0 carryover review — December 9
+
+Branch `feature/experience-2-review-carryovers` starts at `c2649599fb7cf2d0c3493a03b4c493d2d14e13ad`. This recovers selected presentation changes from #660 on current main; it does not merge the older branch. The approved reference keeps the existing navy banners, navigation, valuation map, and Anatomy treemap.
+
+- Players: place the lens on the Players / Discover banner line. Compare supported 3-Year Intrinsic and Broad Market percentiles; show undervalued trade leads from other rosters and potential sell leads only from the managed roster. Career remains unavailable for this comparison until a compatible market benchmark exists. Compare reads forecasts without blocking on history and retains explicit selections through filters; Rankings uses shared picker styling.
+- Shared Players filters: bridge Rankings to Discover and Compare with removable active-filter chips, clear all, and an explanation when roster or franchise filters exclude trade leads. Removal retains other filters and selected Compare players; Free Agents remains independent.
+- Franchise: use one depth tile and scale across filters; fit the Anatomy drill-down tables while retaining projected position and starter evidence.
+- Trade Build: use the original league-scoped native partner selector and direct the empty Receive shortcut to it. Existing package, evaluation, and Trade Discover stay independent.
+
+No forecasting, valuation, search, infrastructure, or production changes. Local focused checks exercise the selected presentation and ownership contracts. Physical iPhone/Safari, hosted sign-in, independent review and the exact-head stable full suite remain release gates.
+
 Management adopted the December 4, 2026 master specification, revision 1.0. Product Experience and Visual Intelligence share one delivery owner on feature/product-experience-studio. The Historical Intelligence lane owns normalized history, identity and point-in-time evaluation. Open research #632/#633 stays independent. The source package and illustrated acceptance cases remain private. Baseline main and Render are 69935bf79d69608f2d8ff335ce6b40d427df3cf9 (#639), deployment dep-dc9dlod9el5s73be908g. The Cloud proxy returned 403 before hosted sign-in.
 
 Deliver the Concept 5 mobile-first design across Franchise, Players, Trades, League and Reports. Use navy identity, cobalt comparison, emerald actions, light reading panels, explicit units, touch-accessible evidence, tables and bounded interactions. Preserve route intents, session restore, trade analysis, original editions and print, every existing model authority and the technical Analytics terminal. Keep new presentation reversible. No new infrastructure, schema, acquisition or model authority is approved.

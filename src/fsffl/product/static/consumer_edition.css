@@ -933,44 +933,40 @@ html.fsffl-experience{
   }
 }
 
-/* Franchise mobile details: constrain tables only on the Franchise Anatomy surface. */
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table {
-  min-width:0;max-width:100%;
+/* Franchise ledgers use real rows, short headers and fixed width at phone sizes. */
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table {
+  width:100%;max-width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0 0 .35rem;
 }
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table table {
-  width:100%;min-width:0;max-width:100%;table-layout:fixed;
-}
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table :is(th,td) {
-  padding:.4rem .3rem;text-align:right;
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table :is(th,td) {
+  padding:.3rem .24rem;text-align:right;vertical-align:middle;
   overflow-wrap:anywhere;white-space:normal;letter-spacing:normal;text-transform:none;
-  font:600 clamp(.68rem,2.7vw,.8rem)/1.22 system-ui;
-  font-variant-numeric:tabular-nums;
+  font:600 clamp(.7rem,2.65vw,.82rem)/1.24 system-ui;
+  font-variant-numeric:tabular-nums;border-bottom:1px solid #dce8e6;
 }
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table th:first-child {
-  width:23%;text-align:left;
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table thead th {color:#234356;background:#eaf3f0;}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-table th:first-child {text-align:left;}
+.fsffl-experience .nx-anatomy-evidence .nx-depth-ledger thead th:first-child {width:23%;}
+.fsffl-experience .nx-anatomy-evidence .nx-starter-ledger thead th:first-child {width:54%;}
+.fsffl-experience .nx-anatomy-evidence .nx-starter-ledger tbody th {padding:0;}
+.fsffl-experience .nx-anatomy-evidence .nx-starter-ledger button {
+  display:flex;align-items:center;gap:.32rem;width:100%;min-width:0;min-height:44px;padding:.2rem .24rem;
+  background:none;border:0;color:#145849;text-align:left;white-space:normal;
+  font:750 .8rem/1.2 system-ui;overflow-wrap:anywhere;
 }
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table td:first-child {text-align:left;}
-.fsffl-experience #generic-screen .nx-anatomy-evidence .studio-table thead th {
-  color:#234356;background:#eaf1f4;
+.fsffl-experience .nx-anatomy-evidence .nx-starter-ledger button span:last-child {min-width:0;}
+.fsffl-experience .nx-anatomy-evidence .nx-starter-ledger button:focus-visible {outline:2px solid #146a52;outline-offset:-2px;}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-pos {
+  flex:none;display:inline-block;max-width:100%;border-radius:.22rem;padding:.11rem .23rem;
+  color:#28445e;background:#e4edf4;font:750 .65rem/1.2 system-ui;overflow-wrap:anywhere;
 }
-.fsffl-experience .nx-anatomy-evidence .studio-players {
-  display:grid;gap:.3rem;margin:.3rem 0;padding:0;
-}
-.fsffl-experience .nx-anatomy-evidence .studio-players li {
-  display:grid;min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
-  align-items:center;gap:.3rem;margin:0;padding:0 .35rem;
-  border:1px solid #d8e6e5;border-radius:.35rem;background:#f3f8f6;
-}
-.fsffl-experience .nx-anatomy-evidence .studio-players li button {
-  min-width:0;min-height:44px;padding:.25rem;white-space:normal;overflow-wrap:anywhere;
-  color:#145849;background:none;border:0;text-align:left;font:750 .8rem/1.2 system-ui;
-}
-.fsffl-experience .nx-anatomy-evidence .studio-players li button:focus-visible {
-  outline:2px solid #146a52;outline-offset:-2px;
-}
-.fsffl-experience .nx-anatomy-evidence .studio-players li span {
-  min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right;
-  color:#365369;font:600 .71rem/1.2 system-ui;font-variant-numeric:tabular-nums;
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-pos.pos-rb {color:#135740;background:#d9efe4;}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-pos.pos-wr {color:#573a78;background:#ede5f7;}
+.fsffl-experience .nx-anatomy-evidence .nx-evidence-pos.pos-te {color:#734b1f;background:#f7ead5;}
+.fsffl-experience .ed-depth-chart .nx-lineup>header small {color:#bce4d7;}
+.fsffl-experience .ed-depth-chart .nx-lineup>header h3 {color:#fff;}
+.fsffl-experience .ed-depth-chart .nx-lineup-grid>button:focus-visible {outline:2px solid #fff;outline-offset:2px;}
+@media (max-width:360px) {
+  .fsffl-experience .ed-depth-chart .nx-lineup .nx-lineup-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 .fsffl-experience .ed-depth-chart .ed-board-tools .field-role {min-width:0;}
 .fsffl-experience .ed-depth-chart .ed-board-tools select {width:100%;min-width:0;max-width:100%;}

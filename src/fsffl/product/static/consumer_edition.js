@@ -110,37 +110,31 @@ window.fsfflEdition = (() => {
     }).join('') + '</div>';
   }
 
-  function lineupField(view, rows, key, metric, hasStarters, group) {
-    const rooms = new Map();
-    const ceiling = Math.max(0,...rows.map(r=>Number.isFinite(r.value)?r.value:0));
-    for (const row of rows) {
-      const position=row.p.position||'Unlisted';
-      if (!rooms.has(position)) rooms.set(position,[]);
-      rooms.get(position).push(row);
-    }
+  function lineupField(view, rows, key, metric, hasStarters, group, rosterCeiling) {
+    const ceiling = Number.isFinite(rosterCeiling) ? rosterCeiling :
+      rows.reduce((max,{value})=>Number.isFinite(value)?Math.max(max,value):max,0);
     function playerTile({p,value,overflow}) {
-      const role=p.projected_starter?'Starter'+(p.projected_lineup_slot?' · '+p.projected_lineup_slot:''):
-        ['IR','TAXI'].includes(p.roster_slot)?p.roster_slot:hasStarters?'Reserve':'Roster';
-      const share=Number.isFinite(value)&&ceiling>0?Math.max(0,value)/ceiling*100:0;
+      const position=p.position||'Unlisted';
+      const role=p.projected_starter===true?'Starter · '+(p.projected_lineup_slot||position):
+        (['IR','TAXI'].includes(p.roster_slot)?p.roster_slot:p.roster_slot==='BENCH'||hasStarters?'Bench':'Roster')+' · '+position;
+      const share=Number.isFinite(value)&&ceiling>0?Math.min(100,Math.max(0,value)/ceiling*100):0;
       return '<button type="button" data-player-intelligence-id="'+esc(p.player_id)+'" data-pi-owner-team-id="'+esc(view.team_id)+'">'+
         '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
-    if(hasStarters&&group==='starters'){
-      const slots=rows.filter(r=>r.p.projected_starter);
-      return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
-        '</small><h3>Starting lineup</h3></header><div class="nx-lineup-grid">'+slots.map(playerTile).join('')+
-        '</div><footer>Published starter assignments. Bars share a scale for the selected measure.</footer></section>';
-    }
-    const groups=[...rooms].sort(([a],[b])=>{
-      const order=['QB','RB','WR','TE','K','DEF'];
-      return (order.includes(a)?order.indexOf(a):99)-(order.includes(b)?order.indexOf(b):99)||a.localeCompare(b);
+    const starters=hasStarters&&group==='starters';
+    const title=starters?'Starting lineup':hasStarters&&group==='bench'?'Reserve depth':'Depth by position';
+    const order=['QB','RB','WR','TE','K','DEF','DST'];
+    const rank=pos=>order.includes(pos)?order.indexOf(pos):order.length;
+    const tiles=starters?rows:[...rows].sort((a,b)=>{
+      const p=a.p.position||'Unlisted',q=b.p.position||'Unlisted';
+      return rank(p)-rank(q)||p.localeCompare(q);
     });
-    return '<section class="ed-field" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+'</small><h3>'+(!hasStarters||group==='all'?'Depth by position':group==='bench'?'Reserve depth':'Starting lineup')+'</h3></header>'+
-      (groups.map(([position,group])=>'<div class="ed-field-room"><b>'+esc(position)+'</b><div>'+
-        group.sort((a,b)=>Number(!!b.p.projected_starter)-Number(!!a.p.projected_starter)||(b.value??-Infinity)-(a.value??-Infinity)).map(playerTile).join('')+
-        '</div></div>').join('')||'<p>No players in this group.</p>')+
-      '<footer>'+(hasStarters?'Starter assignments follow the published lineup.':'Starter assignments unavailable.')+' Bars compare the selected measure across visible players.</footer></section>';
+    return '<section class="ed-field nx-lineup" data-lens="'+esc(key)+'"><header><small>'+esc(metric)+
+      '</small><h3>'+title+'</h3></header>'+
+      (tiles.length?'<div class="nx-lineup-grid">'+tiles.map(playerTile).join('')+'</div>':'<p>No players in this group.</p>')+
+      '<footer>'+(hasStarters?'Published starter assignments.':'Starter assignments unavailable; showing the roster.')+
+      ' Bars use one roster-wide scale for the selected measure.</footer></section>';
   }
 
   function seasonFraction(year, first, last) {

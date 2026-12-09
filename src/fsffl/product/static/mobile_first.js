@@ -84,11 +84,18 @@ window.fsfflMobile = (() => {
       '</p><button type="button" data-player-intelligence-id="' + esc(focus.player_id) + '" ' + contextAttrs(focus) + '>Open player dossier ↗</button></section></div>';
   }
   const playerMeasures=[['market_index','Broad Market index'],['intrinsic_index','3-Year Intrinsic index'],['career_index','Career Intrinsic index'],['projection','Season forecast · pts'],['age','Age · years']];
-  function comparePlayers(rows,ids,contextAttrs=()=> ''){
-    if(rows.length<2)return section('Compare players','<p>Two players are needed for a comparison. Broaden your search or filters.</p>');
-    const a=rows.find(r=>r.player_id===ids[0])||rows[0];
-    const b=rows.find(r=>r.player_id===ids[1]&&r!==a)||rows.find(r=>r!==a);
-    const select=(row,index)=>`<label class="mf-field">Player ${index+1}<select data-mf-compare="${index}">${rows.map(r=>`<option value="${esc(r.player_id)}" ${r===row?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></label>`;
+  function comparePlayers(rows,ids,contextAttrs=()=> '',selectedUniverse=rows){
+    const a=selectedUniverse.find(r=>r.player_id===ids[0])||null;
+    const b=selectedUniverse.find(r=>r.player_id===ids[1]&&r!==a)||null;
+    const select=(row,index)=>{
+      // Search limits candidate options, never the two already selected identities.
+      const other=index===0?b:a;
+      const choices=rows.filter(r=>r!==other);
+      if(row&&!choices.includes(row))choices.unshift(row);
+      return `<label class="mf-field">Player ${index+1}<select data-mf-compare="${index}"><option value="">Choose a player</option>${choices.map(r=>`<option value="${esc(r.player_id)}" ${r===row?'selected':''}>${esc(r.full_name)}</option>`).join('')}</select></label>`;
+    };
+    const picker='<div class="mf-match">'+select(a,0)+select(b,1)+'</div>';
+    if(!a||!b)return section('Compare players',picker+'<p>Choose two different players to compare.</p>');
     function reading(player,key){
       const overflow=key==='intrinsic_index'&&player.intrinsic_overflow||key==='career_index'&&player.career_overflow;
       return fmt(player[key],1)+(Number.isFinite(player[key])&&overflow?'+':'');
@@ -97,8 +104,7 @@ window.fsfflMobile = (() => {
       return '<button class="ed-profile-link" data-player-intelligence-id="'+esc(player.player_id)+'" '+contextAttrs(player)+
         '>Open '+esc(player.full_name)+' ↗</button>';
     }
-    return section('Head-to-head measures','<div class="mf-match">'+select(a,0)+select(b,1)+
-      '</div><p class="nx-compare-key"><span>'+esc(a.full_name)+'</span><span>'+esc(b.full_name)+'</span></p><div class="mf-compare">'+playerMeasures.map(([key,label])=>{
+    return section('Head-to-head measures',picker+'<p class="nx-compare-key"><span>'+esc(a.full_name)+'</span><span>'+esc(b.full_name)+'</span></p><div class="mf-compare">'+playerMeasures.map(([key,label])=>{
       const av=a[key],bv=b[key],max=Math.max(av||0,bv||0,1);
       const both=[av,bv].every(n=>Number.isFinite(n)&&n>=0);
       const fill=value=>both?'<i style="--fill:'+100*value/max+'%"></i>':'<i class="ed-no-bar"></i>';
