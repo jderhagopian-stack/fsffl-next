@@ -34,7 +34,7 @@ def function(path, name, namespace):
 @pytest.mark.parametrize('career_published', [True, False])
 @pytest.mark.parametrize('snapshot_exists', [True, False])
 @pytest.mark.parametrize('current_ready', [True, False])
-@pytest.mark.parametrize('profile_mode', ['off', 'on', 'sidecar_failure'])
+@pytest.mark.parametrize('profile_mode', ['off', 'on', 'qualified', 'sidecar_failure'])
 def test_startup_restores_without_scheduling_career(snapshot_exists, current_ready, career_published, profile_mode, monkeypatch):
     from fsffl.product.franchise_profile import FEATURE_ENV, enabled
 
@@ -55,6 +55,12 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
         if profile_mode == 'sidecar_failure':
             raise RuntimeError('optional restore failed')
         return future
+    def read_exact_candidate(persistence, ctx):
+        assert (persistence, ctx) == (store, context)
+        if profile_mode == 'qualified':
+            profile_calls.append('qualified')
+            return future
+        return None
     def write_profile(persistence, user, ctx, saved_future):
         assert (persistence, user, ctx, saved_future) == (store, 'fixture-user', context, future)
         profile_calls.append('save')
@@ -77,6 +83,10 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
         _prepare_presentation_for_user=forbidden,
         _promote_presentation_for_user=lambda *args:(calls.append('promote') or NS(publication_generation_id='new-generation')),
         _startup_restore_complete=Event(), _log_startup_runtime_readiness=lambda:None, _logger=logger)
+    ns['read_exact_owned_y23'] = read_exact_candidate
+    ns['_saved_trade_annual_forecast'] = function(
+        'src/fsffl/product/persistent_webapp.py', '_saved_trade_annual_forecast', ns,
+    )
     run = function('src/fsffl/product/persistent_webapp.py','_run_lightweight_startup_restore',ns)
     run()
     assert ns['_startup_restore_state']['status'] == 'complete'
@@ -84,7 +94,10 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
     # presentation repair depends on the Career-backed publication, not on a
     # separately staged Shapley artifact.
     assert calls == (['promote'] if not (snapshot_exists and career_published) else [])
-    assert profile_calls == {'off': [], 'on': ['read', 'save'], 'sidecar_failure': ['read']}[profile_mode]
+    assert profile_calls == {
+        'off': [], 'on': ['read', 'save'], 'qualified': ['qualified', 'save'],
+        'sidecar_failure': ['read'],
+    }[profile_mode]
     assert any('Optional franchise profile restore failed' in args[0] for args in warnings) == (profile_mode == 'sidecar_failure')
 
 
