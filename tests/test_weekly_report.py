@@ -79,9 +79,11 @@ def test_weekly_uses_only_exact_publication_and_waits_for_complete_scores():
     assert edition["matchups"][0]["b_scoring"] is None
     assert edition["matchups"][0]["a_win_estimate"] is None
 
-    opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110})
+    opponent = scoring.model_copy(update={"team_id": "team:b", "mean_points": 110,
+                                         "model_version": "fixture:explicit_unfilled_zero"})
     preparation.forward_weekly_scoring = (scoring, opponent)
     ranked = build_weekly_report(state, simulation)
+    assert ranked["ranking_scoring_basis"] == ["fixture"]
     matchup = ranked["matchups"][0]
     assert 0.23 < matchup["a_win_estimate"] < 0.25
     b, a = ranked["teams"]
@@ -189,22 +191,75 @@ const result = vm.runInContext(`
   map.get('B').listed_players = [{name:'Lead QB',position:'QB'},{name:'Second QB',position:'QB'},{name:'Lead RB',position:'RB'}];
   map.get('E').listed_players = [{name:'Lead WR',position:'WR'},{name:'Lead TE',position:'TE'}];
   const preview = {a:'B',b:'E',a_scoring:{mean:120},b_scoring:{mean:116},a_win_estimate:.55,b_win_estimate:.45};
-  const take = weeklyMatchupTake(preview,map,1,130,2,5);
+  const take = weeklyLineupWatch(map.get('B'),map.get('E'));
   map.get('E').listed_players = [];
-  const withoutPlayers = weeklyMatchupTake(preview,map,1,130,2,5);
-  const level = weeklyMatchupTake({a:'C',b:'D',a_scoring:{mean:110.001},b_scoring:{mean:110}},map,1,130,0,5);
-  JSON.stringify({full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
+  const withoutPlayers = weeklyLineupWatch(map.get('B'),map.get('E'));
+  const bubble = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},
+    ()=>'The odds favor {team}. {other} still get a vote.');
+  map.get('E').playoff_odds = .9999;
+  const nearLock = weeklyGameAngle(preview,map,{...issue,regular_season_left:1},()=> 'Do not use this line');
+  const otherFavored = weeklyGameAngle({...preview,a_win_estimate:.41,b_win_estimate:.59},map,{...issue,regular_season_left:1});
+  const slateTeams = Array.from({length:12},(_,i)=>({
+    id:String(i),name:i===8?'HUNGRY DAWGS':String(i),record:[3,3,0],
+    history:Array.from({length:6},(_,w)=>({
+      week:w+1,result:w===5?(i%2?'L':'W'):(i===8?'L':w%2?'W':'L'),points:i%2?125:100
+    }))
+  }));
+  const slate = {...issue,teams:slateTeams,recap_week:6,regular_season_left:8,matchups:[],
+    recap:Array.from({length:6},(_,i)=>matchup(String(i*2),String(i*2+1),[151,121,118,110,88.22,105][i],[95,98,96,93,70.02,100][i]))};
+  const slateMap = new Map(slateTeams.map(t=>[t.id,t]));
+  const recaps = input=>weeklyRecapTakes(input,slateMap,false,null).map(row=>row.recap??row);
+  const sixGames = recaps(slate);
+  const incomplete = recaps({...slate,missing_weeks:[3]});
+  const withTie = recaps({...slate,missing_weeks:[3],
+    recap:[[150,70],[144,99],[141,102],[134,108],[118,104],[130,130]]
+      .map(([a,b],i)=>matchup(String(i*2),String(i*2+1),a,b))});
+  const fourthWinnerCount = withTie.find(row=>row.game.a==='8');
+  const withReceipts=recaps({...slate,recap:slate.recap.map(game=>game.a==='2' || game.a==='4'
+    ? {...game,story_pitches:[{winner:game.a,loser:game.b,player:'The Starter',points:31.25,
+        cue:game.a==='2'?'trade-reunion':'waiver-rescue'}]} : game)});
+  const rootingInterest=weeklyLateRace({cue:'rooting-interest',team:'B',opponent:'C',
+    rival:'D',help_winner:'E',moves_ahead:false},map,String);
+  const clinch=weeklyLateRace({cue:'clinch',team:'B',game:['B','C'],help_winner:'E',help_loser:'F',proof:{floor:[9,5,0],spots:6,rivals:5}},map,String);
+  const level = weeklyGameAngle({a:'C',b:'D',a_win_estimate:.5,b_win_estimate:.5},map,issue);
+  const prose = weeklyLongestShot({team:'E',ahead_count:3,conditional_rules:true,games:[
+    {winner:'A',loser:'E',winner_points:155,loser_points:100},
+    {winner:'C',loser:'D',winner_points:334,loser_points:95},
+    {winner:'B',loser:'F',winner_points:120,loser_points:95},
+  ]},map,n=>reportPct(n,1),String);
+  map.get('E').playoff_odds = .01;
+  JSON.stringify({prose, full:select(issue), withoutSchedule:select({...issue,matchups:[]}),
     ties:select({...issue,recap:[matchup('A','B',100,100),matchup('C','D',100,100)]}),
-    take, withoutPlayers,level});
+    take, withoutPlayers,level,bubble,nearLock,otherFavored,sixGames,incomplete,fourthWinnerCount,withReceipts,rootingInterest,clinch});
 `, context);
 const actual = JSON.parse(result);
 assert.deepEqual(actual.full, ['A win is a win', 'Spoiler special', 'Worst draw']);
 assert(!actual.withoutSchedule.includes('Spoiler special'));
 assert.deepEqual(actual.ties, ['No daylight']);
-assert.equal(actual.take.names, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and Lead TE');
-assert.equal(actual.withoutPlayers.names, '');
-assert.match(actual.take.detail, /B at 57.0%.*E have a 45% shot/);
-assert.equal(actual.level.title, 'Too close to call');
+assert.equal(actual.take, 'Lineup watch · Lead QB and Lead RB vs. Lead WR and Lead TE');
+assert.equal(actual.withoutPlayers, '');
+assert.equal(actual.bubble.detail,'The odds favor B. E still get a vote.');
+assert.equal(actual.level.title, 'Call it a coin flip');
+assert.match(actual.nearLock.detail,/B have the edge on Sunday and more to lose/);
+assert.match(actual.otherFavored.detail,/E are favored on Sunday/);
+assert.equal(actual.sixGames.length,6);
+assert.equal(new Set(actual.sixGames.map(row=>row.title)).size,6);
+const cues = actual.sixGames.map(row=>row.cue).filter(Boolean);
+assert.equal(new Set(cues).size,cues.length);
+assert.equal(cues.filter(x=>x==='loser-below').length,1);
+assert.match(actual.sixGames.find(x=>x.cue==='first-win').take,/took 6 weeks.*HUNGRY DAWGS/);
+assert(!actual.incomplete.some(x=>x.cue==='first-win'));
+assert.match(actual.fourthWinnerCount.take,/lower than 4 other game winners/);
+assert.match(actual.withReceipts.find(row=>row.cue==='trade-reunion').take,/The Starter.*31.25/);
+assert.match(actual.withReceipts.find(row=>row.cue==='waiver-rescue').take,/claimed The Starter/);
+assert.match(actual.rootingInterest,/pull even with D on record/);
+assert.match(actual.clinch,/Beat C and get E over F/);
+assert.match(actual.clinch,/9–5/);
+assert.match(actual.clinch,/Rivals who could match or beat it/);
+assert.match(actual.prose, /Give A a 155–100 win/);
+assert.match(actual.prose, /100.0% \(rounded\)/);
+assert.match(actual.prose, /<strong>334<\/strong>/);
+assert.match(actual.prose, /This path assumes overall record/);
 """
     result = subprocess.run([node, "-e", script, str(source)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -259,3 +314,47 @@ def test_verified_weekly_changes_join_the_same_franchise_and_completed_weeks(mon
     third[1]["new"] = 45
     pair = weekly_report.weekly_lineup_pair(state,"123",rosters,slates,3)
     assert set(pair) == {"team:b"}
+
+
+def test_weekly_race_sections_name_help_weeks_without_counting_odds_as_clinches():
+    if not shutil.which("node"):
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js").resolve()
+    script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({window:{},document:{createElement:()=>({}),head:{append(){}}},
+  reportEsc:String,reportNum:n=>n??'—',reportPct:n=>n==null?'—':(n*100).toFixed(0)+'%',
+  reportLinePicker:()=>()=>''});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const {early,final,cover,late,post}=vm.runInContext(`
+  const teams=[1,1,1,.99,.92,.54,.28,.18,0,0,0,0].map((playoff_odds,i)=>({
+    id:String(i),name:'Team '+i,record:[8,5,0],history:[],playoff_odds
+  }));
+  const map=new Map(teams.map(t=>[t.id,t]));
+  const field={week:13,spots:6,clinched:['0','1','2'],eliminated:['10','11'],paths:[
+    {team:'3',status:'clinch_this_week',opponent:'5',help:[{week:13,winner:'6',loser:'7'}]},
+    {team:'4',status:'win_out',help:[{week:13,winner:'5',loser:'3'},{week:14,winner:'8',loser:'9'}]},
+    {team:'9',status:'in_play',opponent:'8',best_record:[9,5,0]},
+  ]};
+  const issue={season:2026,week:14,as_of:'2026-12-08T17:00:00Z',league:'Test league',
+    preview_week:14,regular_season_left:1,playoff_spots:6,missing_weeks:[],recap:[],
+    matchups:[],teams,playoff_race_field:{...field,week:14}};
+  ({
+    early:weeklyRaceField(field,map,String,2),final:weeklyRaceField(field,map,String,1),
+    cover:weeklyReportMarkup(issue),post:weeklyReportMarkup({...issue,regular_season_left:0}),
+    late:weeklyLateRace({cue:'clinch',team:'3',game:['3','5'],help_winner:'6',help_loser:'7'},map,String,13)
+  });
+`,context);
+for (const header of ['Already In','Already Out','Can Clinch This Week','Path on Record','Still in the Mix']) {
+  assert(early.includes('<section class="weekly-race-status"><h4>'+header+'</h4>'), header);
+}
+assert.match(early,/Beat Team 5 in Week 13 and get Team 6 over Team 7 in Week 13/);
+assert.match(early,/Team 5 over Team 3 in Week 13 plus Team 8 over Team 9 in Week 14/);
+assert.match(late,/Beat Team 5 in Week 13 and get Team 6 over Team 7 in Week 13/);
+assert.doesNotMatch(final,/ in Week /);
+assert.match(cover,/<h3>The last tickets<\/h3>/);
+assert.match(cover,/Where the odds are closest/);
+assert.doesNotMatch(cover,/One spot. Three teams.|All eyes are on the last ticket/);
+assert.match(post,/<h3>The regular season, in the books<\/h3>/);
+"""
+    subprocess.run(["node", "-e", script, str(source)], check=True)

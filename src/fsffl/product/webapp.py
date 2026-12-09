@@ -1814,6 +1814,7 @@ def create_app(
     def weekly_edition(request: Request, user_id: str = Depends(require_beta_user)) -> dict:
         from .trade_report_names import current_franchise_names
         from .weekly_report import build_weekly_report, weekly_lineup_pair
+        from .weekly_story_expansion import receipt_evidence
 
         runtime = store.get(user_id)
         state = runtime.league_state
@@ -1828,9 +1829,23 @@ def create_app(
             aliases = current_franchise_names(state)
         except (OSError, ValueError, TypeError, KeyError):
             aliases = {team: f"Team {roster}" for roster, team in rosters.items()}
-        return build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases,
+        enrich = request.method == "POST" and len(league_ids) == 1 and league_ids[0].isdecimal() and rosters
+
+        def saved_receipts(week):
+            try:
+                return receipt_evidence(state, behavior_jobs.current(user_id), rosters, week)
+            except Exception:
+                # Optional story evidence must not take the edition offline.
+                return {}
+
+        issue = build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases,
             lineup_loader=(lambda slates, week: weekly_lineup_pair(state, league_ids[0], rosters, slates, week))
-            if request.method == "POST" and len(league_ids) == 1 and league_ids[0].isdecimal() and rosters else None)
+            if enrich else None, receipt_loader=saved_receipts if enrich else None)
+        if request.method == "POST":
+            from .weekly_edition_evidence import add_weekly_rank_movement
+
+            add_weekly_rank_movement(issue, state, persistence_store, user_id)
+        return issue
 
     @application.post("/api/reports/trade-season")
     def trade_season_edition(archived: bool = False, user_id: str = Depends(require_beta_user)) -> dict:

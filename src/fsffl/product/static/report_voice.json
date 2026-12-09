@@ -674,5 +674,23 @@
     "The {pos} bench has a queue.",
     "{count} at {pos} on the bench. One opening won't feed them all.",
     "The next audition at {pos} has plenty of applicants."
+  ],
+  "weekly_bubble_edge": [
+    "The odds favor {team} for a playoff spot. {other} would like a word.",
+    "{team} have the inside track on a playoff spot. {other} still get a vote."
+  ],
+  "weekly_bubble_hurdle": [
+    "{team} need an opening in the race. First they have to get past {other}.",
+    "The playoff door is still open for {team}. {other} are standing in it."
+  ],
+  "weekly_streak_on_deck": [
+    "{team} have won {run} straight. Next up: {other}.",
+    "{team} have a {run}-game winning streak. {other} get the next crack at it.",
+    "Make it {run} straight for {team}. {other} would be happy to keep it there."
+  ],
+  "weekly_paper_favorite": [
+    "{team} look better on paper. {other} have a {odds} shot at making that paper useless.",
+    "The forecast likes {team}, but it still gives {other} a {odds} chance to spoil the pick.",
+    "{team} get the nod. A {odds} chance for {other} is enough to keep the other score open."
   ]
 }

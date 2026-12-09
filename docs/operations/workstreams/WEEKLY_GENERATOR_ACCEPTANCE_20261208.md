@@ -1,0 +1,25 @@
+# The Weekly | generated-issue acceptance candidate
+
+Base main: c45acd73a87bf6f590a5d35c035a430ac211c16f. Candidate branch: feature/weekly-editorial-print-generator. This is a review candidate, not a promotion or a deployment.
+
+The existing POST /api/reports/weekly, Reports loader and print button produce the same issue for screen and PDF. The existing ranking formula and exact-State scoring distributions remain the authority. The adaptation is editorial: cover and ranking movement, Landscape, season-sensitive Pulse, all-game scorebook copy, separate white Hardware cards, stakes-ordered matchups, and evidence-gated late-season routes. The matchup selector consumes additional reviewed templates in the existing voice bank. There is no external text service or new forecast run.
+
+The optional rank baseline records the first complete preview read for an account, league, season, rules and compatible scoring version. It looks back one week, never guesses or crosses accounts, and never replaces an archived week. Optional storage errors do not fail the issue. The existing pooled adapter performs two small keyed reads on a complete POST and only a first-use immutable insert when needed (with the adapter's normal identity read-back). GET, incomplete issues and exploratory what-if rules do not write. Logical payload is one small team-ID/rank map per opened comparable week. Existing retained issues are unchanged; there is no automated historical backfill in this candidate.
+
+The final-week qualification sidebar evaluates limited win/loss scenarios only under a supported standings contract. Simple routes tolerate any unspecified score and also account for tied games. The Longest Shot is a concrete hypothetical, not a probability, and is labeled conditional when the rules are settings-derived. An unsupported ruleset or incomplete slate cannot generate it.
+
+Validation: 25 focused tests passed (Weekly endpoint and selector, archive isolation and lifetime, path and scoring witnesses, report suite/workspace and static asset fingerprints). Private Chromium replay uses actual Week 7 and Week 14 saved FSFFL scoring and projections at their own dates. Week 13 supplies the comparable previous rank archive for Week 14. The replay calls the production Python builder and the production Reports loader with read-only replay inputs; it exercises 320, 390, 430 and 1280 CSS pixels and the actual print staging button. No supplied scorecards, owner data, or personal files are committed. Full stable-head suite, deployed authenticated continuity and physical iPhone Safari are still promotion checks. No change has been deployed.
+
+## Print and voice revision
+
+The reference comparison exposed Chromium shrinking the entire issue because the app's legacy table minimum propagated into the print-only clone. The print sheet now owns its width, resets the table minimum in that scope, and lays out distinct cover, ranking, landscape, recap, Hardware, matchup and closer pages at native size. Hardware emphasizes the earned statistic; the Longest Shot leads with the decisive score rather than a row list. The layout and editorial changes do not change model scores. Comparison of the exact Week 13 and 14 scoring panels also found that the per-row explicit-unfilled-zero marker describes a result, not a different method; the publication compatibility key now strips only that suffix.
+
+Local Chromium replay of retained Week 7 and Week 14, with the legacy table CSS deliberately loaded, verified 9 and 11 pages at 480 × 720 points with all footers, no text clipped, and Week 14 rank movement. Portrait and desktop viewport widths were also exercised. No generated issues or tenant data are committed. Physical iPhone print and hosted release testing remain open.
+
+## Slate-level copy check
+
+Recap assigns game-specific leads across the entire issue, with a one-use limit per story angle before falling back to score-specific copy. A verified first win uses uninterrupted game history; a partial history cannot create this headline. Hardware remains a separate selection. A playoff-bubble preview against a near-lock distinguishes the matchup favorite from the team with more riding on a result. The last-page hypothetical lets the score do the work and labels playoff odds when rounded to 100%. No change to print layout, ranking, odds, or data sources.
+
+The focused selector case checks a six-game slate with overlapping scoring-slump cues and a first win, an incomplete-history negative control, the matchup favorite in both directions, and the final-week score witness. Before promotion, rerender retained issues and verify authenticated iPhone Safari: open the saved PDF, cancel the print sheet, and retry. Test Home Screen mode separately if supported; a successful browser print is not evidence for standalone mode.
+
+A six-game regression includes a 130–130 tie. The schedule-break copy counts only decisive wins (four other winners above 118, not five). The exact JavaScript regression fails on the prior head and passes with the fix.
