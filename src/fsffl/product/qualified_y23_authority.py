@@ -7,7 +7,7 @@ support. This module never acquires data, changes persistence or runs a fit.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isclose, isfinite
 from types import MappingProxyType
 
@@ -42,6 +42,8 @@ class SelectedAnnualForecast:
     native_support: Mapping[tuple[str, int], NativeY23Distribution] = field(
         default_factory=lambda: MappingProxyType({}), repr=False,
     )
+
+    owner_scope: str | None = None
 
     def for_valuation(self, player_ids: frozenset[str]) -> AnnualValuationForecast:
         """Restrict to an existing valuation cohort without choosing new rows."""
@@ -168,6 +170,22 @@ def select_annual_forecast(
     )
 
 
+def annual_owner_scope(runtime) -> str | None:
+    """Bind a selection to one exact runtime; not a publication pointer."""
+    state = runtime.league_state
+    if state is None:
+        return None
+    evidence = getattr(runtime, "forecast_evidence", None)
+    captured = getattr(getattr(evidence, "runtime_result", None), "evaluation_as_of", None)
+    return canonical_fingerprint(
+        "annual-forecast-owner-scope-v1", runtime.user_id,
+        state.league.league_id, state.state_id,
+        getattr(runtime, "selected_team_id", None),
+        state.league.rules.model_dump(mode="json"), getattr(evidence, "model_version", None),
+        captured.isoformat() if captured is not None else None,
+    )
+
+
 def prepare_admitted_annual_forecast(
     persistence, runtime, incumbent: FutureForecastContract, *, owns_state,
 ) -> SelectedAnnualForecast | None:
@@ -179,7 +197,8 @@ def prepare_admitted_annual_forecast(
     """
     from .qualified_y23_provider import rehydrate_owned_y23_native_support
 
-    if not owns_state(runtime):
+    scope = annual_owner_scope(runtime)
+    if scope is None or not owns_state(runtime):
         return None
     replay = rehydrate_owned_y23_native_support(
         persistence, runtime, require_complete_if_present=True,
@@ -193,4 +212,4 @@ def prepare_admitted_annual_forecast(
             incumbent, replay.contract, native_support=replay.by_player_year,
             exact_source_identity=replay.exact_source_identity,
         )
-    return selected if owns_state(runtime) else None
+    return replace(selected, owner_scope=scope) if owns_state(runtime) else None
