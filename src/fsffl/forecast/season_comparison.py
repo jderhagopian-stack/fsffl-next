@@ -17,7 +17,9 @@ from .models import ForecastDistribution, ForecastHorizon, ForecastMetric, Forec
 from .projection_history import career_ros_projection_selector
 from .season_rollforward import compose_completed_actuals_with_ros_per_player
 
-SEASON_COMPARISON_VERSION = "season-comparison-v9:injured-no-ros"
+SEASON_COMPARISON_VERSION = "season-comparison-v10:complete-single-source-ros"
+_COMPLETE_SINGLE_SOURCE_ROS = "fsffl:single-source-ros-complete"
+_SUPPLEMENTED_SINGLE_SOURCE_ROS = "fsffl:single-source-ros-with-first-party-fumbles"
 POSITIONS = {Position.QB, Position.RB, Position.WR, Position.TE}
 
 
@@ -70,11 +72,23 @@ def complete_comparison_ros(state, runtime, *, stats_source, completed, as_of):
     groups = defaultdict(list)
     for row in runtime.source_observations:
         groups[(row.player_id, row.source)].append(row)
+    from .participation import single_source_completion_policy_version
+
+    allow_complete = single_source_completion_policy_version(as_of) is not None
     candidates = {}
-    for (pid, source), rows in sorted(groups.items()):
-        if pid in ready or pid in candidates:
+    for (pid, _source), rows in sorted(groups.items()):
+        if pid in ready or (not allow_complete and pid in candidates):
             continue
-        scored = derive_league_scoring_result(tuple(rows), rules=state.league.rules)
+        scored = derive_league_scoring_result(
+            tuple(rows), rules=state.league.rules,
+            source=_COMPLETE_SINGLE_SOURCE_ROS, model_version=SEASON_COMPARISON_VERSION,
+        )
+        if allow_complete and scored.authoritative_forecasts:
+            ready[pid] = scored.authoritative_forecasts[0]
+            candidates.pop(pid, None)
+            continue
+        if pid in candidates:
+            continue
         if scored.authoritative_forecasts or any(
             tuple(sorted(item.omitted_rule_stats)) == ("fum_lost",)
             for item in scored.partial_forecasts
@@ -96,7 +110,7 @@ def complete_comparison_ros(state, runtime, *, stats_source, completed, as_of):
             ordinary = tuple(row for row in rows if row.metric != ForecastMetric.FUMBLES_LOST)
             scored = derive_league_scoring_result(
                 ordinary, rules=state.league.rules, supplemental_observations=(lost[pid],),
-                source="fsffl:single-source-ros-with-first-party-fumbles",
+                source=_SUPPLEMENTED_SINGLE_SOURCE_ROS,
                 model_version=SEASON_COMPARISON_VERSION,
             )
             if scored.authoritative_forecasts:
@@ -124,7 +138,7 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
     available = tuple(runtime.source_observations) if runtime is not None else ()
     current_ids = {
         row.player_id for row in runtime.fantasy_point_forecasts
-        if row.source != "fsffl:single-source-ros-with-first-party-fumbles"
+        if row.source not in {_COMPLETE_SINGLE_SOURCE_ROS, _SUPPLEMENTED_SINGLE_SOURCE_ROS}
     } if runtime else set()
     source_ready = bool(getattr(runtime, "successful_source_ids", ()))
     injured = injured_no_projection_receipts(

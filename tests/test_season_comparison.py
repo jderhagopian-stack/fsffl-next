@@ -193,6 +193,39 @@ def test_single_source_ros_requires_first_party_fumbles_completion(monkeypatch):
     assert not complete_comparison_ros(state, runtime, stats_source=Stats(), completed=2, as_of=NOW).fantasy_point_forecasts
 
 
+    # A later complete provider must beat an earlier partial provider. Preserve
+    # its actual lost-fumble forecast, without asking for FSFFL's supplement.
+    complete_source = "second-provider"
+    complete = tuple(row.model_copy(update={"source": complete_source}) for row in rows)
+    provider_lost = lost.model_copy(update={
+        "source": complete_source, "distribution": ForecastDistribution(mean=1, stddev=0),
+    })
+
+    calls.clear()
+
+    def record_unexpected_supplement(*args, **kwargs):
+        calls.append(kwargs["eligible_player_ids"])
+        return ()
+
+    monkeypatch.setattr(module, 'build_current_ros_fumbles_lost_supplement_observations',
+                        record_unexpected_supplement)
+    complete_runtime = runtime.model_copy(update={
+        "source_observations": (*rows, *complete, provider_lost),
+    })
+    from fsffl.forecast.participation import SINGLE_SOURCE_COMPLETION_EFFECTIVE_AT
+    output = complete_comparison_ros(
+        state, complete_runtime, stats_source=Stats(), completed=2,
+        as_of=max(NOW, SINGLE_SOURCE_COMPLETION_EFFECTIVE_AT),
+    )
+    assert len(output.fantasy_point_forecasts) == 1
+    forecast = output.fantasy_point_forecasts[0]
+    assert forecast.distribution.mean == 18
+    assert forecast.source == "fsffl:single-source-ros-complete"
+    assert forecast.provenance.source.endswith("[second-provider]")
+    assert not calls
+    assert module.outlook_evidence_labels(forecast, "governed_ros")["low_confidence"]
+
+
 def test_finished_season_has_actuals_only_and_never_acquires_ros(monkeypatch):
     state = _state().model_copy(update={'completed_through_week': 18})
     class FinishedStats(Stats):
