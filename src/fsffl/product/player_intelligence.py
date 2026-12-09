@@ -21,7 +21,9 @@ from fsffl.providers.sleeper_weekly_stats import SleeperWeeklyStatLine, SleeperW
 from fsffl.state.models import LeagueRules, Player, Position
 from fsffl.value.shapley_intrinsic_contract import ShapleyIntrinsicContract
 
-from .qualified_y23_continuity import display_y23_source, read_exact_owned_y23
+from .qualified_y23_continuity import (
+    display_y23_source, qualified_y23_cache_key, read_exact_owned_y23,
+)
 from .runtime import UserRuntimeContext
 from .value_lens_evidence import build_governed_value_lens_evidence
 from .value_presentation import build_value_presentation_coordinate
@@ -152,6 +154,7 @@ class PlayerFutureForecastCache:
         self._league_id: str | None = None
         self._cached_rules_fingerprint: str | None = None
         self._cached_user_id: str | None = None
+        self._qualified_entry = None  # Single positive, immutable, owner-bound contract.
 
     @staticmethod
     def _runtime_rules_fingerprint(runtime: UserRuntimeContext) -> str | None:
@@ -292,9 +295,15 @@ class PlayerFutureForecastCache:
                 if self._retention_validator is None
                 else bool(self._retention_validator(runtime))
             )
-            qualified = read_exact_owned_y23(self._persistence_store, runtime) if retain else None
-            if qualified is not None:
-                return qualified, "current"
+            qualified_key = qualified_y23_cache_key(runtime) if retain else None
+            if qualified_key is not None:
+                cached = self._qualified_entry
+                if cached is not None and cached[:2] == (runtime.user_id, qualified_key):
+                    return cached[2], "current"
+                qualified = read_exact_owned_y23(self._persistence_store, runtime)
+                if qualified is not None:
+                    self._qualified_entry = runtime.user_id, qualified_key, qualified
+                    return qualified, "current"
             if (
                 state is None
                 or evidence is None
@@ -368,14 +377,18 @@ class PlayerFutureForecastCache:
         """Release only this user's process-local future Forecast contract copy."""
 
         with self._lock:
+            released = 0
+            if self._qualified_entry is not None and self._qualified_entry[0] == user_id:
+                self._qualified_entry = None
+                released = 1
             if self._cached_user_id != user_id or self._contract is None:
-                return 0
+                return released
             self._key = None
             self._contract = None
             self._league_id = None
             self._cached_rules_fingerprint = None
             self._cached_user_id = None
-            return 1
+            return released + 1
 
     def get(self, runtime: UserRuntimeContext) -> FutureForecastContract | None:
         contract, _freshness = self.resolve(runtime)
