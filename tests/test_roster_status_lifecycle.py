@@ -80,6 +80,7 @@ def test_actual_status_disclosure_tracks_work_and_preserves_real_warnings():
       fsfflMyTeamState.valueLenses.fsffl_intrinsic.status='ready';
       fsfflRenderSharedReadiness();
       assert.match(container.innerHTML,/Full-season projections use preseason estimates/);
+      assert.match(container.innerHTML,/Roster Intrinsic<\\/b> Available/);
       assert.doesNotMatch(container.innerHTML,/Calculating roster values|Some estimates are missing/);
       capabilities.forecast.evidence_basis='live_full_season';
       capabilities.forecast.status='full';
