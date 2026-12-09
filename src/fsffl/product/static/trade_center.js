@@ -68,7 +68,10 @@ function mobileTradePackage(editable=false){
     return {side,team:team?.display_name,terms};
   });
   if(sides.some(s=>!s)||!editable&&!sides.some(s=>s.terms.length))return '';
-  return '<section class="deal-ticket"><header><small>Active package</small><b>'+m.esc(tradeSideTeam('focal')?.display_name)+' ⇄ '+m.esc(tradeSideTeam('counterparty')?.display_name||'Select a partner')+'</b></header><div class="mf-package">'+
+  const focalName=m.esc(tradeSideTeam('focal')?.display_name);
+  const partnerName=tradeSideTeam('counterparty')?.display_name;
+  const matchup=partnerName?focalName+' ⇄ '+m.esc(partnerName):focalName;
+  return '<section class="deal-ticket"><header><small>Active package</small><b>'+matchup+'</b></header><div class="mf-package">'+
     sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.asset_kind==='pick'?'Draft right':a.detail||'Player')+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
     (editable?'<button type="button" data-deal-edit="'+s.side+'">+ Add or edit</button>':'')+'</article>').join('')+'</div></section>';
 }
@@ -112,8 +115,13 @@ function updateAnalyzeTradeState(){const button=qs('#analyze-trade');if(!button)
 function invalidateTradeScenario(){tradeUiState.draftRevision+=1;if(window.fsfflStudioEnabled)window.dispatchEvent(new Event('fsffl:trade-draft-invalidated'));window.fsfflLastQuickFrontier=null;['#simulate-trade','#explore-price'].forEach(selector=>{const button=qs(selector);if(button){button.disabled=true;button.textContent=selector==='#simulate-trade'?'Simulate impact':'Explore price frontier'}});['#trade-simulation-result','#trade-frontier-result'].forEach(selector=>{const target=qs(selector);if(target)target.innerHTML=''})}
 function toggleTradeAsset(side,assetRef){const selected=selectedRefs(side);selected.has(assetRef)?selected.delete(assetRef):selected.add(assetRef);invalidateTradeScenario();renderTradeDraftSide(side);renderTradeAssetList(side);updateAnalyzeTradeState();renderTradeAnalysisNotice()}
 
+function tradePartnerPrompt(select){
+  return select.closest('.deal-partner')?'Select a partner':'Choose a team';
+}
 function renderTradeCounterparties(){
-  const select=qs('#counterparty-select');if(!select||!tradeUiState.browser)return;select.innerHTML='<option value="">Choose a team</option>';
+  const select=qs('#counterparty-select');if(!select||!tradeUiState.browser)return;const placeholder=document.createElement('option');
+  placeholder.value='';placeholder.textContent=tradePartnerPrompt(select);
+  select.replaceChildren(placeholder);
   tradeUiState.browser.counterparties.forEach(team=>{const option=document.createElement('option');option.value=team.team_id;option.textContent=team.display_name;if(team.team_id===tradeUiState.counterpartyTeamId)option.selected=true;select.appendChild(option)});
   qs('#focal-trade-team').textContent=tradeUiState.browser.focal_team.display_name;qs('#counterparty-trade-team').textContent=currentCounterparty()?.display_name||'Counterparty';
 }

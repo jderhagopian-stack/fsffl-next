@@ -384,7 +384,15 @@
         switcher.onclick=e=>{const b=e.target.closest('[data-deal-side]');if(b)side(b.dataset.dealSide);};
         screen.addEventListener('click',e=>{
           const edit=e.target.closest('[data-deal-edit]'),remove=e.target.closest('[data-deal-remove]');
-          if(edit){side(edit.dataset.dealEdit);openTradeBuilder();const filter=grid.querySelector('#'+edit.dataset.dealEdit+'-asset-filter');filter?.focus({preventScroll:true});}
+          if(edit){
+            if(edit.dataset.dealEdit==='counterparty'&&!currentCounterparty()){
+              const picker=screen.querySelector('#counterparty-select');
+              picker?.scrollIntoView({block:'nearest'});
+              picker?.focus({preventScroll:true});
+              return;
+            }
+            side(edit.dataset.dealEdit);openTradeBuilder();const filter=grid.querySelector('#'+edit.dataset.dealEdit+'-asset-filter');filter?.focus({preventScroll:true});
+          }
           if(remove){toggleTradeAsset(remove.dataset.side,remove.dataset.dealRemove);screen.querySelector('[data-deal-edit="'+remove.dataset.side+'"]')?.focus({preventScroll:true});}
         });
       }
@@ -398,7 +406,15 @@
       intro.querySelector('[data-mf-discover]').onclick=()=>{window.fsfflSetDeepLinkIntent?.({route:'opportunities',marketTab:'for_you'});window.setRoute('opportunities');};
       intro.querySelector('[data-mf-build]').onclick=openTradeBuilder;
       const picker=screen.querySelector('#counterparty-select');
-      if(picker){const label=picker.closest('label');if(label){label.classList.add('deal-partner');intro.querySelector('.deal-heading').append(label);}}
+      if(picker){
+        const label=picker.closest('label');
+        if(label){
+          label.classList.add('deal-partner');
+          intro.querySelector('.deal-heading').append(label);
+          const placeholder=picker.querySelector('option[value=""]');
+          if(placeholder)placeholder.textContent=tradePartnerPrompt(picker);
+        }
+      }
       intro.querySelector('[data-mf-evaluate]').onclick=()=>revealTradeTarget(screen,'evaluate');
       intro.querySelector('[data-mf-negotiate]').onclick=()=>revealTradeTarget(screen,'negotiate');
       refreshMobilePackage();
