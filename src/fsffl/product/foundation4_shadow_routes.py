@@ -168,7 +168,9 @@ def install_career_intrinsic_routes(
     career_record_loader=None,
     current_intrinsic_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
 ) -> None:
-    read_record = career_record_loader or coordinator.current
+    def read_record(context):
+        return (career_record_loader(context) if career_record_loader is not None
+                else coordinator.current(context))
 
     def _record(user_id: str):
         context = runtime_store.get(user_id)
@@ -296,8 +298,8 @@ def install_career_intrinsic_routes(
         # Derive the 3-Year view from Career's retained Current Y1-Y3 values.
         # This bounded owner lookup is memory-only and never starts a build.
         career_record = (
-            coordinator.completed_for_state(context)
-            if coordinator is not None else None
+            career_record_loader(context) if career_record_loader is not None
+            else coordinator.completed_for_state(context) if coordinator is not None else None
         )
         if career_record is not None and career_record.league_state_id != state_id:
             career_record = None
