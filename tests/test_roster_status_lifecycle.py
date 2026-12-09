@@ -69,8 +69,8 @@ def test_actual_status_disclosure_tracks_work_and_preserves_real_warnings():
       let html=container.innerHTML;
       assert.match(html,/Calculating roster values/);
       assert.match(html,/Roster Intrinsic<\\/b> Calculating/);
-      assert.match(html,/Using preseason projections/);
-      assert.match(html,/Simulation<\\/b> Full/);
+      assert.match(html,/Full-season projections<\\/b> Preseason estimates/);
+      assert.match(html,/Playoff and title odds<\\/b> Available/);
       assert.doesNotMatch(html,/7 \\/ 7|Roster Intrinsic<\\/b> Unavailable|Some projections unavailable/);
       capabilities.roster_value_build.status='failed';
       fsfflRenderSharedReadiness();
@@ -79,7 +79,7 @@ def test_actual_status_disclosure_tracks_work_and_preserves_real_warnings():
       capabilities.roster_value_build.status='completed';
       fsfflMyTeamState.valueLenses.fsffl_intrinsic.status='ready';
       fsfflRenderSharedReadiness();
-      assert.match(container.innerHTML,/Using preseason projections/);
+      assert.match(container.innerHTML,/Full-season projections use preseason estimates/);
       assert.doesNotMatch(container.innerHTML,/Calculating roster values|Some estimates are missing/);
       capabilities.forecast.evidence_basis='live_full_season';
       capabilities.forecast.status='full';

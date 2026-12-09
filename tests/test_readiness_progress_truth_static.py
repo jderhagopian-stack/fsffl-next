@@ -225,7 +225,7 @@ def test_readiness_as_of_is_derived_from_governed_payload_not_browser_now() -> N
 
 def test_mobile_readiness_scopes_current_capabilities_and_preserves_build_phase_detail() -> None:
     source = _shell()
-    assert "fsfflCapabilityChip('Current Forecast','forecast')" in source
+    assert "fsfflCapabilityChip('Full-season projections','forecast')" in source
     assert "fsfflCapabilityChip('Current Value','current_value')" in source
     assert "['Intrinsic','intrinsic']" in source
     assert "['Simulation','simulation']" in source

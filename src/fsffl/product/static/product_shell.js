@@ -275,7 +275,7 @@ function fsfflCapabilityDisplay(status){
 function fsfflCapabilityChip(label,key){
   const status=key==='intrinsic'&&fsfflRosterIntrinsicUnavailable()?'unavailable':fsfflCapabilityStatus(key);
   const display=key==='forecast'&&fsfflCapabilityReadiness()?.forecast?.evidence_basis==='preseason_baseline'
-    ?'Using preseason projections':fsfflCapabilityDisplay(status);
+    ?'Preseason estimates':key==='simulation'&&status==='full'?'Available':fsfflCapabilityDisplay(status);
   return '<span class="fsffl-capability-chip '+fsfflSharedReadinessEscape(status)+'"><b>'+fsfflSharedReadinessEscape(label)+'</b> '+fsfflSharedReadinessEscape(display)+'</span>';
 }
 function fsfflMobileCapabilityException(status){
@@ -302,7 +302,7 @@ function fsfflReadinessHeadline(status){
   if(status.failed)return 'Refresh needs attention';
   if(status.rosterCalculating)return 'Calculating roster values';
   if(status.capabilities?.roster_value_build?.status==='failed'&&fsfflRosterIntrinsicUnavailable())return 'Roster values couldn’t be calculated';
-  if(status.capabilities?.forecast?.evidence_basis==='preseason_baseline')return 'Using preseason projections';
+  if(status.capabilities?.forecast?.evidence_basis==='preseason_baseline')return 'Full-season projections use preseason estimates';
   if(status.complete)return 'Intelligence current';
   return status.partial?'Some estimates are missing':'View update status';
 }
@@ -313,7 +313,7 @@ function fsfflSharedReadinessMarkup(status=fsfflSharedReadinessSnapshot()){
     ?'<button type="button" class="fsffl-shared-readiness-refresh" disabled aria-disabled="true">Refreshing…</button>'
     :'<button type="button" class="fsffl-shared-readiness-refresh">Refresh Intelligence</button>';
   const rosterChip=status.rosterCalculating?'<span class="fsffl-capability-chip building"><b>Roster Intrinsic</b> Calculating</span>':'';
-  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+rosterChip+'</span>';
+  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Full-season projections','forecast')+fsfflCapabilityChip('Playoff and title odds','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+rosterChip+'</span>';
   const asOf=status.asOf?' · As of '+status.asOf:'';
   const updateHasFullPublished=Boolean(status?.capabilities?.overall_status==='full');
   const mobilePrimary=status.updating
@@ -435,6 +435,9 @@ function installFsfflSharedReadinessStyles(){
   const style=document.createElement('style');
   style.id='fsffl-shared-readiness-style';
   style.textContent='.fsffl-sync-state.fsffl-shared-readiness-host{box-sizing:border-box;margin:8px 18px 0!important;max-width:calc(100% - 36px);min-height:32px!important;padding:0 11px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#0a1120!important;display:block!important;pointer-events:auto;overflow:hidden}.fsffl-shared-readiness-strip{--fsffl-readiness:0%;position:relative;display:grid;grid-template-columns:14px auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:31px;padding:6px 0 7px;color:#8fa8bd;font-size:9px;line-height:1.2;overflow:hidden}.fsffl-shared-readiness-strip:after{content:"";position:absolute;left:0;bottom:0;width:var(--fsffl-readiness);height:2px;background:#38bdf8;transition:width .25s ease}.fsffl-shared-readiness-strip.complete:after{background:#35d399}.fsffl-shared-readiness-strip.partial:after{background:#f0b35a}.fsffl-shared-readiness-strip.failed:after{background:#ef6478}.fsffl-shared-readiness-mark{font-size:8px;color:#38bdf8}.fsffl-shared-readiness-strip.complete .fsffl-shared-readiness-mark{color:#35d399}.fsffl-shared-readiness-strip.partial .fsffl-shared-readiness-mark{color:#f0c47c}.fsffl-shared-readiness-strip.failed .fsffl-shared-readiness-mark{color:#ef6478}.fsffl-shared-readiness-strip strong{font-size:9px;color:#c7d7e5;white-space:nowrap}.fsffl-shared-readiness-copy{min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal}.fsffl-capability-summary{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}.fsffl-capability-chip{display:inline-flex;gap:3px;border:1px solid var(--line);border-radius:999px;padding:2px 5px;font-size:8px;color:#8fa8bd}.fsffl-capability-chip.full{color:#7ee2ba}.fsffl-capability-chip.partial_provisional{color:#f0c47c}.fsffl-capability-chip.unavailable{color:#c7a1a8}.fsffl-readiness-mobile-step{display:none}.fsffl-shared-readiness-refresh{pointer-events:auto;position:relative;z-index:1;justify-self:end;white-space:nowrap;min-width:max-content;padding:4px 8px;line-height:1}@media(max-width:760px){.fsffl-sync-state.fsffl-shared-readiness-host{margin:7px 10px 0!important;max-width:calc(100% - 20px);min-height:0!important;padding:0 9px!important}.fsffl-shared-readiness-strip{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status refresh" "detail detail";gap:3px 8px;min-height:0;padding:6px 0 7px;overflow:hidden}.fsffl-shared-readiness-mark{display:none}.fsffl-shared-readiness-strip strong{grid-area:status;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fsffl-readiness-desktop-step{display:none}.fsffl-readiness-mobile-step{display:inline}.fsffl-shared-readiness-copy{grid-area:detail;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;word-break:normal}.fsffl-capability-summary{display:none!important}.fsffl-shared-readiness-strip.complete .fsffl-shared-readiness-copy,.fsffl-shared-readiness-strip.partial .fsffl-shared-readiness-copy,.fsffl-shared-readiness-strip.failed .fsffl-shared-readiness-copy{display:none}.fsffl-shared-readiness-refresh{grid-area:refresh;align-self:center;padding:4px 6px;font-size:8px}}';
+  // The compact standalone strip can hide details; the explicitly opened
+  // phone disclosure must show all independent states, including mixed ones.
+  style.textContent+=`@media(max-width:760px){.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip{grid-template-columns:minmax(0,1fr);grid-template-areas:"detail" "refresh";gap:8px;padding:4px 0 9px}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip>strong{display:none}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip .fsffl-shared-readiness-copy{display:block;white-space:normal;overflow:visible;font-size:11px;color:var(--text,#233d56)}.intel-disclosure[open] .mf-status-panel .fsffl-capability-summary{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:7px}.intel-disclosure[open] .mf-status-panel .fsffl-capability-chip{display:flex;flex-wrap:wrap;gap:4px 7px;width:fit-content;max-width:100%;box-sizing:border-box;white-space:normal;font-size:11px;color:inherit}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-refresh{font-size:11px}}`;
   document.head.appendChild(style);
   const asOfStyle=document.createElement('style');
   asOfStyle.id='fsffl-readiness-asof-style';
