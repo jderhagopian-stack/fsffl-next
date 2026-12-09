@@ -162,6 +162,7 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
     from .participation import (
         recorded_status_based_zero_ros_evidence, recorded_ytd_only_year_one_evidence,
         recorded_ir_no_projection_year_one_evidence, injured_no_projection_receipts, _unsigned_ytd_override,
+        PRACTICE_SQUAD_POLICY_VERSION, practice_squad_no_projection_receipt,
     )
     from fsffl.providers.nfl_status_evidence import recorded_nfl_role_receipts
     official = recorded_status_based_zero_ros_evidence(state, as_of=as_of)
@@ -208,6 +209,17 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
             receipt.validate()
             kind, message, assumption = "verified_unavailable", "Recorded season unavailability: no remaining production expected.", False
             source, version, observed = receipt.source, receipt.source_version, receipt.observed_at
+        elif player.position == Position.QB and (receipt := practice_squad_no_projection_receipt(
+            pid, receipts=ytd, available_projection_rows=available, source_ready=source_ready,
+        )) is not None:
+            # Independently verified NFL status is not the feed-only omission rule.
+            receipt.validate()
+            kind, message, assumption = (
+                "practice_squad_no_projection",
+                "Verified practice squad with no projection: actuals only; no additional production assumed.",
+                True,
+            )
+            source, version, observed = receipt.source, receipt.source_version, receipt.observed_at
         elif player.position == Position.QB:
             if qb_coverage is None:
                 continue  # An incomplete QB feed cannot authorize the QB fallback.
@@ -221,7 +233,6 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
         else:
             if pid in projected_ids:
                 continue  # IR/role assumptions cannot override available source rows.
-            from .participation import PRACTICE_SQUAD_POLICY_VERSION, practice_squad_no_projection_receipt
             receipt = ytd.get(pid)
             if receipt is not None and receipt.source_version.startswith(PRACTICE_SQUAD_POLICY_VERSION):
                 receipt = practice_squad_no_projection_receipt(pid, receipts=ytd,
