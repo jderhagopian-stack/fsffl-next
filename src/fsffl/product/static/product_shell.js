@@ -358,8 +358,8 @@ function fsfflRenderSharedReadiness(){
     const focused=node.contains(document.activeElement);
     node.innerHTML='<details class="intel-disclosure"'+(expanded?' open':'')+'><summary aria-label="'+fsfflSharedReadinessEscape(label)+'" title="'+fsfflSharedReadinessEscape(label)+'">Status</summary><div class="mf-status-panel"><strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body+'</div></details>';
     if(focused)node.querySelector('summary')?.focus({preventScroll:true});
-    node.querySelector('summary')?.addEventListener('click',()=>{
-      if(expanded||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
+    if(!expanded)node.querySelector('details')?.addEventListener('toggle',event=>{
+      if(!event.currentTarget.open||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
       // A roster calculation can start just after the core update finishes.
       // Opening Status reads its current lifecycle rather than the last frame.
       void fsfflPollSharedReadinessOnce().then(()=>{
