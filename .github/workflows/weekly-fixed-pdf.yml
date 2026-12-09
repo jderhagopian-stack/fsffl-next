@@ -1,0 +1,39 @@
+name: Weekly fixed PDF export
+on:
+  pull_request:
+    paths:
+      - "src/fsffl/product/static/weekly*.js"
+      - "src/fsffl/product/static/vendor/html2canvas*"
+      - "tests/browser/check_weekly_pdf.mjs"
+      - ".github/workflows/weekly-fixed-pdf.yml"
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      WEEKLY_PLAYWRIGHT_DIR: ${{ runner.temp }}/weekly-playwright
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser test tools
+        run: |
+          npm install --prefix "$WEEKLY_PLAYWRIGHT_DIR" --no-audit --no-fund playwright@1.56.1
+          "$WEEKLY_PLAYWRIGHT_DIR/node_modules/.bin/playwright" install --with-deps chromium webkit
+          if ! command -v pdfinfo; then
+            sudo apt-get update -q
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Generate and parse the actual application PDFs
+        run: |
+          node tests/browser/check_weekly_pdf.mjs
+          for pdf in weekly-pdf-artifacts/*.pdf; do
+            pdfinfo "$pdf" | tee "$pdf.info"
+            test "$(awk '/^Pages:/ {print $2}' "$pdf.info")" = 11
+            test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = 11
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-fixed-pdf-synthetic-reports
+          path: weekly-pdf-artifacts/*.pdf
+          retention-days: 7
