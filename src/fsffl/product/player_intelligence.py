@@ -21,6 +21,7 @@ from fsffl.providers.sleeper_weekly_stats import SleeperWeeklyStatLine, SleeperW
 from fsffl.state.models import LeagueRules, Player, Position
 from fsffl.value.shapley_intrinsic_contract import ShapleyIntrinsicContract
 
+from .qualified_y23_continuity import read_exact_owned_y23
 from .runtime import UserRuntimeContext
 from .value_lens_evidence import build_governed_value_lens_evidence
 from .value_presentation import build_value_presentation_coordinate
@@ -291,6 +292,9 @@ class PlayerFutureForecastCache:
                 if self._retention_validator is None
                 else bool(self._retention_validator(runtime))
             )
+            qualified = read_exact_owned_y23(self._persistence_store, runtime) if retain else None
+            if qualified is not None:
+                return qualified, "current"
             if (
                 state is None
                 or evidence is None

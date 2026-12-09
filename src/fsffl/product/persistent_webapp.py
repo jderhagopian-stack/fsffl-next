@@ -98,6 +98,9 @@ from .player_intelligence_routes import (
 )
 from .phase1_latency import install_phase1_latency_routes
 from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
+from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
+    publish_owned_y23, read_exact_owned_y23)
+from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
     provide_vnext_future_forecast_contract,
@@ -813,7 +816,8 @@ def _published_discovery_horizon_provider(context, player_ids):
 
 def _saved_trade_annual_forecast(runtime):
     # Read the exact retained connected projection. Never start a Forecast job.
-    return read_exact_saved_future(
+    qualified = read_exact_owned_y23(_persistence_store, runtime)
+    return qualified if qualified is not None else read_exact_saved_future(
         _persistence_store, runtime,
         _player_future_forecast_cache._continuity_model_version(),
         VNEXT_FORECAST_VERSION,
@@ -2230,9 +2234,42 @@ app.state.presentation_preparer = _prepare_presentation_for_user
 app.state.presentation_retry_preparer = lambda user, context: _prepare_presentation_for_user(
     user, context, retry_incomplete=True,
 )
+def _compose_owned_working_generation(user_id, context):
+    """Run optional Y2/Y3 preparation only on the admitted working generation."""
+    load_receipt = getattr(app.state, "qualified_y23_evidence_provider", None)
+    if _qualified_y23_enabled(user_id) and callable(load_receipt):
+        try:
+            if read_exact_owned_y23(_persistence_store, context) is None:
+                ready = load_receipt(context)
+                if ready is not None:
+                    capture, receipt, contract = ready
+                    publish_owned_y23(
+                        _persistence_store, context, capture=capture, receipt=receipt,
+                        candidate=contract, owns_state=_execution_state_scope_owned,
+                    )
+        except Exception as exc:
+            # Preserve incumbent publication and current Forecast on refusal.
+            _logger.warning("Qualified Y2/Y3 sidecar unavailable type=%s", type(exc).__name__)
+    return _compose_presentation_for_user(user_id, context)
+
+
+def _load_qualified_y23_inputs(context):
+    # That separate input owner must verify intended-use, NFL finality and
+    # immutable source/identity/annual-anchor receipts before returning a bundle.
+    loader = getattr(app.state, "qualified_y23_input_loader", None)
+    return (loader(context) if callable(loader)
+            else load_prequalified_y23_input(_persistence_store, context))
+
+
+app.state.qualified_y23_evidence_provider = QualifiedY23Provider(
+    _load_qualified_y23_inputs,
+    lambda context: _player_future_forecast_cache.resolve(context)[0],
+)
+
+
 # The generic publication owner acquires heavy admission before its sequence
-# lock, then invokes this composer without nesting a second heavy claim.
-app.state.presentation_promoter = _compose_presentation_for_user
+# lock. Startup restore and Dynasty re-publication continue to use saved reads.
+app.state.presentation_promoter = _compose_owned_working_generation
 
 
 def _run_lightweight_startup_restore() -> None:
@@ -2323,11 +2360,7 @@ def _run_lightweight_startup_restore() -> None:
                     with _runtime_store.publication_sequence(_beta_restore_user):
                         context = _runtime_store.get(_beta_restore_user)
                         if context.league_state is not None and context.publication_generation_id:
-                            future = read_exact_saved_future(
-                                _persistence_store, context,
-                                _player_future_forecast_cache._continuity_model_version(),
-                                VNEXT_FORECAST_VERSION,
-                            )
+                            future = _saved_trade_annual_forecast(context)
                             save_profile(_persistence_store, _beta_restore_user, context, future)
         except Exception as exc:
             _logger.warning("Optional franchise profile restore failed type=%s", type(exc).__name__)
