@@ -358,3 +358,44 @@ assert.doesNotMatch(cover,/One spot. Three teams.|All eyes are on the last ticke
 assert.match(post,/<h3>The regular season, in the books<\/h3>/);
 """
     subprocess.run(["node", "-e", script, str(source)], check=True)
+
+
+def test_weekly_print_stages_one_content_height_block_per_section():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js").read_text(encoding="utf-8")
+    script = r"""
+const vm = require('node:vm'), assert = require('node:assert/strict');
+const source = require('node:fs').readFileSync(0, 'utf8');
+class Element {
+  constructor() { this.children = []; this.dataset = {}; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+}
+const context = vm.createContext({window:{},document:{createElement:()=>new Element(),head:{append(){}}}});
+vm.runInContext(source, context);
+const {style} = vm.runInContext('({stage:stageWeeklyPrint, style:weeklyReportStyle})', context);
+const stage = vm.runInContext('stageWeeklyPrint', context);
+const cover = new Element(), sections = Array.from({length:11}, (_,i)=>{
+  const section = new Element();
+  section.dataset.weeklySection = 'Section '+(i+1);
+  return section;
+});
+const article = new Element(), clone = new Element();
+clone.dataset = {weeklyDate:'Dec 8', weeklyIssue:'2026 · Week 14'};
+clone.querySelector = selector => selector === '.weekly-cover' ? cover : {remove(){}};
+clone.querySelectorAll = () => sections;
+article.cloneNode = () => clone;
+const staged = stage(article);
+assert.equal(staged.children[0].children.length, 11);
+for (const [i, page] of staged.children[0].children.entries()) {
+  assert.equal(page.children[1], sections[i]);
+  assert.equal(page.children[2].className, 'weekly-running-foot');
+  assert.equal(page.children[2].children[1].textContent, 'Section '+(i+1)+' / '+String(i+1).padStart(2,'0'));
+}
+assert.doesNotMatch(style, /min-height:719pt|\.weekly-running-foot\{margin-top:auto/);
+assert.match(style, /weekly-print-sheet \.weekly-page\{display:flow-root/);
+assert.match(style, /weekly-page:not\(:last-child\)\{page-break-after:always;break-after:page/);
+"""
+    subprocess.run([node, "-e", script], input=source, text=True, check=True)

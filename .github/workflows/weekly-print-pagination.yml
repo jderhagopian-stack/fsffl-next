@@ -1,0 +1,23 @@
+name: Weekly PDF pagination
+on:
+  pull_request:
+    paths:
+      - "src/fsffl/product/static/weekly_report.js"
+      - "tests/browser/check_weekly_print.py"
+      - "tests/browser/weekly_print_fixture.js"
+      - ".github/workflows/weekly-print-pagination.yml"
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify page count and complete numbered footers
+        run: |
+          if ! command -v pdftotext; then
+            sudo apt-get update -q
+            sudo apt-get install -y poppler-utils
+          fi
+          python3 tests/browser/check_weekly_print.py

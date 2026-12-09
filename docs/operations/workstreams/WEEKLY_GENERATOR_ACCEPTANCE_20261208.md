@@ -23,3 +23,9 @@ Recap assigns game-specific leads across the entire issue, with a one-use limit 
 The focused selector case checks a six-game slate with overlapping scoring-slump cues and a first win, an incomplete-history negative control, the matchup favorite in both directions, and the final-week score witness. Before promotion, rerender retained issues and verify authenticated iPhone Safari: open the saved PDF, cancel the print sheet, and retry. Test Home Screen mode separately if supported; a successful browser print is not evidence for standalone mode.
 
 A six-game regression includes a 130–130 tie. The schedule-break copy counts only decisive wins (four other winners above 118, not five). The exact JavaScript regression fails on the prior head and passes with the fix.
+
+## December 9 · Safari print pagination
+
+An actual iPhone-exported Week 14 PDF had 22 pages for the 11 intended sections. All 11 section footers appeared on the even-numbered pages, with some section content stranded there as well. The layout reserved a 719-point flex page inside a 720-point named sheet. Browser margins/print headers or flex fragmentation can consume the one point of clearance. The candidate removes the sheet-height floor and pushed-down footer, uses natural-height print blocks with WebKit-compatible page breaks, limits width to the available printable area, and gives the densest profiles/matchups more room. The on-screen Weekly and report data are unchanged. All three loader levels are cache-busted.
+
+Node syntax checks and the extracted test passed (eleven staged natural-height section blocks; no extra wrapper pages; original headings, sections and footers retained). This is not a real-device PDF pass. Release acceptance must print an actual Week 14 issue from iPhone Safari, verify 11 complete section pages including the running footers, cancel and retry, and check desktop print with the same data. Keep this release independent from forecasting.
