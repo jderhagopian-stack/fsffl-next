@@ -489,6 +489,17 @@ def _hosted_capability_readiness(
         record = _shapley_intrinsic_coordinator.readiness_record_for_state(context)
     intrinsic = _intrinsic_readiness_from_record(record)
     payload["intrinsic"] = intrinsic
+    # Roster 3-Year/Career values have a separate owner and may still be
+    # calculating after the core refresh is published. Read only bounded
+    # lifecycle metadata; this status must not load inputs or start a build.
+    if context.league_state is not None:
+        career = _career_intrinsic_coordinator.readiness_record_for_state(context)
+        if career is not None:
+            payload["roster_value_build"] = {
+                "status": career.status.value,
+                "league_state_id": context.league_state.state_id,
+                "publication_generation_id": context.publication_generation_id,
+            }
     required = ("forecast", "simulation", "current_value", "intrinsic")
     statuses = tuple(
         str(payload.get(key, {}).get("status", "unavailable"))

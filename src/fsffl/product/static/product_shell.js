@@ -181,12 +181,21 @@ function fsfflReadinessAsOf(){
   try{return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date)}
   catch(_error){return raw}
 }
+function fsfflRosterValueBuildStatus(){
+  const build=fsfflCapabilityReadiness()?.roster_value_build,context=state?.context;
+  return context?.state_id&&context.publication_generation_id&&build?.league_state_id===context.state_id&&
+    build.publication_generation_id===context.publication_generation_id?build.status:null;
+}
 function fsfflRosterIntrinsicUnavailable(){
-  if(state?.route!=='my_team'||typeof fsfflMyTeamState==='undefined')return false;
+  if(fsfflRosterValueBuildStatus()==='failed')return true;
+  if(fsfflRosterValuesCalculating()||state?.route!=='my_team'||typeof fsfflMyTeamState==='undefined')return false;
   const lens=fsfflMyTeamState.valueLenses,context=state.context;
   return Boolean(context?.state_id&&context.publication_generation_id&&
     lens?.league_state_id===context.state_id&&lens.publication_generation_id===context.publication_generation_id&&
     lens.fsffl_intrinsic?.status==='unavailable');
+}
+function fsfflRosterValuesCalculating(){
+  return ['queued','running'].includes(fsfflRosterValueBuildStatus());
 }
 function fsfflSurfaceReadinessIssue(){
   if(fsfflRosterIntrinsicUnavailable())return 'Roster Intrinsic unavailable';
@@ -197,7 +206,8 @@ function fsfflSharedReadinessSnapshot(){
   if(!context?.league_id)return{connected:false,step:0,total:FSFFL_SHARED_READINESS_STEPS,label:'',failed:false,complete:false,lifecycleComplete:false,partial:false,capabilities,asOf:null};
   const serverFull=capabilities?.overall_status==='full';
   const surfaceIssue=fsfflSurfaceReadinessIssue();
-  const capabilityFull=serverFull&&!surfaceIssue;
+  const rosterCalculating=fsfflRosterValuesCalculating();
+  const capabilityFull=serverFull&&!surfaceIssue&&!rosterCalculating;
   const asOf=fsfflReadinessAsOf();
   if((job?.status==='failed'||job?.phase==='failed'||job?.status==='interrupted'||job?.phase==='interrupted')&&capabilityFull){
     fsfflSharedReadinessState.lastStep=FSFFL_SHARED_READINESS_STEPS;
@@ -215,7 +225,7 @@ function fsfflSharedReadinessSnapshot(){
       :(blockedStage==='forecast'&&rosterUsable
         ?'Forecast blocked — roster State remains usable'
         :(blockedStage?blockedStage.replaceAll('_',' ')+' blocked — current State remains usable':'Intelligence refresh needs attention'));
-    return{connected:true,step:Math.max(1,Math.min(FSFFL_SHARED_READINESS_STEPS,failedPhaseStep)),total:FSFFL_SHARED_READINESS_STEPS,label,failed:true,complete:false,lifecycleComplete:true,partial:capabilities?.overall_status==='partial'||Boolean(surfaceIssue),capabilities,asOf};
+    return{connected:true,step:Math.max(1,Math.min(FSFFL_SHARED_READINESS_STEPS,failedPhaseStep)),total:FSFFL_SHARED_READINESS_STEPS,label,failed:true,complete:false,lifecycleComplete:true,partial:capabilities?.overall_status==='partial'||Boolean(surfaceIssue),rosterCalculating,capabilities,asOf};
   }
   if(job&&fsfflSharedReadinessPhases[job.phase]){
     const [step,phaseLabel]=fsfflSharedReadinessPhases[job.phase];
@@ -224,9 +234,9 @@ function fsfflSharedReadinessSnapshot(){
     const partial=lifecycleComplete&&!capabilityFull;
     const lastGoodAvailable=Boolean(capabilities?.served_last_good?.available);
     const label=lifecycleComplete
-      ?(capabilityFull?'Build complete · Current core runtime fully available · product intelligence verified':surfaceIssue?'Build complete · '+surfaceIssue:'Build complete · intelligence partially available')
+      ?(capabilityFull?'League update complete':rosterCalculating?'League updated · roster values still calculating':surfaceIssue?'League updated · '+surfaceIssue:'League updated · see availability below')
       :phaseLabel+(capabilityFull?' · Current intelligence remains available':lastGoodAvailable?' · Last-good available':'');
-    return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:lifecycleComplete&&capabilityFull,lifecycleComplete,partial,updating:!lifecycleComplete,capabilities,asOf};
+    return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:lifecycleComplete&&capabilityFull,lifecycleComplete,partial,updating:!lifecycleComplete,rosterCalculating,capabilities,asOf};
   }
   const reconciliationActive=Boolean(capabilities?.publication?.working_generation_active);
   const rebuilding=capabilities?.overall_status==='rebuilding';
@@ -239,6 +249,7 @@ function fsfflSharedReadinessSnapshot(){
   const intrinsicStatus=fsfflCapabilityStatus('intrinsic');
   const label=reconciliationActive&&capabilityFull
     ?'Current intelligence remains available · update in progress'
+    :rosterCalculating?'Roster values still calculating'
     :capabilityFull
       ?'Current core runtime fully available · product intelligence verified'
       :rebuilding
@@ -255,7 +266,7 @@ function fsfflSharedReadinessSnapshot(){
               :!context?.simulation_ready?'Simulation unavailable under current authority'
               :!context?.value_ready?'Building market values…'
               :'Intelligence partially available';
-  return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:capabilityFull&&!reconciliationActive,lifecycleComplete:capabilityFull&&!reconciliationActive,partial:capabilities?.overall_status==='partial'||rebuilding||Boolean(surfaceIssue),rebuilding,updating:reconciliationActive,capabilities,asOf};
+  return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:capabilityFull&&!reconciliationActive,lifecycleComplete:capabilityFull&&!reconciliationActive,partial:capabilities?.overall_status==='partial'||rebuilding||Boolean(surfaceIssue),rebuilding,updating:reconciliationActive,rosterCalculating,capabilities,asOf};
 }
 function fsfflCapabilityDisplay(status){
   if(status==='partial_nonblocking'||status==='non_material_partial')return 'Available with limited coverage';
@@ -263,7 +274,8 @@ function fsfflCapabilityDisplay(status){
 }
 function fsfflCapabilityChip(label,key){
   const status=key==='intrinsic'&&fsfflRosterIntrinsicUnavailable()?'unavailable':fsfflCapabilityStatus(key);
-  const display=fsfflCapabilityDisplay(status);
+  const display=key==='forecast'&&fsfflCapabilityReadiness()?.forecast?.evidence_basis==='preseason_baseline'
+    ?'Using preseason projections':fsfflCapabilityDisplay(status);
   return '<span class="fsffl-capability-chip '+fsfflSharedReadinessEscape(status)+'"><b>'+fsfflSharedReadinessEscape(label)+'</b> '+fsfflSharedReadinessEscape(display)+'</span>';
 }
 function fsfflMobileCapabilityException(status){
@@ -285,21 +297,33 @@ function fsfflMobileCapabilityException(status){
   }
   return 'Some governed capabilities unavailable';
 }
+function fsfflReadinessHeadline(status){
+  if(status.updating||status.rebuilding)return 'Updating intelligence';
+  if(status.failed)return 'Refresh needs attention';
+  if(status.rosterCalculating)return 'Calculating roster values';
+  if(status.capabilities?.roster_value_build?.status==='failed'&&fsfflRosterIntrinsicUnavailable())return 'Roster values couldn’t be calculated';
+  if(status.capabilities?.forecast?.evidence_basis==='preseason_baseline')return 'Using preseason projections';
+  if(status.complete)return 'Intelligence current';
+  return status.partial?'Some estimates are missing':'View update status';
+}
 function fsfflSharedReadinessMarkup(status=fsfflSharedReadinessSnapshot()){
   const pct=status.total?Math.max(0,Math.min(100,(status.step/status.total)*100)):0;
   const active=fsfflSharedReadinessJobActive();
   const refreshAction=active
     ?'<button type="button" class="fsffl-shared-readiness-refresh" disabled aria-disabled="true">Refreshing…</button>'
     :'<button type="button" class="fsffl-shared-readiness-refresh">Refresh Intelligence</button>';
-  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+'</span>';
+  const rosterChip=status.rosterCalculating?'<span class="fsffl-capability-chip building"><b>Roster Intrinsic</b> Calculating</span>':'';
+  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+rosterChip+'</span>';
   const asOf=status.asOf?' · As of '+status.asOf:'';
   const updateHasFullPublished=Boolean(status?.capabilities?.overall_status==='full');
   const mobilePrimary=status.updating
     ?(updateHasFullPublished?'◐ Intelligence update running · current generation available':'◐ Intelligence update running')
-    :status.complete
+    :status.rosterCalculating
+      ?'◐ Calculating roster values'
+      :status.complete
       ?'✓ Intelligence current'
       :(status.rebuilding?'◐ State current · intelligence rebuilding':status.partial?'◐ Intelligence partial · '+fsfflMobileCapabilityException(status):status.failed?'Intelligence needs attention':status.step+' / '+status.total);
-  return '<div class="fsffl-shared-readiness-strip '+(status.complete?'complete ':'')+(status.partial?'partial ':'')+(status.failed?'failed':'')+'" role="status" aria-live="polite" style="--fsffl-readiness:'+pct.toFixed(1)+'%"><span class="fsffl-shared-readiness-mark" aria-hidden="true">'+(status.complete?'✓':status.partial?'◐':'●')+'</span><strong><span class="fsffl-readiness-desktop-step">'+status.step+' / '+status.total+' build</span><span class="fsffl-readiness-mobile-step">'+fsfflSharedReadinessEscape(mobilePrimary)+'</span></strong><span class="fsffl-shared-readiness-copy">'+fsfflSharedReadinessEscape(status.label)+(status.asOf?'<span class="fsffl-readiness-asof">As of '+fsfflSharedReadinessEscape(status.asOf)+'</span>':'')+chips+'</span>'+refreshAction+'</div>';
+  return '<div class="fsffl-shared-readiness-strip '+(status.complete?'complete ':'')+(status.partial?'partial ':'')+(status.failed?'failed':'')+'" role="status" aria-live="polite" style="--fsffl-readiness:'+pct.toFixed(1)+'%"><span class="fsffl-shared-readiness-mark" aria-hidden="true">'+(status.complete?'✓':status.partial?'◐':'●')+'</span><strong><span class="fsffl-readiness-desktop-step">'+(status.lifecycleComplete?'':status.step+' / '+status.total)+'</span><span class="fsffl-readiness-mobile-step">'+fsfflSharedReadinessEscape(mobilePrimary)+'</span></strong><span class="fsffl-shared-readiness-copy">'+fsfflSharedReadinessEscape(status.label)+(status.asOf?'<span class="fsffl-readiness-asof">As of '+fsfflSharedReadinessEscape(status.asOf)+'</span>':'')+chips+'</span>'+refreshAction+'</div>';
 }
 function fsfflSharedReadinessHost(){
   let node=document.querySelector('#fsffl-sync-state');
@@ -323,10 +347,18 @@ function fsfflRenderSharedReadiness(){
   const expanded=node.querySelector('.intel-disclosure')?.open;
   const body=fsfflSharedReadinessMarkup(status);
   if(window.fsfflStudioEnabled){
-    const label=status.updating?'Updating projections':status.failed?'Update needs attention':status.complete?'Intelligence current':status.partial?'Some projections unavailable':status.rebuilding?'Updating projections':'View update status';
+    const label=fsfflReadinessHeadline(status);
     const focused=node.contains(document.activeElement);
     node.innerHTML='<details class="intel-disclosure"'+(expanded?' open':'')+'><summary aria-label="'+fsfflSharedReadinessEscape(label)+'" title="'+fsfflSharedReadinessEscape(label)+'">Status</summary><div class="mf-status-panel"><strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body+'</div></details>';
     if(focused)node.querySelector('summary')?.focus({preventScroll:true});
+    node.querySelector('summary')?.addEventListener('click',()=>{
+      if(expanded||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
+      // A roster calculation can start just after the core update finishes.
+      // Opening Status reads its current lifecycle rather than the last frame.
+      void fsfflPollSharedReadinessOnce().then(()=>{
+        if(fsfflRosterValuesCalculating())fsfflStartSharedReadinessPolling({readImmediately:false});
+      });
+    });
   }else node.innerHTML=body;
   node.hidden=false;
   const refresh=node.querySelector('.fsffl-shared-readiness-refresh');
@@ -357,28 +389,45 @@ async function fsfflPollSharedReadinessOnce(){
   const observedPolls=fsfflSharedReadinessState.observedPolls=(fsfflSharedReadinessState.observedPolls||0)+1;
   window.fsfflJourneyEvent?.('readiness_poll',{stage:'shared_readiness',attempt:observedPolls,retry_wait_ms:observedPolls===1?0:2500});
   try{
-    state.intelligence=await api('/api/intelligence/status');
+    const priorRosterBuild=fsfflRosterValueBuildStatus();
+    const requestedLeague=state.context.league_id;
+    const requestedState=state.context.state_id;
+    const requestedGeneration=state.context.publication_generation_id;
+    const latest=await api('/api/intelligence/status');
+    if(state?.context?.league_id!==requestedLeague||state.context.state_id!==requestedState||
+       state.context.publication_generation_id!==requestedGeneration||fsfflSharedReadinessJobActive())return;
+    state.intelligence=latest;
+    if(['queued','running'].includes(priorRosterBuild)&&fsfflRosterValueBuildStatus()==='completed'&&
+       state.route==='my_team'&&typeof loadFranchiseNorthStarValueLenses==='function'&&
+       typeof fsfflMyTeamState!=='undefined'&&!fsfflMyTeamState.valueLensLoading){
+      const lens=fsfflMyTeamState.valueLenses;
+      if(lens?.fsffl_intrinsic?.status!=='ready')void loadFranchiseNorthStarValueLenses(requestedState);
+    }
     fsfflRenderSharedReadiness();
     const status=fsfflSharedReadinessSnapshot();
-    if(status.lifecycleComplete||status.complete||status.failed||state?.intelligence?.job?.status==='interrupted')fsfflStopSharedReadinessPolling();
+    if((status.lifecycleComplete&&!status.rosterCalculating)||status.complete||status.failed||state?.intelligence?.job?.status==='interrupted')fsfflStopSharedReadinessPolling();
   }catch(_error){
     fsfflRenderSharedReadiness();
   }finally{
     fsfflSharedReadinessState.requestInFlight=false;
   }
 }
-function fsfflStartSharedReadinessPolling(){
+function fsfflStartSharedReadinessPolling({readImmediately=true}={}){
   fsfflRenderSharedReadiness();
   const status=fsfflSharedReadinessSnapshot();
-  if(!status.connected||status.lifecycleComplete||status.complete||status.failed||fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
+  if(!status.connected||(status.lifecycleComplete&&!status.rosterCalculating)||status.complete||status.failed||fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
   if(fsfflSharedReadinessState.pollTimer)return;
   fsfflSharedReadinessState.pollAttempts=0;
   fsfflSharedReadinessState.observedPolls=0;
-  void fsfflPollSharedReadinessOnce();
+  if(readImmediately)void fsfflPollSharedReadinessOnce();
   fsfflSharedReadinessState.pollTimer=setInterval(()=>{
     fsfflSharedReadinessState.pollAttempts+=1;
-    if(fsfflSharedReadinessState.pollAttempts>=36&&!fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
-    void fsfflPollSharedReadinessOnce();
+    const background=fsfflRosterValuesCalculating();
+    const attempts=fsfflSharedReadinessState.pollAttempts;
+    // Core still polls at 2.5s. A known roster build checks once per 15s,
+    // for at most 12 minutes; opening the status again can make a fresh read.
+    if(attempts>=(background?288:36)&&!fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
+    if(!background||attempts%6===0)void fsfflPollSharedReadinessOnce();
   },2500);
 }
 function installFsfflSharedReadinessStyles(){
