@@ -358,6 +358,7 @@ def _runtime_capability_readiness(runtime) -> dict[str, object]:
         "forecast": {
             "status": forecast_status,
             "reason": forecast_reason,
+            "evidence_basis": getattr(evidence, "evidence_basis", None),
             "raw_observation_count": len(raw_rows),
             "authoritative_scored_count": len(authoritative_rows),
             "partial_scored_count": len(partial_rows),
