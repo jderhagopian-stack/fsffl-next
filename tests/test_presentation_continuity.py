@@ -1292,3 +1292,27 @@ def test_prospective_forecast_is_never_exposed_by_published_runtime():
     assert runtime.get("jimmy").working_annual_forecast is None
     runtime.abort_working_generation("jimmy")
     assert runtime.get("jimmy").working_annual_forecast is None
+
+
+def test_staging_does_not_evict_or_expose_unpublished_same_state_valuation():
+    from fsffl.product.intrinsic_background import ShapleyIntrinsicBackgroundCoordinator
+    runtime = _runtime(_state(datetime(2026, 11, 8, tzinfo=UTC)))
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        lambda _: None, max_records=2,
+        intrinsic_input_fingerprint_resolver=lambda context: (
+            "prospective" if context.working_annual_forecast is not None else "live"
+        ),
+    )
+    previous = coordinator.wait_for_terminal(runtime)
+    working = replace(runtime, working_annual_forecast=object())
+    candidate = coordinator.wait_for_terminal(working)
+    assert not previous.prospective_annual
+    assert candidate.prospective_annual
+    assert coordinator.readiness_record_for_state(runtime) == previous
+    assert coordinator.published_record_for_input(runtime, "prospective") == candidate
+    assert not coordinator.adopt_published_annual_input(runtime, "prospective")
+    assert coordinator.readiness_record_for_state(runtime) == previous
+    published = replace(runtime, publication_generation_id="new-manifest")
+    assert coordinator.adopt_published_annual_input(published, "prospective")
+    assert coordinator.readiness_record_for_state(published).intrinsic_input_fingerprint == "prospective"
+    assert coordinator.published_record_for_input(published, "live") is None

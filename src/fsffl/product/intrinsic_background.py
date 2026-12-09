@@ -83,6 +83,7 @@ class IntrinsicBuildRecord:
     error: str | None = None
     active_player_ids: frozenset[str] | None = None
     completion_summary: IntrinsicCompletionSummary | None = None
+    prospective_annual: bool = False
 
     def __post_init__(self) -> None:
         if (self.status == IntrinsicBuildStatus.COMPLETED
@@ -237,6 +238,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
         if context.league_state is None:
             return None
         now = datetime.now(UTC)
+        prospective = getattr(context, "working_annual_forecast", None) is not None
         record = IntrinsicBuildRecord(
             user_id=context.user_id,
             league_state_id=context.league_state.state_id,
@@ -244,6 +246,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
                 self._forecast_coordinate_resolver(context)
             ).strip(),
             intrinsic_input_fingerprint=key[2],
+            prospective_annual=prospective,
             status=IntrinsicBuildStatus.COMPLETED,
             created_at=now,
             updated_at=now,
@@ -258,18 +261,23 @@ class ShapleyIntrinsicBackgroundCoordinator:
             # second complete contract graph for the lifetime of the process.
             stale = [record_key for record_key, item in self._records.items()
                      if record_key != key and record_key[:2] == key[:2]
+                     and not (prospective and not item.prospective_annual)
                      and item.status in {IntrinsicBuildStatus.COMPLETED, IntrinsicBuildStatus.FAILED}]
             for record_key in stale:
                 self._records.pop(record_key, None)
             terminal = sorted(
                 ((record_key, item) for record_key, item in self._records.items()
-                 if record_key != key and item.status in {
+                 if record_key != key
+                 and not (prospective and not item.prospective_annual and record_key[:2] == key[:2])
+                 and item.status in {
                      IntrinsicBuildStatus.COMPLETED, IntrinsicBuildStatus.FAILED}),
                 key=lambda pair: pair[1].updated_at,
             )
             while len(self._records) >= self._max_records and terminal:
                 stale_key, _ = terminal.pop(0)
                 self._records.pop(stale_key, None)
+            if prospective and len(self._records) >= self._max_records and key not in self._records:
+                return None
             self._records[key] = record
         _logger.info(
             "FSFFL Intrinsic restored from compatible persisted contract user=%s state=%s forecast=%s fingerprint=%s estimates=%s",
@@ -430,12 +438,14 @@ class ShapleyIntrinsicBackgroundCoordinator:
             # Drop stale same-user records when authoritative State or Forecast
             # coordinate advances. The durable loader cache remains responsible
             # for exact completed-contract reuse.
+            prospective = getattr(context, "working_annual_forecast", None) is not None
             stale = [
                 item
-                for item in self._records
+                for item, prior in self._records.items()
                 if item[0] == context.user_id
                 and item[1] == key[1]
                 and item != key
+                and not (prospective and not prior.prospective_annual)
             ]
             for item in stale:
                 self._records.pop(item, None)
@@ -445,6 +455,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
                     (record_key, item)
                     for record_key, item in self._records.items()
                     if record_key != key
+                    and not (prospective and not item.prospective_annual and record_key[:2] == key[:2])
                     and item.status in {
                         IntrinsicBuildStatus.COMPLETED,
                         IntrinsicBuildStatus.FAILED,
@@ -455,6 +466,8 @@ class ShapleyIntrinsicBackgroundCoordinator:
             while len(self._records) >= self._max_records and terminal:
                 stale_key, _ = terminal.pop(0)
                 self._records.pop(stale_key, None)
+            if prospective and len(self._records) >= self._max_records:
+                raise ValueError("Shared annual staging would exceed the bounded valuation cache")
 
             coordinate = str(self._forecast_coordinate_resolver(context)).strip()
             if not coordinate:
@@ -464,6 +477,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
                 league_state_id=context.league_state.state_id,
                 forecast_coordinate=coordinate,
                 intrinsic_input_fingerprint=key[2],
+                prospective_annual=prospective,
                 status=IntrinsicBuildStatus.QUEUED,
                 created_at=now,
                 updated_at=now,
@@ -663,6 +677,25 @@ class ShapleyIntrinsicBackgroundCoordinator:
                 return replace(record, contract=restored)
         return record
 
+    def adopt_published_annual_input(self, context: UserRuntimeContext, input_fingerprint: str) -> bool:
+        """Release the prior record only after its replacement is published."""
+        state = context.league_state
+        if state is None or not context.publication_generation_id:
+            return False
+        key = context.user_id, state.league.league_id, input_fingerprint
+        with self._lock:
+            record = self._records.get(key)
+            if (record is None or record.league_state_id != state.state_id
+                    or record.status != IntrinsicBuildStatus.COMPLETED):
+                return False
+            self._records[key] = replace(record, prospective_annual=False)
+            obsolete = [other for other, old in self._records.items()
+                        if other[:2] == key[:2] and other != key
+                        and old.status in {IntrinsicBuildStatus.COMPLETED, IntrinsicBuildStatus.FAILED}]
+            for other in obsolete:
+                self._records.pop(other, None)
+        return True
+
     def readiness_record_for_state(self, context: UserRuntimeContext) -> IntrinsicBuildRecord | None:
         """Inspect the existing bounded lifecycle owner without resolving inputs.
 
@@ -681,7 +714,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
         with self._lock:
             matches = [record for key, record in self._records.items()
                        if key[0] == context.user_id and key[1] == league_id
-                       and record.league_state_id == state_id]
+                       and record.league_state_id == state_id and not record.prospective_annual]
             return matches[0] if len(matches) == 1 else None
 
     def completed_for_state(self, context: UserRuntimeContext) -> IntrinsicBuildRecord | None:
@@ -702,7 +735,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
         with self._lock:
             matches = [record for key, record in self._records.items()
                        if key[0] == context.user_id and key[1] == league_id
-                       and record.league_state_id == state_id]
+                       and record.league_state_id == state_id and not record.prospective_annual]
             if len(matches) != 1:
                 return None
             record = matches[0]
@@ -726,7 +759,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
         with self._lock:
             matches = [record for key, record in self._records.items()
                        if key[0] == context.user_id and key[1] == league_id
-                       and record.league_state_id == state_id]
+                       and record.league_state_id == state_id and not record.prospective_annual]
             if len(matches) != 1:
                 return None
             record = matches[0]

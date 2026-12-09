@@ -2026,9 +2026,12 @@ def _prepare_presentation_for_user(user_id: str, context, *, retry_incomplete: b
     """Kick Dynasty preparation without putting it on the core publication path."""
     if context.league_state is None:
         return
-    if _presentation_continuity.annual_publication_hint(context) is not None:
-        # The shared generation already included ready Career. An ordinary
-        # follow-up with no working selection must not warm incumbent values.
+    annual = _presentation_continuity.annual_publication_hint(context)
+    if annual is not None:
+        # The shared generation already included ready Current and Career.
+        # Only now release the previous in-memory versions.
+        _shapley_intrinsic_coordinator.adopt_published_annual_input(context, annual[1])
+        _career_intrinsic_coordinator.adopt_published_annual_input(context, annual[2])
         return
     try:
         # A prepared forward cohort is already bound to the core Simulation.
