@@ -34,6 +34,7 @@
       '<p>'+esc(Number.isFinite(r.trials)?number(r.trials)+' simulated seasons':'Simulation unavailable')+'</p></section>'+
       '<section><small>DYNASTY OUTLOOK</small><h3>'+esc(d.label)+'</h3>'+
       (d.provisional?'<p class="fp-badge">Provisional</p>':'')+
+      (profile.future_source?.label?'<p>'+esc(profile.future_source.label)+'</p>':'')+
       (d.years.length?d.years.map(year).join(''):'<p>Matching future lineup projections are not available for this edition.</p>')+
       '<p><strong>Draft flexibility:</strong> '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></section>'+
       '</div><footer>Fixed roster. Ranks use available forecasts; picks are not projected lineup points. No owner intent inferred.</footer></section>';
@@ -51,6 +52,7 @@
     return '<section class="fp-section fp-hq" aria-label="Dynasty outlook"><header><small>DYNASTY OUTLOOK</small><span>As of '+
       esc(profile.as_of.slice(0,10))+'</span></header><h3>'+esc(d.label)+'</h3>'+
       (d.provisional?'<p class="fp-badge">Provisional</p>':'')+
+      (profile.future_source?.label?'<p>'+esc(profile.future_source.label)+'</p>':'')+
       (d.years.length?'<div class="fp-rank-grid">'+d.years.map(y=>'<div><small>'+esc(y.year)+'</small><strong>'+
         (Number.isInteger(y.rank)?'#'+esc(y.rank)+' of '+esc(y.comparable):'Rank unavailable')+'</strong>'+coverage(y)+'</div>').join('')+'</div>':
         '<p>Matching future lineup projections are not available for this edition.</p>')+

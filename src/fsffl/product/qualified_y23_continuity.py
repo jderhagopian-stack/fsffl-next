@@ -163,3 +163,24 @@ def read_exact_owned_y23(persistence, runtime) -> FutureForecastContract | None:
     except (TypeError, ValueError, KeyError, AttributeError):
         return None
     return candidate
+
+
+def display_y23_source(runtime, future: FutureForecastContract | None, *, player_id=None):
+    """The forecast vintage, not the State/roster date; only shown in private beta."""
+    if not enabled(getattr(runtime, "user_id", "")):
+        return None
+    qualified = future is not None and future.forecast_model_version == VERSION
+    if qualified and player_id is not None:
+        rows = future.rows_for_player(player_id)
+        qualified = bool(rows) and all(row.model_version == VERSION for row in rows)
+        if not rows:
+            return {"status": "unavailable", "label": "Years 2–3 forecast unavailable"}
+    if qualified:
+        week = future.provenance.get("completed_week")
+        label = f"Forecast updated through NFL Week {week}" if type(week) is int else "Qualified forecast"
+        return {"status": "qualified", "label": label, "completed_week": week,
+                "observed_at": future.provenance.get("workload_observed_at")}
+    if future is not None:
+        return {"status": "previous_forecast",
+                "label": "Previous Years 2–3 forecast · updated data not yet qualified"}
+    return {"status": "unavailable", "label": "Years 2–3 forecast unavailable"}

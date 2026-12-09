@@ -21,7 +21,7 @@ from fsffl.providers.sleeper_weekly_stats import SleeperWeeklyStatLine, SleeperW
 from fsffl.state.models import LeagueRules, Player, Position
 from fsffl.value.shapley_intrinsic_contract import ShapleyIntrinsicContract
 
-from .qualified_y23_continuity import read_exact_owned_y23
+from .qualified_y23_continuity import display_y23_source, read_exact_owned_y23
 from .runtime import UserRuntimeContext
 from .value_lens_evidence import build_governed_value_lens_evidence
 from .value_presentation import build_value_presentation_coordinate
@@ -572,6 +572,7 @@ def build_player_intelligence_overview(
             "status": "ready" if forecasts else "unavailable",
             "rows": forecasts,
             "future_error": future_error,
+            "future_source": display_y23_source(runtime, future, player_id=player_id),
             "future_freshness": {
                 "status": future_freshness,
                 "served_state_id": (

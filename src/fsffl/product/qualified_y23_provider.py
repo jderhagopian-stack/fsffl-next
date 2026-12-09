@@ -262,6 +262,8 @@ class QualifiedY23Provider:
             forecasts=tuple(rows[k] for k in sorted(rows)),
             provenance={
                 "candidate_rows": generated,
+                "completed_week": capture.completed_week,
+                "workload_observed_at": receipt.captured_at.isoformat(),
                 "retained_incumbent_rows": len(rows) - generated,
                 "rostered_missing_both_years": missing,
                 "rare_scoring_residual_provisional": any(residual.values()),

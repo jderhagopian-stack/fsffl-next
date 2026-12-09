@@ -311,14 +311,18 @@ def build_post_trade_simulation_comparison(
     owner_history=build_trade_owner_history(runtime,proposal,
         profiles={focal_team_id:focal_profile,counterparty_team_id:counterparty_profile})
     annual_lineups = None
+    annual_source = None
     cut_names = None
     if annual_forecast_provider is not None and computation.authoritative:
         cut_ids = {cut.player_id for row in trade_team_resolutions for cut in row.cuts}
         cut_names = {p.player_id: p.full_name for p in league_state.players if p.player_id in cut_ids}
         try:
+            from .qualified_y23_continuity import display_y23_source
             from .trade_annual_lineup import annual_trade_lineups
+            annual_forecast = annual_forecast_provider(runtime)
+            annual_source = display_y23_source(runtime, annual_forecast)
             annual_lineups = annual_trade_lineups(
-                league_state, legal_after, annual_forecast_provider(runtime),
+                league_state, legal_after, annual_forecast,
                 (side_a_id, side_b_id))
         except Exception as exc:
             # Presentation evidence is optional; it may not interrupt evaluation.
@@ -363,7 +367,8 @@ def build_post_trade_simulation_comparison(
             side_a_id: competitive_snapshots(baseline_a, changed_a),
             side_b_id: competitive_snapshots(baseline_b, changed_b),
         },
-        **({"trade_annual_lineups": annual_lineups, "trade_cut_names": cut_names}
+        **({"trade_annual_lineups": annual_lineups, "trade_cut_names": cut_names,
+            "trade_annual_source": annual_source}
            if annual_forecast_provider is not None else {}),
         "positional_context": positional_context,
         "simulation_counterfactual_deltas": [

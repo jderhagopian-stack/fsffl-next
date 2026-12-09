@@ -101,6 +101,7 @@ from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
 from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
+from .qualified_y23_seed_env import stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
     provide_vnext_future_forecast_contract,
@@ -2257,8 +2258,12 @@ def _load_qualified_y23_inputs(context):
     # That separate input owner must verify intended-use, NFL finality and
     # immutable source/identity/annual-anchor receipts before returning a bundle.
     loader = getattr(app.state, "qualified_y23_input_loader", None)
-    return (loader(context) if callable(loader)
-            else load_prequalified_y23_input(_persistence_store, context))
+    if callable(loader):
+        return loader(context)
+    return (load_prequalified_y23_input(_persistence_store, context)
+            or stage_seed_capsule_from_env(
+                _persistence_store, context, owns_state=_execution_state_scope_owned,
+            ))
 
 
 app.state.qualified_y23_evidence_provider = QualifiedY23Provider(

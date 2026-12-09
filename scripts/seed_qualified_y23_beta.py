@@ -149,7 +149,10 @@ def main():
     parser.add_argument("--identity-ledger", type=Path, required=True)
     parser.add_argument("--annual-anchor-ledger", type=Path, required=True)
     parser.add_argument("--source-decision", type=Path, required=True)
-    parser.add_argument("--validate-only", action="store_true")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--validate-only", action="store_true")
+    output.add_argument("--emit-capsule-dir", type=Path,
+                        help="Existing private non-repository directory, no hosted write")
     parser.add_argument("--expected-state", help="Mandatory for a database write")
     a = parser.parse_args()
     approval_bytes = _load(a.source_decision, MAX_RECEIPT)
@@ -163,6 +166,30 @@ def main():
     if a.validate_only:
         return
     approval = json.loads(approval_bytes)
+    if a.emit_capsule_dir is not None:
+        from fsffl.product.qualified_y23_seed_env import build_seed_capsule
+        directory = a.emit_capsule_dir.resolve(strict=True)
+        if not directory.is_dir() or any((p / ".git").exists() for p in (directory, *directory.parents)):
+            raise ValueError("refusing to emit secret capsules inside a repository")
+        scope = approval["capsule_scope"]
+        if scope["league_id"] != approval.get("expected_league"):
+            raise ValueError("capsule league does not match approved source decision")
+        evidence = QualifiedY23Receipt(
+            data.asset_sha256, data.final_games_receipt_sha256,
+            _rows_fingerprint(ids, lambda row: row.player_id),
+            _rows_fingerprint(anchors, lambda row:(row.gsis_id,row.position,row.year_index)),
+            scope["scoring_sha256"], PACKAGE_FINGERPRINT, observed_at,
+        )
+        capsule, checksum = build_seed_capsule(
+            QualifiedProviderInputs(data, evidence, ids, anchors), authorized_scope=scope,
+            source_decision_sha256=_digest(approval_bytes),
+        )
+        for name, value in (("y23-private-seed.b64", capsule), ("y23-private-seed.sha256", checksum)):
+            fd = os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="ascii") as stream:
+                stream.write(value + "\n")
+        print(f"Created private transfer: {len(capsule)} encoded bytes. No hosted change.")
+        return
     owner = os.getenv("FSFFL_BETA_USERNAME", "")
     if (not a.expected_state or not enabled(owner)
             or approval.get("expected_state") != a.expected_state

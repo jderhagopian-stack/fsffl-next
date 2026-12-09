@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace as NS
 
 import pytest
@@ -50,7 +50,7 @@ def test_fixed_package_writes_both_horizons_only_for_admitted_inputs(monkeypatch
     gsis = "00-0000001"
     state = NS(state_id='private-state', as_of=at, league=NS(season=2026, rules=rules, league_id='league'), completed_through_week=13,
                players=(NS(player_id=player, position=Position.QB),),
-               team_states=(NS(roster=(NS(player_id=player),)),))
+               team_states=(NS(team_id="first", roster=(NS(player_id=player),)),))
     rt = NS(user_id="beta", league_state=state, forecast_evidence=NS(
         model_version="untouched-y1", runtime_result=NS(evaluation_as_of=at)))
     identities = (QualifiedIdentity(gsis, player, "QB"),)
@@ -78,6 +78,35 @@ def test_fixed_package_writes_both_horizons_only_for_admitted_inputs(monkeypatch
         QualifiedY23Provider(
             lambda runtime: replace(material, anchors=anchors[:1]), lambda runtime: None,
         )(rt)
+    # Hosted env transport is one-shot, owner-only and bound to exact scope.
+    from fsffl.persistence.contracts import canonical_fingerprint, utc_now
+    from fsffl.product.qualified_y23_seed_env import (
+        CAPSULE_ENV, CAPSULE_SHA_ENV, build_seed_capsule, roster_fingerprint,
+        stage_seed_capsule_from_env,
+    )
+    cap_rows = {}
+    cap_store = NS(get_reusable_artifact=cap_rows.get,
+                   put_artifact=lambda artifact: cap_rows.__setitem__(artifact.key, artifact))
+    scope = dict(owner_fingerprint=canonical_fingerprint(rt.user_id), league_id=state.league.league_id,
+                 binding_policy="first_compatible_owned_state", expected_state_id=None,
+                 scoring_sha256=receipt.scoring_sha256, roster_fingerprint=roster_fingerprint(state),
+                 expires_at=(utc_now()+timedelta(hours=4)).isoformat())
+    b64, sha = build_seed_capsule(material, authorized_scope=scope, source_decision_sha256="0"*64)
+    monkeypatch.setenv(CAPSULE_ENV, b64)
+    monkeypatch.setenv(CAPSULE_SHA_ENV, "f"*64)
+    with pytest.raises(ValueError, match="capsule SHA mismatch"):
+        stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True)
+    assert not cap_rows
+    monkeypatch.setenv(CAPSULE_SHA_ENV, sha)
+    assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: False) is None
+    assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True) == material
+    assert len(cap_rows) == 2 and load_prequalified_y23_input(cap_store, rt) == material
+    state.state_id = "new-state"
+    assert load_prequalified_y23_input(cap_store, rt) is None
+    assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True) is None
+    state.state_id = "private-state"
+    monkeypatch.delenv(CAPSULE_ENV)
+    assert load_prequalified_y23_input(cap_store, rt) == material
     rt.user_id = "not-beta"
     assert provider(rt) is None
     rt.user_id = "beta"
