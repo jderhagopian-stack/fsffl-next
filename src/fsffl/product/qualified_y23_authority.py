@@ -7,8 +7,9 @@ support. This module never acquires data, changes persistence or runs a fit.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isclose, isfinite
+from types import MappingProxyType
 
 from fsffl.forecast.future_contract import (
     CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE as POINTS,
@@ -27,10 +28,35 @@ _LEGACY_EVIDENCE = "y23:retained-incumbent:"
 
 
 @dataclass(frozen=True)
+class AnnualValuationForecast:
+    contract: FutureForecastContract
+    native_support: Mapping[tuple[str, int], NativeY23Distribution]
+    fingerprint: str
+
+
+@dataclass(frozen=True)
 class SelectedAnnualForecast:
     contract: FutureForecastContract
     mode: str
     fingerprint: str
+    native_support: Mapping[tuple[str, int], NativeY23Distribution] = field(
+        default_factory=lambda: MappingProxyType({}), repr=False,
+    )
+
+    def for_valuation(self, player_ids: frozenset[str]) -> AnnualValuationForecast:
+        """Restrict to an existing valuation cohort without choosing new rows."""
+        rows = tuple(row for row in self.contract.forecasts
+                     if row.player_id in player_ids and row.year_index in _HORIZONS)
+        represented = {(row.player_id, row.year_index) for row in rows}
+        if represented != {(pid, horizon) for pid in player_ids for horizon in _HORIZONS}:
+            raise ValueError("The selected annual Forecast does not cover this valuation cohort")
+        scoped_native = {key: value for key, value in self.native_support.items()
+                         if key in represented}
+        return AnnualValuationForecast(
+            self.contract.model_copy(update={"forecasts": rows}),
+            MappingProxyType(scoped_native),
+            self.fingerprint,
+        )
 
     def source_for(self, player_id: str, year_index: int) -> str | None:
         if year_index not in _HORIZONS:
@@ -138,4 +164,33 @@ def select_annual_forecast(
         contract, "qualified",
         canonical_fingerprint(_SELECTION, exact_source_identity,
                               contract.model_dump(mode="json"), row_hashes),
+        MappingProxyType(dict(native_support)),
     )
+
+
+def prepare_admitted_annual_forecast(
+    persistence, runtime, incumbent: FutureForecastContract, *, owns_state,
+) -> SelectedAnnualForecast | None:
+    """Assemble once under the existing background publication admission.
+
+    Return nothing after ownership is lost. If an approved sidecar exists but
+    cannot be reconstructed, reject the new generation rather than letting one
+    consumer fall back independently. No writes or provider acquisition.
+    """
+    from .qualified_y23_provider import rehydrate_owned_y23_native_support
+
+    if not owns_state(runtime):
+        return None
+    replay = rehydrate_owned_y23_native_support(
+        persistence, runtime, require_complete_if_present=True,
+    )
+    if replay is None:
+        selected = select_annual_forecast(
+            incumbent, None, native_support={}, exact_source_identity=None,
+        )
+    else:
+        selected = select_annual_forecast(
+            incumbent, replay.contract, native_support=replay.by_player_year,
+            exact_source_identity=replay.exact_source_identity,
+        )
+    return selected if owns_state(runtime) else None

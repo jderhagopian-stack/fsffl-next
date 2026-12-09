@@ -400,7 +400,7 @@ class QualifiedNativeY23Support:
 
 
 def rehydrate_owned_y23_native_support(
-    persistence, runtime,
+    persistence, runtime, *, require_complete_if_present: bool = False,
 ) -> QualifiedNativeY23Support | None:
     """Owned background/replay only; read exact existing evidence without writes.
 
@@ -415,11 +415,16 @@ def rehydrate_owned_y23_native_support(
         return None
     values, key = binding
     saved = persistence.get_reusable_artifact(key)
-    if (saved is None or saved.key != key or not saved.reusable
-            or saved.payload.get("binding") != values):
+    if saved is None:
+        return None
+    if saved.key != key or not saved.reusable or saved.payload.get("binding") != values:
+        if require_complete_if_present:
+            raise ValueError("Saved annual Forecast is outside its exact ownership binding")
         return None
     material = load_prequalified_y23_input(persistence, runtime)
     if material is None:
+        if require_complete_if_present:
+            raise ValueError("Saved annual Forecast cannot establish exact valuation support")
         return None
     if saved.payload.get("receipt") != material.receipt.dump():
         raise ValueError("native Y2/Y3 input and scored artifact receipts differ")

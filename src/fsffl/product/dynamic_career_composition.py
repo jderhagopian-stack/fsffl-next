@@ -42,6 +42,7 @@ from .p0_live_candidate_runtime import (
     STATUS_BASED_YEAR_ONE_SCORING_VERSION,
 )
 from .private_beta_shapley_runtime import _year_one_forecasts
+from .qualified_y23_authority import SelectedAnnualForecast
 from .runtime import UserRuntimeContext
 from .foundation4_cohort import align_foundation4_cohort
 from .resource_coordinator import reclaim_before_heavy_allocation
@@ -91,6 +92,7 @@ def _merge_candidate_inputs(
     base_future: FutureForecastContract,
     candidate: P0LiveCandidateResult,
     rules,
+    selected_annual: SelectedAnnualForecast | None = None,
 ) -> tuple[tuple, FutureForecastContract, tuple[str, ...], object | None]:
     failures = dict(candidate.failures)
     if candidate.future is None:
@@ -137,14 +139,23 @@ def _merge_candidate_inputs(
             },
         )
         expanded_year_one = tuple(base_year_one) + years
+        native = None
+        if selected_annual is not None:
+            if (selected_annual.contract.evaluation_season != expanded_future.evaluation_season
+                    or selected_annual.contract.scoring_coordinate != expanded_future.scoring_coordinate):
+                raise ValueError("Owned annual Forecast is outside the expanded valuation coordinate")
+            selected = selected_annual.for_valuation(frozenset(expanded_future.player_ids))
+            expanded_future, native = selected.contract, selected.native_support
         calendar = compose_live_intrinsic_calendar_from_forecast_contract(
             live_year_one_forecasts=expanded_year_one,
             future_contract=expanded_future,
+            owned_native_support=native,
         )
         # Run the actual full-cohort Shapley composer before reporting later Career
         # component gaps. This ensures candidates are never valued in isolation.
         expanded_current = build_shapley_intrinsic_contract(
-            build_live_calendar_shapley_estimates(calendar, rules=rules)
+            build_live_calendar_shapley_estimates(calendar, rules=rules),
+            forecast_model_version=expanded_future.forecast_model_version if selected_annual is not None else None,
         )
     return tuple(base_year_one), base_future, tuple(sorted(failures)), expanded_current
 
@@ -571,15 +582,18 @@ def build_dynamic_rostered_career_contract(
         failures={},
     )
     _reclaim_career_stage("career-before-expanded-shapley")
+    read_annual = getattr(current_intrinsic_loader, "selected_annual_forecast", None)
+    selected_annual = read_annual(context) if callable(read_annual) else None
     with sample_rss_phase("career.expanded_current_shapley"):
         composition = _merge_candidate_inputs(
             base_year_one=base_year_one,
             base_future=base_future,
             candidate=composition_candidate,
             rules=state.league.rules,
+            selected_annual=selected_annual,
         )
     composition_failures, expanded_current = composition[2:]
-    del composition
+    del composition, selected_annual
     if composition_failures or expanded_current is None:
         raise ValueError(
             "complete dynamic Career inputs failed full-cohort Shapley composition: "

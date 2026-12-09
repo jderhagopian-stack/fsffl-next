@@ -118,3 +118,39 @@ class TestQualifiedNativeY23Support(TestCase):
         row["central_expectation"] += 1.0
         with self.assertRaisesRegex(ValueError, "differs from its persisted"):
             mod.rehydrate_owned_y23_native_support(store, rt)
+
+    def test_only_owned_generation_may_prepare_the_common_snapshot(self):
+        from fsffl.product.qualified_y23_authority import prepare_admitted_annual_forecast
+        store, rt, records, saved, player, fallback = self.build()
+        incumbent = FutureForecastContract(
+            evaluation_season=saved.evaluation_season, scoring_coordinate=saved.scoring_coordinate,
+            forecast_model_version="incumbent", forecast_source="incumbent",
+            forecasts=saved.rows_for_player(fallback),
+        )
+        self.assertIsNone(prepare_admitted_annual_forecast(
+            store, rt, incumbent, owns_state=lambda _: False,
+        ))
+        checks = iter((True, False))
+        self.assertIsNone(prepare_admitted_annual_forecast(
+            store, rt, incumbent, owns_state=lambda _: next(checks),
+        ))
+        selected = prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
+        cohort = selected.for_valuation(frozenset({player}))
+        self.assertEqual(cohort.contract.forecasts, saved.rows_for_player(player))
+        self.assertEqual(cohort.fingerprint, selected.fingerprint)
+        self.assertEqual(set(cohort.native_support), {(player, 2), (player, 3)})
+        fallbacks = selected.for_valuation(frozenset({fallback}))
+        self.assertEqual(fallbacks.contract.forecasts, saved.rows_for_player(fallback))
+        self.assertFalse(fallbacks.native_support)
+        with self.assertRaisesRegex(ValueError, "does not cover"):
+            selected.for_valuation(frozenset({"missing"}))
+
+        compact = next(key for key in records if key.artifact_kind != ARTIFACT)
+        records.pop(compact)
+        with self.assertRaisesRegex(ValueError, "cannot establish exact valuation support"):
+            prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
+        scored = next(key for key in records if key.artifact_kind == ARTIFACT)
+        records.pop(scored)
+        previous = prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
+        self.assertEqual(previous.mode, "previous_forecast")
+        self.assertEqual(previous.contract, incumbent)

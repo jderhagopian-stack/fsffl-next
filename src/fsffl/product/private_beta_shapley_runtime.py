@@ -39,6 +39,7 @@ from fsffl.value.shapley_intrinsic_contract import (
     build_unavailable_shapley_intrinsic_contract,
 )
 
+from .qualified_y23_authority import SelectedAnnualForecast
 from .resource_coordinator import release_unused_process_memory
 from .runtime import LiveForecastEvidence, UserRuntimeContext
 
@@ -318,6 +319,9 @@ class PrivateBetaShapleyContractLoader:
         future_forecast_input_fingerprint_resolver: (
             FutureForecastInputFingerprintResolver | None
         ) = None,
+        selected_annual_forecast_reader: (
+            Callable[[UserRuntimeContext], SelectedAnnualForecast | None] | None
+        ) = None,
     ) -> None:
         self._lock = RLock()
         self._year_one_loader = year_one_loader
@@ -328,6 +332,9 @@ class PrivateBetaShapleyContractLoader:
         self._future_forecast_input_fingerprint_resolver = (
             future_forecast_input_fingerprint_resolver
         )
+        # This reader may only expose a previously selected owned snapshot.
+        # It must never hydrate native support or access providers on request.
+        self._selected_annual_forecast_reader = selected_annual_forecast_reader
         self._future_contract_lock = RLock()
         self._future_contract_cache_key: str | None = None
         self._future_contract_cache: FutureForecastContract | None = None
@@ -479,6 +486,21 @@ class PrivateBetaShapleyContractLoader:
         return contract
 
 
+    def selected_annual_forecast(self, context: UserRuntimeContext) -> SelectedAnnualForecast | None:
+        """Read the same pinned Forecast snapshot for both valuation cohorts."""
+        reader = self._selected_annual_forecast_reader
+        return reader(context) if reader is not None else None
+
+    def _annual_value_inputs(self, context, incumbent):
+        selection = self.selected_annual_forecast(context)
+        if selection is None:
+            return incumbent, None, None
+        if (selection.contract.evaluation_season != incumbent.evaluation_season
+                or selection.contract.scoring_coordinate != incumbent.scoring_coordinate):
+            raise ValueError("Owned annual Forecast is outside the valuation coordinate")
+        scoped = selection.for_valuation(frozenset(incumbent.player_ids))
+        return scoped.contract, scoped.native_support, scoped.fingerprint
+
     def _compatibility_identity(
         self,
         context: UserRuntimeContext,
@@ -498,14 +520,15 @@ class PrivateBetaShapleyContractLoader:
                     and pending[0] == context.user_id and pending[1] == epoch
                     and pending[2] is context.league_state
                     and pending[3] is context.forecast_evidence
-                    and pending[4] == context.career_fingerprint_evaluation_as_of):
+                    and pending[4] == context.career_fingerprint_evaluation_as_of
+                    and (self._selected_annual_forecast_reader is None or pending[6] is context)):
                 future = pending[5]
                 owner = False
             else:
                 future = Future()
                 pending = (context.user_id, epoch, context.league_state,
                            context.forecast_evidence,
-                           context.career_fingerprint_evaluation_as_of, future)
+                           context.career_fingerprint_evaluation_as_of, future, context)
                 self._compatibility_pending = pending
                 owner = True
         if not owner:
@@ -574,6 +597,7 @@ class PrivateBetaShapleyContractLoader:
                 raw_forecasts=evidence.raw_forecasts,
                 year_one=year_one,
             )
+            future_contract, _, annual_identity = self._annual_value_inputs(context, future_contract)
             h3_player_ids = set(future_contract.player_ids)
             h3_year_one = tuple(
                 item for item in year_one if item.player_id in h3_player_ids
@@ -588,6 +612,7 @@ class PrivateBetaShapleyContractLoader:
                 future_contract,
                 source_ids,
                 year_one_evidence=evidence,
+                owned_annual_fingerprint=annual_identity,
             )
             return fingerprint, future_contract.forecast_model_version
         except Exception as exc:
@@ -735,6 +760,7 @@ class PrivateBetaShapleyContractLoader:
                 raw_forecasts=evidence.raw_forecasts,
                 year_one=year_one,
             )
+            future_contract, native, annual_identity = self._annual_value_inputs(context, future_contract)
         except ValueError as exc:
             return build_unavailable_shapley_intrinsic_contract(
                 evaluation_season=league_state.league.season,
@@ -770,6 +796,7 @@ class PrivateBetaShapleyContractLoader:
             future_contract,
             source_ids,
             year_one_evidence=evidence,
+            owned_annual_fingerprint=annual_identity,
         )
         with self._lock:
             if (
@@ -798,6 +825,7 @@ class PrivateBetaShapleyContractLoader:
                 calendar = compose_live_intrinsic_calendar_from_forecast_contract(
                     live_year_one_forecasts=h3_year_one,
                     future_contract=future_contract,
+                    owned_native_support=native,
                 )
                 _logger.info(
                     "FSFFL Intrinsic phase value-adapter forecast=%s players=%s elapsed=%.3fs",
