@@ -10,6 +10,7 @@ from fsffl.forecast.future_contract import (
 )
 from fsffl.forecast.i1_current_facts import CurrentI1MappingResult
 from fsffl.forecast.integrated_i1 import I1ForecastInput, I1ForecastResult, STATE_NAMES
+from fsffl.forecast.native_y23_distribution import NativeY23Distribution
 from fsffl.forecast.models import (
     ForecastDistribution,
     ForecastHorizon,
@@ -23,6 +24,7 @@ from fsffl.value.live_intrinsic_calendar import (
     compose_live_intrinsic_calendar_from_forecast_contract,
 )
 from fsffl.value.shapley_intrinsic import FROZEN_INTRINSIC_DISCOUNT
+from fsffl.value.shapley_intrinsic_contract import build_shapley_intrinsic_contract
 
 
 def _input(horizon: int) -> I1ForecastInput:
@@ -256,8 +258,8 @@ def test_model_agnostic_future_contract_preserves_current_discrete_value_inputs(
 
 
 
-def test_current_value_adapter_fails_closed_for_future_quantile_only_contract() -> None:
-    contract = FutureForecastContract(
+def _quantile_contract() -> FutureForecastContract:
+    return FutureForecastContract(
         evaluation_season=2026,
         scoring_coordinate="connected_league_fantasy_points",
         forecast_model_version="future-hierarchical-v1",
@@ -282,8 +284,40 @@ def test_current_value_adapter_fails_closed_for_future_quantile_only_contract() 
         ),
     )
 
+def test_current_value_adapter_fails_closed_for_future_quantile_only_contract() -> None:
+    contract = _quantile_contract()
     with pytest.raises(ValueError, match="requires discrete future Forecast scenarios"):
         compose_live_intrinsic_calendar_from_forecast_contract(
             live_year_one_forecasts=(_live_forecast(),),
             future_contract=contract,
+        )
+
+
+def test_owned_forecast_support_reaches_valuation_with_native_provenance() -> None:
+    contract = _quantile_contract()
+    native = NativeY23Distribution((0.0, 200.0), (0.35, 0.65), 130.0)
+    options = dict(live_year_one_forecasts=(_live_forecast(),), future_contract=contract)
+    admitted = {("p1", 2): native, ("p1", 3): native}
+    calendar = compose_live_intrinsic_calendar_from_forecast_contract(**options, owned_native_support=admitted)
+    player = calendar.forecasts[0]
+    assert player.as_shapley_forecast().current_points == 155.0
+    assert player.as_shapley_forecast().year_3.native_support.expected_replacement_gain(100) == 65.0
+    result = build_live_calendar_shapley_estimates(calendar, rules=_rules(), permutations=8, seed=42)
+    published = build_shapley_intrinsic_contract(result, forecast_model_version=contract.forecast_model_version)
+    yr1, yr2, yr3 = published.estimates[0].contributions
+    assert yr1.raw_shapley_contribution == 155.0
+    assert yr2.raw_shapley_contribution == yr3.raw_shapley_contribution == 130.0
+    assert yr2.provenance.model_version == contract.forecasts[0].model_version
+    assert yr2.provenance.source == contract.forecasts[0].source
+    assert yr2.provenance.direct_i1_horizon is None
+    assert yr2.uncertainty.state_entropy is None
+
+    wrong = NativeY23Distribution((0.0, 201.0), (0.35, 0.65), 130.0)
+    with pytest.raises(ValueError, match="Forecast mean"):
+        compose_live_intrinsic_calendar_from_forecast_contract(
+            **options, owned_native_support={**admitted, ("p1", 2): wrong},
+        )
+    with pytest.raises(ValueError, match="selected Forecast rows"):
+        compose_live_intrinsic_calendar_from_forecast_contract(
+            **options, owned_native_support={**admitted, ("someone-else", 2): native},
         )
