@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      WEEKLY_PLAYWRIGHT_DIR: ${{ runner.temp }}/weekly-playwright
+      WEEKLY_PLAYWRIGHT_DIR: /tmp/fsffl-weekly-playwright
     steps:
       - uses: actions/checkout@v4
       - name: Install browser test tools
