@@ -723,6 +723,49 @@ def test_manual_refresh_reuses_exact_state_bundle_on_repeated_no_change_sync(mon
     assert calls == {"state": 2, "forecast": 1, "simulation": 1, "value": 1}
 
 
+def test_explicit_refresh_uses_working_promoter_for_pending_owned_seed(monkeypatch):
+    monkeypatch.setenv("FSFFL_BETA_AUTH", "0")
+    state = _canonical_state_for("123")
+    owner = "local-beta-user"
+    store = PrivateBetaRuntimeStore()
+    store.set_league_state(owner, state)
+    store.select_team(owner, "123-a")
+    loads = []
+
+    def forecast_loader(st):
+        loads.append(st.state_id)
+        return _full_runtime_fixture(st)[0]
+
+    app = create_app(
+        runtime_store=store, state_loader=lambda _: state, forecast_loader=forecast_loader,
+        simulation_loader=lambda st, _: _full_runtime_fixture(st)[1],
+        value_loader=lambda st: _full_runtime_fixture(st)[2],
+    )
+    client = TestClient(app)
+    assert client.post("/api/intelligence/refresh-forecasts").status_code == 200
+    assert _wait_completed(client)["status"] == "completed"
+    promoted = []
+    app.state.working_seed_pending = lambda published, synced: (
+        published.user_id == owner and synced.state_id == state.state_id and not promoted
+    )
+
+    def promote(user, working):
+        assert user == owner
+        assert store.working_target_state_id(user) == working.league_state.state_id == state.state_id
+        promoted.append(working.league_state.state_id)
+        return SimpleNamespace(publication_generation_id="qualified-fixture")
+
+    app.state.presentation_promoter = promote
+    assert client.post("/api/intelligence/refresh-forecasts").status_code == 200
+    completed = _wait_completed(client)
+    assert completed["status"] == "completed", completed
+    assert promoted == loads == [state.state_id]
+
+    assert client.post("/api/intelligence/refresh-forecasts").status_code == 200
+    assert "no rebuild was required" in _wait_completed(client)["message"]
+    assert promoted == loads == [state.state_id]
+
+
 def test_cross_league_switch_never_serves_old_league_intelligence(monkeypatch) -> None:
     monkeypatch.setenv("FSFFL_BETA_AUTH", "0")
     league_a = _canonical_state_for("123", day=5)
