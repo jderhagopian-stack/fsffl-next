@@ -2131,6 +2131,10 @@ def create_app(
                     if (
                         materially_unchanged
                         and published_generation_fully_current(published_now)
+                        and not (
+                            callable(seed_pending := getattr(application.state, "working_seed_pending", None))
+                            and seed_pending(published_now, synced_state)
+                        )
                     ):
                         # The explicit refresh still owns a missing optional
                         # Career retry. Defer it until reconciliation's frames

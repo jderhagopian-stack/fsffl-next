@@ -81,7 +81,7 @@ def test_fixed_package_writes_both_horizons_only_for_admitted_inputs(monkeypatch
     # Hosted env transport is one-shot, owner-only and bound to exact scope.
     from fsffl.persistence.contracts import canonical_fingerprint, utc_now
     from fsffl.product.qualified_y23_seed_env import (
-        CAPSULE_ENV, CAPSULE_SHA_ENV, build_seed_capsule, roster_fingerprint,
+        CAPSULE_ENV, CAPSULE_SHA_ENV, build_seed_capsule, compatible_seed_pending, roster_fingerprint,
         stage_seed_capsule_from_env,
     )
     cap_rows = {}
@@ -94,14 +94,19 @@ def test_fixed_package_writes_both_horizons_only_for_admitted_inputs(monkeypatch
     b64, sha = build_seed_capsule(material, authorized_scope=scope, source_decision_sha256="0"*64)
     monkeypatch.setenv(CAPSULE_ENV, b64)
     monkeypatch.setenv(CAPSULE_SHA_ENV, "f"*64)
+    assert not compatible_seed_pending(cap_store, rt, state)
     with pytest.raises(ValueError, match="capsule SHA mismatch"):
         stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True)
     assert not cap_rows
     monkeypatch.setenv(CAPSULE_SHA_ENV, sha)
+    assert compatible_seed_pending(cap_store, rt, state)
+    assert not cap_rows
+    assert not compatible_seed_pending(cap_store, NS(user_id="other"), state)
     assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: False) is None
     assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True) == material
     assert len(cap_rows) == 2 and load_prequalified_y23_input(cap_store, rt) == material
     state.state_id = "new-state"
+    assert not compatible_seed_pending(cap_store, rt, state)
     assert load_prequalified_y23_input(cap_store, rt) is None
     assert stage_seed_capsule_from_env(cap_store, rt, owns_state=lambda _: True) is None
     state.state_id = "private-state"

@@ -103,9 +103,28 @@ def test_real_player_cache_uses_exact_saved_sidecar_without_inference(monkeypatc
         calls.append(kwargs)
         return incumbent
 
+    reads = []
+    original_get = store.get_reusable_artifact
+
+    def counted_read(key):
+        reads.append(key)
+        return original_get(key)
+
+    monkeypatch.setattr(store, "get_reusable_artifact", counted_read)
     cache = PlayerFutureForecastCache(future_forecast_builder=legacy, persistence_store=store)
     assert cache.resolve(rt) == (contract, "current")
-    assert not calls
+    assert cache.resolve(rt) == (contract, "current")
+    assert len(reads) == 1 and not calls
+    rt.league_state.state_id = "state-b"
+    assert cache.resolve(rt) == (incumbent, "current")
+    assert len(reads) > 1 and len(calls) == 1
+    rt.league_state.state_id = "state-a"
+    assert cache.clear_user_cache("not-beta") == 0
+    assert cache.clear_user_cache("beta") == 2
+    reads.clear()
+    calls.clear()
+    assert cache.resolve(rt) == (contract, "current")
+    assert len(reads) == 1 and not calls
     monkeypatch.setenv(FLAG, "0")
     assert cache.resolve(rt) == (incumbent, "current")
     assert len(calls) == 1

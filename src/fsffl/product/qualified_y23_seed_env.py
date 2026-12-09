@@ -100,11 +100,10 @@ def _open_capsule(value: str, checksum: str) -> dict:
     return json.loads(raw)
 
 
-def stage_seed_capsule_from_env(persistence, runtime, *, owns_state) -> QualifiedProviderInputs | None:
-    """Consume only from the admitted working-generation owner, never request reads."""
-    if persistence is None or not enabled(runtime.user_id) or not owns_state(runtime):
+def _eligible_capsule(user_id, state):
+    """Read only the bounded secret capsule and verify its exact candidate scope."""
+    if not enabled(user_id):
         return None
-    state = runtime.league_state
     if state is None:
         return None
     value, checksum = os.getenv(CAPSULE_ENV), os.getenv(CAPSULE_SHA_ENV)
@@ -122,7 +121,7 @@ def stage_seed_capsule_from_env(persistence, runtime, *, owns_state) -> Qualifie
     rules_sha, _ = offense_scoring_policy(state.league.rules)
     expires = datetime.fromisoformat(scope["expires_at"])
     if (expires.tzinfo is None or not utc_now() < expires <= utc_now() + timedelta(days=2)
-            or scope["owner_fingerprint"] != canonical_fingerprint(runtime.user_id)
+            or scope["owner_fingerprint"] != canonical_fingerprint(user_id)
             or scope["league_id"] != state.league.league_id
             or scope["roster_fingerprint"] != roster_fingerprint(state)
             or scope["scoring_sha256"] != rules_sha):
@@ -135,11 +134,51 @@ def stage_seed_capsule_from_env(persistence, runtime, *, owns_state) -> Qualifie
             or raw["completed_week"] != state.completed_through_week
             or rules_sha != receipt.scoring_sha256):
         return None
-    marker = ArtifactKey(
+    return payload, receipt, checksum
+
+
+def _seed_marker(user_id, state, checksum):
+    return ArtifactKey(
         "fsffl_y23_private_seed_redemption", "user_league",
-        canonical_fingerprint(runtime.user_id, state.league.league_id),
+        canonical_fingerprint(user_id, state.league.league_id),
         checksum, CAPSULE_VERSION,
     )
+
+
+def compatible_seed_pending(persistence, runtime, state) -> bool:
+    """Explicit-refresh preflight. Never stages, infers, or writes."""
+    if persistence is None:
+        return False
+    try:
+        eligible = _eligible_capsule(runtime.user_id, state)
+        if eligible is None:
+            return False
+        _, _, checksum = eligible
+        marker = persistence.get_reusable_artifact(_seed_marker(runtime.user_id, state, checksum))
+        if marker is not None and marker.payload.get("league_state_id") != state.state_id:
+            return False
+        if runtime.league_state is not None and runtime.league_state.state_id == state.state_id:
+            from .qualified_y23_continuity import read_exact_owned_y23
+            if read_exact_owned_y23(persistence, runtime) is not None:
+                return False
+        return True
+    except Exception:
+        # Invalid credentials, evidence, or temporary persistence errors may
+        # not force an otherwise unnecessary rebuild or affect incumbent use.
+        return False
+
+
+def stage_seed_capsule_from_env(persistence, runtime, *, owns_state) -> QualifiedProviderInputs | None:
+    """Consume only from the admitted working-generation owner, never request reads."""
+    if persistence is None or not enabled(runtime.user_id) or not owns_state(runtime):
+        return None
+    state = runtime.league_state
+    eligible = _eligible_capsule(runtime.user_id, state)
+    if eligible is None:
+        return None
+    payload, receipt, checksum = eligible
+    raw = payload["workload"]
+    marker = _seed_marker(runtime.user_id, state, checksum)
     used = persistence.get_reusable_artifact(marker)
     if used is not None and used.payload.get("league_state_id") != state.state_id:
         return None

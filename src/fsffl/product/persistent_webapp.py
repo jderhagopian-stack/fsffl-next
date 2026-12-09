@@ -101,7 +101,7 @@ from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
 from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
-from .qualified_y23_seed_env import stage_seed_capsule_from_env
+from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
     provide_vnext_future_forecast_contract,
@@ -2275,6 +2275,9 @@ app.state.qualified_y23_evidence_provider = QualifiedY23Provider(
 # The generic publication owner acquires heavy admission before its sequence
 # lock. Startup restore and Dynasty re-publication continue to use saved reads.
 app.state.presentation_promoter = _compose_owned_working_generation
+app.state.working_seed_pending = lambda published, synced: compatible_seed_pending(
+    _persistence_store, published, synced,
+)
 
 
 def _run_lightweight_startup_restore() -> None:
