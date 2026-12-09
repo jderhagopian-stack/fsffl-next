@@ -17,7 +17,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
 const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 const window={addEventListener(){},fsfflStudioEnabled:true};
 const state={context:{user_id:'u',league_id:'l',team_id:'home',state_id:'s',publication_generation_id:'g'}};
-const row=(id,team,m,v,extra={})=>({player_id:id,full_name:'Player '+id,position:'WR',
+const row=(id,team,m,v,extra={})=>({player_id:id,full_name:'Player '+id,position:'QB',age_years:23,
   owner_team_id:team,broad_market_percentile:m,intrinsic_percentile:v,broad_market_status:'ready',
   intrinsic_status:'ready',roster_status:team?'rostered':'available',...extra});
 const players=[
@@ -55,12 +55,38 @@ const document={querySelector(){return null;},createElement(){return makeSection
 const run=code=>new Function('window','state','document','api',code)(window,state,document,api);
 run(fs.readFileSync('mobile_first.js','utf8'));run(fs.readFileSync('consumer_edition.js','utf8'));
 run(fs.readFileSync('north_star_market.js','utf8').replace('  window.fsfflMarketNorthStarV2=true;',
-  '  window.qa={ensurePlayerUniverse,discoveryBoard,wireAnnualComparison,rows:()=>market.playerRows};'));
+  '  window.qa={ensurePlayerUniverse,discoveryBoard,wireAnnualComparison,wireBoardFilterChips,boardFilterChips,boardRows,filters:market.boardFilters,freeFilters:market.freeFilters,rows:()=>market.playerRows};'));
 (async()=>{
   await window.qa.ensurePlayerUniverse();
   const board=window.qa.discoveryBoard(window.qa.rows());
   assert.deepEqual([...board.matchAll(/data-player-intelligence-id="([^"]+)"/g)].map(m=>m[1]),['a','b']);
   assert.match(board,/Acquire[\s\S]+Player a[\s\S]+Consider selling[\s\S]+Player b/);
+  const q=window.qa;
+  Object.assign(q.filters,{position:'QB',age:'u24',roster:'managed'});
+  q.freeFilters.position='WR';
+  let filtered=q.discoveryBoard(q.boardRows());
+  assert.match(filtered,/Remove QB filter[\s\S]+Remove Under 24 filter[\s\S]+Remove My roster filter/);
+  assert.match(filtered,/only shows players you already own/);
+  assert.doesNotMatch(filtered,/data-player-intelligence-id="a"/);
+  let buttons=[],clear,lastFocus,rendered=0;
+  const chipBody={querySelectorAll:()=>buttons,querySelector:key=>key==='[data-board-clear]'?clear:{focus(){lastFocus=key;}}};
+  const renderChips=()=>{rendered++;buttons=[...q.boardFilterChips().matchAll(/data-board-remove="([^"]+)"/g)].map(([,key])=>({
+      dataset:{boardRemove:key},focus(){lastFocus=key;}
+    }));clear=buttons.length?{}:null;q.wireBoardFilterChips(chipBody,renderChips);};
+  renderChips();buttons.find(b=>b.dataset.boardRemove==='roster').onclick();
+  assert.equal(q.filters.position,'QB');assert.equal(q.filters.age,'u24');assert.equal(q.filters.roster,'');
+  assert.equal(q.freeFilters.position,'WR');assert.equal(lastFocus,'age');assert.equal(rendered,2);
+  filtered=q.discoveryBoard(q.boardRows());
+  assert.match(filtered,/data-player-intelligence-id="a"/);
+  assert.doesNotMatch(filtered,/only shows players you already own/);
+  clear.onclick();assert.deepEqual(Object.values(q.filters),Array(7).fill(''));assert.equal(q.freeFilters.position,'WR');
+  assert.equal(lastFocus,'.board-search');
+  q.filters.roster='available';
+  assert.match(q.discoveryBoard(q.boardRows()),/shows free agents, not trade targets/);
+  q.filters.roster='';
+  q.filters.query='<b>sample</b>';
+  assert.match(q.boardFilterChips(),/&lt;b&gt;sample&lt;\/b&gt;/);
+  q.filters.query='';
   const pair=window.qa.rows().slice(0,2);let latest;
   const body={append(node){if(latest)latest.isConnected=false;latest=node;}};
   window.qa.wireAnnualComparison(body,pair);await flush();

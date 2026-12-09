@@ -5,6 +5,7 @@
 Branch `feature/experience-2-review-carryovers` starts at `c2649599fb7cf2d0c3493a03b4c493d2d14e13ad`. This recovers selected presentation changes from #660 on current main; it does not merge the older branch. The approved reference keeps the existing navy banners, navigation, valuation map, and Anatomy treemap.
 
 - Players: place the lens on the Players / Discover banner line. Compare supported 3-Year Intrinsic and Broad Market percentiles; show undervalued trade leads from other rosters and potential sell leads only from the managed roster. Career remains unavailable for this comparison until a compatible market benchmark exists. Compare reads forecasts without blocking on history and retains explicit selections through filters; Rankings uses shared picker styling.
+- Shared Players filters: bridge Rankings to Discover and Compare with removable active-filter chips, clear all, and an explanation when roster or franchise filters exclude trade leads. Removal retains other filters and selected Compare players; Free Agents remains independent.
 - Franchise: use one depth tile and scale across filters; fit the Anatomy drill-down tables while retaining projected position and starter evidence.
 - Trade Build: use the original league-scoped native partner selector and direct the empty Receive shortcut to it. Existing package, evaluation, and Trade Discover stay independent.
 

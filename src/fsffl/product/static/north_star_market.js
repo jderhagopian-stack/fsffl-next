@@ -275,6 +275,49 @@
       if(entry[leg].status==='idle')readCompareEvidence(entry,leg);
     }));
   }
+  const boardFilterLabels={
+    query:value=>'Search: '+value.trim(),
+    position:value=>value,
+    age:value=>({u24:'Under 24','24-26':'24–26','27-29':'27–29','30p':'30+'}[value]||value),
+    owner:value=>market.playerRows.find(row=>String(row.owner_team_id||'')===value)?.owner_team_name||'Selected franchise',
+    nfl:value=>'NFL: '+value,
+    roster:value=>({managed:'My roster',rostered:'Rostered',available:'Available'}[value]||value),
+    role:value=>({starter:'Projected starters',reserve:'Projected reserves'}[value]||value),
+  };
+  function activeBoardFilterKeys(){
+    return Object.keys(boardFilterLabels).filter(key=>String(market.boardFilters[key]||'').trim());
+  }
+  function boardFilterChips(){
+    const keys=activeBoardFilterKeys();
+    return !keys.length?'':'<div class="nx-board-filter-chips" role="group" aria-label="Active player filters">'+keys.map(key=>{
+      const label=esc(boardFilterLabels[key](market.boardFilters[key]));
+      return '<button type="button" data-board-remove="'+key+'" aria-label="Remove '+label+' filter">'+label+' <span aria-hidden="true">×</span></button>';
+    }).join('')+'<button type="button" data-board-clear aria-label="Clear all player filters">Clear all</button></div>';
+  }
+  function wireBoardFilterChips(body,render){
+    function remove(key){
+      const before=activeBoardFilterKeys();
+      if(key&&!before.includes(key))return;
+      if(key)market.boardFilters[key]='';
+      else before.forEach(field=>{market.boardFilters[field]='';});
+      rankingLimit=36;
+      render(body);
+      const after=[...body.querySelectorAll('[data-board-remove]')];
+      const next=key&&after[Math.min(before.indexOf(key),after.length-1)];
+      (next||body.querySelector(key?'.mf-scout-filters > summary, .nx-player-rank-filters > summary':'.board-search')||body.querySelector('.board-search'))?.focus({preventScroll:true});
+    }
+    body.querySelectorAll('[data-board-remove]').forEach(button=>button.onclick=()=>remove(button.dataset.boardRemove));
+    const clear=body.querySelector('[data-board-clear]');
+    if(clear)clear.onclick=()=>remove('');
+  }
+  function discoveryEmptyCopy(managed){
+    const {owner,roster}=market.boardFilters;
+    if(roster==='available')return ['“Available” shows free agents, not trade targets. Remove it to browse trade leads.','“Available” excludes players on your roster.'];
+    if(roster==='managed')return ['“My roster” only shows players you already own. Remove it to look for trade targets.','No sell leads on your roster match.'];
+    if(owner&&owner===managed)return ['The selected franchise is yours. Remove that filter to look for trade targets.','No sell leads on your roster match.'];
+    if(owner)return ['No undervalued trade targets match.','The selected franchise is not yours. Remove that filter to see your sell leads.'];
+    return ['No undervalued trade targets match.','No sell leads on your roster match.'];
+  }
   function discoveryBoard(rows){
     const managed=String(context().team_id??'');
     const comparable=managed&&freeStateIsCurrent?rows.filter(row=>row.board_identity&&row.discovery_owner&&
@@ -287,9 +330,10 @@
       a.player_id.localeCompare(b.player_id)).slice(0,3).map(row=>'<button type="button" class="ed-scout-row" data-player-intelligence-id="'+esc(row.player_id)+'" '+playerActionContext(row)+'>'+
       window.fsfflEdition.positionTile(row.position)+'<span><b>'+esc(row.full_name)+'</b><small>'+esc(ours?'Your roster':row.owner_team_name||'Other franchise')+'</small></span>'+
       '<strong class="'+(ours?'nx-scout-negative':'nx-scout-positive')+'">'+(row.value_gap>0?'+':'')+num(row.value_gap,1)+' <small>pp</small></strong></button>').join('');
-    const blocks=[['Acquire',leads(false),'No undervalued trade targets match.'],['Consider selling',leads(true),'No sell leads on your roster match.']];
+    const [acquireEmpty,sellEmpty]=discoveryEmptyCopy(managed);
+    const blocks=[['Acquire',leads(false),acquireEmpty],['Consider selling',leads(true),sellEmpty]];
     return '<section class="mf-section nx-scout-board"><header><h3>Scouting Board</h3><small>3-Year Intrinsic vs. Broad Market</small></header>'+
-      (!managed||!freeStateIsCurrent?'<p>Trade leads need current league rosters and values.</p>':
+      boardFilterChips()+(!managed||!freeStateIsCurrent?'<p>Trade leads need current league rosters and values.</p>':
         '<div class="nx-scout-groups">'+blocks.map(([title,entries,empty])=>'<section><h4>'+title+'</h4>'+(entries||'<p>'+empty+'</p>')+'</section>').join('')+'</div>')+
       '<p>Percentile-point gaps are leads, not trade recommendations.</p></section>';
   }
@@ -315,7 +359,8 @@
         comparedPlayers=[first[0]?.player_id||'',first[1]?.player_id||''];
       }else comparedPlayers=[0,1].map(i=>eligibleIds.has(comparedPlayers[i])?comparedPlayers[i]:'');
     }
-    body.innerHTML=toolbar+(inCompare?m.comparePlayers(candidates,comparedPlayers,playerActionContext,eligible):discover);
+    body.innerHTML=toolbar+(inCompare?boardFilterChips()+m.comparePlayers(candidates,comparedPlayers,playerActionContext,eligible):discover);
+    wireBoardFilterChips(body,scoutingBody);
     body.querySelector('.board-search').oninput=e=>{const caret=e.target.selectionStart;f.query=e.target.value;scoutingBody(body);const next=body.querySelector('.board-search');next.focus({preventScroll:true});next.setSelectionRange(caret,caret);};
     body.querySelector('[data-mf-position]').onchange=e=>{f.position=e.target.value;scoutingBody(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-mf-position]'));};
     body.querySelector('[data-ed-owner]').onchange=e=>{f.owner=e.target.value;scoutingBody(body);window.fsfflMobile?.restorePickerFocus?.(body.querySelector('[data-ed-owner]'));};
@@ -780,6 +825,8 @@
         [...body.querySelectorAll('[data-nx-position]')].find(a=>a.dataset.nxPosition===b.dataset.nxPosition)?.focus();
       });
       search.after(quick);
+      filters.insertAdjacentHTML('afterend',boardFilterChips());
+      wireBoardFilterChips(body,renderPlayerBoard);
 
       const heading=body.querySelector('.market-ns-section-head');
       const coverage=document.createElement('details');
