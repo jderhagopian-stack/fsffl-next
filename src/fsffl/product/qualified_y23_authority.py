@@ -1,0 +1,141 @@
+"""Draft selector for one Y2/Y3 snapshot across Forecast consumers.
+
+Only the admitted working-generation owner may assemble this selection, after
+the existing scoped reader validates the saved candidate and its native
+support. This module never acquires data, changes persistence or runs a fit.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from math import isclose, isfinite
+
+from fsffl.forecast.future_contract import (
+    CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE as POINTS,
+    FutureForecastContract,
+    FuturePlayerHorizonForecast,
+)
+from fsffl.forecast.native_y23_distribution import NativeY23Distribution
+from fsffl.persistence.contracts import canonical_fingerprint
+
+from .qualified_y23_continuity import VERSION
+
+
+_HORIZONS = frozenset((2, 3))
+_SELECTION = "sitewide-annual-forecast-selection-v1"
+_LEGACY_EVIDENCE = "y23:retained-incumbent:"
+
+
+@dataclass(frozen=True)
+class SelectedAnnualForecast:
+    contract: FutureForecastContract
+    mode: str
+    fingerprint: str
+
+    def source_for(self, player_id: str, year_index: int) -> str | None:
+        if year_index not in _HORIZONS:
+            return None
+        row = next(iter(r for r in self.contract.rows_for_player(player_id)
+                        if r.year_index == year_index), None)
+        if row is None:
+            return "unavailable"
+        return "qualified" if row.model_version == VERSION else "previous_forecast"
+
+
+def _index(contract: FutureForecastContract):
+    return {(row.player_id, row.year_index): row for row in contract.forecasts}
+
+
+def _label_incumbent(row: FuturePlayerHorizonForecast) -> FuturePlayerHorizonForecast:
+    if (row.evidence_path or "").startswith(_LEGACY_EVIDENCE):
+        return row
+    return row.model_copy(update={"evidence_path": _LEGACY_EVIDENCE + (row.evidence_path or "no-path")})
+
+
+def select_annual_forecast(
+    incumbent: FutureForecastContract,
+    qualified: FutureForecastContract | None,
+    *,
+    native_support: Mapping[tuple[str, int], NativeY23Distribution],
+    exact_source_identity: str | None,
+) -> SelectedAnnualForecast:
+    """Join without mixing forecasts for one player or substituting other years.
+
+    Missing qualified State uses one preceding policy across consumers. Once
+    a candidate exists, a mismatched support or scoring coordinate instead
+    rejects the attempted publication; the existing generation remains intact.
+    The caller must supply the exact admitted artifact identity, not a UI
+    value or unverified request identifier.
+    """
+
+    if incumbent.scoring_coordinate != POINTS:
+        raise ValueError("Site-wide annual authority requires connected league points")
+    if any(r.model_version == VERSION for r in incumbent.forecasts):
+        raise ValueError("Incumbent may not depend on the candidate being selected")
+    if qualified is None:
+        if native_support or exact_source_identity:
+            raise ValueError("Native support has no owned Forecast")
+        return SelectedAnnualForecast(
+            incumbent, "previous_forecast",
+            canonical_fingerprint(_SELECTION, "previous", incumbent.model_dump(mode="json")),
+        )
+    if (
+        not exact_source_identity or not exact_source_identity.strip()
+        or qualified.forecast_model_version != VERSION
+        or qualified.scoring_coordinate != incumbent.scoring_coordinate
+        or qualified.evaluation_season != incumbent.evaluation_season
+    ):
+        raise ValueError("Unqualified annual Forecast identity or scoring coordinate")
+
+    base = _index(incumbent)
+    admitted = _index(qualified)
+    approved_keys = {key for key, row in admitted.items() if row.model_version == VERSION}
+    if not approved_keys or approved_keys != set(native_support):
+        raise ValueError("Saved qualified rows require complete matching native support")
+    row_hashes = []
+    for player_id in {p for p, _ in admitted}:
+        pair = tuple(admitted.get((player_id, y)) for y in sorted(_HORIZONS))
+        if (any(r is None for r in pair)
+                or pair[0].position != pair[1].position
+                or len({r.model_version == VERSION for r in pair}) != 1):
+            raise ValueError("Site-wide authority requires coherent player Y2/Y3 pairs")
+    for key, row in sorted(admitted.items()):
+        if row.year_index not in _HORIZONS:
+            raise ValueError("Qualified annual authority cannot replace another horizon")
+        legacy = base.get(key)
+        if legacy is not None and legacy.position != row.position:
+            raise ValueError("Qualified annual authority does not match player position")
+        if key in approved_keys:
+            support = native_support[key]
+            if (not isfinite(support.expected_points) or not isclose(
+                support.expected_points, row.central_expectation, rel_tol=0, abs_tol=1e-8,
+            )):
+                raise ValueError("Native support differs from saved annual Forecast mean")
+            # Per-row digest prevents extra support graphs from entering the
+            # presentation contract or being serialized together in memory.
+            row_hashes.append(canonical_fingerprint(key, support.points, support.probabilities))
+        elif not (row.evidence_path or "").startswith(_LEGACY_EVIDENCE):
+            raise ValueError("Remaining annual rows must be explicitly labeled fallback")
+    combined = {
+        key: (_label_incumbent(row) if key[1] in _HORIZONS else row)
+        for key, row in base.items()
+    }
+    combined.update(admitted)
+    contract = FutureForecastContract(
+        evaluation_season=incumbent.evaluation_season,
+        scoring_coordinate=incumbent.scoring_coordinate,
+        forecast_model_version=VERSION,
+        forecast_source=_SELECTION,
+        forecasts=tuple(combined[key] for key in sorted(combined)),
+        provenance={
+            **qualified.provenance,
+            "selected_snapshot": _SELECTION,
+            "qualified_source_identity": exact_source_identity,
+            "preserved_other_horizon_model": incumbent.forecast_model_version,
+        },
+    )
+    return SelectedAnnualForecast(
+        contract, "qualified",
+        canonical_fingerprint(_SELECTION, exact_source_identity,
+                              contract.model_dump(mode="json"), row_hashes),
+    )

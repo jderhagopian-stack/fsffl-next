@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from math import isfinite
 import re
+from collections.abc import Mapping
+from types import MappingProxyType
 
 from fsffl.forecast._qualified_y23_owned_2026 import (
     FIT_SHA256, NODES_SHA256, PACKAGE_VERSION, load_qualified_parameters,
@@ -22,12 +24,15 @@ from fsffl.forecast.future_contract import (
 from fsffl.forecast.league_scoring import (
     _RARE_EVENT_PRIORS, classify_scoring_coverage,
 )
+from fsffl.forecast.native_y23_distribution import (
+    NativeY23Distribution, build_native_y23_distribution,
+)
 from fsffl.forecast.nflverse_weekly_workload import GSIS, WorkloadCapture
 from fsffl.forecast.qualified_y23_inference import infer_from_package
 from fsffl.persistence.contracts import canonical_fingerprint
 from fsffl.state.models import Position
 
-from .qualified_y23_continuity import VERSION, QualifiedY23Receipt, enabled
+from .qualified_y23_continuity import VERSION, QualifiedY23Receipt, _binding, _validate, enabled
 
 
 _SCORING_POLICY = "y23-exact-core-v1:four-existing-rare-priors-provisional"
@@ -150,6 +155,83 @@ def _support_quantiles(probabilities, means, nodes, residual):
     return results
 
 
+def _score_qualified(state, material, *, include_native=False):
+    """Single frozen inference path; the existing publisher skips native support."""
+    capture, receipt = material.workload, material.receipt
+    if (receipt.captured_at > state.as_of or not receipt.matches(capture)
+            or capture.season != state.league.season
+            or capture.completed_week != state.completed_through_week):
+        raise ValueError("withdrawn, wrong-week, or future-dated Y2/Y3 input evidence")
+    if len(material.identities) > 2000 or len(material.anchors) > 4000:
+        raise ValueError("Y2/Y3 input package exceeds the admitted population")
+    rule_digest, residual = offense_scoring_policy(state.league.rules)
+    expected_universe = _rows_fingerprint(material.identities, lambda r: r.player_id)
+    expected_anchors = _rows_fingerprint(
+        material.anchors, lambda r: (r.gsis_id, r.position, r.year_index))
+    if (receipt.identity_sha256 != expected_universe
+            or receipt.annual_anchor_sha256 != expected_anchors
+            or receipt.scoring_sha256 != rule_digest
+            or receipt.owned_package_sha256 != PACKAGE_FINGERPRINT):
+        raise ValueError("Y2/Y3 qualifier artifact digest mismatch")
+
+    by_id = {row.player_id: row for row in material.identities}
+    identity_keys = {(row.gsis_id, row.position) for row in material.identities}
+    basis = {(a.gsis_id, a.position, a.year_index): a for a in material.anchors}
+    if (len(by_id) != len(material.identities) or len(identity_keys) != len(by_id)
+            or len(basis) != len(material.anchors)):
+        raise ValueError("duplicate admitted Y2/Y3 identity or annual anchor")
+    weekly = {(row.gsis_id, row.position): row for row in capture.players}
+    if len(weekly) != len(capture.players):
+        raise ValueError("duplicate weekly Y2/Y3 features")
+    fits, node_table = load_qualified_parameters(capture.season)
+    players = {p.player_id: p.position for p in state.players if p.position in _SUPPORTED}
+    rows = {}
+    supports = {}
+    for player, pos in players.items():
+        key = by_id.get(player)
+        if key is None or key.position != pos.value:
+            continue
+        features = weekly.get((key.gsis_id, pos.value))
+        matching = tuple(basis.get((key.gsis_id, pos.value, year)) for year in (2, 3))
+        if not features or not all(matching):
+            continue
+        current = (
+            features.core_hundredths / 100.,
+            features.opportunities, features.recorded_weeks,
+        )
+        new_rows = []
+        for anchor in matching:
+            year = anchor.year_index
+            expected, p, probs, means, quantiles = infer_from_package(
+                asdict(anchor), current, fits, node_table,
+                year_index=year, cut=capture.completed_week,
+            )
+            if include_native or residual[pos]:
+                family = "rookie" if anchor.rookie else "prior_history"
+                shape_table = fits["fits"][f"{family}|{year}|2026"]["shapes"]
+                nodes = [node_table[str(float(shape[pos.value]))] for shape in shape_table]
+            if residual[pos]:
+                quantiles = _support_quantiles(probs, means, nodes, residual[pos])
+                expected += p * residual[pos]
+            if include_native:
+                supports[player, year] = build_native_y23_distribution(
+                    role_probabilities=probs, conditional_means=means, ratio_nodes=nodes,
+                    positive_residual=residual[pos], expected_points=expected,
+                )
+            new_rows.append(FuturePlayerHorizonForecast(
+                player_id=player, position=pos, evaluation_season=capture.season,
+                year_index=year, target_season=capture.season + year - 1,
+                central_expectation=expected, scoring_coordinate=POINTS,
+                model_version=VERSION, source=_SCORING_POLICY,
+                uncertainty_kind=ForecastUncertaintyKind.QUANTILES,
+                p10=quantiles[0], p25=quantiles[1], p50=quantiles[2],
+                p75=quantiles[3], p90=quantiles[4],
+                evidence_path="verified-Hybrid:Y2/Y3:weekly+annual:residual-provisional",
+            ))
+        rows.update({(player, row.year_index): row for row in new_rows})
+    return players, rows, supports, residual
+
+
 class QualifiedY23Provider:
     """Model-owned transformation of a qualified private active State bundle."""
 
@@ -168,71 +250,8 @@ class QualifiedY23Provider:
         if material is None:
             return None
         capture, receipt = material.workload, material.receipt
-        if (receipt.captured_at > state.as_of or not receipt.matches(capture)
-                or capture.season != state.league.season
-                or capture.completed_week != state.completed_through_week):
-            raise ValueError("withdrawn, wrong-week, or future-dated Y2/Y3 input evidence")
-        if len(material.identities) > 2000 or len(material.anchors) > 4000:
-            raise ValueError("Y2/Y3 input package exceeds the admitted population")
-        rule_digest, residual = offense_scoring_policy(state.league.rules)
-        expected_universe = _rows_fingerprint(material.identities, lambda r: r.player_id)
-        expected_anchors = _rows_fingerprint(
-            material.anchors, lambda r: (r.gsis_id, r.position, r.year_index))
-        if (receipt.identity_sha256 != expected_universe
-                or receipt.annual_anchor_sha256 != expected_anchors
-                or receipt.scoring_sha256 != rule_digest
-                or receipt.owned_package_sha256 != PACKAGE_FINGERPRINT):
-            raise ValueError("Y2/Y3 qualifier artifact digest mismatch")
-
-        by_id = {row.player_id: row for row in material.identities}
-        identity_keys = {(row.gsis_id, row.position) for row in material.identities}
-        basis = {(a.gsis_id, a.position, a.year_index): a for a in material.anchors}
-        if (len(by_id) != len(material.identities) or len(identity_keys) != len(by_id)
-                or len(basis) != len(material.anchors)):
-            raise ValueError("duplicate admitted Y2/Y3 identity or annual anchor")
-        weekly = {(row.gsis_id, row.position): row for row in capture.players}
-        if len(weekly) != len(capture.players):
-            raise ValueError("duplicate weekly Y2/Y3 features")
-        fits, node_table = load_qualified_parameters(capture.season)
-        players = {p.player_id: p.position for p in state.players if p.position in _SUPPORTED}
-        rows = {}
+        players, rows, _, residual = _score_qualified(state, material)
         missing = 0
-        for player, pos in players.items():
-            key = by_id.get(player)
-            if key is None or key.position != pos.value:
-                continue
-            features = weekly.get((key.gsis_id, pos.value))
-            matching = tuple(basis.get((key.gsis_id, pos.value, year)) for year in (2, 3))
-            if not features or not all(matching):
-                continue
-            current = (
-                features.core_hundredths / 100.,
-                features.opportunities, features.recorded_weeks,
-            )
-            new_rows = []
-            for anchor in matching:
-                year = anchor.year_index
-                expected, p, probs, means, quantiles = infer_from_package(
-                    asdict(anchor), current, fits, node_table,
-                    year_index=year, cut=capture.completed_week,
-                )
-                if residual[pos]:
-                    family = "rookie" if anchor.rookie else "prior_history"
-                    shape_table = fits["fits"][f"{family}|{year}|2026"]["shapes"]
-                    nodes = [node_table[str(float(shape[pos.value]))] for shape in shape_table]
-                    quantiles = _support_quantiles(probs, means, nodes, residual[pos])
-                    expected += p * residual[pos]
-                new_rows.append(FuturePlayerHorizonForecast(
-                    player_id=player, position=pos, evaluation_season=capture.season,
-                    year_index=year, target_season=capture.season + year - 1,
-                    central_expectation=expected, scoring_coordinate=POINTS,
-                    model_version=VERSION, source=_SCORING_POLICY,
-                    uncertainty_kind=ForecastUncertaintyKind.QUANTILES,
-                    p10=quantiles[0], p25=quantiles[1], p50=quantiles[2],
-                    p75=quantiles[3], p90=quantiles[4],
-                    evidence_path="verified-Hybrid:Y2/Y3:weekly+annual:residual-provisional",
-                ))
-            rows.update({(player, row.year_index): row for row in new_rows})
         generated = len(rows)
         if not generated:
             return None
@@ -368,3 +387,57 @@ def load_prequalified_y23_input(persistence, runtime) -> QualifiedProviderInputs
         identities=tuple(QualifiedIdentity(**i) for i in saved["identities"]),
         anchors=tuple(AnnualAnchor(**i) for i in saved["anchors"]),
     )
+
+
+@dataclass(frozen=True)
+class QualifiedNativeY23Support:
+    """Persisted scores and reconstructed native support, not new authority."""
+
+    contract: FutureForecastContract
+    by_player_year: Mapping[tuple[str, int], NativeY23Distribution]
+    retained_incumbent: tuple[FuturePlayerHorizonForecast, ...]
+
+
+def rehydrate_owned_y23_native_support(
+    persistence, runtime,
+) -> QualifiedNativeY23Support | None:
+    """Owned background/replay only; read exact existing evidence without writes.
+
+    Missing sidecar or compact input cannot be recovered from quantiles. Replay
+    only the qualified rows, never the incumbent builder: saved incumbent rows
+    are explicit fallbacks and carry no hybrid support.
+    """
+    if persistence is None or not enabled(runtime.user_id):
+        return None
+    binding = _binding(runtime)
+    if binding is None:
+        return None
+    values, key = binding
+    saved = persistence.get_reusable_artifact(key)
+    if (saved is None or saved.key != key or not saved.reusable
+            or saved.payload.get("binding") != values):
+        return None
+    material = load_prequalified_y23_input(persistence, runtime)
+    if material is None:
+        return None
+    if saved.payload.get("receipt") != material.receipt.dump():
+        raise ValueError("native Y2/Y3 input and scored artifact receipts differ")
+    contract = FutureForecastContract.model_validate(saved.payload["contract"])
+    _validate(runtime, contract)
+    if contract.forecast_source != _SCORING_POLICY:
+        raise ValueError("unexpected native Y2/Y3 scorer authority")
+    _, rows, supports, _ = _score_qualified(runtime.league_state, material, include_native=True)
+    saved_qualified = {}
+    fallbacks = []
+    for row in contract.forecasts:
+        if row.model_version == VERSION:
+            saved_qualified[row.player_id, row.year_index] = row
+        elif (row.evidence_path or "").startswith("y23:retained-incumbent:"):
+            fallbacks.append(row)
+        else:
+            raise ValueError("unlabeled Y2/Y3 retained fallback")
+    if not rows or saved_qualified != rows or set(supports) != set(rows):
+        raise ValueError("native Y2/Y3 replay differs from its persisted forecast rows")
+    if {r.player_id for r in fallbacks} & {p for p, _ in supports}:
+        raise ValueError("mixed qualified and incumbent source for one player")
+    return QualifiedNativeY23Support(contract, MappingProxyType(supports), tuple(fallbacks))
