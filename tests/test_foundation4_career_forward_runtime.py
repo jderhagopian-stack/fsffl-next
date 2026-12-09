@@ -1685,3 +1685,26 @@ def test_age_origin_package_invalidates_pre_correction_career_fingerprint(monkey
     monkeypatch.setattr(runtime, "FOUNDATION4_LONG_HORIZON_BOARD_SEMANTIC_SHA256", LEGACY_FOUNDATION4_LONG_HORIZON_BOARD_SEMANTIC_SHA256)
     monkeypatch.setattr(runtime, "FOUNDATION4_TERMINAL_FEATURES_SEMANTIC_SHA256", LEGACY_FOUNDATION4_TERMINAL_FEATURES_SEMANTIC_SHA256)
     assert loader.intrinsic_input_fingerprint(context) != corrected
+
+
+def test_published_annual_career_restores_without_build_or_fingerprint_preparation(materialized):
+    persistence, _calls, first, context, built = materialized
+    published = replace(context, publication_generation_id="annual-fixture")
+    dependency = first.intrinsic_input_fingerprint(context)
+    storage = first.intrinsic_artifact_key_fingerprint(context)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("exact durable restore must not resolve or rebuild the forecast")
+    cold = CareerIntrinsicLoader(
+        current_intrinsic_loader=forbidden,
+        current_intrinsic_fingerprint_resolver=forbidden,
+        persistence_store=persistence,
+    )
+    assert cold.restore_published(published, dependency_fingerprint=dependency,
+                                  storage_fingerprint=storage) == built
+    assert cold.restore_published(published, dependency_fingerprint="other-dependency",
+                                  storage_fingerprint=storage) is None
+    assert cold.restore_published(published, dependency_fingerprint=dependency,
+                                  storage_fingerprint="other-storage") is None
+    assert cold.restore_published(context, dependency_fingerprint=dependency,
+                                  storage_fingerprint=storage) is None

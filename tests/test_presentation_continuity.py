@@ -1171,7 +1171,7 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
         provenance={"raw_private_receipt": "must not be emitted"},
     )
     selected = prepare_admitted_annual_forecast(None, runtime, incumbent, owns_state=lambda _: True)
-    release = AnnualForecastRelease(selected, "current-fp", "career-fp", lambda _: True)
+    release = AnnualForecastRelease(selected, "current-fp", "career-fp", lambda _: True, "career-store-fp")
 
     def values(surface, fingerprint):
         out = {"status": "ready", "league_state_id": state.state_id}
@@ -1216,6 +1216,7 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     assert observed.forecast_fingerprint == selected.fingerprint
     assert observed.current_input_fingerprint == "current-fp"
     assert observed.career_input_fingerprint == "career-fp"
+    assert observed.career_storage_fingerprint == "career-store-fp"
     assert observed.contract.forecasts == (row(2), row(3))
     assert not observed.contract.provenance
     assert cold.load_annual_forecast_for_runtime(prior_runtime) is None
@@ -1284,8 +1285,8 @@ def test_prospective_forecast_is_never_exposed_by_published_runtime():
         runtime.bind_working_annual_forecast(working, object())
     assert runtime.get("jimmy").working_annual_forecast is None
     assert runtime.get("jimmy").working_annual_dependencies is None
-    sealed = runtime.complete_working_annual_values(staged, "current", "career")
-    assert sealed.working_annual_dependencies == ("current", "career")
+    sealed = runtime.complete_working_annual_values(staged, "current", "career", "career-store")
+    assert sealed.working_annual_dependencies == ("current", "career", "career-store")
     assert runtime.get("jimmy").working_annual_dependencies is None
     with runtime.read_context("jimmy", sealed):
         assert runtime.get("jimmy").working_annual_forecast is prospective
@@ -1316,3 +1317,35 @@ def test_staging_does_not_evict_or_expose_unpublished_same_state_valuation():
     assert coordinator.adopt_published_annual_input(published, "prospective")
     assert coordinator.readiness_record_for_state(published).intrinsic_input_fingerprint == "prospective"
     assert coordinator.published_record_for_input(published, "live") is None
+
+
+def test_shared_roster_fallback_uses_complete_existing_prior_rows_only():
+    from fsffl.forecast.future_contract import (
+        CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE as POINTS, FutureForecastContract, FuturePlayerHorizonForecast,
+    )
+    from fsffl.product.qualified_y23_authority import complete_incumbent_roster_pairs
+
+    def row(pid, year):
+        return FuturePlayerHorizonForecast(
+            player_id=pid, position="QB", evaluation_season=2026, year_index=year, target_season=2025+year,
+            central_expectation=100.0, scoring_coordinate=POINTS, model_version="existing",
+            source="prior-expanded",
+        )
+
+    base = FutureForecastContract(
+        evaluation_season=2026, scoring_coordinate=POINTS, forecast_model_version="existing",
+        forecast_source="existing", forecasts=(row("base", 2), row("base", 3)),
+    )
+    expanded = base.model_copy(update={"forecasts": tuple(
+        [row(p, y) for p in ("base", "qualified", "prior-extension", "outside") for y in (2, 3)]
+        + [row("partial", 2)]
+    )})
+    out = complete_incumbent_roster_pairs(
+        base, expanded, eligible_players=frozenset({"base", "qualified", "prior-extension", "partial"}),
+        admitted_players=frozenset({"qualified"}),
+    )
+    assert out.forecasts[:2] == base.forecasts
+    assert set(out.player_ids) == {"base", "prior-extension"}
+    extra = out.rows_for_player("prior-extension")
+    assert {r.year_index for r in extra} == {2, 3}
+    assert all(r.evidence_path.startswith("y23:retained-incumbent:") for r in extra)

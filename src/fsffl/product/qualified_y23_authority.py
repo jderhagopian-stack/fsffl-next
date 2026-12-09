@@ -170,6 +170,28 @@ def select_annual_forecast(
     )
 
 
+def complete_incumbent_roster_pairs(
+    incumbent: FutureForecastContract, expanded: FutureForecastContract,
+    *, eligible_players: frozenset[str], admitted_players: frozenset[str],
+) -> FutureForecastContract:
+    """Add only complete prior-model roster pairs absent from both authorities."""
+    if (expanded.evaluation_season != incumbent.evaluation_season
+            or expanded.scoring_coordinate != incumbent.scoring_coordinate):
+        raise ValueError("Expanded prior roster forecast does not match annual scoring")
+    existing = set(incumbent.player_ids) | admitted_players
+    candidates = eligible_players - existing
+    rows = _index(expanded)
+    chosen = []
+    for pid in sorted(candidates):
+        pair = [rows.get((pid, y)) for y in sorted(_HORIZONS)]
+        if any(row is None for row in pair):
+            continue
+        if pair[0].position != pair[1].position or any(row.model_version == VERSION for row in pair):
+            raise ValueError("Expanded annual fallback must come from the previous model")
+        chosen.extend(_label_incumbent(row) for row in pair)
+    return incumbent.model_copy(update={"forecasts": (*incumbent.forecasts, *chosen)})
+
+
 def annual_owner_scope(runtime) -> str | None:
     """Bind a selection to one exact runtime; not a publication pointer."""
     state = runtime.league_state

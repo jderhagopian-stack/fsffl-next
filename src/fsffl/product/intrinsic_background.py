@@ -677,6 +677,30 @@ class ShapleyIntrinsicBackgroundCoordinator:
                 return replace(record, contract=restored)
         return record
 
+    def register_restored_publication(self, context, input_fingerprint: str, contract):
+        """Install the exact result already validated by the startup manifest."""
+        state = context.league_state
+        if state is None or not context.publication_generation_id or not input_fingerprint or contract is None:
+            return False
+        if (self._ownership_validator is not None and not self._ownership_validator(context)):
+            return False
+        key = context.user_id, state.league.league_id, input_fingerprint
+        now = datetime.now(UTC)
+        record = IntrinsicBuildRecord(
+            user_id=context.user_id, league_state_id=state.state_id,
+            forecast_coordinate=str(self._forecast_coordinate_resolver(context)),
+            intrinsic_input_fingerprint=input_fingerprint,
+            status=IntrinsicBuildStatus.COMPLETED, created_at=now, updated_at=now,
+            contract=contract, active_player_ids=_contract_player_ids(contract),
+        )
+        with self._lock:
+            if (self._ownership_validator is not None and not self._ownership_validator(context)):
+                return False
+            if key not in self._records and len(self._records) >= self._max_records:
+                return False
+            self._records[key] = record
+        return True
+
     def adopt_published_annual_input(self, context: UserRuntimeContext, input_fingerprint: str) -> bool:
         """Release the prior record only after its replacement is published."""
         state = context.league_state

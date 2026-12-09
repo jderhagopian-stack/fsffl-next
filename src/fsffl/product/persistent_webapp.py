@@ -101,7 +101,7 @@ from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
 from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
-from .qualified_y23_authority import prepare_admitted_annual_forecast
+from .qualified_y23_authority import complete_incumbent_roster_pairs, prepare_admitted_annual_forecast
 from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
@@ -498,6 +498,24 @@ def _hosted_capability_readiness(
         record = _shapley_intrinsic_coordinator.readiness_record_for_state(context)
     intrinsic = _intrinsic_readiness_from_record(record)
     payload["intrinsic"] = intrinsic
+    # Roster 3-Year/Career values have a separate owner and may still be
+    # calculating after the core refresh is published. Read only bounded
+    # lifecycle metadata; this status must not load inputs or start a build.
+    if context.league_state is not None:
+        career = _career_intrinsic_coordinator.readiness_record_for_state(context)
+        if career is not None:
+            career_status = career.status.value
+            if career.status == IntrinsicBuildStatus.COMPLETED:
+                key = (context.user_id, context.league_state.state_id, career.intrinsic_input_fingerprint)
+                with _dynasty_followup_lock:
+                    publishing = key in _dynasty_followups
+                if publishing:
+                    career_status = "publishing"
+            payload["roster_value_build"] = {
+                "status": career_status,
+                "league_state_id": context.league_state.state_id,
+                "publication_generation_id": context.publication_generation_id,
+            }
     required = ("forecast", "simulation", "current_value", "intrinsic")
     statuses = tuple(
         str(payload.get(key, {}).get("status", "unavailable"))
@@ -636,6 +654,30 @@ def _prepare_working_annual_forecast(context):
             league_state=context.league_state, raw_forecasts=year_one.raw_forecasts,
             year_one=_year_one_forecasts(year_one),
         )
+        preview = read_exact_owned_y23(_persistence_store, context)
+        admitted = frozenset(preview.player_ids) if preview is not None else frozenset()
+        rostered = {entry.player_id for team in context.league_state.team_states for entry in team.roster}
+        missing = rostered - set(incumbent.player_ids) - admitted
+        if missing:
+            # Prime explicitly labeled prior-policy annual rows before anything
+            # fingerprints this generation. The old Career pipeline already
+            # owns this source and its exact-state qualification rules.
+            del year_one
+            pinned = _career_intrinsic_loader.pin_build_context(context)
+            candidates = _hosted_career_candidate_builder(
+                context.league_state, projection_history_as_of=pinned.career_fingerprint_evaluation_as_of,
+            )
+            if candidates.future is not None:
+                eligible = frozenset(
+                    (set(candidates.year_one_league) & set(candidates.year_one_standard))
+                    - set(candidates.failures)
+                ) & missing
+                incumbent = complete_incumbent_roster_pairs(
+                    incumbent, candidates.future.contract,
+                    eligible_players=frozenset(eligible), admitted_players=admitted,
+                )
+            del candidates
+            release_unused_process_memory(label="annual-fallback-capture")
         selection = prepare_admitted_annual_forecast(
             _persistence_store, context, incumbent,
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
@@ -688,6 +730,7 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
             raise ValueError("Shared annual Forecast Career valuation did not complete")
         _runtime_store.complete_working_annual_values(
             context, record.intrinsic_input_fingerprint, career.intrinsic_input_fingerprint,
+            _career_intrinsic_loader.intrinsic_artifact_key_fingerprint(context),
         )
     readiness = _intrinsic_readiness_from_record(record)
     # Career is scheduled by the post-publication preparer. Starting it here
@@ -2128,10 +2171,11 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
         from .presentation_continuity import AnnualForecastRelease
         if context.working_annual_dependencies is None:
             raise ValueError("Cannot publish shared annual Forecast without both completed valuation dependencies")
-        current_input, career_input = context.working_annual_dependencies
+        current_input, career_input, career_storage = context.working_annual_dependencies
         annual_release = AnnualForecastRelease(
             staged, current_input, career_input,
             lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
+            career_storage,
         )
     profile_future = staged.contract if staged is not None else None
     # Prime the bounded Future Forecast cache while the exact authoritative
@@ -2386,6 +2430,34 @@ app.state.working_seed_pending = lambda published, synced: compatible_seed_pendi
 )
 
 
+def _restore_published_annual_values(context) -> bool:
+    """Return true when the manifest owns startup, even if one artifact is missing."""
+    annual = _presentation_continuity.load_annual_forecast_for_runtime(context)
+    bound = _presentation_continuity.annual_publication_hint(context)
+    if bound is None:
+        return False
+    if annual is None:
+        _logger.warning("Published annual Forecast surface is unavailable; refusing older values")
+        return True
+    with _heavy_work_coordinator.claim(kind="intrinsic_restore", key=f"{context.user_id}:annual-current"):
+        current = _shapley_intrinsic_loader._restore_persisted(
+            context, input_fingerprint=annual.current_input_fingerprint,
+            forecast_model_version=annual.contract.forecast_model_version,
+        )
+        _shapley_intrinsic_coordinator.register_restored_publication(
+            context, annual.current_input_fingerprint, current,
+        )
+    with _heavy_work_coordinator.claim(kind="intrinsic_restore", key=f"{context.user_id}:annual-career"):
+        career = _career_intrinsic_loader.restore_published(
+            context, dependency_fingerprint=annual.career_input_fingerprint,
+            storage_fingerprint=annual.career_storage_fingerprint,
+        )
+        _career_intrinsic_coordinator.register_restored_publication(
+            context, annual.career_input_fingerprint, career,
+        )
+    return True
+
+
 def _run_lightweight_startup_restore() -> None:
     _startup_restore_state.clear()
     restore_token, restore_id = _journey_telemetry.set_restore_id()
@@ -2395,33 +2467,34 @@ def _run_lightweight_startup_restore() -> None:
         if _beta_restore_user:
             context = _runtime_store.restore_user(_beta_restore_user)
             if context.league_state is not None:
-                try:
-                    _shapley_intrinsic_coordinator.restore_compatible_staged(context)
-                except Exception as exc:
-                    _logger.warning(
-                        "FSFFL startup Intrinsic compatible-restore unavailable user=%s error=%s",
-                        _beta_restore_user,
-                        exc,
-                    )
-                try:
-                    restored_f4 = _career_intrinsic_coordinator.restore_compatible_staged(
-                        context
-                    )
-                    if restored_f4 is not None:
-                        _logger.info(
-                            "FSFFL Career Intrinsic restored compatible production artifact user=%s state=%s estimates=%s",
+                if not _restore_published_annual_values(context):
+                    try:
+                        _shapley_intrinsic_coordinator.restore_compatible_staged(context)
+                    except Exception as exc:
+                        _logger.warning(
+                            "FSFFL startup Intrinsic compatible-restore unavailable user=%s error=%s",
                             _beta_restore_user,
-                            context.league_state.state_id,
-                            len(restored_f4.contract.estimates)
-                            if restored_f4.contract is not None
-                            else 0,
+                            exc,
                         )
-                except Exception as exc:
-                    _logger.warning(
-                        "FSFFL Career Intrinsic compatible-restore unavailable user=%s error=%s",
-                        _beta_restore_user,
-                        exc,
-                    )
+                    try:
+                        restored_f4 = _career_intrinsic_coordinator.restore_compatible_staged(
+                            context
+                        )
+                        if restored_f4 is not None:
+                            _logger.info(
+                                "FSFFL Career Intrinsic restored compatible production artifact user=%s state=%s estimates=%s",
+                                _beta_restore_user,
+                                context.league_state.state_id,
+                                len(restored_f4.contract.estimates)
+                                if restored_f4.contract is not None
+                                else 0,
+                            )
+                    except Exception as exc:
+                        _logger.warning(
+                            "FSFFL Career Intrinsic compatible-restore unavailable user=%s error=%s",
+                            _beta_restore_user,
+                            exc,
+                        )
                 context = _runtime_store.get(_beta_restore_user)
                 terminal = bool(
                     context.forecast_evidence is not None

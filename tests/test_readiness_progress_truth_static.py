@@ -35,7 +35,8 @@ def _league() -> str:
 
 def test_shared_readiness_maps_authoritative_lifecycle_phases() -> None:
     source = _shell()
-    assert "state.intelligence=await api('/api/intelligence/status')" in source
+    assert "const latest=await api('/api/intelligence/status')" in source
+    assert "state.intelligence=latest" in source
     assert "queued:[1,'Preparing current intelligence…']" in source
     assert "building_forecasts:[2,'Building projections…']" in source
     assert "refreshing_state:[3,'Refreshing league state…']" in source
@@ -200,7 +201,7 @@ def test_product_readiness_never_false_greens_when_intrinsic_or_league_surface_i
     )[0]
     assert "capabilities?.overall_status==='full'" in snapshot
     assert "const surfaceIssue=fsfflSurfaceReadinessIssue()" in snapshot
-    assert "const capabilityFull=serverFull&&!surfaceIssue" in snapshot
+    assert "const capabilityFull=serverFull&&!surfaceIssue&&!rosterCalculating" in snapshot
     assert "Core intelligence current · FSFFL Intrinsic unavailable" in snapshot
     assert "Core intelligence current · '+surfaceIssue" in snapshot
     assert "league_comparison==='failed'" in source
@@ -224,7 +225,7 @@ def test_readiness_as_of_is_derived_from_governed_payload_not_browser_now() -> N
 
 def test_mobile_readiness_scopes_current_capabilities_and_preserves_build_phase_detail() -> None:
     source = _shell()
-    assert "fsfflCapabilityChip('Current Forecast','forecast')" in source
+    assert "fsfflCapabilityChip('Full-season projections','forecast')" in source
     assert "fsfflCapabilityChip('Current Value','current_value')" in source
     assert "['Intrinsic','intrinsic']" in source
     assert "['Simulation','simulation']" in source
@@ -310,7 +311,7 @@ def test_active_job_poll_is_the_readiness_owner_during_reconciliation() -> None:
 
 def test_shared_readiness_timer_is_suspended_for_active_job_and_resumes_after_terminal_status() -> None:
     source = _shell()
-    start = source.split("function fsfflStartSharedReadinessPolling()", 1)[1].split(
+    start = source.split("function fsfflStartSharedReadinessPolling(", 1)[1].split(
         "function installFsfflSharedReadinessStyles", 1
     )[0]
     accept = source.split("function fsfflAcceptJobStatus(payload)", 1)[1].split(
@@ -335,6 +336,7 @@ def test_forecast_labels_match_scored_coverage_on_both_surfaces():
       const state={context:{capability_readiness:capabilities}};
       const fsfflSurfaceReadinessIssue=()=>null, fsfflCapabilityStatus=k=>capabilities[k].status;
       const myTeamEsc=String, fsfflSharedReadinessEscape=String;
+      const fsfflCapabilityReadiness=()=>capabilities;
       for(const [status,label] of Object.entries({partial_nonblocking:'Available with limited coverage',
         non_material_partial:'Available with limited coverage',full:'Full',unavailable:'Unavailable',partial_provisional:'Partial'})){
         capabilities.forecast.status=status;

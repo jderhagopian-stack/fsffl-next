@@ -181,12 +181,24 @@ function fsfflReadinessAsOf(){
   try{return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(date)}
   catch(_error){return raw}
 }
-function fsfflRosterIntrinsicUnavailable(){
-  if(state?.route!=='my_team'||typeof fsfflMyTeamState==='undefined')return false;
+function fsfflRosterValueBuildStatus(){
+  const build=fsfflCapabilityReadiness()?.roster_value_build,context=state?.context;
+  return context?.state_id&&context.publication_generation_id&&build?.league_state_id===context.state_id&&
+    build.publication_generation_id===context.publication_generation_id?build.status:null;
+}
+function fsfflRosterLensStatus(){
+  if(state?.route!=='my_team'||typeof fsfflMyTeamState==='undefined')return null;
   const lens=fsfflMyTeamState.valueLenses,context=state.context;
-  return Boolean(context?.state_id&&context.publication_generation_id&&
-    lens?.league_state_id===context.state_id&&lens.publication_generation_id===context.publication_generation_id&&
-    lens.fsffl_intrinsic?.status==='unavailable');
+  return context?.state_id&&context.publication_generation_id&&
+    lens?.league_state_id===context.state_id&&lens.publication_generation_id===context.publication_generation_id
+    ?lens.fsffl_intrinsic?.status:null;
+}
+function fsfflRosterIntrinsicUnavailable(){
+  if(fsfflRosterValueBuildStatus()==='failed')return true;
+  return !fsfflRosterValuesCalculating()&&fsfflRosterLensStatus()==='unavailable';
+}
+function fsfflRosterValuesCalculating(){
+  return ['queued','running','publishing'].includes(fsfflRosterValueBuildStatus());
 }
 function fsfflSurfaceReadinessIssue(){
   if(fsfflRosterIntrinsicUnavailable())return 'Roster Intrinsic unavailable';
@@ -197,7 +209,8 @@ function fsfflSharedReadinessSnapshot(){
   if(!context?.league_id)return{connected:false,step:0,total:FSFFL_SHARED_READINESS_STEPS,label:'',failed:false,complete:false,lifecycleComplete:false,partial:false,capabilities,asOf:null};
   const serverFull=capabilities?.overall_status==='full';
   const surfaceIssue=fsfflSurfaceReadinessIssue();
-  const capabilityFull=serverFull&&!surfaceIssue;
+  const rosterCalculating=fsfflRosterValuesCalculating();
+  const capabilityFull=serverFull&&!surfaceIssue&&!rosterCalculating;
   const asOf=fsfflReadinessAsOf();
   if((job?.status==='failed'||job?.phase==='failed'||job?.status==='interrupted'||job?.phase==='interrupted')&&capabilityFull){
     fsfflSharedReadinessState.lastStep=FSFFL_SHARED_READINESS_STEPS;
@@ -215,7 +228,7 @@ function fsfflSharedReadinessSnapshot(){
       :(blockedStage==='forecast'&&rosterUsable
         ?'Forecast blocked — roster State remains usable'
         :(blockedStage?blockedStage.replaceAll('_',' ')+' blocked — current State remains usable':'Intelligence refresh needs attention'));
-    return{connected:true,step:Math.max(1,Math.min(FSFFL_SHARED_READINESS_STEPS,failedPhaseStep)),total:FSFFL_SHARED_READINESS_STEPS,label,failed:true,complete:false,lifecycleComplete:true,partial:capabilities?.overall_status==='partial'||Boolean(surfaceIssue),capabilities,asOf};
+    return{connected:true,step:Math.max(1,Math.min(FSFFL_SHARED_READINESS_STEPS,failedPhaseStep)),total:FSFFL_SHARED_READINESS_STEPS,label,failed:true,complete:false,lifecycleComplete:true,partial:capabilities?.overall_status==='partial'||Boolean(surfaceIssue),rosterCalculating,capabilities,asOf};
   }
   if(job&&fsfflSharedReadinessPhases[job.phase]){
     const [step,phaseLabel]=fsfflSharedReadinessPhases[job.phase];
@@ -224,9 +237,9 @@ function fsfflSharedReadinessSnapshot(){
     const partial=lifecycleComplete&&!capabilityFull;
     const lastGoodAvailable=Boolean(capabilities?.served_last_good?.available);
     const label=lifecycleComplete
-      ?(capabilityFull?'Build complete · Current core runtime fully available · product intelligence verified':surfaceIssue?'Build complete · '+surfaceIssue:'Build complete · intelligence partially available')
+      ?(capabilityFull?'League update complete':rosterCalculating?'League updated · roster values still calculating':surfaceIssue?'League updated · '+surfaceIssue:'League updated · see availability below')
       :phaseLabel+(capabilityFull?' · Current intelligence remains available':lastGoodAvailable?' · Last-good available':'');
-    return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:lifecycleComplete&&capabilityFull,lifecycleComplete,partial,updating:!lifecycleComplete,capabilities,asOf};
+    return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:lifecycleComplete&&capabilityFull,lifecycleComplete,partial,updating:!lifecycleComplete,rosterCalculating,capabilities,asOf};
   }
   const reconciliationActive=Boolean(capabilities?.publication?.working_generation_active);
   const rebuilding=capabilities?.overall_status==='rebuilding';
@@ -239,6 +252,7 @@ function fsfflSharedReadinessSnapshot(){
   const intrinsicStatus=fsfflCapabilityStatus('intrinsic');
   const label=reconciliationActive&&capabilityFull
     ?'Current intelligence remains available · update in progress'
+    :rosterCalculating?'Roster values still calculating'
     :capabilityFull
       ?'Current core runtime fully available · product intelligence verified'
       :rebuilding
@@ -255,7 +269,7 @@ function fsfflSharedReadinessSnapshot(){
               :!context?.simulation_ready?'Simulation unavailable under current authority'
               :!context?.value_ready?'Building market values…'
               :'Intelligence partially available';
-  return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:capabilityFull&&!reconciliationActive,lifecycleComplete:capabilityFull&&!reconciliationActive,partial:capabilities?.overall_status==='partial'||rebuilding||Boolean(surfaceIssue),rebuilding,updating:reconciliationActive,capabilities,asOf};
+  return{connected:true,step,total:FSFFL_SHARED_READINESS_STEPS,label,failed:false,complete:capabilityFull&&!reconciliationActive,lifecycleComplete:capabilityFull&&!reconciliationActive,partial:capabilities?.overall_status==='partial'||rebuilding||Boolean(surfaceIssue),rebuilding,updating:reconciliationActive,rosterCalculating,capabilities,asOf};
 }
 function fsfflCapabilityDisplay(status){
   if(status==='partial_nonblocking'||status==='non_material_partial')return 'Available with limited coverage';
@@ -263,7 +277,8 @@ function fsfflCapabilityDisplay(status){
 }
 function fsfflCapabilityChip(label,key){
   const status=key==='intrinsic'&&fsfflRosterIntrinsicUnavailable()?'unavailable':fsfflCapabilityStatus(key);
-  const display=fsfflCapabilityDisplay(status);
+  const display=key==='forecast'&&fsfflCapabilityReadiness()?.forecast?.evidence_basis==='preseason_baseline'
+    ?'Preseason estimates':key==='simulation'&&status==='full'?'Available':fsfflCapabilityDisplay(status);
   return '<span class="fsffl-capability-chip '+fsfflSharedReadinessEscape(status)+'"><b>'+fsfflSharedReadinessEscape(label)+'</b> '+fsfflSharedReadinessEscape(display)+'</span>';
 }
 function fsfflMobileCapabilityException(status){
@@ -285,21 +300,37 @@ function fsfflMobileCapabilityException(status){
   }
   return 'Some governed capabilities unavailable';
 }
+function fsfflReadinessHeadline(status){
+  if(status.updating||status.rebuilding)return 'Updating intelligence';
+  if(status.failed)return 'Refresh needs attention';
+  if(status.rosterCalculating)return 'Calculating roster values';
+  if(status.capabilities?.roster_value_build?.status==='failed'&&fsfflRosterIntrinsicUnavailable())return 'Roster values couldn’t be calculated';
+  if(status.capabilities?.forecast?.evidence_basis==='preseason_baseline')return 'Full-season projections use preseason estimates';
+  if(status.complete)return 'Intelligence current';
+  return status.partial?'Some estimates are missing':'View update status';
+}
 function fsfflSharedReadinessMarkup(status=fsfflSharedReadinessSnapshot()){
   const pct=status.total?Math.max(0,Math.min(100,(status.step/status.total)*100)):0;
   const active=fsfflSharedReadinessJobActive();
   const refreshAction=active
     ?'<button type="button" class="fsffl-shared-readiness-refresh" disabled aria-disabled="true">Refreshing…</button>'
     :'<button type="button" class="fsffl-shared-readiness-refresh">Refresh Intelligence</button>';
-  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Current Forecast','forecast')+fsfflCapabilityChip('Simulation','simulation')+fsfflCapabilityChip('Current Value','current_value')+fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic')+'</span>';
+  const rosterChip=status.rosterCalculating
+    ?'<span class="fsffl-capability-chip building"><b>Roster Intrinsic</b> Calculating</span>'
+    :(!fsfflRosterIntrinsicUnavailable()&&fsfflRosterLensStatus()==='ready')
+      ?'<span class="fsffl-capability-chip full"><b>Roster Intrinsic</b> Available</span>'
+      :fsfflCapabilityChip(fsfflRosterIntrinsicUnavailable()?'Roster Intrinsic':'Reference Intrinsic','intrinsic');
+  const chips='<span class="fsffl-capability-summary">'+fsfflCapabilityChip('Full-season projections','forecast')+fsfflCapabilityChip('Playoff and title odds','simulation')+fsfflCapabilityChip('Current Value','current_value')+rosterChip+'</span>';
   const asOf=status.asOf?' · As of '+status.asOf:'';
   const updateHasFullPublished=Boolean(status?.capabilities?.overall_status==='full');
   const mobilePrimary=status.updating
     ?(updateHasFullPublished?'◐ Intelligence update running · current generation available':'◐ Intelligence update running')
-    :status.complete
+    :status.rosterCalculating
+      ?'◐ Calculating roster values'
+      :status.complete
       ?'✓ Intelligence current'
       :(status.rebuilding?'◐ State current · intelligence rebuilding':status.partial?'◐ Intelligence partial · '+fsfflMobileCapabilityException(status):status.failed?'Intelligence needs attention':status.step+' / '+status.total);
-  return '<div class="fsffl-shared-readiness-strip '+(status.complete?'complete ':'')+(status.partial?'partial ':'')+(status.failed?'failed':'')+'" role="status" aria-live="polite" style="--fsffl-readiness:'+pct.toFixed(1)+'%"><span class="fsffl-shared-readiness-mark" aria-hidden="true">'+(status.complete?'✓':status.partial?'◐':'●')+'</span><strong><span class="fsffl-readiness-desktop-step">'+status.step+' / '+status.total+' build</span><span class="fsffl-readiness-mobile-step">'+fsfflSharedReadinessEscape(mobilePrimary)+'</span></strong><span class="fsffl-shared-readiness-copy">'+fsfflSharedReadinessEscape(status.label)+(status.asOf?'<span class="fsffl-readiness-asof">As of '+fsfflSharedReadinessEscape(status.asOf)+'</span>':'')+chips+'</span>'+refreshAction+'</div>';
+  return '<div class="fsffl-shared-readiness-strip '+(status.complete?'complete ':'')+(status.partial?'partial ':'')+(status.failed?'failed':'')+'" role="status" aria-live="polite" style="--fsffl-readiness:'+pct.toFixed(1)+'%"><span class="fsffl-shared-readiness-mark" aria-hidden="true">'+(status.complete?'✓':status.partial?'◐':'●')+'</span><strong><span class="fsffl-readiness-desktop-step">'+(status.lifecycleComplete?'':status.step+' / '+status.total)+'</span><span class="fsffl-readiness-mobile-step">'+fsfflSharedReadinessEscape(mobilePrimary)+'</span></strong><span class="fsffl-shared-readiness-copy">'+fsfflSharedReadinessEscape(status.label)+(status.asOf?'<span class="fsffl-readiness-asof">As of '+fsfflSharedReadinessEscape(status.asOf)+'</span>':'')+chips+'</span>'+refreshAction+'</div>';
 }
 function fsfflSharedReadinessHost(){
   let node=document.querySelector('#fsffl-sync-state');
@@ -320,13 +351,27 @@ function fsfflRenderSharedReadiness(){
   const node=fsfflSharedReadinessHost();if(!node)return;
   const status=fsfflSharedReadinessSnapshot();
   if(!status.connected){node.hidden=true;node.innerHTML='';return}
-  const expanded=node.querySelector('.intel-disclosure')?.open;
   const body=fsfflSharedReadinessMarkup(status);
   if(window.fsfflStudioEnabled){
-    const label=status.updating?'Updating projections':status.failed?'Update needs attention':status.complete?'Intelligence current':status.partial?'Some projections unavailable':status.rebuilding?'Updating projections':'View update status';
-    const focused=node.contains(document.activeElement);
-    node.innerHTML='<details class="intel-disclosure"'+(expanded?' open':'')+'><summary aria-label="'+fsfflSharedReadinessEscape(label)+'" title="'+fsfflSharedReadinessEscape(label)+'">Status</summary><div class="mf-status-panel"><strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body+'</div></details>';
-    if(focused)node.querySelector('summary')?.focus({preventScroll:true});
+    const label=fsfflReadinessHeadline(status);
+    let details=node.querySelector('.intel-disclosure');
+    if(!details){
+      node.innerHTML='<details class="intel-disclosure"><summary>Status</summary><div class="mf-status-panel"></div></details>';
+      details=node.querySelector('.intel-disclosure');
+      details?.addEventListener('toggle',event=>{
+        if(!event.currentTarget.open||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
+        // Read after the native disclosure opens. Keep this element and
+        // listener in place across updates so every reopen can check.
+        void fsfflPollSharedReadinessOnce().then(()=>{
+          if(fsfflRosterValuesCalculating())fsfflStartSharedReadinessPolling({readImmediately:false});
+        });
+      });
+    }
+    if(details){
+      const summary=details.querySelector('summary');
+      summary.setAttribute('aria-label',label);summary.title=label;
+      details.querySelector('.mf-status-panel').innerHTML='<strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body;
+    }
   }else node.innerHTML=body;
   node.hidden=false;
   const refresh=node.querySelector('.fsffl-shared-readiness-refresh');
@@ -357,28 +402,59 @@ async function fsfflPollSharedReadinessOnce(){
   const observedPolls=fsfflSharedReadinessState.observedPolls=(fsfflSharedReadinessState.observedPolls||0)+1;
   window.fsfflJourneyEvent?.('readiness_poll',{stage:'shared_readiness',attempt:observedPolls,retry_wait_ms:observedPolls===1?0:2500});
   try{
-    state.intelligence=await api('/api/intelligence/status');
+    const priorRosterBuild=fsfflRosterValueBuildStatus();
+    const {league_id:requestedLeague,state_id:requestedState,team_id:requestedTeam,
+      publication_generation_id:requestedGeneration}=state.context;
+    const requestStillVisible=()=>state?.context?.league_id===requestedLeague&&
+      state.context.state_id===requestedState&&state.context.team_id===requestedTeam&&
+      state.context.publication_generation_id===requestedGeneration&&!fsfflSharedReadinessJobActive();
+    const latest=await api('/api/intelligence/status');
+    if(!requestStillVisible())return;
+    const build=latest?.capability_readiness?.roster_value_build;
+    if(build?.status==='completed'&&build.league_state_id===requestedState&&
+       build.publication_generation_id&&build.publication_generation_id!==requestedGeneration&&
+       typeof applyContext==='function'){
+      const context=await api('/api/product-context');
+      if(!requestStillVisible()||context?.league_id!==requestedLeague||context.state_id!==requestedState||
+         context.team_id!==requestedTeam||context.publication_generation_id!==build.publication_generation_id)return;
+      state.context=context;
+      state.intelligence=latest;
+      applyContext();
+      if(state.route==='my_team')void window.renderFsfflMyTeam?.();
+    }else{
+      state.intelligence=latest;
+      if(['queued','running','publishing'].includes(priorRosterBuild)&&fsfflRosterValueBuildStatus()==='completed'&&
+         state.route==='my_team'&&typeof loadFranchiseNorthStarValueLenses==='function'&&
+         typeof fsfflMyTeamState!=='undefined'&&!fsfflMyTeamState.valueLensLoading){
+        const lens=fsfflMyTeamState.valueLenses;
+        if(lens?.fsffl_intrinsic?.status!=='ready')void loadFranchiseNorthStarValueLenses(requestedState);
+      }
+    }
     fsfflRenderSharedReadiness();
     const status=fsfflSharedReadinessSnapshot();
-    if(status.lifecycleComplete||status.complete||status.failed||state?.intelligence?.job?.status==='interrupted')fsfflStopSharedReadinessPolling();
+    if((status.lifecycleComplete&&!status.rosterCalculating)||status.complete||status.failed||state?.intelligence?.job?.status==='interrupted')fsfflStopSharedReadinessPolling();
   }catch(_error){
     fsfflRenderSharedReadiness();
   }finally{
     fsfflSharedReadinessState.requestInFlight=false;
   }
 }
-function fsfflStartSharedReadinessPolling(){
+function fsfflStartSharedReadinessPolling({readImmediately=true}={}){
   fsfflRenderSharedReadiness();
   const status=fsfflSharedReadinessSnapshot();
-  if(!status.connected||status.lifecycleComplete||status.complete||status.failed||fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
+  if(!status.connected||(status.lifecycleComplete&&!status.rosterCalculating)||status.complete||status.failed||fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
   if(fsfflSharedReadinessState.pollTimer)return;
   fsfflSharedReadinessState.pollAttempts=0;
   fsfflSharedReadinessState.observedPolls=0;
-  void fsfflPollSharedReadinessOnce();
+  if(readImmediately)void fsfflPollSharedReadinessOnce();
   fsfflSharedReadinessState.pollTimer=setInterval(()=>{
     fsfflSharedReadinessState.pollAttempts+=1;
-    if(fsfflSharedReadinessState.pollAttempts>=36&&!fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
-    void fsfflPollSharedReadinessOnce();
+    const background=fsfflRosterValuesCalculating();
+    const attempts=fsfflSharedReadinessState.pollAttempts;
+    // Core still polls at 2.5s. A known roster build checks once per 15s,
+    // for at most 12 minutes; opening the status again can make a fresh read.
+    if(attempts>=(background?288:36)&&!fsfflSharedReadinessJobActive()){fsfflStopSharedReadinessPolling();return}
+    if(!background||attempts%6===0)void fsfflPollSharedReadinessOnce();
   },2500);
 }
 function installFsfflSharedReadinessStyles(){
@@ -386,6 +462,9 @@ function installFsfflSharedReadinessStyles(){
   const style=document.createElement('style');
   style.id='fsffl-shared-readiness-style';
   style.textContent='.fsffl-sync-state.fsffl-shared-readiness-host{box-sizing:border-box;margin:8px 18px 0!important;max-width:calc(100% - 36px);min-height:32px!important;padding:0 11px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#0a1120!important;display:block!important;pointer-events:auto;overflow:hidden}.fsffl-shared-readiness-strip{--fsffl-readiness:0%;position:relative;display:grid;grid-template-columns:14px auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:31px;padding:6px 0 7px;color:#8fa8bd;font-size:9px;line-height:1.2;overflow:hidden}.fsffl-shared-readiness-strip:after{content:"";position:absolute;left:0;bottom:0;width:var(--fsffl-readiness);height:2px;background:#38bdf8;transition:width .25s ease}.fsffl-shared-readiness-strip.complete:after{background:#35d399}.fsffl-shared-readiness-strip.partial:after{background:#f0b35a}.fsffl-shared-readiness-strip.failed:after{background:#ef6478}.fsffl-shared-readiness-mark{font-size:8px;color:#38bdf8}.fsffl-shared-readiness-strip.complete .fsffl-shared-readiness-mark{color:#35d399}.fsffl-shared-readiness-strip.partial .fsffl-shared-readiness-mark{color:#f0c47c}.fsffl-shared-readiness-strip.failed .fsffl-shared-readiness-mark{color:#ef6478}.fsffl-shared-readiness-strip strong{font-size:9px;color:#c7d7e5;white-space:nowrap}.fsffl-shared-readiness-copy{min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal}.fsffl-capability-summary{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}.fsffl-capability-chip{display:inline-flex;gap:3px;border:1px solid var(--line);border-radius:999px;padding:2px 5px;font-size:8px;color:#8fa8bd}.fsffl-capability-chip.full{color:#7ee2ba}.fsffl-capability-chip.partial_provisional{color:#f0c47c}.fsffl-capability-chip.unavailable{color:#c7a1a8}.fsffl-readiness-mobile-step{display:none}.fsffl-shared-readiness-refresh{pointer-events:auto;position:relative;z-index:1;justify-self:end;white-space:nowrap;min-width:max-content;padding:4px 8px;line-height:1}@media(max-width:760px){.fsffl-sync-state.fsffl-shared-readiness-host{margin:7px 10px 0!important;max-width:calc(100% - 20px);min-height:0!important;padding:0 9px!important}.fsffl-shared-readiness-strip{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status refresh" "detail detail";gap:3px 8px;min-height:0;padding:6px 0 7px;overflow:hidden}.fsffl-shared-readiness-mark{display:none}.fsffl-shared-readiness-strip strong{grid-area:status;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fsffl-readiness-desktop-step{display:none}.fsffl-readiness-mobile-step{display:inline}.fsffl-shared-readiness-copy{grid-area:detail;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;word-break:normal}.fsffl-capability-summary{display:none!important}.fsffl-shared-readiness-strip.complete .fsffl-shared-readiness-copy,.fsffl-shared-readiness-strip.partial .fsffl-shared-readiness-copy,.fsffl-shared-readiness-strip.failed .fsffl-shared-readiness-copy{display:none}.fsffl-shared-readiness-refresh{grid-area:refresh;align-self:center;padding:4px 6px;font-size:8px}}';
+  // The compact standalone strip can hide details; the explicitly opened
+  // phone disclosure must show all independent states, including mixed ones.
+  style.textContent+=`@media(max-width:760px){.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip{grid-template-columns:minmax(0,1fr);grid-template-areas:"detail" "refresh";gap:8px;padding:4px 0 9px}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip>strong{display:none}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-strip .fsffl-shared-readiness-copy{display:block;white-space:normal;overflow:visible;font-size:11px;color:var(--mf-navy,#233d56)}.intel-disclosure[open] .mf-status-panel .fsffl-capability-summary{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:7px}.intel-disclosure[open] .mf-status-panel .fsffl-capability-chip{display:flex;flex-wrap:wrap;gap:4px 7px;width:fit-content;max-width:100%;box-sizing:border-box;white-space:normal;font-size:11px;color:inherit}.intel-disclosure[open] .mf-status-panel .fsffl-shared-readiness-refresh{font-size:11px}}`;
   document.head.appendChild(style);
   const asOfStyle=document.createElement('style');
   asOfStyle.id='fsffl-readiness-asof-style';

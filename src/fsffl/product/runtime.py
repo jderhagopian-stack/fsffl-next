@@ -419,7 +419,7 @@ class UserRuntimeContext:
     career_fingerprint_evaluation_as_of: datetime | None = None
 
     working_annual_forecast: object | None = None
-    working_annual_dependencies: tuple[str, str] | None = None
+    working_annual_dependencies: tuple[str, str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -591,12 +591,12 @@ class PrivateBetaRuntimeStore:
             self._working_contexts[context.user_id] = working
             return working
 
-    def complete_working_annual_values(self, context, current_input: str, career_input: str):
+    def complete_working_annual_values(self, context, current_input: str, career_input: str, career_storage: str):
         with self.lifecycle_operation(context.user_id), self._lock:
             if (self._working_contexts.get(context.user_id) is not context
                     or context.working_annual_forecast is None):
                 raise ValueError("working annual values lost generation ownership")
-            updated = replace(context, working_annual_dependencies=(current_input, career_input))
+            updated = replace(context, working_annual_dependencies=(current_input, career_input, career_storage))
             self._working_contexts[context.user_id] = updated
             return updated
 

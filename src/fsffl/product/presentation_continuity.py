@@ -69,10 +69,13 @@ class AnnualForecastRelease:
     current_input_fingerprint: str
     career_input_fingerprint: str
     owns_state: Callable[[UserRuntimeContext], bool]
+    career_storage_fingerprint: str
 
     def as_surface(self) -> dict[str, object]:
         if not self.current_input_fingerprint.strip() or not self.career_input_fingerprint.strip():
             raise ValueError("Annual publication requires both exact valuation dependencies")
+        if not self.career_storage_fingerprint.strip():
+            raise ValueError("Annual publication requires the durable Career locator")
         if not self.selection.fingerprint.strip():
             raise ValueError("Annual publication requires one selected forecast identity")
         return {
@@ -81,6 +84,7 @@ class AnnualForecastRelease:
             "forecast_fingerprint": self.selection.fingerprint,
             "current_input_fingerprint": self.current_input_fingerprint,
             "career_input_fingerprint": self.career_input_fingerprint,
+            "career_storage_fingerprint": self.career_storage_fingerprint,
             # Consumers only need scored annual rows. Do not serialize the input
             # receipt, native support, or any earlier / later horizon.
             "forecast": self.selection.contract.model_dump(
@@ -103,6 +107,7 @@ class PublishedAnnualForecast:
     current_input_fingerprint: str
     career_input_fingerprint: str
     publication_generation_id: str
+    career_storage_fingerprint: str
 
 
 @dataclass(frozen=True)
@@ -374,6 +379,7 @@ class PresentationContinuityStore:
                 return None
             manifest_payload["annual_forecast_fingerprint"] = annual_release.selection.fingerprint
             manifest_payload["annual_current_input_fingerprint"] = annual_release.current_input_fingerprint
+            manifest_payload["annual_career_storage_fingerprint"] = annual_release.career_storage_fingerprint
         self._persistence.put_artifact(
             ReusableArtifactRecord(
                 key=_manifest_key(
@@ -853,7 +859,10 @@ class PresentationContinuityStore:
         if (contract.evaluation_season != runtime.league_state.league.season
                 or any(row.year_index not in (2, 3) for row in contract.forecasts)):
             return None
-        return PublishedAnnualForecast(contract, mode, *identity, runtime.publication_generation_id)
+        storage = raw.get("career_storage_fingerprint")
+        if not isinstance(storage, str) or not storage.strip():
+            return None
+        return PublishedAnnualForecast(contract, mode, *identity, runtime.publication_generation_id, storage)
 
     def load_for_runtime(
         self,
@@ -1022,6 +1031,7 @@ class PresentationContinuityStore:
                 not manifest.payload.get("annual_forecast_fingerprint")
                 or raw.get("forecast_fingerprint") != manifest.payload.get("annual_forecast_fingerprint")
                 or raw.get("current_input_fingerprint") != manifest.payload.get("annual_current_input_fingerprint")
+                or raw.get("career_storage_fingerprint") != manifest.payload.get("annual_career_storage_fingerprint")
                 or not manifest.payload.get("career_input_fingerprint")
                 or raw.get("career_input_fingerprint") != manifest.payload.get("career_input_fingerprint")
             ):

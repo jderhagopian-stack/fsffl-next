@@ -325,16 +325,39 @@ class CareerIntrinsicLoader:
                 return self._cached_contract
         return self._restore_frozen_compatible(context, require_complete=True)
 
+    def restore_published(
+        self, context: UserRuntimeContext, *, dependency_fingerprint: str, storage_fingerprint: str,
+    ) -> CareerForwardIntrinsicShadowContract | None:
+        """Restore the already-published exact durable contract, never refit."""
+        if (self._persistence_store is None or context.league_state is None
+                or not context.publication_generation_id or not dependency_fingerprint or not storage_fingerprint):
+            return None
+        key = ArtifactKey(
+            artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND,
+            scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
+            scope_id=context.league_state.league.league_id,
+            input_fingerprint=storage_fingerprint,
+            model_version=f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}",
+        )
+        record = self._persistence_store.get_reusable_artifact(key)
+        if record is None or record.key != key or not record.reusable:
+            return None
+        return self._restore_frozen_compatible(
+            context, require_complete=True, canonical_record=record,
+            verified_dependency_fingerprint=dependency_fingerprint,
+        )
+
     def _restore_frozen_compatible(
         self,
         context: UserRuntimeContext,
         *,
         require_complete: bool = False,
         canonical_record: ReusableArtifactRecord | None | object = _UNREAD_CAREER_RECORD,
+        verified_dependency_fingerprint: str | None = None,
     ) -> CareerForwardIntrinsicShadowContract | None:
         if self._persistence_store is None or context.league_state is None:
             return None
-        fingerprint = self.intrinsic_input_fingerprint(context)
+        fingerprint = verified_dependency_fingerprint or self.intrinsic_input_fingerprint(context)
         prefetched = canonical_record is not _UNREAD_CAREER_RECORD
         record = canonical_record if prefetched else None
         if not require_complete and record is None:
