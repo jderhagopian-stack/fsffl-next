@@ -198,7 +198,7 @@ function fsfflRosterIntrinsicUnavailable(){
   return !fsfflRosterValuesCalculating()&&fsfflRosterLensStatus()==='unavailable';
 }
 function fsfflRosterValuesCalculating(){
-  return ['queued','running'].includes(fsfflRosterValueBuildStatus());
+  return ['queued','running','publishing'].includes(fsfflRosterValueBuildStatus());
 }
 function fsfflSurfaceReadinessIssue(){
   if(fsfflRosterIntrinsicUnavailable())return 'Roster Intrinsic unavailable';
@@ -351,21 +351,27 @@ function fsfflRenderSharedReadiness(){
   const node=fsfflSharedReadinessHost();if(!node)return;
   const status=fsfflSharedReadinessSnapshot();
   if(!status.connected){node.hidden=true;node.innerHTML='';return}
-  const expanded=node.querySelector('.intel-disclosure')?.open;
   const body=fsfflSharedReadinessMarkup(status);
   if(window.fsfflStudioEnabled){
     const label=fsfflReadinessHeadline(status);
-    const focused=node.contains(document.activeElement);
-    node.innerHTML='<details class="intel-disclosure"'+(expanded?' open':'')+'><summary aria-label="'+fsfflSharedReadinessEscape(label)+'" title="'+fsfflSharedReadinessEscape(label)+'">Status</summary><div class="mf-status-panel"><strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body+'</div></details>';
-    if(focused)node.querySelector('summary')?.focus({preventScroll:true});
-    if(!expanded)node.querySelector('details')?.addEventListener('toggle',event=>{
-      if(!event.currentTarget.open||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
-      // A roster calculation can start just after the core update finishes.
-      // Opening Status reads its current lifecycle rather than the last frame.
-      void fsfflPollSharedReadinessOnce().then(()=>{
-        if(fsfflRosterValuesCalculating())fsfflStartSharedReadinessPolling({readImmediately:false});
+    let details=node.querySelector('.intel-disclosure');
+    if(!details){
+      node.innerHTML='<details class="intel-disclosure"><summary>Status</summary><div class="mf-status-panel"></div></details>';
+      details=node.querySelector('.intel-disclosure');
+      details?.addEventListener('toggle',event=>{
+        if(!event.currentTarget.open||fsfflSharedReadinessState.pollTimer||fsfflSharedReadinessJobActive())return;
+        // Read after the native disclosure opens. Keep this element and
+        // listener in place across updates so every reopen can check.
+        void fsfflPollSharedReadinessOnce().then(()=>{
+          if(fsfflRosterValuesCalculating())fsfflStartSharedReadinessPolling({readImmediately:false});
+        });
       });
-    });
+    }
+    if(details){
+      const summary=details.querySelector('summary');
+      summary.setAttribute('aria-label',label);summary.title=label;
+      details.querySelector('.mf-status-panel').innerHTML='<strong>'+fsfflSharedReadinessEscape(label)+'</strong>'+body;
+    }
   }else node.innerHTML=body;
   node.hidden=false;
   const refresh=node.querySelector('.fsffl-shared-readiness-refresh');
@@ -397,18 +403,32 @@ async function fsfflPollSharedReadinessOnce(){
   window.fsfflJourneyEvent?.('readiness_poll',{stage:'shared_readiness',attempt:observedPolls,retry_wait_ms:observedPolls===1?0:2500});
   try{
     const priorRosterBuild=fsfflRosterValueBuildStatus();
-    const requestedLeague=state.context.league_id;
-    const requestedState=state.context.state_id;
-    const requestedGeneration=state.context.publication_generation_id;
+    const {league_id:requestedLeague,state_id:requestedState,team_id:requestedTeam,
+      publication_generation_id:requestedGeneration}=state.context;
+    const requestStillVisible=()=>state?.context?.league_id===requestedLeague&&
+      state.context.state_id===requestedState&&state.context.team_id===requestedTeam&&
+      state.context.publication_generation_id===requestedGeneration&&!fsfflSharedReadinessJobActive();
     const latest=await api('/api/intelligence/status');
-    if(state?.context?.league_id!==requestedLeague||state.context.state_id!==requestedState||
-       state.context.publication_generation_id!==requestedGeneration||fsfflSharedReadinessJobActive())return;
-    state.intelligence=latest;
-    if(['queued','running'].includes(priorRosterBuild)&&fsfflRosterValueBuildStatus()==='completed'&&
-       state.route==='my_team'&&typeof loadFranchiseNorthStarValueLenses==='function'&&
-       typeof fsfflMyTeamState!=='undefined'&&!fsfflMyTeamState.valueLensLoading){
-      const lens=fsfflMyTeamState.valueLenses;
-      if(lens?.fsffl_intrinsic?.status!=='ready')void loadFranchiseNorthStarValueLenses(requestedState);
+    if(!requestStillVisible())return;
+    const build=latest?.capability_readiness?.roster_value_build;
+    if(build?.status==='completed'&&build.league_state_id===requestedState&&
+       build.publication_generation_id&&build.publication_generation_id!==requestedGeneration&&
+       typeof applyContext==='function'){
+      const context=await api('/api/product-context');
+      if(!requestStillVisible()||context?.league_id!==requestedLeague||context.state_id!==requestedState||
+         context.team_id!==requestedTeam||context.publication_generation_id!==build.publication_generation_id)return;
+      state.context=context;
+      state.intelligence=latest;
+      applyContext();
+      if(state.route==='my_team')void window.renderFsfflMyTeam?.();
+    }else{
+      state.intelligence=latest;
+      if(['queued','running','publishing'].includes(priorRosterBuild)&&fsfflRosterValueBuildStatus()==='completed'&&
+         state.route==='my_team'&&typeof loadFranchiseNorthStarValueLenses==='function'&&
+         typeof fsfflMyTeamState!=='undefined'&&!fsfflMyTeamState.valueLensLoading){
+        const lens=fsfflMyTeamState.valueLenses;
+        if(lens?.fsffl_intrinsic?.status!=='ready')void loadFranchiseNorthStarValueLenses(requestedState);
+      }
     }
     fsfflRenderSharedReadiness();
     const status=fsfflSharedReadinessSnapshot();

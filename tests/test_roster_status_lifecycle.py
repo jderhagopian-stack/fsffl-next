@@ -1,8 +1,10 @@
 """Guard the live status disclosure, not just the backend job count."""
 import ast
 import subprocess
+from fsffl.product.intrinsic_background import IntrinsicBuildStatus
 from pathlib import Path
 from types import SimpleNamespace
+from threading import RLock
 
 
 def test_hosted_disclosure_reads_bounded_exact_state_career_lifecycle():
@@ -19,7 +21,7 @@ def test_hosted_disclosure_reads_bounded_exact_state_career_lifecycle():
 
     def read(context):
         status = statuses.get(context.league_state.state_id)
-        return SimpleNamespace(status=SimpleNamespace(value=status)) if status else None
+        return SimpleNamespace(status=IntrinsicBuildStatus(status), intrinsic_input_fingerprint="source") if status else None
 
     class Coordinator:
         def readiness_record_for_state(self, context):
@@ -32,17 +34,21 @@ def test_hosted_disclosure_reads_bounded_exact_state_career_lifecycle():
         "_webapp": SimpleNamespace(_runtime_capability_readiness=lambda c: {"forecast": {"status": "full"}}),
         "_shapley_intrinsic_coordinator": Coordinator(),
         "_career_intrinsic_coordinator": Coordinator(),
+        "_dynasty_followup_lock": RLock(),
+        "_dynasty_followups": {("owner", "local-c", "source")},
+        "IntrinsicBuildStatus": IntrinsicBuildStatus,
         "_intrinsic_readiness_from_record": lambda record: {"status": "full"},
     }
     exec(compile(module, str(path), "exec"), env)
     for ident, status in statuses.items():
         context = SimpleNamespace(league_state=SimpleNamespace(state_id=ident),
-                                  publication_generation_id="visible-gen")
+                                  publication_generation_id="visible-gen", user_id="owner")
         assert env["_hosted_capability_readiness"](context)["roster_value_build"] == {
-            "status": status, "league_state_id": ident, "publication_generation_id": "visible-gen",
+            "status": "publishing" if ident == "local-c" else status,
+            "league_state_id": ident, "publication_generation_id": "visible-gen",
         }
     context = SimpleNamespace(league_state=SimpleNamespace(state_id="unseen"),
-                              publication_generation_id="visible-gen")
+                              publication_generation_id="visible-gen", user_id="owner")
     assert "roster_value_build" not in env["_hosted_capability_readiness"](context)
 
 
@@ -60,13 +66,15 @@ def test_actual_status_disclosure_tracks_work_and_preserves_real_warnings():
       const fsfflMyTeamState={valueLenses:{league_state_id:'shown',publication_generation_id:'exact',
          fsffl_intrinsic:{status:'unavailable'}}};
       const fsfflProductSurfaceHealth={};
-      const summary={addEventListener(){}};
-      const container={querySelector:(q)=>q==='summary'?summary:null,contains:()=>false,classList:{add(){}},dataset:{}};
+      const summary={addEventListener(){},setAttribute(){}};
+      const panel={innerHTML:''};
+      const details={addEventListener(){},querySelector:q=>q==='summary'?summary:panel};
+      const container={querySelector:(q)=>q==='.intel-disclosure'?details:null,contains:()=>false,classList:{add(){}},dataset:{}};
       const document={querySelector:(q)=>q==='#fsffl-sync-state'?container:null};
       const window={fsfflStudioEnabled:true};
       const fsfflSharedReadinessJobActive=()=>state.intelligence.job.status==='running';
       fsfflRenderSharedReadiness();
-      let html=container.innerHTML;
+      let html=panel.innerHTML;
       assert.match(html,/Calculating roster values/);
       assert.match(html,/Roster Intrinsic<\\/b> Calculating/);
       assert.match(html,/Full-season projections<\\/b> Preseason estimates/);
@@ -74,28 +82,28 @@ def test_actual_status_disclosure_tracks_work_and_preserves_real_warnings():
       assert.doesNotMatch(html,/7 \\/ 7|Roster Intrinsic<\\/b> Unavailable|Some projections unavailable/);
       capabilities.roster_value_build.status='failed';
       fsfflRenderSharedReadiness();
-      assert.match(container.innerHTML,/Roster values couldn’t be calculated/);
-      assert.match(container.innerHTML,/Roster Intrinsic<\\/b> Unavailable/);
+      assert.match(panel.innerHTML,/Roster values couldn’t be calculated/);
+      assert.match(panel.innerHTML,/Roster Intrinsic<\\/b> Unavailable/);
       capabilities.roster_value_build.status='completed';
       fsfflMyTeamState.valueLenses.fsffl_intrinsic.status='ready';
       fsfflRenderSharedReadiness();
-      assert.match(container.innerHTML,/Full-season projections use preseason estimates/);
-      assert.match(container.innerHTML,/Roster Intrinsic<\\/b> Available/);
-      assert.doesNotMatch(container.innerHTML,/Calculating roster values|Some estimates are missing/);
+      assert.match(panel.innerHTML,/Full-season projections use preseason estimates/);
+      assert.match(panel.innerHTML,/Roster Intrinsic<\\/b> Available/);
+      assert.doesNotMatch(panel.innerHTML,/Calculating roster values|Some estimates are missing/);
       capabilities.forecast.evidence_basis='live_full_season';
       capabilities.forecast.status='full';
       fsfflRenderSharedReadiness();
-      assert.match(container.innerHTML,/Intelligence current/);
+      assert.match(panel.innerHTML,/Intelligence current/);
       capabilities.roster_value_build.status='running';
       capabilities.roster_value_build.publication_generation_id='other-published-generation';
       fsfflRenderSharedReadiness();
-      assert.doesNotMatch(container.innerHTML,/Calculating roster values/);
+      assert.doesNotMatch(panel.innerHTML,/Calculating roster values/);
       capabilities.roster_value_build.publication_generation_id='exact';
       capabilities.roster_value_build.league_state_id='other-league-state';
       fsfflRenderSharedReadiness();
-      assert.doesNotMatch(container.innerHTML,/Calculating roster values/);
+      assert.doesNotMatch(panel.innerHTML,/Calculating roster values/);
       state.intelligence.job={status:'running',phase:'running_simulation'};
       fsfflRenderSharedReadiness();
-      assert.match(container.innerHTML,/Updating intelligence/);
-      assert.match(container.innerHTML,/4 \\/ 7/);
+      assert.match(panel.innerHTML,/Updating intelligence/);
+      assert.match(panel.innerHTML,/4 \\/ 7/);
     """], check=True)

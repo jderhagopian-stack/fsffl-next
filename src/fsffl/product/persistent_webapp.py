@@ -495,8 +495,15 @@ def _hosted_capability_readiness(
     if context.league_state is not None:
         career = _career_intrinsic_coordinator.readiness_record_for_state(context)
         if career is not None:
+            career_status = career.status.value
+            if career.status == IntrinsicBuildStatus.COMPLETED:
+                key = (context.user_id, context.league_state.state_id, career.intrinsic_input_fingerprint)
+                with _dynasty_followup_lock:
+                    publishing = key in _dynasty_followups
+                if publishing:
+                    career_status = "publishing"
             payload["roster_value_build"] = {
-                "status": career.status.value,
+                "status": career_status,
                 "league_state_id": context.league_state.state_id,
                 "publication_generation_id": context.publication_generation_id,
             }

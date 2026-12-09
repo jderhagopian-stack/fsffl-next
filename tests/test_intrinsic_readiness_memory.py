@@ -32,6 +32,7 @@ def hosted(coordinator):
     ns=dict(IntrinsicBuildStatus=IntrinsicBuildStatus,
         ShapleyIntrinsicAvailability=ShapleyIntrinsicAvailability,VNEXT_FORECAST_VERSION='fixture',
         _shapley_intrinsic_coordinator=coordinator,
+        _career_intrinsic_coordinator=NS(readiness_record_for_state=lambda _ctx:None),
         _webapp=NS(_runtime_capability_readiness=lambda ctx:{
             'overall_status':'full',**{k:{'status':'full'} for k in ('forecast','simulation','current_value')}}),
         _presentation_continuity=NS(has_snapshot=lambda **kwargs:True))
