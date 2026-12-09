@@ -67,6 +67,9 @@ class TestQualifiedNativeY23Support(TestCase):
         store, rt, _, saved, player, fallback = self.build()
         replay = mod.rehydrate_owned_y23_native_support(store, rt)
         self.assertEqual(replay.contract, saved)
+        self.assertRegex(replay.exact_source_identity, r"^[a-f0-9]{64}$")
+        self.assertEqual(replay.exact_source_identity,
+                         mod.rehydrate_owned_y23_native_support(store, rt).exact_source_identity)
         self.assertEqual(set(replay.by_player_year), {(player, 2), (player, 3)})
         self.assertEqual([r.player_id for r in replay.retained_incumbent], [fallback, fallback])
         self.assertTrue(all(r.evidence_path.startswith("y23:retained-incumbent:")
@@ -80,6 +83,7 @@ class TestQualifiedNativeY23Support(TestCase):
                                    row.central_expectation, places=9)
         no_residual_store, canonical_rt, *_ = self.build(with_residual=False)
         unshifted = mod.rehydrate_owned_y23_native_support(no_residual_store, canonical_rt)
+        self.assertNotEqual(replay.exact_source_identity, unshifted.exact_source_identity)
         for key, native in replay.by_player_year.items():
             raw = unshifted.by_player_year[key]
             self.assertEqual(native.probabilities, raw.probabilities)

@@ -396,6 +396,7 @@ class QualifiedNativeY23Support:
     contract: FutureForecastContract
     by_player_year: Mapping[tuple[str, int], NativeY23Distribution]
     retained_incumbent: tuple[FuturePlayerHorizonForecast, ...]
+    exact_source_identity: str
 
 
 def rehydrate_owned_y23_native_support(
@@ -440,4 +441,12 @@ def rehydrate_owned_y23_native_support(
         raise ValueError("native Y2/Y3 replay differs from its persisted forecast rows")
     if {r.player_id for r in fallbacks} & {p for p, _ in supports}:
         raise ValueError("mixed qualified and incumbent source for one player")
-    return QualifiedNativeY23Support(contract, MappingProxyType(supports), tuple(fallbacks))
+    source_identity = canonical_fingerprint(
+        "owned-annual-forecast-source-v1",
+        key.input_fingerprint,
+        saved.payload["receipt"],
+        _SCORING_POLICY,
+    )
+    return QualifiedNativeY23Support(
+        contract, MappingProxyType(supports), tuple(fallbacks), source_identity,
+    )
