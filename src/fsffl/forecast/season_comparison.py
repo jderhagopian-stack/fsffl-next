@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fsffl.providers.sleeper_weekly_stats import SleeperWeeklyStatsSource
 from fsffl.state.models import Position, Provenance
@@ -17,7 +17,7 @@ from .models import ForecastDistribution, ForecastHorizon, ForecastMetric, Forec
 from .projection_history import career_ros_projection_selector
 from .season_rollforward import compose_completed_actuals_with_ros_per_player
 
-SEASON_COMPARISON_VERSION = "season-comparison-v10:complete-single-source-ros"
+SEASON_COMPARISON_VERSION = "season-comparison-v11:qb-omission"
 _COMPLETE_SINGLE_SOURCE_ROS = "fsffl:single-source-ros-complete"
 _SUPPLEMENTED_SINGLE_SOURCE_ROS = "fsffl:single-source-ros-with-first-party-fumbles"
 POSITIONS = {Position.QB, Position.RB, Position.WR, Position.TE}
@@ -123,11 +123,46 @@ def complete_comparison_ros(state, runtime, *, stats_source, completed, as_of):
     })
 
 
+_QB_OMISSION_MINIMUM = 32
+_QB_CORE_METRICS = frozenset({
+    ForecastMetric.PASS_YARDS, ForecastMetric.PASS_TD, ForecastMetric.INTERCEPTIONS,
+    ForecastMetric.RUSH_YARDS, ForecastMetric.RUSH_TD,
+})
+
+
+def _qb_omission_source(runtime, *, start, end, as_of):
+    """One recent provider must independently cover 32 canonical QB identities."""
+    if runtime is None:
+        return None
+    successful = set(getattr(runtime, "successful_source_ids", ()))
+    players = defaultdict(set)
+    old = as_of - timedelta(days=7)
+    for row in runtime.source_observations:
+        # Razzball currently stamps every position with the newest page time.
+        # Its individual forecasts remain usable; that stamp cannot certify QB coverage.
+        if (row.source == "razzball" or row.source not in successful
+                or row.position != Position.QB
+                or row.horizon != ForecastHorizon.REST_OF_SEASON
+                or row.period_start != start or row.period_end != end
+                or not old < row.provenance.effective_at <= as_of
+                or not row.provenance.effective_at <= row.provenance.retrieved_at <= as_of):
+            continue
+        revision = (row.source, row.provenance.effective_at, row.provenance.retrieved_at, row.model_version)
+        players[revision + (row.player_id,)].add(row.metric)
+    counts = defaultdict(int)
+    for (*revision, _pid), metrics in players.items():
+        if _QB_CORE_METRICS <= metrics:
+            counts[tuple(revision)] += 1
+    return max((key for key, count in counts.items() if count >= _QB_OMISSION_MINIMUM),
+               key=lambda key: (key[1], key[2], key[0], key[3]), default=None)
+
+
 def apply_participation_exceptions(state, result, *, as_of, verified_roles=None, sparse_production=None):
     """Reuse Intrinsic's accepted eligibility, without importing product code."""
     from .participation import (
         recorded_status_based_zero_ros_evidence, recorded_ytd_only_year_one_evidence,
         recorded_ir_no_projection_year_one_evidence, injured_no_projection_receipts, _unsigned_ytd_override,
+        PRACTICE_SQUAD_POLICY_VERSION, practice_squad_no_projection_receipt,
     )
     from fsffl.providers.nfl_status_evidence import recorded_nfl_role_receipts
     official = recorded_status_based_zero_ros_evidence(state, as_of=as_of)
@@ -153,12 +188,15 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
     explanations = {}
     start = canonical_week_window(state.league.season, result.completed_through_week + 1)[0]
     end = canonical_week_window(state.league.season, 18)[1]
+    qb_coverage = _qb_omission_source(runtime, start=start, end=end, as_of=as_of)
     for player in state.players:
         if player.position not in POSITIONS:
             continue
         pid = player.player_id
         receipt = _unsigned_ytd_override(pid, roles=roles, receipts=ytd, as_of=as_of)
         unsigned = not player.nfl_team or player.nfl_team.upper() in {"FA", "N/A", "NONE"}
+        if player.position == Position.QB and (pid in current_ids or pid in projected_ids):
+            continue  # A supplied QB row is not an omission.
         if unsigned or receipt is not None:
             kind, message, assumption = "unsigned", "No additional production assumed while off an NFL roster.", True
             source = receipt.source if receipt else "canonical-state:no-nfl-team"
@@ -171,10 +209,30 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
             receipt.validate()
             kind, message, assumption = "verified_unavailable", "Recorded season unavailability: no remaining production expected.", False
             source, version, observed = receipt.source, receipt.source_version, receipt.observed_at
+        elif player.position == Position.QB and (receipt := practice_squad_no_projection_receipt(
+            pid, receipts=ytd, available_projection_rows=available, source_ready=source_ready,
+        )) is not None:
+            # Independently verified NFL status is not the feed-only omission rule.
+            receipt.validate()
+            kind, message, assumption = (
+                "practice_squad_no_projection",
+                "Verified practice squad with no projection: actuals only; no additional production assumed.",
+                True,
+            )
+            source, version, observed = receipt.source, receipt.source_version, receipt.observed_at
+        elif player.position == Position.QB:
+            if qb_coverage is None:
+                continue  # An incomplete QB feed cannot authorize the QB fallback.
+            provider, observed, _retrieved, source_version = qb_coverage
+            kind, message, assumption = (
+                "qb_feed_omission",
+                "No rest-of-season projection in a feed covering at least 32 quarterbacks. Actuals only.",
+                True,
+            )
+            source, version = provider, f"{SEASON_COMPARISON_VERSION}:{source_version}"
         else:
             if pid in projected_ids:
                 continue  # IR/role assumptions cannot override available source rows.
-            from .participation import PRACTICE_SQUAD_POLICY_VERSION, practice_squad_no_projection_receipt
             receipt = ytd.get(pid)
             if receipt is not None and receipt.source_version.startswith(PRACTICE_SQUAD_POLICY_VERSION):
                 receipt = practice_squad_no_projection_receipt(pid, receipts=ytd,

@@ -206,3 +206,14 @@ def test_untracked_qbs_with_missing_ros_use_only_their_official_current_roles(mo
     )
     assert explanations[jones.player_id]["participation_basis"] == "practice_squad_no_projection"
     assert {r.player_id for r in outlook.forward_forecasts} == {"control", jones.player_id}
+    assert next(r for r in outlook.forward_forecasts if r.player_id == jones.player_id).distribution.mean == 0
+
+    # The role is independently verified, but an outright source outage cannot trigger
+    # the existing practice-squad fallback. An active, injured QB without coverage
+    # did not qualify for either rule above.
+    outage = NS(source_observations=(), fantasy_point_forecasts=(), successful_source_ids=())
+    unavailable = NS(current_runtime=outage, completed_through_week=12, forward_forecasts=())
+    assert not comparison.apply_participation_exceptions(
+        snapshot, unavailable, as_of=capture, verified_roles=roles,
+    )
+    assert not unavailable.forward_forecasts
