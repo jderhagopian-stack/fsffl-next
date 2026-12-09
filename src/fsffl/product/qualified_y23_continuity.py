@@ -87,6 +87,14 @@ def _binding(runtime):
     return values, key
 
 
+def qualified_y23_cache_key(runtime):
+    """The exact artifact identity; flag-off or unbound requests have no key."""
+    if not enabled(runtime.user_id):
+        return None
+    binding = _binding(runtime)
+    return (binding[1], runtime.league_state.as_of) if binding is not None else None
+
+
 def _validate(runtime, candidate: FutureForecastContract) -> None:
     state = runtime.league_state
     if (candidate.evaluation_season != state.league.season
