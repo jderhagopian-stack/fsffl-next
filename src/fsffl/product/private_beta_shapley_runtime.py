@@ -259,6 +259,7 @@ def intrinsic_input_fingerprint(
     source_ids: tuple[str, ...],
     *,
     year_one_evidence: LiveForecastEvidence,
+    owned_annual_fingerprint: str | None = None,
 ) -> str:
     """Fingerprint semantic/numerical inputs consumed by production Intrinsic.
 
@@ -287,6 +288,13 @@ def intrinsic_input_fingerprint(
             "seed": FROZEN_SHAPLEY_SEED,
         },
     }
+    # A native distribution can change while the central expectation and
+    # displayed contract remain the same. Bind the Forecast owner's support
+    # identity without copying the entire distribution into a hash payload.
+    if owned_annual_fingerprint is not None:
+        if not owned_annual_fingerprint.strip():
+            raise ValueError("Owned annual Forecast fingerprint is blank")
+        payload["owned_annual_fingerprint"] = owned_annual_fingerprint
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 

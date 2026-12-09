@@ -1969,6 +1969,7 @@ def test_intrinsic_input_fingerprint_invalidates_required_dependencies() -> None
         target_state: LeagueState = state,
         target_evidence=evidence,
         target_future: FutureForecastContract = future,
+        owned_annual_fingerprint: str | None = None,
     ) -> str:
         return intrinsic_input_fingerprint(
             _context(target_state, observation),
@@ -1976,9 +1977,13 @@ def test_intrinsic_input_fingerprint_invalidates_required_dependencies() -> None
             target_future,
             tuple(target_evidence.successful_source_ids),
             year_one_evidence=target_evidence,
+            owned_annual_fingerprint=owned_annual_fingerprint,
         )
 
     baseline = fingerprint()
+    native_a = fingerprint(owned_annual_fingerprint="valid-support-version-a")
+    native_b = fingerprint(owned_annual_fingerprint="valid-support-version-b")
+    assert len({baseline, native_a, native_b}) == 3
 
     scoring_changed = state.model_copy(
         update={
