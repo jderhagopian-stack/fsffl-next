@@ -128,14 +128,17 @@ const weeklyReportStyle = `
   @page weekly-edition{size:480pt 720pt;margin:0}
   html:has(body.weekly-print-active),body.weekly-print-active{background:#f6f2e8!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
   body.weekly-print-active > :not(.weekly-print-sheet){display:none!important}
-  .weekly-print-sheet{display:block!important;width:480pt;margin:0!important;padding:0!important;page:weekly-edition;color-scheme:light}
+  .weekly-print-sheet{display:block!important;width:100%;max-width:480pt;margin:0!important;padding:0!important;page:weekly-edition;color-scheme:light}
   .weekly-print-sheet .weekly-edition{width:100%;font:9.7pt/1.32 system-ui,sans-serif;overflow:visible;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .weekly-print-sheet .weekly-pulse{min-width:0!important}
-  .weekly-page{display:flex;flex-direction:column;background:var(--paper);min-height:719pt;min-width:0}
-  .weekly-page:not(:last-child){break-after:page}
+  /* Safari can reserve room for its print headers/footers even on a named sheet.
+     Let each section use its content height: a full-sheet flex minimum can
+     fragment just the running footer onto a second page. */
+  .weekly-print-sheet .weekly-page{display:flow-root;background:var(--paper);min-width:0}
+  .weekly-print-sheet .weekly-page:not(:last-child){page-break-after:always;break-after:page}
   .weekly-running-head,.weekly-running-foot{display:flex;justify-content:space-between;gap:8pt;margin:0 26pt;padding:7pt 0;font:750 7pt system-ui,sans-serif;letter-spacing:.055em;text-transform:uppercase;color:var(--dim)}
   .weekly-running-head{margin-top:11pt;color:var(--green);border-bottom:1px solid #67917e}
-  .weekly-running-foot{margin-top:auto;border-top:1px solid var(--rule);margin-bottom:14pt;padding:6pt 0}
+  .weekly-running-foot{break-inside:avoid;margin-top:7pt;border-top:1px solid var(--rule);margin-bottom:11pt;padding:6pt 0}
   .weekly-section{padding:12pt 26pt 16pt;border-bottom:0}
   .weekly-section h3{font-size:29pt;line-height:1.03;break-after:avoid;margin:4pt 0 7pt}
   .weekly-section h4{font-size:11.5pt;line-height:1.15}
@@ -149,7 +152,7 @@ const weeklyReportStyle = `
   .weekly-stories{margin:11pt 0 12pt}.weekly-story{padding:6pt 0;grid-template-columns:88pt minmax(0,1fr)}.weekly-story p{font-size:9.7pt}
   .weekly-order{gap:0 16pt;margin-top:6pt}.weekly-order-row{padding:4pt 0;font-size:8.5pt}
   .weekly-profile-list{gap:0;margin-top:10pt}
-  .weekly-profile{padding:7pt 0;min-height:84pt;grid-template-columns:minmax(0,2.25fr) minmax(85pt,1fr);gap:10pt}
+  .weekly-profile{padding:6pt 0;min-height:78pt;grid-template-columns:minmax(0,2.25fr) minmax(85pt,1fr);gap:10pt}
   .weekly-profile .weekly-card-head>strong{flex:none;font-size:8.1pt}
   .weekly-profile-detail{font-size:9pt;line-height:1.31}.weekly-stats{font-size:7.55pt;margin-top:4pt;gap:2pt 6pt}
   .weekly-trend-side>strong{font-size:13pt}.weekly-trend-side>small{font-size:6.8pt}
@@ -174,7 +177,7 @@ const weeklyReportStyle = `
   .weekly-hardware .weekly-card h4{font:700 18pt/1.16 Georgia,serif;margin:4pt 0 6pt}
   .weekly-hardware .weekly-card .weekly-chart-source{margin-top:10pt;padding-top:7pt;border-top:1px solid var(--rule)}
   .weekly-award-signal strong{font-size:24pt}
-  .weekly-game-list .weekly-card{padding:9pt 11pt;min-height:225pt}
+  .weekly-game-list .weekly-card{padding:9pt 11pt;min-height:205pt}
   .weekly-game{margin:4pt 0}.weekly-game .weekly-score{font-size:14pt}
   .weekly-distribution{margin-top:6pt}.weekly-distribution img{height:82pt;max-height:none;object-fit:fill}
   .weekly-curve-key{margin:3pt 0}.weekly-edition .weekly-matchup-note,.weekly-edition .weekly-matchup-detail{margin-top:4pt;font-size:8.5pt}
