@@ -268,6 +268,7 @@ def install_player_intelligence_routes(
     persistence_store: PersistenceStore | None = None,
     heavy_work_coordinator: HeavyWorkCoordinator | None = None,
     career_record_loader=None,
+    current_record_loader=None,
     career_publication_validator=None,
     season_comparison_service=None,
 ) -> None:
@@ -311,7 +312,8 @@ def install_player_intelligence_routes(
                 detail="Connect a league before requesting Player Intelligence",
             )
         try:
-            intrinsic_record = intrinsic_coordinator.current(runtime)
+            intrinsic_record = (current_record_loader(runtime) if current_record_loader is not None
+                                else intrinsic_coordinator.current(runtime))
             intrinsic = (
                 intrinsic_record.contract
                 if (intrinsic_record is not None

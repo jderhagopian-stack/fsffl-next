@@ -143,12 +143,16 @@ class PlayerFutureForecastCache:
         forecast_model_version: str = "future-forecast-provider:unconfigured",
         persistence_store: PersistenceStore | None = None,
         retention_validator: Callable[[UserRuntimeContext], bool] | None = None,
+        published_annual_lookup: Callable[
+            [UserRuntimeContext], tuple[bool, FutureForecastContract | None]
+        ] | None = None,
     ) -> None:
         self._lock = RLock()
         self._future_forecast_builder = future_forecast_builder
         self._forecast_model_version = str(forecast_model_version)
         self._persistence_store = persistence_store
         self._retention_validator = retention_validator
+        self._published_annual_lookup = published_annual_lookup
         self._key: tuple[str, str, str, str] | None = None
         self._contract: FutureForecastContract | None = None
         self._league_id: str | None = None
@@ -287,6 +291,12 @@ class PlayerFutureForecastCache:
         self,
         runtime: UserRuntimeContext,
     ) -> tuple[FutureForecastContract | None, str]:
+        if self._published_annual_lookup is not None:
+            shared, published = self._published_annual_lookup(runtime)
+            if shared:
+                # Once this generation advertises the shared authority, missing
+                # exact evidence cannot re-enable the independent chart sidecar.
+                return published, "current" if published is not None else "unavailable"
         state = runtime.league_state
         evidence = runtime.forecast_evidence
         with self._lock:

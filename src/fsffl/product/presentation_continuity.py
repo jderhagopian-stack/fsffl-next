@@ -195,6 +195,9 @@ class PresentationContinuityStore:
         # request handlers only consume these already-restored references.
         self._pick_release_cache = OrderedDict()
         self._known_pick_sources = {}
+        self._known_annual_sources: dict[
+            tuple[str, str, str, str | None], tuple[str, str, str, str]
+        ] = {}
 
     @property
     def enabled(self) -> bool:
@@ -370,6 +373,7 @@ class PresentationContinuityStore:
             if not annual_release.owns_state(runtime):
                 return None
             manifest_payload["annual_forecast_fingerprint"] = annual_release.selection.fingerprint
+            manifest_payload["annual_current_input_fingerprint"] = annual_release.current_input_fingerprint
         self._persistence.put_artifact(
             ReusableArtifactRecord(
                 key=_manifest_key(
@@ -469,6 +473,7 @@ class PresentationContinuityStore:
             for item in stale:
                 self._known_snapshot_manifests.pop(item, None)
                 self._known_pick_sources.pop(item, None)
+                self._known_annual_sources.pop(item, None)
             return len(stale)
 
     @staticmethod
@@ -519,6 +524,13 @@ class PresentationContinuityStore:
                 str(manifest_payload.get("promotion_id") or "") or None,
                 str(manifest_payload.get("career_input_fingerprint") or "") or None,
             )
+            names = ("promotion_id", "annual_forecast_fingerprint",
+                     "annual_current_input_fingerprint", "career_input_fingerprint")
+            annual = tuple(manifest_payload.get(name) for name in names)
+            if all(isinstance(value, str) and value.strip() for value in annual):
+                self._known_annual_sources[key] = annual
+            else:
+                self._known_annual_sources.pop(key, None)
             self._known_pick_sources[key] = (
                 str(manifest_payload.get("promotion_id") or ""), release_key,
                 manifest_payload.get("native_pick_simulation_fingerprint"),
@@ -759,6 +771,61 @@ class PresentationContinuityStore:
         )
         return True
 
+    def published_career_input_hint(self, runtime: UserRuntimeContext) -> str | None:
+        """Return the bound Career identity even on a pre-cutover generation."""
+        state = runtime.league_state
+        if state is None or not runtime.publication_generation_id:
+            return None
+        key = self._snapshot_key(runtime.user_id, state.league.league_id,
+                                 state.state_id, runtime.selected_team_id)
+        with self._validation_lock:
+            metadata = self._known_snapshot_manifests.get(key)
+        if metadata is None or metadata[1] != runtime.publication_generation_id:
+            return None
+        return metadata[2]
+
+    def annual_publication_hint(self, runtime: UserRuntimeContext) -> tuple[str, str, str] | None:
+        """Memory-only guard for published decision readers; no large record reads."""
+        state = runtime.league_state
+        if state is None or not runtime.publication_generation_id:
+            return None
+        key = self._snapshot_key(runtime.user_id, state.league.league_id,
+                                 state.state_id, runtime.selected_team_id)
+        with self._validation_lock:
+            hint = self._known_annual_sources.get(key)
+        if hint is None or hint[0] != runtime.publication_generation_id:
+            return None
+        return hint[1:]
+
+    def resolve_annual_display(
+        self, runtime: UserRuntimeContext,
+    ) -> tuple[bool, FutureForecastContract | None]:
+        """Distinguish a legacy generation from a broken shared publication."""
+        state = runtime.league_state
+        if state is None or not runtime.publication_generation_id:
+            return False, None
+        key = self._snapshot_key(runtime.user_id, state.league.league_id,
+                                 state.state_id, runtime.selected_team_id)
+        with self._validation_lock:
+            verified = self._known_snapshot_manifests.get(key)
+            is_known_legacy = (verified is not None
+                               and verified[1] == runtime.publication_generation_id
+                               and key not in self._known_annual_sources)
+        if is_known_legacy:
+            return False, None
+        # On cold start the exact saved manifest can populate the in-memory
+        # hint even if the selected surface payload is missing or invalid.
+        published = self.load_annual_forecast_for_runtime(runtime)
+        hint = self.annual_publication_hint(runtime)
+        if hint is None:
+            return False, None
+        if published is None or (
+            published.forecast_fingerprint, published.current_input_fingerprint,
+            published.career_input_fingerprint,
+        ) != hint:
+            return True, None
+        return True, published.contract
+
     def load_annual_forecast_for_runtime(
         self, runtime: UserRuntimeContext,
     ) -> PublishedAnnualForecast | None:
@@ -954,6 +1021,7 @@ class PresentationContinuityStore:
             if surface == ANNUAL_FORECAST_SURFACE and (
                 not manifest.payload.get("annual_forecast_fingerprint")
                 or raw.get("forecast_fingerprint") != manifest.payload.get("annual_forecast_fingerprint")
+                or raw.get("current_input_fingerprint") != manifest.payload.get("annual_current_input_fingerprint")
                 or not manifest.payload.get("career_input_fingerprint")
                 or raw.get("career_input_fingerprint") != manifest.payload.get("career_input_fingerprint")
             ):

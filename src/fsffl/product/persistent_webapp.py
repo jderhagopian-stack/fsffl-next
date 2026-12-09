@@ -101,6 +101,7 @@ from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
 from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
+from .qualified_y23_authority import prepare_admitted_annual_forecast
 from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
@@ -290,6 +291,7 @@ _season_comparison_service = SeasonComparisonService(
     ),
 )
 _shapley_intrinsic_loader = PrivateBetaShapleyContractLoader(
+    selected_annual_forecast_reader=lambda context: context.working_annual_forecast,
     year_one_loader=_preseason_forecast_loader,
     persistence_store=_persistence_store,
     future_forecast_builder=provide_vnext_future_forecast_contract,
@@ -299,11 +301,18 @@ _shapley_intrinsic_loader = PrivateBetaShapleyContractLoader(
         vnext_future_forecast_input_fingerprint
     ),
 )
+def _published_annual_display(context):
+    if not _qualified_y23_enabled(context.user_id):
+        return False, None
+    return _presentation_continuity.resolve_annual_display(context)
+
+
 _player_future_forecast_cache = PlayerFutureForecastCache(
     future_forecast_builder=provide_vnext_future_forecast_contract,
     forecast_model_version=VNEXT_FORECAST_VERSION,
     persistence_store=_persistence_store,
     retention_validator=_execution_state_scope_owned,
+    published_annual_lookup=_published_annual_display,
 )
 _shapley_intrinsic_coordinator = ShapleyIntrinsicBackgroundCoordinator(
     _shapley_intrinsic_loader,
@@ -608,14 +617,44 @@ def _hosted_capability_readiness(
     return payload
 
 
+def _prepare_working_annual_forecast(context):
+    """Only a dedicated server-side cutover can stage both valuations."""
+    if (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
+            or not _qualified_y23_enabled(context.user_id)
+            or not _runtime_store.working_generation_active(context.user_id)
+            or _runtime_store.working_context(context.user_id) is not context):
+        return context
+    if context.working_annual_forecast is not None:
+        return context
+    # Resolve the shared incumbent without going through a served chart cache,
+    # which may already see the preview hybrid. Reuse the preserved preseason
+    # coordinate used by the normal valuation loader.
+    from .private_beta_shapley_runtime import _year_one_forecasts
+    with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-selection"):
+        year_one = _preseason_forecast_loader(context.league_state)
+        incumbent = _shapley_intrinsic_loader._resolve_future_contract(
+            league_state=context.league_state, raw_forecasts=year_one.raw_forecasts,
+            year_one=_year_one_forecasts(year_one),
+        )
+        selection = prepare_admitted_annual_forecast(
+            _persistence_store, context, incumbent,
+            owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
+        )
+        if selection is None:
+            raise ValueError("Working annual Forecast selection was superseded")
+        return _runtime_store.bind_working_annual_forecast(context, selection)
+
+
 def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
     if context.league_state is None:
         return {
             "status": "unavailable",
             "reason": "Canonical LeagueState is unavailable.",
         }
+    context = _prepare_working_annual_forecast(context)
+    prospective = context.working_annual_forecast is not None
     try:
-        record = _shapley_intrinsic_coordinator.current(context)
+        record = (None if prospective else _shapley_intrinsic_coordinator.current(context))
         if record is None:
             try:
                 record = _shapley_intrinsic_coordinator.restore_compatible_staged(
@@ -640,6 +679,16 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
             record = _shapley_intrinsic_coordinator.wait_for_terminal(context)
     except IntrinsicBuildSuperseded as exc:
         raise _webapp.IntelligenceJobInterrupted("lifecycle_switch") from exc
+    if prospective:
+        if record is None or record.status != IntrinsicBuildStatus.COMPLETED or record.contract is None:
+            raise ValueError("Shared annual Forecast Current valuation did not complete")
+        career = _career_intrinsic_coordinator.wait_for_terminal(context)
+        if (career.status != IntrinsicBuildStatus.COMPLETED or career.contract is None
+                or _career_intrinsic_loader.retryable_incomplete_contract(career.contract)):
+            raise ValueError("Shared annual Forecast Career valuation did not complete")
+        _runtime_store.complete_working_annual_values(
+            context, record.intrinsic_input_fingerprint, career.intrinsic_input_fingerprint,
+        )
     readiness = _intrinsic_readiness_from_record(record)
     # Career is scheduled by the post-publication preparer. Starting it here
     # overlaps its fitting/restore graph with core presentation composition.
@@ -776,6 +825,26 @@ def _presentation_payload_loader(user_id: str, context, surface: str):
     )
 
 
+def _published_career_record(context):
+    prepared = context.working_annual_dependencies
+    if prepared is not None:
+        return _career_intrinsic_coordinator.published_record_for_input(context, prepared[1])
+    fingerprint = _presentation_continuity.published_career_input_hint(context)
+    if fingerprint is not None:
+        return _career_intrinsic_coordinator.published_record_for_input(context, fingerprint)
+    return _career_intrinsic_coordinator.readiness_record_for_state(context)
+
+
+def _published_current_record(context):
+    prepared = context.working_annual_dependencies
+    if prepared is not None:
+        return _shapley_intrinsic_coordinator.published_record_for_input(context, prepared[0])
+    bound = _presentation_continuity.annual_publication_hint(context)
+    if bound is not None:
+        return _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
+    return _shapley_intrinsic_coordinator.current(context)
+
+
 def _published_trade_intrinsic_provider(context, proposal, result=None):
     """Read the existing producer and memory-only publication proof, never restore.
 
@@ -793,7 +862,7 @@ def _published_trade_intrinsic_provider(context, proposal, result=None):
     return build_trade_intrinsic_evidence(
         context,
         proposal,
-        record=_career_intrinsic_coordinator.readiness_record_for_state(context),
+        record=_published_career_record(context),
         publication_validator=_presentation_continuity.career_generation_hint_matches,
         roster_resolutions=resolutions,
         pick_release=release, pick_simulation_fingerprint=simulation_fingerprint,
@@ -808,7 +877,7 @@ def _published_discovery_horizon_provider(context, player_ids):
     release, simulation_fingerprint, projection_policy = _presentation_continuity.native_pick_generation_binding(context)
     return read_published_trade_horizon_values(
         context, player_ids=player_ids,
-        record=_career_intrinsic_coordinator.readiness_record_for_state(context),
+        record=_published_career_record(context),
         publication_validator=_presentation_continuity.career_generation_hint_matches,
         pick_release=release, pick_simulation_fingerprint=simulation_fingerprint,
         pick_projection_policy=projection_policy,
@@ -816,7 +885,11 @@ def _published_discovery_horizon_provider(context, player_ids):
 
 
 def _saved_trade_annual_forecast(runtime):
-    # Read the exact retained connected projection. Never start a Forecast job.
+    # Readers use the exact common pointer once a unified release exists.
+    shared, annual = _published_annual_display(runtime)
+    if shared:
+        return annual
+    # Legacy display-only preview. Never start a Forecast job on Trade.
     qualified = read_exact_owned_y23(_persistence_store, runtime)
     return qualified if qualified is not None else read_exact_saved_future(
         _persistence_store, runtime,
@@ -1871,6 +1944,7 @@ install_career_intrinsic_routes(
     runtime_store=_runtime_store,
     career_publication_validator=_presentation_continuity.career_publication_matches,
     career_generation_validator=_presentation_continuity.career_generation_hint_matches,
+    career_record_loader=_published_career_record,
     loader=_career_intrinsic_loader,
     coordinator=_career_intrinsic_coordinator,
     presentation_payload_loader=_presentation_payload_loader,
@@ -1884,7 +1958,8 @@ install_intrinsic_market_discovery_routes(
 )
 install_league_value_lens_routes(
     app,
-    career_record_loader=_career_intrinsic_coordinator.current,
+    career_record_loader=_published_career_record,
+    current_record_loader=_published_current_record,
     runtime_store=_runtime_store,
     career_publication_validator=_presentation_continuity.career_publication_matches,
     contract_loader=_shapley_intrinsic_loader,
@@ -1895,7 +1970,8 @@ install_league_value_lens_routes(
 install_player_intelligence_routes(
     app,
     season_comparison_service=_season_comparison_service,
-    career_record_loader=_career_intrinsic_coordinator.current,
+    career_record_loader=_published_career_record,
+    current_record_loader=_published_current_record,
     career_publication_validator=_presentation_continuity.career_publication_matches,
     runtime_store=_runtime_store,
     require_user=_webapp.require_beta_user,
@@ -1949,6 +2025,10 @@ _dynasty_followups: set[tuple[str, str, str]] = set()
 def _prepare_presentation_for_user(user_id: str, context, *, retry_incomplete: bool = False) -> None:
     """Kick Dynasty preparation without putting it on the core publication path."""
     if context.league_state is None:
+        return
+    if _presentation_continuity.annual_publication_hint(context) is not None:
+        # The shared generation already included ready Career. An ordinary
+        # follow-up with no working selection must not warm incumbent values.
         return
     try:
         # A prepared forward cohort is already bound to the core Simulation.
@@ -2035,12 +2115,27 @@ def _promote_presentation_for_user(user_id: str, context) -> object | None:
 def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if not _presentation_continuity.enabled or context.league_state is None:
         return None
-    profile_future = None
+    staged = context.working_annual_forecast
+    if staged is None and _presentation_continuity.annual_publication_hint(context) is not None:
+        # Startup and late followups may not overwrite a complete shared group
+        # by accidentally invoking the old presentation-only path.
+        return None
+    annual_release = None
+    if staged is not None:
+        from .presentation_continuity import AnnualForecastRelease
+        if context.working_annual_dependencies is None:
+            raise ValueError("Cannot publish shared annual Forecast without both completed valuation dependencies")
+        current_input, career_input = context.working_annual_dependencies
+        annual_release = AnnualForecastRelease(
+            staged, current_input, career_input,
+            lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
+        )
+    profile_future = staged.contract if staged is not None else None
     # Prime the bounded Future Forecast cache while the exact authoritative
     # Forecast is attached. A later same-league State reconciliation may then keep
     # Y2/Y3 visible as explicitly stale-last-good without rebuilding Forecast on a
     # foreground PI request.
-    if context.forecast_evidence is not None:
+    if staged is None and context.forecast_evidence is not None:
         try:
             contract, freshness = _player_future_forecast_cache.resolve(context)
             if freshness == "current":
@@ -2060,7 +2155,14 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
     # Snapshot exactly the existing governed presentation contracts. Builders run
     # sequentially and each payload is persisted before the next is composed.
     dynasty_last_good = None
-    dynasty_record = _career_intrinsic_coordinator.current(context)
+    def staged_career_record():
+        if annual_release is not None:
+            return _career_intrinsic_coordinator.published_record_for_input(
+                context, annual_release.career_input_fingerprint,
+            )
+        return _career_intrinsic_coordinator.current(context)
+
+    dynasty_record = staged_career_record()
     if (
         dynasty_record is None
         or dynasty_record.status != IntrinsicBuildStatus.COMPLETED
@@ -2123,7 +2225,7 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
         endpoint = _presentation_route_endpoint(path)
         if surface == LEAGUE_DYNASTY_POSITION_ROOMS_SURFACE:
             def build_dynasty_rooms(endpoint=endpoint, kwargs=kwargs):
-                record = _career_intrinsic_coordinator.current(context)
+                record = staged_career_record()
                 if (
                     record is None
                     or record.status != IntrinsicBuildStatus.COMPLETED
@@ -2176,6 +2278,7 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
         user_id=user_id,
         runtime=context,
         builders=tuple(builders),
+        annual_release=annual_release,
     )
     if promotion is not None and _franchise_profile_enabled(user_id):
         save_profile(_persistence_store, user_id,

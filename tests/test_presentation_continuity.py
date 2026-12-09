@@ -1224,3 +1224,71 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
                      served_generation_id=ready.publication_generation_id)
     assert cold.load_annual_forecast_for_runtime(later) is None
     assert cold.load_for_runtime(user_id=runtime.user_id, runtime=later, surface=FRANCHISE_SURFACE)
+
+
+    from fsffl.product.player_intelligence import PlayerFutureForecastCache
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Published forecast must not run the independent provider")
+    cold = PresentationContinuityStore(persistence)
+    cache = PlayerFutureForecastCache(
+        future_forecast_builder=forbidden, published_annual_lookup=cold.resolve_annual_display,
+    )
+    assert cache.resolve(context) == (observed.contract, "current")
+    assert cold.annual_publication_hint(context) == (selected.fingerprint, "current-fp", "career-fp")
+    persistence.artifacts[:] = [
+        row for row in persistence.artifacts
+        if row.payload.get("surface") != ANNUAL_FORECAST_SURFACE
+    ]
+    cold = PresentationContinuityStore(persistence)
+    cache = PlayerFutureForecastCache(
+        future_forecast_builder=forbidden, published_annual_lookup=cold.resolve_annual_display,
+    )
+    assert cache.resolve(context) == (None, "unavailable")
+    assert cold.annual_publication_hint(context) == (selected.fingerprint, "current-fp", "career-fp")
+
+
+def test_published_intrinsic_input_distinguishes_same_state_prospective_record():
+    from fsffl.product.intrinsic_background import IntrinsicBuildRecord, ShapleyIntrinsicBackgroundCoordinator
+    context = _runtime(_state(datetime(2026, 11, 8, tzinfo=UTC)))
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Published value must not recalculate compatibility")
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        forbidden, intrinsic_input_fingerprint_resolver=forbidden,
+    )
+    state = context.league_state
+    old = IntrinsicBuildRecord(
+        context.user_id, state.state_id, "previous", "old-value", IntrinsicBuildStatus.COMPLETED,
+        state.as_of, state.as_of,
+    )
+    new = replace(old, forecast_coordinate="qualified", intrinsic_input_fingerprint="new-value")
+    with coordinator._lock:
+        coordinator._records[(context.user_id, state.league.league_id, "old-value")] = old
+        coordinator._records[(context.user_id, state.league.league_id, "new-value")] = new
+    assert coordinator.readiness_record_for_state(context) is None
+    assert coordinator.published_record_for_input(context, "old-value") is old
+    assert coordinator.published_record_for_input(context, "new-value") is new
+    assert coordinator.published_record_for_input(context, "unpublished") is None
+    assert coordinator.published_record_for_input(replace(context, user_id="other"), "new-value") is None
+
+
+def test_prospective_forecast_is_never_exposed_by_published_runtime():
+    state = _state(datetime(2026, 11, 8, tzinfo=UTC))
+    runtime = PrivateBetaRuntimeStore()
+    runtime.set_league_state("jimmy", state)
+    runtime.select_team("jimmy", "a")
+    working = runtime.begin_working_generation("jimmy")
+    prospective = object()
+    staged = runtime.bind_working_annual_forecast(working, prospective)
+    with pytest.raises(ValueError, match="lost generation ownership"):
+        runtime.bind_working_annual_forecast(working, object())
+    assert runtime.get("jimmy").working_annual_forecast is None
+    assert runtime.get("jimmy").working_annual_dependencies is None
+    sealed = runtime.complete_working_annual_values(staged, "current", "career")
+    assert sealed.working_annual_dependencies == ("current", "career")
+    assert runtime.get("jimmy").working_annual_dependencies is None
+    with runtime.read_context("jimmy", sealed):
+        assert runtime.get("jimmy").working_annual_forecast is prospective
+    assert runtime.get("jimmy").working_annual_forecast is None
+    runtime.abort_working_generation("jimmy")
+    assert runtime.get("jimmy").working_annual_forecast is None

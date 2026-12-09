@@ -644,6 +644,25 @@ class ShapleyIntrinsicBackgroundCoordinator:
             record = self.request(context, expected_epoch=expected_epoch)
         return record
 
+    def published_record_for_input(
+        self, context: UserRuntimeContext, input_fingerprint: str,
+    ) -> IntrinsicBuildRecord | None:
+        """Find an exact completed publication record without selecting or computing."""
+        if context.league_state is None or not input_fingerprint:
+            return None
+        state = context.league_state
+        key = context.user_id, state.league.league_id, input_fingerprint
+        with self._lock:
+            record = self._records.get(key)
+        if (record is None or record.league_state_id != state.state_id
+                or record.status != IntrinsicBuildStatus.COMPLETED):
+            return None
+        if record.contract is None and record.contract_ref is not None:
+            restored = record.contract_ref()
+            if restored is not None:
+                return replace(record, contract=restored)
+        return record
+
     def readiness_record_for_state(self, context: UserRuntimeContext) -> IntrinsicBuildRecord | None:
         """Inspect the existing bounded lifecycle owner without resolving inputs.
 
