@@ -16,6 +16,7 @@ from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, can
 from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
 from .franchise_profile_lineup import optimize_roster_expectations
+from .qualified_y23_continuity import display_y23_source
 
 VERSION = "franchise-profile-v1"
 FEATURE_ENV = "FSFFL_FRANCHISE_PROFILE_BETA"
@@ -225,7 +226,8 @@ def build_profile(runtime, future=None):
                          trials=sim.simulation_result.simulation_count if race is not None else None),
             dynasty=dict(label=direction,provisional=provisional,years=track), rights=capital[tid], firsts=firsts[tid]))
     return dict(status="ready",version=VERSION,league_id=state.league.league_id,league_state_id=state_id,
-                publication_generation_id=gen,managed_team_id=runtime.selected_team_id,as_of=state.as_of.isoformat(),teams=rows)
+                publication_generation_id=gen,managed_team_id=runtime.selected_team_id,as_of=state.as_of.isoformat(),
+                future_source=display_y23_source(runtime,future),teams=rows)
 
 
 def _key(user_id, runtime):

@@ -203,7 +203,7 @@
       }).join('');
       return `<article class="nt-impact-team"><header><h4>${esc(displayTeam(result,id))}</h4><small>${i?'Partner':'Your team'}</small></header><div class="nt-title-odds"><small>Title odds</small><div><strong>${title.before!==null&&title.after!==null?esc(odds(title.before)+' → '+odds(title.after)):'Unavailable'}</strong><span data-tone="${changeTone(title.delta)}">${esc(pp(title.delta))}</span></div>${bars}</div><dl class="nt-season-metrics">${row('Playoff odds',playoffs,odds,pp)}${row('Expected wins',wins,valueText,pointDelta)}${years}</dl><section class="nt-intrinsic"><h5>Intrinsic change <small>After cuts</small></h5><dl>${intrinsic}</dl></section>${requiredCuts(result,id)}</article>`;
     }).join('');
-    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div><p class="nt-impact-note">Title bars: 0–${esc(odds(titleScale))} on both cards. pp = percentage points. Future points use legal starting lineups.</p></section>`;
+    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div>${result.trade_annual_source?.label?'<p class="nt-impact-note">'+esc(result.trade_annual_source.label)+'</p>':''}<p class="nt-impact-note">Title bars: 0–${esc(odds(titleScale))} on both cards. pp = percentage points. Future points use legal starting lineups.</p></section>`;
   }
 
   function editionDecision(result){
