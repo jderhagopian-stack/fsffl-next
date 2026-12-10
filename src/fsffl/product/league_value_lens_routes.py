@@ -36,6 +36,7 @@ def install_league_value_lens_routes(
     background_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
     presentation_payload_loader: PresentationPayloadLoader | None = None,
     career_record_loader: Callable | None = None,
+    current_player_ids_loader: Callable | None = None,
     career_publication_validator: Callable | None = None,
 ) -> None:
     """Expose Atlas-ready player lenses without creating team value authority."""
@@ -47,16 +48,20 @@ def install_league_value_lens_routes(
         generation_matches = ((generation is not None and generation == runtime.publication_generation_id)
                               or (generation is None and not persisted))
         can_read = (generation_matches and career_record_loader is not None
-                    and runtime.publication_generation_id is not None
+                    and (runtime.publication_generation_id is not None
+                         or getattr(runtime, "working_annual_dependencies", None) is not None)
                     and runtime.forecast_evidence is not None
                     and served == runtime.league_state.state_id)
         # Read the Current-owned active cohort from the coordinator's small,
         # bounded identity summary. Do not restore or rebuild the Current contract
         # just to recover its reference IDs. Missing cohort evidence fails closed.
-        current_player_ids = (
-            background_coordinator.completed_player_ids_for_state(runtime)
-            if can_read and background_coordinator is not None else None
-        )
+        if can_read and current_player_ids_loader is not None:
+            current_player_ids = current_player_ids_loader(runtime)
+        else:
+            current_player_ids = (
+                background_coordinator.completed_player_ids_for_state(runtime)
+                if can_read and background_coordinator is not None else None
+            )
         reference_ids = (
             career_reference_player_ids() & current_player_ids
             if current_player_ids is not None else frozenset()

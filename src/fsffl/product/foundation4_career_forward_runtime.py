@@ -23,6 +23,7 @@ from fsffl.value.career_forward_intrinsic import (
     CareerForwardIntrinsicShadowContract,
     append_dynamic_career_estimates,
     build_career_forward_intrinsic_shadow,
+    rebase_career_on_canonical_current,
 )
 from fsffl.value.career_tail import (
     CAREER_TAIL_MODEL_VERSION,
@@ -169,6 +170,9 @@ class CareerIntrinsicLoader:
             CareerArtifactKeyFingerprintResolver | None
         ) = None,
         current_intrinsic_release_callback: CurrentIntrinsicReleaseCallback | None = None,
+        published_later_components_loader: Callable[
+            [UserRuntimeContext], tuple[CareerForwardIntrinsicShadowContract, Mapping[str, object]]
+        ] | None = None,
     ) -> None:
         if (expanded_career_contract_loader is None) != (
             expanded_career_contract_fingerprint_resolver is None
@@ -186,6 +190,7 @@ class CareerIntrinsicLoader:
             career_artifact_key_fingerprint_resolver
         )
         self._current_intrinsic_release_callback = current_intrinsic_release_callback
+        self._published_later_components_loader = published_later_components_loader
         self._current_intrinsic_loader = current_intrinsic_loader
         self._current_intrinsic_fingerprint_resolver = (
             current_intrinsic_fingerprint_resolver
@@ -325,16 +330,39 @@ class CareerIntrinsicLoader:
                 return self._cached_contract
         return self._restore_frozen_compatible(context, require_complete=True)
 
+    def restore_published(
+        self, context: UserRuntimeContext, *, dependency_fingerprint: str, storage_fingerprint: str,
+    ) -> CareerForwardIntrinsicShadowContract | None:
+        """Restore the already-published exact durable contract, never refit."""
+        if (self._persistence_store is None or context.league_state is None
+                or not context.publication_generation_id or not dependency_fingerprint or not storage_fingerprint):
+            return None
+        key = ArtifactKey(
+            artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND,
+            scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
+            scope_id=context.league_state.league.league_id,
+            input_fingerprint=storage_fingerprint,
+            model_version=f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}",
+        )
+        record = self._persistence_store.get_reusable_artifact(key)
+        if record is None or record.key != key or not record.reusable:
+            return None
+        return self._restore_frozen_compatible(
+            context, require_complete=True, canonical_record=record,
+            verified_dependency_fingerprint=dependency_fingerprint,
+        )
+
     def _restore_frozen_compatible(
         self,
         context: UserRuntimeContext,
         *,
         require_complete: bool = False,
         canonical_record: ReusableArtifactRecord | None | object = _UNREAD_CAREER_RECORD,
+        verified_dependency_fingerprint: str | None = None,
     ) -> CareerForwardIntrinsicShadowContract | None:
         if self._persistence_store is None or context.league_state is None:
             return None
-        fingerprint = self.intrinsic_input_fingerprint(context)
+        fingerprint = verified_dependency_fingerprint or self.intrinsic_input_fingerprint(context)
         prefetched = canonical_record is not _UNREAD_CAREER_RECORD
         record = canonical_record if prefetched else None
         if not require_complete and record is None:
@@ -774,6 +802,30 @@ class CareerIntrinsicLoader:
         )
         if completed is not None:
             return completed
+        if context.working_annual_forecast is not None and self._published_later_components_loader is not None:
+            canonical_record = None
+            current = self._current_intrinsic_loader(context)
+            archived, source_manifest = self._published_later_components_loader(context)
+            positions = {p.player_id: p.position for p in context.league_state.players}
+            rostered = frozenset(e.player_id for t in context.league_state.team_states for e in t.roster
+                                 if getattr(positions.get(e.player_id), "value", None) in ("QB", "RB", "WR", "TE"))
+            contract = rebase_career_on_canonical_current(
+                current=current, later_authority=archived, positions=positions,
+                annual_forecast_model_version=context.working_annual_forecast.contract.forecast_model_version,
+                required_player_ids=rostered,
+            )
+            if (self._current_intrinsic_release_callback is not None
+                    and not self._current_intrinsic_release_callback(context, current)):
+                raise RuntimeError("Career could not release the completed Current contract owners")
+            del current, archived
+            self._persist(context, dependency_fingerprint=dependency_fingerprint, component=None,
+                          contract=contract, source_manifest=source_manifest)
+            with self._lock:
+                self._cached_user_id = context.user_id
+                self._cached_fingerprint = dependency_fingerprint
+                self._cached_contract = contract
+                self._cached_component = None
+            return contract
         if (canonical_record is not None
                 and canonical_record.payload.get("_foundation4_dependency_fingerprint") != dependency_fingerprint):
             canonical_record = None  # Release rejected transport before checkpoint read.

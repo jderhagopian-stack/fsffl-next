@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from fsffl.state.models import LeagueRules, Position, RosterSlot
+from .weighted_support import WeightedSupport
 
 FROZEN_SHAPLEY_PERMUTATIONS = 2048
 FROZEN_INTRINSIC_DISCOUNT = 0.85
@@ -242,6 +243,7 @@ def monte_carlo_shapley_scenarios(
     *,
     permutations: int = FROZEN_SHAPLEY_PERMUTATIONS,
     seed: int = FROZEN_SHAPLEY_SEED,
+    weighted_outcomes: Mapping[str, WeightedSupport] | None = None,
 ) -> ShapleyScenarioResult:
     rng = random.Random(seed)
     player_ids = [row[0] for row in players]
@@ -256,6 +258,13 @@ def monte_carlo_shapley_scenarios(
         for player_id in player_ids
     }
 
+    native = weighted_outcomes or {}
+    for player_id, support in native.items():
+        if player_id not in by_id or len(weights[player_id]) != 2 or not math.isclose(
+            by_id[player_id][1], support.expectation, rel_tol=0, abs_tol=1e-8,
+        ):
+            raise ValueError("Weighted Forecast outcomes do not match the baseline")
+
     for _ in range(permutations):
         order = player_ids[:]; rng.shuffle(order); basis = _Basis(caps)
         for player_id in order:
@@ -267,15 +276,27 @@ def monte_carlo_shapley_scenarios(
                 continue
             totals = sums[player_id]
             squares = sums_sq[player_id]
+            distribution = native.get(player_id) if native else None
+            node_weights = weights[player_id]
+            if distribution is not None:
+                # Index 0 remains the baseline. Index 1 integrates all Forecast
+                # nodes against this same coalition using a bounded tail lookup.
+                expected = (
+                    distribution.expectation if plan[0] is None
+                    else distribution.expected_replacement_gain(plan[1])
+                )
+                totals[1] += expected
+                squares[1] += expected * expected
+                node_weights = node_weights[:1]
             if plan[0] is None:
-                for index, marginal in enumerate(weights[player_id]):
+                for index, marginal in enumerate(node_weights):
                     totals[index] += marginal
                     squares[index] += marginal * marginal
             else:
                 old_weight = plan[1]
                 assert old_weight is not None
                 threshold = old_weight + 1e-12
-                for index, weight in enumerate(weights[player_id]):
+                for index, weight in enumerate(node_weights):
                     marginal = weight - old_weight if weight > threshold else 0.0
                     totals[index] += marginal
                     squares[index] += marginal * marginal
@@ -311,6 +332,7 @@ class FutureStateForecast:
     probabilities: Mapping[str, float]
     state_means: Mapping[str, float]
     anticipated_points: float
+    native_support: WeightedSupport | None = None
 
 
 @dataclass(frozen=True)
@@ -350,6 +372,7 @@ def build_intrinsic_shapley_estimates(
     horizon_results: dict[int, ShapleyScenarioResult] = {}
 
     for horizon in (0, 1, 2):
+        native: dict[str, WeightedSupport] = {}
         if horizon == 0:
             players = [
                 (forecast.player_id, forecast.position.value, max(0.0, forecast.current_points))
@@ -362,16 +385,21 @@ def build_intrinsic_shapley_estimates(
             for forecast in forecasts:
                 future = forecast.year_2 if horizon == 1 else forecast.year_3
                 players.append((forecast.player_id, forecast.position.value, max(0.0, future.anticipated_points)))
-                scenarios[forecast.player_id] = (
-                    max(0.0, future.anticipated_points),
-                    *(max(0.0, float(future.state_means[state])) for state in STATE_NAMES),
-                )
+                if future.native_support is not None:
+                    native[forecast.player_id] = future.native_support
+                    scenarios[forecast.player_id] = (max(0.0, future.anticipated_points), 0.0)
+                else:
+                    scenarios[forecast.player_id] = (
+                        max(0.0, future.anticipated_points),
+                        *(max(0.0, float(future.state_means[state])) for state in STATE_NAMES),
+                    )
         horizon_results[horizon] = monte_carlo_shapley_scenarios(
             players,
             scenarios,
             caps,
             permutations=permutations,
             seed=seed + horizon,
+            **({"weighted_outcomes": native} if native else {}),
         )
 
     output: list[IntrinsicShapleyEstimate] = []
@@ -381,7 +409,7 @@ def build_intrinsic_shapley_estimates(
         expected_future: list[float] = []
         for horizon, future in ((1, forecast.year_2), (2, forecast.year_3)):
             values = horizon_results[horizon].estimates[player_id]
-            expected = sum(
+            expected = values[1] if future.native_support is not None else sum(
                 float(future.probabilities[state]) * values[1 + STATE_NAMES.index(state)]
                 for state in STATE_NAMES
             )

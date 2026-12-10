@@ -4,10 +4,15 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Mapping, Protocol
 
-from fsffl.forecast.future_contract import ForecastUncertaintyKind, FutureForecastContract
+from fsffl.forecast.future_contract import (
+    CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE,
+    ForecastUncertaintyKind,
+    FutureForecastContract,
+)
 from fsffl.forecast.i1_config import FROZEN_I1_REGULARIZATION
 from fsffl.forecast.i1_current_facts import CurrentI1MappingResult
 from fsffl.forecast.integrated_i1 import I1ForecastInput, I1ForecastResult, STATE_NAMES
+from fsffl.forecast.native_y23_distribution import NativeY23Distribution
 from fsffl.forecast.models import ForecastHorizon, ForecastMetric, ForecastObservation
 from fsffl.state.models import LeagueRules, Position
 
@@ -20,6 +25,8 @@ from .shapley_intrinsic import (
     PlayerIntrinsicForecast,
     build_intrinsic_shapley_estimates,
 )
+
+from .weighted_support import WeightedSupport
 
 LIVE_INTRINSIC_CALENDAR_VERSION = "live-intrinsic-calendar-v3:preseason-y1-future-contract-y2-y3"
 
@@ -66,14 +73,39 @@ class CompletedSourceI1Coordinate:
 
 
 @dataclass(frozen=True)
+class NativeFutureCoordinate:
+    horizon: int
+    target_season: int
+    source: str
+    model_version: str
+    evidence_path: str
+    support: WeightedSupport
+    stddev: float | None
+    diagnostic_only: bool = False
+
+    def as_shapley_future(self) -> FutureStateForecast:
+        return FutureStateForecast({}, {}, self.support.expectation, self.support)
+
+
+def _as_shapley_future(coordinate: CompletedSourceI1Coordinate | NativeFutureCoordinate) -> FutureStateForecast:
+    if isinstance(coordinate, NativeFutureCoordinate):
+        return coordinate.as_shapley_future()
+    return FutureStateForecast(
+        probabilities=coordinate.result.probabilities,
+        state_means=coordinate.result.state_means,
+        anticipated_points=coordinate.result.anticipated_points,
+    )
+
+
+@dataclass(frozen=True)
 class LiveThreeYearPlayerCoordinate:
     player_id: str
     position: Position
     evaluation_season: int
     year_1: LiveYearOneCoordinate
     diagnostic_h1: CompletedSourceI1Coordinate | None
-    year_2: CompletedSourceI1Coordinate
-    year_3: CompletedSourceI1Coordinate
+    year_2: CompletedSourceI1Coordinate | NativeFutureCoordinate
+    year_3: CompletedSourceI1Coordinate | NativeFutureCoordinate
     calendar_version: str = LIVE_INTRINSIC_CALENDAR_VERSION
 
     def __post_init__(self) -> None:
@@ -102,16 +134,8 @@ class LiveThreeYearPlayerCoordinate:
             player_id=self.player_id,
             position=self.position,
             current_points=max(0.0, self.year_1.anticipated_points),
-            year_2=FutureStateForecast(
-                probabilities=self.year_2.result.probabilities,
-                state_means=self.year_2.result.state_means,
-                anticipated_points=self.year_2.result.anticipated_points,
-            ),
-            year_3=FutureStateForecast(
-                probabilities=self.year_3.result.probabilities,
-                state_means=self.year_3.result.state_means,
-                anticipated_points=self.year_3.result.anticipated_points,
-            ),
+            year_2=_as_shapley_future(self.year_2),
+            year_3=_as_shapley_future(self.year_3),
         )
 
 
@@ -249,7 +273,7 @@ def compose_live_intrinsic_calendar(
 def compose_live_intrinsic_calendar_from_future_results(
     *,
     live_year_one_forecasts: tuple[ForecastObservation, ...],
-    future_results: Mapping[str, Mapping[int, I1ForecastResult]],
+    future_results: Mapping[str, Mapping[int, I1ForecastResult | NativeFutureCoordinate]],
     future_source_season: int,
 ) -> LiveIntrinsicCalendarResult:
     """Compose preserved preseason Y1 plus exact externally materialized P0 Y2/Y3.
@@ -268,6 +292,19 @@ def compose_live_intrinsic_calendar_from_future_results(
         )
 
     evaluation_season = int(future_source_season)
+    def future_coordinate(horizon: int, result: I1ForecastResult | NativeFutureCoordinate):
+        if isinstance(result, NativeFutureCoordinate):
+            return result
+        return CompletedSourceI1Coordinate(
+            source_season=evaluation_season,
+            horizon=horizon,
+            target_season=evaluation_season + horizon - 1,
+            result=result,
+            diagnostic_only=False,
+            regularization_policy_version=None,
+            regularization_c=None,
+        )
+
     output: list[LiveThreeYearPlayerCoordinate] = []
     for player_id in sorted(year_one):
         live = year_one[player_id]
@@ -292,24 +329,8 @@ def compose_live_intrinsic_calendar_from_future_results(
                     ),
                 ),
                 diagnostic_h1=None,
-                year_2=CompletedSourceI1Coordinate(
-                    source_season=evaluation_season,
-                    horizon=2,
-                    target_season=evaluation_season + 1,
-                    result=by_horizon[2],
-                    diagnostic_only=False,
-                    regularization_policy_version=None,
-                    regularization_c=None,
-                ),
-                year_3=CompletedSourceI1Coordinate(
-                    source_season=evaluation_season,
-                    horizon=3,
-                    target_season=evaluation_season + 2,
-                    result=by_horizon[3],
-                    diagnostic_only=False,
-                    regularization_policy_version=None,
-                    regularization_c=None,
-                ),
+                year_2=future_coordinate(2, by_horizon[2]),
+                year_3=future_coordinate(3, by_horizon[3]),
             )
         )
 
@@ -325,13 +346,13 @@ def compose_live_intrinsic_calendar_from_forecast_contract(
     *,
     live_year_one_forecasts: tuple[ForecastObservation, ...],
     future_contract: FutureForecastContract,
+    owned_native_support: Mapping[tuple[str, int], NativeY23Distribution] | None = None,
 ) -> LiveIntrinsicCalendarResult:
     """Compose Year 1 plus a versioned model-agnostic future Forecast contract.
 
-    The current Shapley adapter supports exact discrete scenario distributions.
-    Forecast versions with richer/non-discrete uncertainty remain valid contracts,
-    but fail closed here until Value earns a compatible consumer rather than being
-    silently coerced into the current P0/I1 state geometry.
+    Discrete incumbent rows retain their original coordinate. A quantile row is
+    usable only with the exact point support authenticated by the Forecast owner.
+    Quantiles alone never become valuation inputs.
     """
 
     year_one = _year_one_index(live_year_one_forecasts)
@@ -343,13 +364,37 @@ def compose_live_intrinsic_calendar_from_forecast_contract(
             f"missing={missing_future}; extra={extra_future}"
         )
 
-    by_player: dict[str, dict[int, I1ForecastResult]] = {}
+    by_player: dict[str, dict[int, I1ForecastResult | NativeFutureCoordinate]] = {}
+    owned_native = owned_native_support or {}
+    if owned_native and future_contract.scoring_coordinate != CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE:
+        raise ValueError("Native valuation support requires connected league points")
+    used_support: set[tuple[str, int]] = set()
     expected_scenarios = set(STATE_NAMES)
     for row in future_contract.forecasts:
         if row.year_index not in (2, 3):
             raise ValueError(
                 f"current Shapley adapter supports Y2/Y3 only; received Y{row.year_index}"
             )
+        if row.position != year_one[row.player_id].position:
+            raise ValueError("Future Forecast position must match governed Year-1 coverage")
+        key = (row.player_id, row.year_index)
+        if key in owned_native and row.uncertainty_kind == ForecastUncertaintyKind.QUANTILES:
+            supplied = owned_native[key]
+            support = WeightedSupport.from_forecast(supplied.points, supplied.probabilities)
+            if any(not math.isclose(mean, row.central_expectation, rel_tol=0, abs_tol=1e-8)
+                   for mean in (support.expectation, supplied.expected_points)):
+                raise ValueError("Native valuation support differs from the Forecast mean")
+            by_player.setdefault(row.player_id, {})[row.year_index] = NativeFutureCoordinate(
+                horizon=row.year_index,
+                target_season=row.target_season,
+                source=row.source,
+                model_version=row.model_version,
+                evidence_path=row.evidence_path or "future_contract",
+                support=support,
+                stddev=row.stddev,
+            )
+            used_support.add(key)
+            continue
         if row.uncertainty_kind != ForecastUncertaintyKind.DISCRETE_SCENARIOS:
             raise ValueError(
                 "current Shapley adapter requires discrete future Forecast scenarios"
@@ -379,6 +424,8 @@ def compose_live_intrinsic_calendar_from_forecast_contract(
         )
         by_player.setdefault(row.player_id, {})[row.year_index] = result
 
+    if used_support != set(owned_native):
+        raise ValueError("Native support does not correspond to the selected Forecast rows")
     for player_id, by_horizon in by_player.items():
         if set(by_horizon) != {2, 3}:
             raise ValueError(

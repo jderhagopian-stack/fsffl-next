@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
-from threading import Event
+from threading import Event, Thread
 from time import monotonic, sleep
 from types import SimpleNamespace
 import hashlib
@@ -1281,3 +1281,53 @@ def test_simulation_readiness_names_uncovered_player_and_injury():
     readiness = _runtime_capability_readiness(runtime)
     assert readiness["simulation"]["status"] == "unavailable"
     assert "Uncovered Quarterback (injured, return date unverified)" in readiness["simulation"]["reason"]
+
+
+def test_operator_shared_annual_launch_reuses_the_same_state_and_publishes_once(monkeypatch):
+    monkeypatch.setenv("FSFFL_BETA_AUTH", "0")
+    state = _canonical_state_for("123")
+    owner = "local-beta-user"
+    store = PrivateBetaRuntimeStore()
+    store.set_league_state(owner, state)
+    store.select_team(owner, "123-a")
+    forecast, simulation, value = _full_runtime_fixture(state)
+    store.set_intelligence_bundle(
+        owner, league_state=state, forecast_evidence=forecast,
+        simulation_analytics=simulation, value_evidence=value,
+    )
+    store.bind_publication_generation_id(owner, "preview")
+    calls = []
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Operator cutover must not fetch or rebuild core projections")
+    def prepare(context):
+        assert context.league_state.state_id == state.state_id
+        assert context.forecast_evidence is forecast
+        assert store.get(owner).publication_generation_id == "preview"
+        staged = store.bind_working_annual_forecast(context, SimpleNamespace(mode="qualified"))
+        store.complete_working_annual_values(staged, "current", "career", "career-storage")
+        calls.append("prepare")
+        return {"status": "full"}
+    app = create_app(
+        runtime_store=store, state_loader=forbidden, forecast_loader=forbidden,
+        simulation_loader=forbidden, value_loader=forbidden, product_capability_reconciler=prepare,
+    )
+    def promote(user, working):
+        assert user == owner
+        observed = []
+        reader = Thread(target=lambda: observed.append(store.get(owner).publication_generation_id))
+        reader.start()
+        reader.join(timeout=1)
+        assert observed == ["preview"]
+        assert working.working_annual_dependencies == ("current", "career", "career-storage")
+        calls.append("publish")
+        return SimpleNamespace(publication_generation_id="shared")
+    app.state.shared_annual_cutover_pending = lambda ctx: ctx.publication_generation_id == "preview"
+    app.state.presentation_promoter = promote
+    with TestClient(app) as client:
+        app.state.start_shared_annual_cutover(owner)
+        first = _wait_completed(client)
+        assert first["status"] == "completed", str(first)
+        assert store.get(owner).publication_generation_id == "shared"
+        app.state.start_shared_annual_cutover(owner)
+        assert "No admitted" in _wait_completed(client)["message"]
+    assert calls == ["prepare", "publish"]

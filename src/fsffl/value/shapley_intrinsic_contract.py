@@ -14,6 +14,7 @@ from .live_intrinsic_calendar import (
     LIVE_INTRINSIC_CALENDAR_VERSION,
     LiveCalendarShapleyResult,
     LiveThreeYearPlayerCoordinate,
+    NativeFutureCoordinate,
 )
 from .shapley_intrinsic import (
     FROZEN_INTRINSIC_DISCOUNT,
@@ -159,6 +160,18 @@ def _future_provenance(
     year_index: int,
 ) -> tuple[ShapleyHorizonProvenance, ShapleyHorizonUncertainty]:
     item = coordinate.year_2 if year_index == 2 else coordinate.year_3
+    if isinstance(item, NativeFutureCoordinate):
+        return (
+            ShapleyHorizonProvenance(
+                authority="governed_future_forecast_contract",
+                source=item.source,
+                model_version=item.model_version,
+            ),
+            ShapleyHorizonUncertainty(
+                forecast_stddev=item.stddev,
+                evidence_path=item.evidence_path,
+            ),
+        )
     return (
         ShapleyHorizonProvenance(
             authority="governed_future_forecast_contract",
@@ -203,8 +216,9 @@ def build_shapley_intrinsic_contract(
     for player_id in sorted(by_coordinate):
         coordinate = by_coordinate[player_id]
         estimate = by_estimate[player_id]
-        future_paths = (coordinate.year_2.result.evidence_path, coordinate.year_3.result.evidence_path)
-        if all(path == "rich" for path in future_paths):
+        future_coords = (coordinate.year_2, coordinate.year_3)
+        if all(isinstance(item, NativeFutureCoordinate) or item.result.evidence_path == "rich"
+               for item in future_coords):
             rich_path_players += 1
         else:
             reduced_or_fallback_players += 1

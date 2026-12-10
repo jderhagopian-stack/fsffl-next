@@ -394,6 +394,80 @@ def build_career_forward_intrinsic_shadow(
     )
 
 
+def rebase_career_on_canonical_current(
+    *,
+    current: ShapleyIntrinsicContract,
+    later_authority: CareerForwardIntrinsicShadowContract,
+    positions: Mapping[str, Position],
+    annual_forecast_model_version: str,
+    required_player_ids: frozenset[str],
+) -> CareerForwardIntrinsicShadowContract:
+    """Replace the Current slice and preserve already approved later values.
+
+    The caller must supply the exact same-State/scoring accepted later artifact.
+    This function never runs the predecessor or recomputes Y4+.
+    """
+    if (current.status != ShapleyIntrinsicAvailability.READY
+            or current.evaluation_season != later_authority.evaluation_season
+            or current.forecast_model_version != annual_forecast_model_version):
+        raise ValueError("Career rebase requires the ready canonical Current forecast")
+    later = {row.player_id: row for row in later_authority.estimates}
+    failures = {pid: reason for pid, reason in later_authority.player_coverage_failures.items()
+                if pid in required_player_ids}
+    estimates = []
+    for row in current.estimates:
+        previous = later.get(row.player_id)
+        if previous is None or positions.get(row.player_id) != previous.position:
+            if row.player_id in required_player_ids:
+                failures[row.player_id] = "Approved later-year Career components unavailable"
+            continue
+        if (tuple(c.year_index for c in row.contributions) != (1, 2, 3)
+                or any(c.provenance.model_version != annual_forecast_model_version
+                       for c in row.contributions[1:])):
+            raise ValueError("Career rebase cannot mix old and canonical annual Values")
+        annual = tuple(CareerForwardCurrentAnnualContribution(
+            year_index=c.year_index, target_season=c.target_season,
+            raw_shapley_contribution=c.raw_shapley_contribution, uncertainty=c.uncertainty,
+        ) for c in row.contributions)
+        raw = sum(c.raw_shapley_contribution for c in annual)
+        delta = raw - previous.current_intrinsic_raw_y1_y3
+        authority = CareerForwardModelAuthority(
+            low=previous.model_authority.low + delta,
+            reference_center=previous.raw_career_forward_reference + delta,
+            high=previous.model_authority.high + delta,
+            width=previous.model_authority.width,
+        )
+        estimates.append(CareerForwardIntrinsicPlayerEstimate.model_validate({
+            **previous.model_dump(mode="python"),
+            "current_intrinsic_raw_y1_y3": raw,
+            "raw_career_forward_reference": authority.reference_center,
+            "model_authority": authority,
+            "uncertainty": previous.uncertainty.model_copy(update={"current_y1_y3": annual}),
+        }))
+    if not estimates:
+        raise ValueError("Career rebase has no matching approved later values")
+    ids = {row.player_id for row in estimates}
+    for player_id in required_player_ids - ids:
+        failures.setdefault(player_id, "Canonical Y2/Y3 or required Year 1 value evidence unavailable")
+    fingerprint = hashlib.sha256(json.dumps({
+        "policy": "canonical-current-plus-pinned-later-v1",
+        "forecast_version": annual_forecast_model_version,
+        "previous_later": later_authority.input_fingerprint,
+        "recomputed": [
+            (row.player_id, [c.model_dump(mode="json") for c in row.uncertainty.current_y1_y3])
+            for row in sorted(estimates, key=lambda row: row.player_id)
+        ],
+    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return CareerForwardIntrinsicShadowContract.model_validate({
+        **later_authority.model_dump(mode="python"),
+        "estimates": tuple(estimates), "player_count": len(estimates),
+        "input_fingerprint": fingerprint,
+        "player_coverage_failures": {pid: reason for pid, reason in failures.items() if pid not in ids},
+        "player_input_assumptions": {pid: note for pid, note in later_authority.player_input_assumptions.items()
+                                     if pid in ids},
+    })
+
+
 def append_dynamic_career_estimates(
     frozen_reference: CareerForwardIntrinsicShadowContract,
     expanded_cohort: CareerForwardIntrinsicShadowContract,

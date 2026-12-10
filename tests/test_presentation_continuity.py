@@ -1144,3 +1144,211 @@ def test_promotion_releases_previous_raw_graph_before_composing_next_surface():
     promotion = continuity.promote(user_id=runtime.user_id,runtime=runtime,
         builders=((HOME_SURFACE,first),(FRANCHISE_SURFACE,second)))
     assert promotion is not None
+
+
+def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
+    from fsffl.forecast.future_contract import (
+        CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE as points,
+        FutureForecastContract, FuturePlayerHorizonForecast,
+    )
+    from fsffl.product.presentation_continuity import ANNUAL_FORECAST_SURFACE, AnnualForecastRelease
+    from fsffl.product.qualified_y23_authority import VERSION, annual_owner_scope, select_annual_forecast
+    from fsffl.forecast.native_y23_distribution import NativeY23Distribution
+
+    state = _state(datetime(2026, 11, 8, tzinfo=UTC))
+    runtime = _runtime(state)
+    persistence = MemoryPersistence()
+    owner = PresentationContinuityStore(persistence)
+    prior = owner.promote(user_id=runtime.user_id, runtime=runtime, builders=_builders("prior"))
+    row = lambda year: FuturePlayerHorizonForecast(
+        player_id="p", position="QB", evaluation_season=2026, year_index=year,
+        target_season=2025+year, central_expectation=float(year*40),
+        scoring_coordinate=points, model_version="fixture", source="fixture",
+    )
+    incumbent = FutureForecastContract(
+        evaluation_season=2026, scoring_coordinate=points,
+        forecast_model_version="fixture", forecast_source="fixture",
+        forecasts=tuple(row(y) for y in (2, 3, 4)),
+        provenance={"raw_private_receipt": "must not be emitted"},
+    )
+    candidate_rows = tuple(row(y).model_copy(update={"model_version": VERSION}) for y in (2, 3))
+    candidate = incumbent.model_copy(update={"forecast_model_version": VERSION, "forecasts": candidate_rows})
+    selected = replace(select_annual_forecast(
+        incumbent, candidate,
+        native_support={("p", r.year_index): NativeY23Distribution((r.central_expectation,), (1.0,), r.central_expectation)
+                        for r in candidate_rows},
+        exact_source_identity="fixture-owned",
+    ), owner_scope=annual_owner_scope(runtime))
+    release = AnnualForecastRelease(selected, "current-fp", "career-fp", lambda _: True, "career-store-fp")
+
+    def values(surface, fingerprint):
+        out = {"status": "ready", "league_state_id": state.state_id}
+        if surface == LEAGUE_DYNASTY_POSITION_ROOMS_SURFACE:
+            out["input_fingerprint"] = "career-fp"
+        if surface in (MARKET_VALUE_LENSES_ALL_SURFACE, MARKET_VALUE_LENSES_ROSTERED_SURFACE):
+            out["fsffl_intrinsic"] = {
+                "status": "ready", "source_state_id": state.state_id,
+                "source_input_fingerprint": fingerprint,
+            }
+        return out
+
+    def builders(fingerprint):
+        return tuple((surface, lambda surface=surface: values(surface, fingerprint))
+                     for surface in REQUIRED_PRESENTATION_SURFACES)
+
+    prior_runtime = replace(runtime, publication_generation_id=prior.publication_generation_id)
+    assert owner.load_annual_forecast_for_runtime(prior_runtime) is None
+    with pytest.raises(ValueError, match="working-generation scope"):
+        owner.promote(user_id=runtime.user_id, runtime=replace(runtime, selected_team_id="b"),
+                      builders=builders("career-fp"), annual_release=release)
+    with pytest.raises(ValueError, match="whole presentation"):
+        owner.promote(user_id=runtime.user_id, runtime=runtime,
+                      builders=builders("career-fp")[:1], annual_release=release)
+    with pytest.raises(ValueError, match="player values"):
+        owner.promote(user_id=runtime.user_id, runtime=runtime,
+                      builders=builders("stale-fp"), annual_release=release)
+    assert owner.load_for_runtime(user_id=runtime.user_id, runtime=prior_runtime, surface=FRANCHISE_SURFACE)
+    assert owner.load_annual_forecast_for_runtime(prior_runtime) is None
+    checks = iter((True, True, False))
+    assert owner.promote(user_id=runtime.user_id, runtime=runtime, builders=builders("career-fp"),
+                         annual_release=replace(release, owns_state=lambda _: next(checks))) is None
+    assert owner.load_for_runtime(user_id=runtime.user_id, runtime=prior_runtime, surface=FRANCHISE_SURFACE)
+
+    ready = owner.promote(user_id=runtime.user_id, runtime=runtime,
+                          builders=builders("career-fp"), annual_release=release)
+    assert ANNUAL_FORECAST_SURFACE in ready.surfaces
+    context = replace(runtime, publication_generation_id=ready.publication_generation_id)
+    cold = PresentationContinuityStore(persistence)
+    observed = cold.load_annual_forecast_for_runtime(context)
+    assert observed is not None
+    assert cold.load_annual_forecast_for_runtime(context) is observed
+    assert cold.load_annual_forecast_for_runtime(
+        replace(context, publication_generation_id="unpublished-generation")
+    ) is None
+    assert cold.load_annual_forecast_for_runtime(context) is observed
+    assert observed.forecast_fingerprint == selected.fingerprint
+    assert observed.current_input_fingerprint == "current-fp"
+    assert observed.career_input_fingerprint == "career-fp"
+    assert observed.career_storage_fingerprint == "career-store-fp"
+    assert observed.contract.forecasts == candidate_rows
+    assert not observed.contract.provenance
+    assert cold.load_annual_forecast_for_runtime(prior_runtime) is None
+    assert cold.load_annual_forecast_for_runtime(replace(context, selected_team_id="b")) is None
+    # Team navigation must invalidate the old screens, not the annual producer.
+    switch = PrivateBetaRuntimeStore()
+    switch.set_league_state(runtime.user_id, state)
+    switch.select_team(runtime.user_id, runtime.selected_team_id)
+    switch.bind_publication_generation_id(runtime.user_id, ready.publication_generation_id)
+    changed = switch.select_team(runtime.user_id, "b")
+    assert changed.publication_generation_id is None
+    assert cold.load_for_runtime(user_id=runtime.user_id, runtime=changed, surface=FRANCHISE_SURFACE) is None
+    cold_after_team_switch = PresentationContinuityStore(persistence)
+    predecessor = cold_after_team_switch.same_league_annual_source_context(changed)
+    assert predecessor.selected_team_id == runtime.selected_team_id
+    assert predecessor.publication_generation_id == ready.publication_generation_id
+    assert cold_after_team_switch.load_annual_forecast_for_runtime(predecessor) == observed
+    outsider = replace(changed, user_id="other-user")
+    assert cold_after_team_switch.same_league_annual_source_context(outsider) is outsider
+    later = _runtime(_state(datetime(2026, 11, 10, tzinfo=UTC)), served=state,
+                     served_generation_id=ready.publication_generation_id)
+    assert cold.load_annual_forecast_for_runtime(later) is None
+    assert cold.load_for_runtime(user_id=runtime.user_id, runtime=later, surface=FRANCHISE_SURFACE)
+
+
+    from fsffl.product.player_intelligence import PlayerFutureForecastCache
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Published forecast must not run the independent provider")
+    cold = PresentationContinuityStore(persistence)
+    cache = PlayerFutureForecastCache(
+        future_forecast_builder=forbidden, published_annual_lookup=cold.resolve_annual_display,
+    )
+    assert cache.resolve(context) == (observed.contract, "current")
+    assert cold.annual_publication_hint(context) == (selected.fingerprint, "current-fp", "career-fp")
+    persistence.artifacts[:] = [
+        row for row in persistence.artifacts
+        if row.payload.get("surface") != ANNUAL_FORECAST_SURFACE
+    ]
+    cold = PresentationContinuityStore(persistence)
+    cache = PlayerFutureForecastCache(
+        future_forecast_builder=forbidden, published_annual_lookup=cold.resolve_annual_display,
+    )
+    assert cache.resolve(context) == (None, "unavailable")
+    assert cold.annual_publication_hint(context) == (selected.fingerprint, "current-fp", "career-fp")
+    cold_after_team_switch = PresentationContinuityStore(persistence)
+    predecessor = cold_after_team_switch.same_league_annual_source_context(changed)
+    assert predecessor.publication_generation_id == context.publication_generation_id
+    assert predecessor.selected_team_id == context.selected_team_id
+    assert cold_after_team_switch.resolve_annual_display(predecessor) == (True, None)
+
+
+def test_published_intrinsic_input_distinguishes_same_state_prospective_record():
+    from fsffl.product.intrinsic_background import IntrinsicBuildRecord, ShapleyIntrinsicBackgroundCoordinator
+    context = _runtime(_state(datetime(2026, 11, 8, tzinfo=UTC)))
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Published value must not recalculate compatibility")
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        forbidden, intrinsic_input_fingerprint_resolver=forbidden,
+    )
+    state = context.league_state
+    old = IntrinsicBuildRecord(
+        context.user_id, state.state_id, "previous", "old-value", IntrinsicBuildStatus.COMPLETED,
+        state.as_of, state.as_of,
+    )
+    new = replace(old, forecast_coordinate="qualified", intrinsic_input_fingerprint="new-value")
+    with coordinator._lock:
+        coordinator._records[(context.user_id, state.league.league_id, "old-value")] = old
+        coordinator._records[(context.user_id, state.league.league_id, "new-value")] = new
+    assert coordinator.readiness_record_for_state(context) is None
+    assert coordinator.published_record_for_input(context, "old-value") is old
+    assert coordinator.published_record_for_input(context, "new-value") is new
+    assert coordinator.published_record_for_input(context, "unpublished") is None
+    assert coordinator.published_record_for_input(replace(context, user_id="other"), "new-value") is None
+
+
+def test_prospective_forecast_is_never_exposed_by_published_runtime():
+    state = _state(datetime(2026, 11, 8, tzinfo=UTC))
+    runtime = PrivateBetaRuntimeStore()
+    runtime.set_league_state("jimmy", state)
+    runtime.select_team("jimmy", "a")
+    working = runtime.begin_working_generation("jimmy")
+    prospective = object()
+    staged = runtime.bind_working_annual_forecast(working, prospective)
+    with pytest.raises(ValueError, match="lost generation ownership"):
+        runtime.bind_working_annual_forecast(working, object())
+    assert runtime.get("jimmy").working_annual_forecast is None
+    assert runtime.get("jimmy").working_annual_dependencies is None
+    sealed = runtime.complete_working_annual_values(staged, "current", "career", "career-store")
+    assert sealed.working_annual_dependencies == ("current", "career", "career-store")
+    assert runtime.get("jimmy").working_annual_dependencies is None
+    with runtime.read_context("jimmy", sealed):
+        assert runtime.get("jimmy").working_annual_forecast is prospective
+    assert runtime.get("jimmy").working_annual_forecast is None
+    runtime.abort_working_generation("jimmy")
+    assert runtime.get("jimmy").working_annual_forecast is None
+
+
+def test_staging_does_not_evict_or_expose_unpublished_same_state_valuation():
+    from fsffl.product.intrinsic_background import ShapleyIntrinsicBackgroundCoordinator
+    runtime = _runtime(_state(datetime(2026, 11, 8, tzinfo=UTC)))
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        lambda _: None, max_records=2,
+        intrinsic_input_fingerprint_resolver=lambda context: (
+            "prospective" if context.working_annual_forecast is not None else "live"
+        ),
+    )
+    previous = coordinator.wait_for_terminal(runtime)
+    working = replace(runtime, working_annual_forecast=object())
+    candidate = coordinator.wait_for_terminal(working)
+    assert not previous.prospective_annual
+    assert candidate.prospective_annual
+    assert coordinator.readiness_record_for_state(runtime) == previous
+    assert coordinator.published_record_for_input(runtime, "prospective") == candidate
+    assert not coordinator.adopt_published_annual_input(runtime, "prospective")
+    assert coordinator.readiness_record_for_state(runtime) == previous
+    published = replace(runtime, publication_generation_id="new-manifest")
+    assert coordinator.adopt_published_annual_input(published, "prospective")
+    assert coordinator.readiness_record_for_state(published).intrinsic_input_fingerprint == "prospective"
+    assert coordinator.published_record_for_input(published, "live") is None
+
+

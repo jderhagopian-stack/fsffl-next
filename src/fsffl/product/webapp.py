@@ -1956,8 +1956,11 @@ def create_app(
         user_id: str,
         *,
         sync_state: bool,
+        shared_annual_cutover: bool = False,
     ) -> dict[str, object]:
         published = store.get(user_id)
+        if shared_annual_cutover and sync_state:
+            raise ValueError("Shared annual cutover must reuse the saved State")
         if published.league_state is None:
             raise HTTPException(status_code=409, detail="No league is loaded")
         if published.selected_team_id is None:
@@ -2183,7 +2186,12 @@ def create_app(
                 with store.lifecycle_operation(user_id):
                     require_active_league_identity()
                     published_now = store.get(user_id)
-                    if published_generation_fully_current(published_now):
+                    if shared_annual_cutover:
+                        pending = getattr(application.state, "shared_annual_cutover_pending", None)
+                        if (published_now.league_state.state_id != starting_state.state_id
+                                or not callable(pending) or not pending(published_now)):
+                            return "No admitted shared annual forecast is awaiting publication."
+                    elif published_generation_fully_current(published_now):
                         progress(
                             IntelligenceJobPhase.ATTACHING_RESULTS,
                             "Published State and all required product intelligence "
@@ -2227,6 +2235,8 @@ def create_app(
                     or not evidence.uncertainty_ready
                 )
             )
+            if shared_annual_cutover and not terminal_reuse:
+                raise RuntimeError("Shared annual cutover requires the saved Forecast, Value and Simulation")
             if terminal_reuse:
                 product_capability = None
                 if product_capability_reconciler is not None:
@@ -2236,6 +2246,11 @@ def create_app(
                     )
                     product_capability = product_capability_reconciler(context)
                     require_active_league_identity()
+                if shared_annual_cutover:
+                    staged = store.working_context(user_id)
+                    if (staged.working_annual_dependencies is None
+                            or getattr(staged.working_annual_forecast, "mode", None) != "qualified"):
+                        raise RuntimeError("The exact qualified annual forecast was not staged")
                 product_status = (
                     str(product_capability.get("status"))
                     if product_capability is not None
@@ -2571,6 +2586,11 @@ def create_app(
         lambda user_id: _start_intelligence_reconciliation(
             user_id,
             sync_state=False,
+        )
+    )
+    application.state.start_shared_annual_cutover = (
+        lambda user_id: _start_intelligence_reconciliation(
+            user_id, sync_state=False, shared_annual_cutover=True,
         )
     )
     application.state.start_intelligence_sync_reconciliation = (

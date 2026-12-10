@@ -1969,6 +1969,7 @@ def test_intrinsic_input_fingerprint_invalidates_required_dependencies() -> None
         target_state: LeagueState = state,
         target_evidence=evidence,
         target_future: FutureForecastContract = future,
+        owned_annual_fingerprint: str | None = None,
     ) -> str:
         return intrinsic_input_fingerprint(
             _context(target_state, observation),
@@ -1976,9 +1977,13 @@ def test_intrinsic_input_fingerprint_invalidates_required_dependencies() -> None
             target_future,
             tuple(target_evidence.successful_source_ids),
             year_one_evidence=target_evidence,
+            owned_annual_fingerprint=owned_annual_fingerprint,
         )
 
     baseline = fingerprint()
+    native_a = fingerprint(owned_annual_fingerprint="valid-support-version-a")
+    native_b = fingerprint(owned_annual_fingerprint="valid-support-version-b")
+    assert len({baseline, native_a, native_b}) == 3
 
     scoring_changed = state.model_copy(
         update={
@@ -2505,3 +2510,172 @@ def test_released_future_forecast_is_identical_when_rematerialized():
     second = loader._resolve_future_contract(**inputs)
     assert second == first and second is not first
     assert len(calls) == 2
+
+
+def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() -> None:
+    from fsffl.forecast.native_y23_distribution import NativeY23Distribution
+    from fsffl.product.qualified_y23_authority import VERSION, select_annual_forecast
+
+    state, observation = _fixture()
+    evidence = _authority_evidence(observation)
+    context = _context(state, observation)
+    incumbent = _contract_only_fixture_provider(league_year_one=evidence.league_scored_forecasts)
+    rows = tuple(FuturePlayerHorizonForecast(
+        **row.model_dump(exclude={"uncertainty_kind", "scenarios", "p50", "model_version", "evidence_path"}),
+        uncertainty_kind=ForecastUncertaintyKind.QUANTILES, p50=row.central_expectation,
+        model_version=VERSION, evidence_path="exact-owned",
+    ) for row in incumbent.forecasts)
+    qualified = incumbent.model_copy(update={"forecast_model_version": VERSION, "forecasts": rows})
+    def selected(risk):
+        native = {
+            (r.player_id, r.year_index): NativeY23Distribution(
+                (0.0, r.central_expectation / (1-risk)), (risk, 1-risk), r.central_expectation,
+            )
+            for r in rows
+        }
+        return select_annual_forecast(incumbent, qualified, native_support=native,
+                                      exact_source_identity="exact-fixture")
+
+    store = _MemoryShapleyArtifactStore()
+    def forbidden(**_kwargs):
+        raise AssertionError("The canonical build must not call the predecessor provider")
+
+    def loader(snapshot):
+        return PrivateBetaShapleyContractLoader(
+            year_one_loader=lambda _: evidence,
+            future_forecast_builder=(forbidden if snapshot is not None else _contract_only_fixture_provider),
+            persistence_store=store,
+            selected_annual_forecast_reader=lambda _: snapshot,
+        )
+
+    previous = loader(None)
+    baseline = previous(context)
+    snapshot = selected(0.15)
+    accepting = loader(snapshot)
+    assert accepting.restore_compatible(context) is None
+    got = accepting(context)
+    assert got.forecast_model_version == VERSION
+    y1, y2, y3 = got.estimates[0].contributions
+    assert y1 == baseline.estimates[0].contributions[0]
+    assert [y2.provenance.model_version, y3.provenance.model_version] == [VERSION, VERSION]
+    assert loader(snapshot).restore_compatible(context) == got
+    assert loader(selected(0.40)).restore_compatible(context) is None
+    assert loader(None).restore_compatible(context) == baseline
+
+
+def test_expanded_career_preparation_reads_same_owned_base_and_roster_rows() -> None:
+    from types import SimpleNamespace
+    from fsffl.forecast.native_y23_distribution import NativeY23Distribution
+    from fsffl.product.dynamic_career_composition import _merge_candidate_inputs
+    from fsffl.product.qualified_y23_authority import VERSION, select_annual_forecast
+
+    state, obs = _fixture()
+    evidence = _authority_evidence(obs)
+    base = _contract_only_fixture_provider(league_year_one=evidence.league_scored_forecasts)
+    roster_id = "sleeper:player:456"
+    roster_obs = evidence.league_scored_forecasts[0].model_copy(update={"player_id": roster_id})
+    roster_forecast = _contract_only_fixture_provider(league_year_one=(roster_obs,))
+    combined = base.model_copy(update={"forecasts": base.forecasts + roster_forecast.forecasts})
+    modeled = tuple(FuturePlayerHorizonForecast(
+        **row.model_dump(exclude={"uncertainty_kind", "scenarios", "p50", "model_version", "evidence_path"}),
+        uncertainty_kind=ForecastUncertaintyKind.QUANTILES, p50=row.central_expectation,
+        model_version=VERSION, evidence_path="one-snapshot",
+    ) for row in combined.forecasts)
+    modeled_contract = combined.model_copy(update={"forecast_model_version": VERSION, "forecasts": modeled})
+    support = {
+        (r.player_id, r.year_index): NativeY23Distribution(
+            (0.0, r.central_expectation * 2), (0.5, 0.5), r.central_expectation,
+        )
+        for r in modeled
+    }
+    snapshot = select_annual_forecast(combined, modeled_contract, native_support=support,
+                                      exact_source_identity="one-fixture")
+    candidate = SimpleNamespace(
+        failures={}, candidate_source_rows={roster_id: object()},
+        future=SimpleNamespace(contract=roster_forecast),
+        year_one_league={roster_id: roster_obs}, year_one_standard={roster_id: roster_obs},
+    )
+    scope = dict(base_year_one=evidence.league_scored_forecasts, base_future=base, candidate=candidate,
+                 rules=state.league.rules)
+    before = _merge_candidate_inputs(**scope)[3]
+    _, _, missing, got = _merge_candidate_inputs(**scope, selected_annual=snapshot)
+    assert not missing
+    assert got.forecast_model_version == VERSION
+    assert set(row.player_id for row in got.estimates) == set(combined.player_ids)
+    assert [r.contributions[0] for r in got.estimates] == [r.contributions[0] for r in before.estimates]
+    assert all(c.uncertainty.evidence_path == "one-snapshot"
+               for row in got.estimates for c in row.contributions[1:])
+    assert all(c.provenance.model_version == VERSION for row in got.estimates for c in row.contributions[1:])
+
+    from dataclasses import replace as dc_replace
+
+    def forbidden(**kwargs):
+        raise AssertionError("Expanded Current must not use the old annual model")
+
+    # Exercise the actual hosted Current loader and its frozen reference
+    # selector, rather than only the older dynamic composition helper.
+    def installed(selection):
+        return PrivateBetaShapleyContractLoader(
+            year_one_loader=lambda _: evidence,
+            future_forecast_builder=forbidden,
+            selected_annual_forecast_reader=lambda _: selection,
+            reference_player_ids_loader=lambda: frozenset(base.player_ids),
+        )
+
+    context = _context(state, obs)
+    limited = installed(snapshot)
+    expanded = installed(dc_replace(snapshot, approved_expanded_year_one=(roster_obs,)))
+    assert roster_id not in {r.player_id for r in limited(context).estimates}
+    rebuilt = expanded(context)
+    assert set(row.player_id for row in rebuilt.estimates) == set(combined.player_ids)
+    assert rebuilt.estimates == got.estimates
+    assert expanded.intrinsic_input_fingerprint(context) != limited.intrinsic_input_fingerprint(context)
+    with pytest.raises(ValueError, match="No canonical"):
+        select_annual_forecast(base, None, native_support={}, exact_source_identity=None)
+
+
+def test_hosted_canonical_expansion_reuses_its_year_one_evidence_after_team_switch(monkeypatch):
+    from types import SimpleNamespace as NS
+    from fsffl.product import persistent_webapp as hosted
+
+    state, obs = _fixture()
+    evidence = _authority_evidence(obs)
+    year_one = evidence.league_scored_forecasts[0]
+    candidate = year_one.player_id
+    evidence.model_version = evidence.runtime_result.model_version
+    archived_only, future_only = "archived", "future"
+    calls = []
+    context = NS(league_state=NS(
+        team_states=(NS(roster=(NS(player_id=candidate), NS(player_id=future_only))),),
+        league=state.league, state_id=state.state_id),
+        user_id="fixture", forecast_evidence=evidence,
+    )
+    selection = NS(fingerprint="canonical-y23",
+                   contract=NS(player_ids=(candidate, future_only)))
+    records = {}
+    monkeypatch.setattr(hosted, "career_reference_player_ids", lambda: frozenset())
+    monkeypatch.setattr(hosted, "_published_later_components_for_cutover", lambda _: (
+        NS(estimates=(NS(player_id=candidate), NS(player_id=archived_only))), {}))
+    monkeypatch.setattr(hosted, "_preseason_forecast_loader", lambda _: None)
+    monkeypatch.setattr(hosted, "_persistence_store", NS(
+        get_reusable_artifact=records.get, put_artifact=lambda r: records.__setitem__(r.key, r)))
+    monkeypatch.setattr(hosted, "_runtime_store", NS(working_context=lambda _: context))
+
+    def score_only_y1(league, **request):
+        assert league is context.league_state
+        assert request["approved_year_one_only_ids"] == frozenset((candidate,))
+        calls.append(request)
+        return NS(year_one_league={candidate: year_one})
+
+    monkeypatch.setattr(hosted, "build_live_p0_rostered_candidate_forecasts", score_only_y1)
+    assert hosted._approved_expanded_year_one(context, selection) == (year_one,)
+    context.selected_team_id = "new-team-same-state"
+    assert hosted._approved_expanded_year_one(context, selection) == (year_one,)
+    assert len(calls) == len(records) == 1
+
+    # Do not quietly promote an otherwise-supported roster with fewer values.
+    records.clear()
+    monkeypatch.setattr(hosted, "build_live_p0_rostered_candidate_forecasts",
+                        lambda *args, **kwargs: NS(year_one_league={}))
+    with pytest.raises(ValueError, match="previously valued players"):
+        hosted._approved_expanded_year_one(context, selection)

@@ -418,6 +418,9 @@ class UserRuntimeContext:
     intelligence_reused: bool = False
     career_fingerprint_evaluation_as_of: datetime | None = None
 
+    working_annual_forecast: object | None = None
+    working_annual_dependencies: tuple[str, str, str] | None = None
+
 
 @dataclass(frozen=True)
 class _PendingIntelligenceSnapshot:
@@ -544,6 +547,10 @@ class PrivateBetaRuntimeStore:
         overrides = getattr(self._read_local, "contexts", None)
         if overrides is not None and user_id in overrides:
             return overrides[user_id]
+        return self.published_context(user_id)
+
+    def published_context(self, user_id: str) -> UserRuntimeContext:
+        """Read the served pointer even inside a private staging read override."""
         with self._lock:
             return self._published_context(user_id)
 
@@ -574,6 +581,28 @@ class PrivateBetaRuntimeStore:
     def working_context(self, user_id: str) -> UserRuntimeContext:
         with self._lock:
             return self._working_contexts.get(user_id, self._published_context(user_id))
+
+    def bind_working_annual_forecast(self, context: UserRuntimeContext, selection) -> UserRuntimeContext:
+        """Pin prospective evidence without exposing it to ordinary requests."""
+        with self.lifecycle_operation(context.user_id), self._lock:
+            if self._working_contexts.get(context.user_id) is not context:
+                raise ValueError("working annual Forecast lost generation ownership")
+            if context.working_annual_forecast is not None:
+                if context.working_annual_forecast is not selection:
+                    raise ValueError("working annual Forecast is already pinned")
+                return context
+            working = replace(context, working_annual_forecast=selection)
+            self._working_contexts[context.user_id] = working
+            return working
+
+    def complete_working_annual_values(self, context, current_input: str, career_input: str, career_storage: str):
+        with self.lifecycle_operation(context.user_id), self._lock:
+            if (self._working_contexts.get(context.user_id) is not context
+                    or context.working_annual_forecast is None):
+                raise ValueError("working annual values lost generation ownership")
+            updated = replace(context, working_annual_dependencies=(current_input, career_input, career_storage))
+            self._working_contexts[context.user_id] = updated
+            return updated
 
     def working_generation_active(self, user_id: str) -> bool:
         with self._lock:
@@ -805,6 +834,8 @@ class PrivateBetaRuntimeStore:
                     served_intelligence=None,
                     publication_generation_id=generation_id,
                     intelligence_reused=False,
+                    working_annual_forecast=None,
+                    working_annual_dependencies=None,
                 )
                 self._contexts[user_id] = promoted
                 self._working_contexts.pop(user_id, None)

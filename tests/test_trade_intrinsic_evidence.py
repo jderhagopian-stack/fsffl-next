@@ -115,20 +115,28 @@ def test_nonfinite_or_inconsistent_components_are_missing():
     assert result['three_year']['side_a']['mean_delta'] is not None  # Independent valid horizon survives.
 
 
-def test_hosted_provider_reads_only_existing_memory_owner():
+@pytest.mark.parametrize('bound', [False, True])
+def test_hosted_provider_reads_only_existing_memory_owner(bound):
     runtime, record, proposal = fixture()
     path = Path(__file__).resolve().parents[1] / 'src/fsffl/product/persistent_webapp.py'
     tree = ast.parse(path.read_text())
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == '_published_trade_intrinsic_provider')
+    names = {'_published_career_record', '_published_trade_intrinsic_provider'}
+    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
     calls = []
     scope = {'__package__': 'fsffl.product',
-        '_career_intrinsic_coordinator': SimpleNamespace(readiness_record_for_state=lambda c: calls.append(c) or record),
+        '_strict_annual_unpublished': lambda _:False,
+        '_career_intrinsic_coordinator': SimpleNamespace(
+            readiness_record_for_state=lambda c: calls.append((c, None)) or record,
+            published_record_for_input=lambda c, f: calls.append((c, f)) or record,
+        ),
         '_presentation_continuity': SimpleNamespace(career_generation_hint_matches=lambda c, r: c is runtime and r is record,
-            native_pick_generation_binding=lambda c: (None, None, None))}
-    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), 'exec'), scope)
-    result = scope[fn.name](runtime, proposal)
+            native_pick_generation_binding=lambda c: (None, None, None),
+            published_career_input_hint=lambda c: record.intrinsic_input_fingerprint if bound else None)}
+    exec(compile(ast.Module(body=functions, type_ignores=[]), str(path), 'exec'), scope)
+    result = scope['_published_trade_intrinsic_provider'](runtime, proposal)
     assert result['status'] == 'complete'
-    assert calls == [runtime]  # No loader, DB/payload read, restore, fit or alternate cache exists in this fixture.
+    assert calls == [(runtime, record.intrinsic_input_fingerprint if bound else None)]
+    # No loader, DB/payload read, restore, fit or alternate cache exists in this fixture.
 
 
 @pytest.mark.parametrize('failure', [False, True])

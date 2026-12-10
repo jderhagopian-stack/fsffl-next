@@ -745,7 +745,11 @@ def test_dynasty_route_does_not_deserialize_career_artifact_on_foreground_reques
     source = __import__("pathlib").Path("src/fsffl/product/foundation4_shadow_routes.py").read_text(encoding="utf-8")
     route = source.split('@app.get("/api/league/dynasty-position-rooms")', 1)[1].split("@app.get(FOUNDATION4_Y4_Y7_ENDPOINT)", 1)[0]
     assert "restore_compatible(" not in route
-    assert "coordinator.current(context)" in route
+    assert "read_record(context)" in route
+    reader = source.split("def read_record(context):", 1)[1].split("def _record(", 1)[0]
+    assert "career_record_loader(context)" in reader
+    assert "coordinator.current(context)" in reader
+    assert "restore" not in reader
     assert "presentation_payload_loader" in route
     assert "coordinator.request(context)" not in route
 
@@ -1685,3 +1689,26 @@ def test_age_origin_package_invalidates_pre_correction_career_fingerprint(monkey
     monkeypatch.setattr(runtime, "FOUNDATION4_LONG_HORIZON_BOARD_SEMANTIC_SHA256", LEGACY_FOUNDATION4_LONG_HORIZON_BOARD_SEMANTIC_SHA256)
     monkeypatch.setattr(runtime, "FOUNDATION4_TERMINAL_FEATURES_SEMANTIC_SHA256", LEGACY_FOUNDATION4_TERMINAL_FEATURES_SEMANTIC_SHA256)
     assert loader.intrinsic_input_fingerprint(context) != corrected
+
+
+def test_published_annual_career_restores_without_build_or_fingerprint_preparation(materialized):
+    persistence, _calls, first, context, built = materialized
+    published = replace(context, publication_generation_id="annual-fixture")
+    dependency = first.intrinsic_input_fingerprint(context)
+    storage = first.intrinsic_artifact_key_fingerprint(context)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("exact durable restore must not resolve or rebuild the forecast")
+    cold = CareerIntrinsicLoader(
+        current_intrinsic_loader=forbidden,
+        current_intrinsic_fingerprint_resolver=forbidden,
+        persistence_store=persistence,
+    )
+    assert cold.restore_published(published, dependency_fingerprint=dependency,
+                                  storage_fingerprint=storage) == built
+    assert cold.restore_published(published, dependency_fingerprint="other-dependency",
+                                  storage_fingerprint=storage) is None
+    assert cold.restore_published(published, dependency_fingerprint=dependency,
+                                  storage_fingerprint="other-storage") is None
+    assert cold.restore_published(context, dependency_fingerprint=dependency,
+                                  storage_fingerprint=storage) is None

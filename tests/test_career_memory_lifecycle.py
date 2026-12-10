@@ -22,6 +22,10 @@ def function(path, name, namespace):
     namespace.setdefault("season_comparison_service", None)
     namespace.setdefault("_season_comparison_service", NS(prepare=lambda *args, **kwargs: None))
     namespace.setdefault("logging", logging)
+    namespace.setdefault("current_record_loader", None)
+    namespace.setdefault("_strict_annual_unpublished", lambda ctx: False)
+    namespace.setdefault("current_player_ids_loader", None)
+    namespace.setdefault("_presentation_continuity", NS(annual_publication_hint=lambda ctx: None))
     namespace.setdefault("intrinsic_magnitude_coordinate", intrinsic_magnitude_coordinate)
     namespace.setdefault("reproject_published_intrinsic", reproject_published_intrinsic)
     tree = ast.parse(Path(path).read_text())
@@ -83,6 +87,12 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
         _prepare_presentation_for_user=forbidden,
         _promote_presentation_for_user=lambda *args:(calls.append('promote') or NS(publication_generation_id='new-generation')),
         _startup_restore_complete=Event(), _log_startup_runtime_readiness=lambda:None, _logger=logger)
+    ns['_presentation_continuity'].load_annual_forecast_for_runtime = lambda ctx: None
+    ns['_presentation_continuity'].annual_publication_hint = lambda ctx: None
+    ns['_published_annual_display'] = lambda ctx: (False, None)
+    ns['_restore_published_annual_values'] = function(
+        'src/fsffl/product/persistent_webapp.py', '_restore_published_annual_values', ns,
+    )
     ns['read_exact_owned_y23'] = read_exact_candidate
     ns['_saved_trade_annual_forecast'] = function(
         'src/fsffl/product/persistent_webapp.py', '_saved_trade_annual_forecast', ns,
@@ -628,3 +638,323 @@ def test_refresh_prepares_comparison_before_optional_career_readiness(comparison
     run('fixture-user', context, retry_incomplete=True)
     assert calls == ['comparison', 'current']
     assert ('Optional season comparison preparation failed' in caplog.text) is comparison_fails
+
+
+def test_warm_annual_current_read_restores_pinned_contract_but_atlas_only_reads_ids():
+    """Represents the completed record after Career drops its last strong owner."""
+    from datetime import UTC, datetime
+    from weakref import ref
+    from fsffl.product.intrinsic_background import (
+        IntrinsicBuildRecord, IntrinsicBuildStatus, ShapleyIntrinsicBackgroundCoordinator,
+    )
+    class Contract:
+        pass
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Must never run a build or pick a new fingerprint")
+    now = datetime.now(UTC)
+    ctx = NS(user_id="owner", selected_team_id="a", publication_generation_id="published",
+             league_state=NS(state_id="state", league=NS(league_id="league")),
+             working_annual_dependencies=None)
+    coord = ShapleyIntrinsicBackgroundCoordinator(
+        forbidden, intrinsic_input_fingerprint_resolver=forbidden,
+        forecast_coordinate_resolver=lambda _: "qualified",
+    )
+    original = Contract()
+    released = IntrinsicBuildRecord(
+        "owner", "state", "qualified", "current", IntrinsicBuildStatus.COMPLETED,
+        now, now, contract_ref=ref(original), active_player_ids=frozenset({"p1"}),
+    )
+    del original
+    assert released.contract_ref() is None
+    coord._records[("owner", "league", "current")] = released
+    bound = ("forecast", "current", "career")
+    selected = {"bound": bound}
+    contract = NS(estimates=(NS(player_id="p1"),))
+    calls = []
+    def restore(context, **kwargs):
+        assert context is ctx
+        calls.append(kwargs)
+        if selected.get("supersede"):
+            selected["bound"] = ("new-forecast", "new-current", "new-career")
+        return contract
+    ns = dict(_presentation_continuity=NS(
+                  annual_publication_hint=lambda _: selected["bound"],
+                  load_annual_forecast_for_runtime=lambda _: NS(
+                      forecast_fingerprint="forecast", current_input_fingerprint="current",
+                      career_input_fingerprint="career", contract=NS(forecast_model_version="hybrid"))),
+              _runtime_store=NS(get=lambda _: ctx), _shapley_intrinsic_coordinator=coord,
+              _shapley_intrinsic_loader=NS(_restore_persisted=restore),
+              _heavy_work_coordinator=NS(claim=lambda **kw: nullcontext()))
+    try:
+        cohort = function("src/fsffl/product/persistent_webapp.py", "_published_current_player_ids", ns)
+        read = function("src/fsffl/product/persistent_webapp.py", "_published_current_record", ns)
+        assert cohort(ctx) == frozenset({"p1"})
+        selected["bound"] = None
+        assert cohort(ctx) == frozenset({"p1"})
+        assert calls == []
+        selected["bound"] = bound
+        assert read(ctx).contract is contract
+        assert read(ctx).contract is contract
+        assert calls == [{"input_fingerprint": "current", "forecast_model_version": "hybrid"}]
+        assert cohort(ctx) == frozenset({"p1"})
+        coord._records[("owner", "league", "current")] = released
+        selected["supersede"] = True
+        assert read(ctx) is None
+        assert coord._records[("owner", "league", "current")] is released
+    finally:
+        coord._executor.shutdown(wait=False)
+
+
+def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_manifest(monkeypatch):
+    import os
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", "1")
+    context = NS(user_id="owner", publication_generation_id="preview", selected_team_id="a",
+                 league_state=object(), forecast_evidence=object(), value_evidence=object(),
+                 simulation_analytics=object())
+    exact = {"receipt": True, "input": True, "published": None}
+    reads = []
+    def receipt(store, runtime):
+        assert runtime is context
+        reads.append("receipt")
+        return object() if exact["receipt"] else None
+    def intake(store, runtime):
+        assert runtime is context
+        reads.append("input")
+        return object() if exact["input"] else None
+    ns = dict(os=os, _qualified_y23_enabled=lambda user: user == "owner",
+              _presentation_continuity=NS(annual_publication_hint=lambda _: exact["published"]),
+              _persistence_store=object(), read_exact_owned_y23=receipt,
+              load_prequalified_y23_input=intake)
+    pending = function("src/fsffl/product/persistent_webapp.py", "_shared_annual_cutover_pending", ns)
+    assert pending(context)
+    assert reads == ["receipt", "input"]
+    exact["input"] = False
+    assert not pending(context)
+    exact["receipt"] = False
+    assert not pending(context)
+    assert reads[-1] == "receipt"
+    reads.clear()
+    exact["published"] = ("forecast", "current", "career")
+    assert not pending(context)
+    exact["published"] = None
+    context.user_id = "other"
+    assert not pending(context)
+    context.user_id = "owner"
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", "0")
+    assert not pending(context)
+    assert not reads
+
+
+def test_shared_cutover_releases_waiters_current_record_before_career_wait():
+    from weakref import ref
+    from fsffl.product.intrinsic_background import IntrinsicBuildStatus
+    class Current:
+        pass
+    record = Current()
+    record.status = IntrinsicBuildStatus.COMPLETED
+    record.contract = object()
+    record.intrinsic_input_fingerprint = 'current'
+    held = [record]
+    weak = ref(record)
+    del record
+    context = NS(user_id='owner', league_state=NS(state_id='s'), working_annual_forecast=object())
+    completed = []
+    def career(ctx):
+        assert ctx is context
+        assert weak() is None
+        return NS(status=IntrinsicBuildStatus.COMPLETED, contract=object(),
+                  intrinsic_input_fingerprint='career')
+    ns = dict(
+        IntrinsicBuildStatus=IntrinsicBuildStatus,
+        IntrinsicBuildSuperseded=RuntimeError,
+        _prepare_working_annual_forecast=lambda ctx:ctx,
+        _runtime_store=NS(working_generation_active=lambda _:True,
+                          complete_working_annual_values=lambda *args:completed.append(args)),
+        _shapley_intrinsic_coordinator=NS(restore_compatible_staged=lambda _:held.pop()),
+        _intrinsic_readiness_from_record=lambda row:{'status':'full'},
+        _career_intrinsic_coordinator=NS(wait_for_terminal=career),
+        _career_intrinsic_loader=NS(retryable_incomplete_contract=lambda _:False,
+                                    intrinsic_artifact_key_fingerprint=lambda _:'storage'),
+        _logger=NS(info=lambda *args:None),
+    )
+    reconcile = function('src/fsffl/product/persistent_webapp.py', '_reconcile_hosted_intrinsic', ns)
+    assert reconcile(context) == {'status':'full'}
+    assert completed == [(context, 'current', 'career', 'storage')]
+
+
+def test_strict_charts_cannot_fall_back_before_the_new_state_has_a_publication(monkeypatch):
+    import os
+    monkeypatch.setenv('FSFFL_SHARED_Y23_CUTOVER','1')
+    runtime = NS(user_id='owner', publication_generation_id=None, working_annual_forecast=None)
+    calls=[]
+    def legacy(ctx):
+        calls.append(ctx)
+        return False,None
+    ns=dict(os=os, _qualified_y23_enabled=lambda user:user=='owner',
+            _presentation_continuity=NS(resolve_annual_display=legacy,
+                                        same_league_annual_source_context=lambda ctx:ctx))
+    path='src/fsffl/product/persistent_webapp.py'
+    function(path,'_strict_annual_unpublished',ns)
+    read=function(path,'_published_annual_display',ns)
+    assert read(runtime)==(True,None)
+    assert calls==[runtime]
+    calls.clear()
+    contract=object()
+    runtime.working_annual_forecast=NS(contract=contract)
+    assert read(runtime)==(True,contract)
+    assert calls==[]
+    runtime.working_annual_forecast=None
+    runtime.publication_generation_id='existing-preview'
+    assert read(runtime)==(False,None)
+    assert calls==[runtime]
+
+
+@pytest.mark.parametrize("cutover,preview", [("0", False), ("0", True), ("1", False)])
+def test_flags_only_admit_cutover_and_cannot_reset_published_annual_authority(
+    monkeypatch, cutover, preview,
+):
+    import os
+    from dataclasses import dataclass, replace
+    from fsffl.product.runtime import PrivateBetaRuntimeStore, UserRuntimeContext
+
+    @dataclass
+    class Selection:
+        contract: object
+        approved_expanded_year_one: tuple = ()
+
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", cutover)
+    league = NS(league_id="same")
+    served = UserRuntimeContext(user_id="owner", league_state=NS(league=league, state_id="older"),
+                                publication_generation_id="public")
+    working = UserRuntimeContext(user_id="owner", league_state=NS(league=league, state_id="newer"))
+    other = UserRuntimeContext(user_id="owner", league_state=NS(league=NS(league_id="other"), state_id="newer"))
+    store = PrivateBetaRuntimeStore()
+    store._contexts["owner"] = served
+    store._working_contexts["owner"] = working
+    canonical = object()
+    selection = Selection(canonical)
+    known = {}
+    missing = [False]
+
+    def load(ctx):
+        if ctx is served:
+            known["public"] = ("exact", "current", "career")
+            return None if missing[0] else canonical
+
+    def read(ctx):
+        contract = load(ctx)
+        return ctx.publication_generation_id in known, contract
+
+    def prepare(_, ctx, incumbent, *, owns_state, prior_published_fingerprint):
+        assert ctx is working and ctx.league_state.state_id != served.league_state.state_id
+        assert owns_state(ctx) and incumbent is None
+        assert prior_published_fingerprint == "exact"
+        return selection
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("An active canonical forecast cannot invoke a legacy provider")
+
+    ns = dict(os=os, replace=replace, _runtime_store=store, _qualified_y23_enabled=lambda _: preview,
+              _persistence_store=None, _approved_expanded_year_one=lambda *_: (),
+              prepare_admitted_annual_forecast=prepare, read_exact_owned_y23=forbidden,
+              read_exact_saved_future=forbidden,
+              _heavy_work_coordinator=NS(claim=lambda **_: nullcontext()),
+              _presentation_continuity=NS(
+                  enabled=True, same_league_annual_source_context=lambda ctx:ctx,
+                  annual_publication_hint=lambda ctx:known.get(ctx.publication_generation_id),
+                  load_annual_forecast_for_runtime=load, resolve_annual_display=read,
+              ))
+    path = "src/fsffl/product/persistent_webapp.py"
+    authority = function(path, "_served_annual_authority", ns)
+    function(path, "_strict_annual_unpublished", ns)
+    display = function(path, "_published_annual_display", ns)
+    trade = function(path, "_saved_trade_annual_forecast", ns)
+    fence = function(path, "_compose_presentation_for_user", ns)
+    stage = function(path, "_prepare_working_annual_forecast", ns)
+
+    assert not known
+    assert display(served) == (True, canonical)
+    assert trade(served) is canonical
+    missing[0] = True
+    assert display(served) == (True, None)
+    assert trade(served) is None
+    known.clear()
+    with store.read_context("owner", working):
+        assert store.get("owner") is working
+        assert store.published_context("owner") is served
+        assert authority(other) is None
+        assert display(working) == (True, None)
+        # The final writer must reject unstaged new-State promotion even though
+        # its thread's normal get() is intentionally pointed at the candidate.
+        assert fence("owner", working) is None
+    staged = stage(working)
+    assert staged.working_annual_forecast.contract is canonical
+    assert display(staged) == (True, canonical)
+    assert trade(staged) is canonical
+    assert store.get("owner") is served
+
+
+def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(monkeypatch):
+    from datetime import UTC, datetime
+    from fsffl.product import p0_live_candidate_runtime
+
+    state = NS(state_id="same", league=NS(league_id="league", season=2026, rules=object()),
+               as_of=datetime(2026, 12, 9, tzinfo=UTC))
+    served = NS(user_id="owner", league_state=state, publication_generation_id="legacy",
+                selected_team_id="team", working_annual_forecast=None)
+    candidate = NS(user_id="owner", league_state=state, publication_generation_id=None,
+                   selected_team_id="team", working_annual_forecast=object())
+    accepted = NS(input_fingerprint="legacy-contract")
+    manifest = {"qualified": "source"}
+    monkeypatch.setattr(p0_live_candidate_runtime, "valid_live_source_manifest", lambda x: x is manifest)
+    lookups = []
+    mode = ["correct"]
+    canonical_hint = [None]
+
+    def exact(key):
+        lookups.append(key.input_fingerprint)
+        if mode[0] == "missing":
+            return None
+        return NS(key=key, reusable=True, payload={
+            "_foundation4_dependency_fingerprint": ("legacy-dependency" if mode[0] == "correct"
+                                                    else "new-unpublished-dependency"),
+            "input_fingerprint": "legacy-contract",
+            "_career_source_manifest": manifest,
+        })
+
+    def storage(ctx):
+        return "legacy-slot" if ctx is served else "new-unpublished-slot"
+
+    def latest(**kwargs):
+        raise AssertionError("Retry must not use the newer unpublished Career artifact")
+
+    def restored(ctx, *, require_complete, canonical_record, verified_dependency_fingerprint):
+        assert ctx is served and require_complete
+        assert canonical_record.key.input_fingerprint == "legacy-slot"
+        assert verified_dependency_fingerprint == "legacy-dependency"
+        return (accepted if canonical_record.payload["_foundation4_dependency_fingerprint"]
+                == verified_dependency_fingerprint else None)
+
+    ns = dict(__package__="fsffl.product",
+              _runtime_store=NS(get=lambda _: candidate, published_context=lambda _: served),
+              _presentation_continuity=NS(same_league_annual_source_context=lambda x:x,
+                  load_annual_forecast_for_runtime=lambda _:None,
+                  annual_publication_hint=lambda _:canonical_hint[0],
+                  published_career_input_hint=lambda ctx:"legacy-dependency" if ctx is served else None),
+              _career_intrinsic_loader=NS(intrinsic_artifact_key_fingerprint=storage,
+                                          _restore_frozen_compatible=restored),
+              _persistence_store=NS(get_reusable_artifact=exact, get_latest_reusable_artifact=latest))
+    restore = function("src/fsffl/product/persistent_webapp.py", "_published_later_components_for_cutover", ns)
+    assert restore(candidate) == (accepted, manifest)
+    assert lookups == ["legacy-slot"]
+    mode[0] = "mismatch"
+    with pytest.raises(ValueError, match="do not match the published source"):
+        restore(candidate)
+    mode[0] = "missing"
+    with pytest.raises(ValueError, match="do not match the published source"):
+        restore(candidate)
+    canonical_hint[0] = ("forecast", "current", "canonical-career")
+    before = list(lookups)
+    with pytest.raises(ValueError, match="No canonical earlier publication"):
+        restore(candidate)
+    assert lookups == before

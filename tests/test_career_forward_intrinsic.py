@@ -566,3 +566,41 @@ def test_career_composer_materializer_peak_rss_below_budget():
     print(f"career_composer_335_peak_rss_mib={peak_rss_mib:.1f}")
     assert result.player_count == count
     assert peak_rss_mib < 410.0
+
+
+def test_canonical_rebase_changes_only_current_slice_and_rejects_old_model():
+    from fsffl.value.career_forward_intrinsic import rebase_career_on_canonical_current
+
+    current = _current()
+    tail = build_career_tail_authority(
+        CareerTailFeatures(
+            player_id="p1", position=Position.WR, age_years=25.0, experience_years=3.0,
+            current_points=100.0, prior_points=80.0,
+            current_points_coordinate=CAREER_TAIL_SCORING_COORDINATE,
+            prior_points_coordinate=CAREER_TAIL_SCORING_COORDINATE,
+        ), rules=_rules(),
+    )
+    old = build_career_forward_intrinsic_shadow(current, _long_term(), {"p1": tail})
+    row = current.estimates[0]
+    fresh = tuple(c.model_copy(update={
+        "raw_shapley_contribution": c.raw_shapley_contribution + 5,
+        "discounted_contribution": (c.raw_shapley_contribution + 5) * c.discount_factor,
+        "provenance": c.provenance.model_copy(update={"model_version": "canonical"}),
+    }) if c.year_index > 1 else c for c in row.contributions)
+    row = row.model_copy(update={"contributions": fresh,
+                                "raw_intrinsic_value": sum(c.discounted_contribution for c in fresh)})
+    new = current.model_copy(update={"forecast_model_version":"canonical", "estimates":(row,)})
+    params=dict(later_authority=old, positions={"p1":Position.WR},
+                annual_forecast_model_version="canonical", required_player_ids=frozenset({"p1","missing"}))
+    got = rebase_career_on_canonical_current(current=new, **params)
+    assert got.input_fingerprint != old.input_fingerprint
+    assert got.estimates[0].raw_career_forward_reference == pytest.approx(
+        old.estimates[0].raw_career_forward_reference + 10)
+    assert got.estimates[0].uncertainty.long_horizon_y4_y7 == old.estimates[0].uncertainty.long_horizon_y4_y7
+    assert got.estimates[0].uncertainty.terminal_y8_plus == old.estimates[0].uncertainty.terminal_y8_plus
+    assert set(got.player_coverage_failures) == {"missing"}
+    with pytest.raises(ValueError,match="ready canonical"):
+        rebase_career_on_canonical_current(current=current, **params)
+    with pytest.raises(ValueError,match="cannot mix"):
+        rebase_career_on_canonical_current(
+            current=new.model_copy(update={"estimates": current.estimates}), **params)

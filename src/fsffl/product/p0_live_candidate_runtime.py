@@ -892,6 +892,7 @@ def build_live_p0_rostered_candidate_forecasts(
     reference_standard_year_one: tuple[ForecastObservation, ...] = (),
     reference_league_year_one: tuple[ForecastObservation, ...] = (),
     retain_ros_runtime_details: bool = True,
+    approved_year_one_only_ids: frozenset[str] | None = None,
 ) -> P0LiveCandidateResult:
     """Acquire current inputs once and score rostered non-reference subjects.
 
@@ -928,6 +929,8 @@ def build_live_p0_rostered_candidate_forecasts(
     # Do not materialize the much larger waiver universe beside the canonical
     # State and full provider catalog.
     rostered_p0_ids = frozenset(exact_state_rostered_p0_subject_ids(league_state))
+    if approved_year_one_only_ids is not None:
+        rostered_p0_ids &= approved_year_one_only_ids
     # Identity validation below covers the whole saved roster, including frozen
     # reference players who may no longer be rostered in the live snapshot.
     rostered_identity_ids = frozenset(
@@ -1022,7 +1025,8 @@ def build_live_p0_rostered_candidate_forecasts(
         )
         supplement_weekly[week] = _weekly_supplement_rows(fetched_week, rostered_p0_ids)
         del fetched_week
-    fetched_prior_lines = stats.fetch_season(season=league_state.league.season - 1)
+    fetched_prior_lines = (stats.fetch_season(season=league_state.league.season - 1)
+                           if approved_year_one_only_ids is None else ())
     prior_lines_digest = _rows_digest(fetched_prior_lines)
     prior_capture_times = tuple(line.captured_at for line in fetched_prior_lines)
     prior_lines = tuple(
@@ -1459,6 +1463,8 @@ def build_live_p0_rostered_candidate_forecasts(
             # malformed; retain a player-specific failure rather than aborting.
             failures[player_id] = "Year-1 fallback did not produce both scoring coordinates"
             continue
+        if approved_year_one_only_ids is not None:
+            continue  # The caller already owns later inputs. Do not reconstruct old P0.
         try:
             facts[player_id] = _candidate_facts(
                 league_state=league_state,
@@ -1604,7 +1610,8 @@ def build_live_p0_rostered_candidate_forecasts(
         candidate_ids=candidates,
         candidate_source_rows=candidate_rows,
         year_one_standard=y1_standard,
-        year_one_league=y1_league,
+        year_one_league=(y1_league if approved_year_one_only_ids is None else
+                         {pid: y1_league[pid] for pid in candidates if pid in y1_league}),
         future=future,
         failures=failures,
         ros_runtime=ros_runtime_result,

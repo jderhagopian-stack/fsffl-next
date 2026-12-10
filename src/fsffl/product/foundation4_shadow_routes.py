@@ -165,8 +165,13 @@ def install_career_intrinsic_routes(
     presentation_payload_loader=None,
     career_publication_validator=None,
     career_generation_validator=None,
+    career_record_loader=None,
     current_intrinsic_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
 ) -> None:
+    def read_record(context):
+        return (career_record_loader(context) if career_record_loader is not None
+                else coordinator.current(context))
+
     def _record(user_id: str):
         context = runtime_store.get(user_id)
         if context.league_state is None:
@@ -174,7 +179,7 @@ def install_career_intrinsic_routes(
                 status_code=409,
                 detail="Connect a league before requesting Long-Term Intrinsic shadow",
             )
-        return context, coordinator.current(context)
+        return context, read_record(context)
 
     @app.get(LEGACY_FOUNDATION4_CAREER_FORWARD_ENDPOINT)
     @app.get(CAREER_INTRINSIC_ENDPOINT)
@@ -293,8 +298,8 @@ def install_career_intrinsic_routes(
         # Derive the 3-Year view from Career's retained Current Y1-Y3 values.
         # This bounded owner lookup is memory-only and never starts a build.
         career_record = (
-            coordinator.completed_for_state(context)
-            if coordinator is not None else None
+            career_record_loader(context) if career_record_loader is not None
+            else coordinator.completed_for_state(context) if coordinator is not None else None
         )
         if career_record is not None and career_record.league_state_id != state_id:
             career_record = None
@@ -386,7 +391,7 @@ def install_career_intrinsic_routes(
                 "reason": "The League Atlas publication has advanced; promote Atlas before retrying.",
             }
 
-        pending_record = coordinator.current(context)
+        pending_record = read_record(context)
         if (pending_record is not None
                 and pending_record.status == IntrinsicBuildStatus.COMPLETED
                 and pending_record.contract is not None
