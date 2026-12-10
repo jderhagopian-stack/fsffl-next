@@ -835,7 +835,7 @@ function printTradeEdition(article){
   doc.head.append(style);
   const copy=article.cloneNode(true);
   copy.querySelectorAll('details').forEach(row=>{row.hidden=false;row.open=true});
-  copy.querySelectorAll('.ledger-filter,.franchise-compare,.scorecard-switch,.studio-destinations,.studio-editions').forEach(el=>el.remove());
+  copy.querySelectorAll('.annual-export-controls,.ledger-filter,.franchise-compare,.scorecard-switch,.studio-destinations,.studio-editions').forEach(el=>el.remove());
   copy.querySelectorAll('button').forEach(button=>button.remove());
   doc.body.className='edition-print';
   doc.body.append(copy);
