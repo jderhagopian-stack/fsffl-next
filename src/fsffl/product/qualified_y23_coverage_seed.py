@@ -167,12 +167,13 @@ def materialize_coverage_capsule(parent, body):
         raise ValueError("Coverage delta is not based on this immutable parent intake")
     raw = body["capture"]
     additions = tuple(Workload(**w) for w in raw["players"])
-    old_keys = {(p.gsis_id, p.position) for p in parent.workload.players}
-    if any((w.gsis_id, w.position) in old_keys for w in additions):
-        raise ValueError("Coverage delta cannot replace an existing workload row")
-    # Admission previously compared the full qualified weekly source to the
-    # original cohort. The payload deliberately transports only the new rows.
-    combined = WorkloadCapture(**{**raw, "players": (*parent.workload.players, *additions)})
+    approved = {(i.gsis_id, i.position) for i in parent.identities}
+    if any((w.gsis_id, w.position) in approved for w in additions):
+        raise ValueError("Coverage delta cannot replace an approved workload row")
+    # A directly seeded parent may also hold unmatched raw workloads. They were
+    # not part of the approved model population; newly qualified evidence wins.
+    prior = tuple(w for w in parent.workload.players if (w.gsis_id, w.position) in approved)
+    combined = WorkloadCapture(**{**raw, "players": (*prior, *additions)})
     identities = tuple(QualifiedIdentity(**x) for x in body["identities"])
     anchors = tuple(AnnualAnchor(**x) for x in body["anchors"])
     return prepare_qualified_coverage_expansion(

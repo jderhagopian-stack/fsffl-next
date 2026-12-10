@@ -57,3 +57,27 @@ def test_coverage_source_observation_cannot_be_future_dated(monkeypatch):
     with pytest.raises(ValueError,match="Future-dated"):
         mod.build_coverage_capsule(parent,workload,new_ids,anchors,verified_observed_at=observed,
             authorized_scope=scope,source_decision_sha256="1"*64)
+
+
+def test_direct_seed_may_have_workload_for_an_unmodeled_player(monkeypatch):
+    parent, workload, new_ids, anchors, observed = inputs()
+    monkeypatch.setattr(mod, "utc_now", lambda: observed)
+    keys = {(x.gsis_id, x.position) for x in new_ids}
+    extras = tuple(w for w in workload.players if (w.gsis_id, w.position) in keys)
+    direct = replace(parent, workload=replace(
+        parent.workload, players=(*parent.workload.players, *extras)
+    ))
+    scope = dict(owner_fingerprint=canonical_fingerprint("owner"), league_id="league", state_id="state",
+        season=2026, completed_week=13, scoring_sha256=parent.receipt.scoring_sha256,
+        prior_forecast_fingerprint="f"*64, expires_at=(observed+timedelta(hours=1)).isoformat())
+    env, sha = mod.build_coverage_capsule(direct, workload, new_ids, anchors,
+        verified_observed_at=observed, authorized_scope=scope, source_decision_sha256="1"*64)
+    body = mod._decode(env, sha)
+    expected = prepare_qualified_coverage_expansion(
+        direct, workload, new_ids, anchors, verified_observed_at=observed)
+    assert mod.materialize_coverage_capsule(direct, body) == expected
+    actual_approved_row = next(iter(parent.workload.players))
+    body["capture"]["players"][0].update(
+        gsis_id=actual_approved_row.gsis_id, position=actual_approved_row.position)
+    with pytest.raises(ValueError, match="approved workload row"):
+        mod.materialize_coverage_capsule(direct, body)
