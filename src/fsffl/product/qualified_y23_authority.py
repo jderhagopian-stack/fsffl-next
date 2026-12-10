@@ -17,6 +17,7 @@ from fsffl.forecast.future_contract import (
     FuturePlayerHorizonForecast,
 )
 from fsffl.forecast.native_y23_distribution import NativeY23Distribution
+from fsffl.forecast.models import ForecastObservation
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint, utc_now
 
 from .qualified_y23_continuity import VERSION
@@ -44,6 +45,7 @@ class SelectedAnnualForecast:
     )
 
     owner_scope: str | None = None
+    approved_expanded_year_one: tuple[ForecastObservation, ...] = field(default=(), repr=False)
 
     def for_valuation(self, player_ids: frozenset[str]) -> AnnualValuationForecast:
         """Restrict to an existing valuation cohort without choosing new rows."""

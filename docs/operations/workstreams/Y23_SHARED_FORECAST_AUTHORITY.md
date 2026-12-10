@@ -43,3 +43,14 @@ requiring a new 2027–28 model run or activating the old model. Preserve Y4+
 components independently. Verify successive State refreshes, durable restart and
 a same-version read across channels before marking the model live. Keep the
 predecessor only for explicit coherent rollback.
+
+### Review regressions
+
+Keep every already-valued roster player for whom the canonical annual pair and
+approved later components exist. Build the same full Current game using preserved
+preseason evidence plus only the governed expanded Year-1 rows where needed.
+Do not invoke P0 for old Y2/Y3 or replace the already-approved later inputs.
+An acquisition failure must not publish a thinner version. Reuse expanded Year-1
+evidence on the same State across managed teams. Team-specific presentation must
+still invalidate on selection, but the next owned reconciliation may recover the
+already-published league Forecast using its exact source team's verified manifest.

@@ -3,7 +3,7 @@ from __future__ import annotations
 from .intrinsic_presentation import reproject_published_intrinsic
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import json
 import logging
@@ -793,6 +793,36 @@ class PresentationContinuityStore:
         if metadata is None or metadata[1] != runtime.publication_generation_id:
             return None
         return metadata[2]
+
+    def same_league_annual_source_context(self, runtime: UserRuntimeContext):
+        """Recover the exact-State annual producer after a team-only switch.
+
+        Never use this for serving team screens. A publication carries an exact
+        team-bound presentation but its Forecast and Value inputs belong to the
+        owner and league. The normal annual read still verifies the entire manifest
+        and the hashed surface under the original team.
+        """
+        if runtime.publication_generation_id or self._persistence is None:
+            return runtime
+        state = runtime.league_state
+        if state is None:
+            return runtime
+        key = _manifest_key(user_id=runtime.user_id, league_id=state.league.league_id,
+                            league_state_id=state.state_id)
+        manifest = self._persistence.get_reusable_artifact(key)
+        if (manifest is None or manifest.key != key or not manifest.reusable
+                or manifest.payload.get("contract") != PRESENTATION_MODEL_VERSION
+                or manifest.payload.get("league_id") != state.league.league_id
+                or manifest.payload.get("league_state_id") != state.state_id
+                or ANNUAL_FORECAST_SURFACE not in (manifest.payload.get("surfaces") or ())):
+            return runtime
+        team = manifest.payload.get("selected_team_id")
+        generation = manifest.payload.get("promotion_id")
+        if (not isinstance(generation, str) or not generation.strip()
+                or team not in {row.team_id for row in state.teams}):
+            return runtime
+        predecessor = replace(runtime, selected_team_id=team, publication_generation_id=generation)
+        return predecessor if self.load_annual_forecast_for_runtime(predecessor) else runtime
 
     def annual_publication_hint(self, runtime: UserRuntimeContext) -> tuple[str, str, str] | None:
         """Memory-only guard for published decision readers; no large record reads."""

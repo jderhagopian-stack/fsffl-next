@@ -2606,5 +2606,76 @@ def test_expanded_career_preparation_reads_same_owned_base_and_roster_rows() -> 
     assert all(c.uncertainty.evidence_path == "one-snapshot"
                for row in got.estimates for c in row.contributions[1:])
     assert all(c.provenance.model_version == VERSION for row in got.estimates for c in row.contributions[1:])
+
+    from dataclasses import replace as dc_replace
+
+    def forbidden(**kwargs):
+        raise AssertionError("Expanded Current must not use the old annual model")
+
+    # Exercise the actual hosted Current loader and its frozen reference
+    # selector, rather than only the older dynamic composition helper.
+    def installed(selection):
+        return PrivateBetaShapleyContractLoader(
+            year_one_loader=lambda _: evidence,
+            future_forecast_builder=forbidden,
+            selected_annual_forecast_reader=lambda _: selection,
+            reference_player_ids_loader=lambda: frozenset(base.player_ids),
+        )
+
+    context = _context(state, obs)
+    limited = installed(snapshot)
+    expanded = installed(dc_replace(snapshot, approved_expanded_year_one=(roster_obs,)))
+    assert roster_id not in {r.player_id for r in limited(context).estimates}
+    rebuilt = expanded(context)
+    assert set(row.player_id for row in rebuilt.estimates) == set(combined.player_ids)
+    assert rebuilt.estimates == got.estimates
+    assert expanded.intrinsic_input_fingerprint(context) != limited.intrinsic_input_fingerprint(context)
     with pytest.raises(ValueError, match="No canonical"):
         select_annual_forecast(base, None, native_support={}, exact_source_identity=None)
+
+
+def test_hosted_canonical_expansion_reuses_its_year_one_evidence_after_team_switch(monkeypatch):
+    from types import SimpleNamespace as NS
+    from fsffl.product import persistent_webapp as hosted
+
+    state, obs = _fixture()
+    evidence = _authority_evidence(obs)
+    year_one = evidence.league_scored_forecasts[0]
+    candidate = year_one.player_id
+    evidence.model_version = evidence.runtime_result.model_version
+    archived_only, future_only = "archived", "future"
+    calls = []
+    context = NS(league_state=NS(
+        team_states=(NS(roster=(NS(player_id=candidate), NS(player_id=future_only))),),
+        league=state.league, state_id=state.state_id),
+        user_id="fixture", forecast_evidence=evidence,
+    )
+    selection = NS(fingerprint="canonical-y23",
+                   contract=NS(player_ids=(candidate, future_only)))
+    records = {}
+    monkeypatch.setattr(hosted, "career_reference_player_ids", lambda: frozenset())
+    monkeypatch.setattr(hosted, "_published_later_components_for_cutover", lambda _: (
+        NS(estimates=(NS(player_id=candidate), NS(player_id=archived_only))), {}))
+    monkeypatch.setattr(hosted, "_preseason_forecast_loader", lambda _: None)
+    monkeypatch.setattr(hosted, "_persistence_store", NS(
+        get_reusable_artifact=records.get, put_artifact=lambda r: records.__setitem__(r.key, r)))
+    monkeypatch.setattr(hosted, "_runtime_store", NS(working_context=lambda _: context))
+
+    def score_only_y1(league, **request):
+        assert league is context.league_state
+        assert request["approved_year_one_only_ids"] == frozenset((candidate,))
+        calls.append(request)
+        return NS(year_one_league={candidate: year_one})
+
+    monkeypatch.setattr(hosted, "build_live_p0_rostered_candidate_forecasts", score_only_y1)
+    assert hosted._approved_expanded_year_one(context, selection) == (year_one,)
+    context.selected_team_id = "new-team-same-state"
+    assert hosted._approved_expanded_year_one(context, selection) == (year_one,)
+    assert len(calls) == len(records) == 1
+
+    # Do not quietly promote an otherwise-supported roster with fewer values.
+    records.clear()
+    monkeypatch.setattr(hosted, "build_live_p0_rostered_candidate_forecasts",
+                        lambda *args, **kwargs: NS(year_one_league={}))
+    with pytest.raises(ValueError, match="previously valued players"):
+        hosted._approved_expanded_year_one(context, selection)

@@ -1234,6 +1234,21 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     assert not observed.contract.provenance
     assert cold.load_annual_forecast_for_runtime(prior_runtime) is None
     assert cold.load_annual_forecast_for_runtime(replace(context, selected_team_id="b")) is None
+    # Team navigation must invalidate the old screens, not the annual producer.
+    switch = PrivateBetaRuntimeStore()
+    switch.set_league_state(runtime.user_id, state)
+    switch.select_team(runtime.user_id, runtime.selected_team_id)
+    switch.bind_publication_generation_id(runtime.user_id, ready.publication_generation_id)
+    changed = switch.select_team(runtime.user_id, "b")
+    assert changed.publication_generation_id is None
+    assert cold.load_for_runtime(user_id=runtime.user_id, runtime=changed, surface=FRANCHISE_SURFACE) is None
+    cold_after_team_switch = PresentationContinuityStore(persistence)
+    predecessor = cold_after_team_switch.same_league_annual_source_context(changed)
+    assert predecessor.selected_team_id == runtime.selected_team_id
+    assert predecessor.publication_generation_id == ready.publication_generation_id
+    assert cold_after_team_switch.load_annual_forecast_for_runtime(predecessor) == observed
+    outsider = replace(changed, user_id="other-user")
+    assert cold_after_team_switch.same_league_annual_source_context(outsider) is outsider
     later = _runtime(_state(datetime(2026, 11, 10, tzinfo=UTC)), served=state,
                      served_generation_id=ready.publication_generation_id)
     assert cold.load_annual_forecast_for_runtime(later) is None

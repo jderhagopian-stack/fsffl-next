@@ -381,9 +381,10 @@ def _published_later_components_for_cutover(context):
     )
     from .p0_live_candidate_runtime import valid_live_source_manifest
 
-    prior = _runtime_store.get(context.user_id)
+    prior = _presentation_continuity.same_league_annual_source_context(
+        _runtime_store.get(context.user_id))
     state, previous_state = context.league_state, prior.league_state
-    if (not prior.publication_generation_id or prior.selected_team_id != context.selected_team_id
+    if (not prior.publication_generation_id
             or previous_state is None or state is None or _persistence_store is None
             or previous_state.league.league_id != state.league.league_id
             or previous_state.league.season != state.league.season
@@ -405,7 +406,8 @@ def _published_later_components_for_cutover(context):
         ) if artifact is not None else None)
     else:
         # The initial legacy-to-canonical publication is still exact same-State.
-        if previous_state.state_id != state.state_id:
+        if (previous_state.state_id != state.state_id
+                or prior.selected_team_id != context.selected_team_id):
             raise ValueError("No canonical earlier publication for these later-year components")
         accepted = _published_career_record(prior)
         if (accepted is None or accepted.status != IntrinsicBuildStatus.COMPLETED
@@ -706,6 +708,69 @@ def _hosted_capability_readiness(
     return payload
 
 
+def _approved_expanded_year_one(context, selection):
+    """Acquire only the Year-1 slice for already accepted Career subjects."""
+    from fsffl.forecast.models import ForecastObservation
+    from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint, utc_now
+    from .private_beta_shapley_runtime import _year_one_forecasts
+
+    reference = career_reference_player_ids()
+    state = context.league_state
+    roster = frozenset(row.player_id for team in state.team_states for row in team.roster)
+    eligible = (frozenset(selection.contract.player_ids) & roster) - reference
+    if not eligible:
+        return ()
+    accepted, _ = _published_later_components_for_cutover(context)
+    eligible &= frozenset(row.player_id for row in accepted.estimates)
+    del accepted
+    if not eligible:
+        return ()
+    evidence = context.forecast_evidence
+    key = ArtifactKey(
+        "fsffl_canonical_expanded_year_one", "private_user_league",
+        canonical_fingerprint(context.user_id, state.league.league_id),
+        canonical_fingerprint(state.state_id, selection.fingerprint, tuple(sorted(eligible)),
+                              evidence.model_version, evidence.runtime_result.evaluation_as_of.isoformat()),
+        "approved-expanded-y1-v1",
+    )
+    if _persistence_store is not None:
+        saved = _persistence_store.get_reusable_artifact(key)
+        if saved is not None and saved.key == key and saved.reusable:
+            stored = saved.payload.get("year_one")
+            if isinstance(stored, list) and saved.payload.get("digest") == canonical_fingerprint(stored):
+                restored = tuple(ForecastObservation.model_validate(row) for row in stored)
+                if len(restored) == len(eligible) and {r.player_id for r in restored} == eligible:
+                    return restored
+            raise ValueError("The saved expanded Year-1 evidence does not match this league State")
+    # Use a preserved preseason row when one already exists; only remaining
+    # expanded subjects need the app's previously accepted live Year-1 policy.
+    preseason = _preseason_forecast_loader(context.league_state)
+    rows = {r.player_id: r for r in _year_one_forecasts(preseason) if r.player_id in eligible}
+    missing = eligible - rows.keys()
+    if missing:
+        live = build_live_p0_rostered_candidate_forecasts(
+            context.league_state,
+            projection_history_as_of=context.forecast_evidence.runtime_result.evaluation_as_of,
+            projection_history_reader=_projection_history_store,
+            retain_ros_runtime_details=False,
+            approved_year_one_only_ids=frozenset(missing),
+        )
+        rows.update({pid: row for pid, row in live.year_one_league.items() if pid in missing})
+    if rows.keys() != eligible:
+        raise ValueError(
+            f"Year-1 evidence could not be rebuilt for {len(eligible - rows.keys())} "
+            "previously valued players with canonical Y2/Y3 forecasts"
+        )
+    ready = tuple(rows[pid] for pid in sorted(rows))
+    if _persistence_store is not None and _runtime_store.working_context(context.user_id) is context:
+        stored = [row.model_dump(mode="json") for row in ready]
+        _persistence_store.put_artifact(ReusableArtifactRecord(
+            key=key, payload={"year_one": stored, "digest": canonical_fingerprint(stored)},
+            computed_at=utc_now(),
+        ))
+    return ready
+
+
 def _prepare_working_annual_forecast(context):
     """Only a dedicated server-side cutover can stage both valuations."""
     if (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
@@ -717,7 +782,8 @@ def _prepare_working_annual_forecast(context):
         return context
     # The owned forecast supplies its own connected-scoring coordinate. The
     # old provider is not needed to select or qualify these inputs.
-    prior = _runtime_store.get(context.user_id)
+    prior = _presentation_continuity.same_league_annual_source_context(
+        _runtime_store.get(context.user_id))
     published = _presentation_continuity.load_annual_forecast_for_runtime(prior)
     with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-selection"):
         selection = prepare_admitted_annual_forecast(
@@ -727,6 +793,8 @@ def _prepare_working_annual_forecast(context):
         )
     if selection is None:
         raise ValueError("Working annual Forecast selection was superseded")
+    with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-year-one"):
+        selection = replace(selection, approved_expanded_year_one=_approved_expanded_year_one(context, selection))
     return _runtime_store.bind_working_annual_forecast(context, selection)
 
 

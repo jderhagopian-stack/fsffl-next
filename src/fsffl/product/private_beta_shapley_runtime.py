@@ -493,6 +493,15 @@ class PrivateBetaShapleyContractLoader:
         reader = self._selected_annual_forecast_reader
         return reader(context) if reader is not None else None
 
+    def _governed_year_one_rows(self, context, evidence):
+        preserved = _year_one_forecasts(evidence)
+        selected = self.selected_annual_forecast(context)
+        if selected is None:
+            return preserved
+        known = {row.player_id for row in preserved}
+        return preserved + tuple(row for row in selected.approved_expanded_year_one
+                                 if row.player_id not in known)
+
     def _annual_value_inputs(self, context, evidence, year_one):
         selection = self.selected_annual_forecast(context)
         if selection is None:
@@ -505,7 +514,10 @@ class PrivateBetaShapleyContractLoader:
             raise ValueError("Owned annual Forecast is outside the valuation coordinate")
         reference_ids = frozenset(row.player_id for row in year_one)
         if self._reference_player_ids_loader is not None:
-            reference_ids &= self._reference_player_ids_loader()
+            eligible_ids = self._reference_player_ids_loader() | frozenset(
+                row.player_id for row in selection.approved_expanded_year_one
+            )
+            reference_ids &= eligible_ids
         scoped = selection.for_valuation(reference_ids)
         return scoped.contract, scoped.native_support, scoped.fingerprint
 
@@ -596,7 +608,7 @@ class PrivateBetaShapleyContractLoader:
                 raise ValueError(
                     "Frozen Year-1 Intrinsic compatibility requires preseason_baseline evidence"
                 )
-            year_one = _year_one_forecasts(evidence)
+            year_one = self._governed_year_one_rows(context, evidence)
             if not year_one:
                 raise ValueError("Preserved preseason Year-1 Forecast evidence is empty")
             source_ids = _preseason_source_ids(evidence)
@@ -738,7 +750,7 @@ class PrivateBetaShapleyContractLoader:
                 missing_required_fact_families=("preseason_year1_forecast",),
                 forecast_model_version=self._future_forecast_model_version,
             )
-        year_one = _year_one_forecasts(evidence)
+        year_one = self._governed_year_one_rows(context, evidence)
         if not year_one:
             return build_unavailable_shapley_intrinsic_contract(
                 evaluation_season=league_state.league.season,
