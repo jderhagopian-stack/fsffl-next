@@ -1213,6 +1213,11 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     cold = PresentationContinuityStore(persistence)
     observed = cold.load_annual_forecast_for_runtime(context)
     assert observed is not None
+    assert cold.load_annual_forecast_for_runtime(context) is observed
+    assert cold.load_annual_forecast_for_runtime(
+        replace(context, publication_generation_id="unpublished-generation")
+    ) is None
+    assert cold.load_annual_forecast_for_runtime(context) is observed
     assert observed.forecast_fingerprint == selected.fingerprint
     assert observed.current_input_fingerprint == "current-fp"
     assert observed.career_input_fingerprint == "career-fp"

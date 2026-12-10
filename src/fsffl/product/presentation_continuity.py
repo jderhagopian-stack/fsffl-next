@@ -200,6 +200,7 @@ class PresentationContinuityStore:
         # request handlers only consume these already-restored references.
         self._pick_release_cache = OrderedDict()
         self._known_pick_sources = {}
+        self._annual_display_cache = OrderedDict()
         self._known_annual_sources: dict[
             tuple[str, str, str, str | None], tuple[str, str, str, str]
         ] = {}
@@ -480,6 +481,9 @@ class PresentationContinuityStore:
                 self._known_snapshot_manifests.pop(item, None)
                 self._known_pick_sources.pop(item, None)
                 self._known_annual_sources.pop(item, None)
+            for cache_key in tuple(self._annual_display_cache):
+                if cache_key[0][0] == user_id:
+                    self._annual_display_cache.pop(cache_key)
             return len(stale)
 
     @staticmethod
@@ -836,8 +840,19 @@ class PresentationContinuityStore:
         self, runtime: UserRuntimeContext,
     ) -> PublishedAnnualForecast | None:
         """Read only the verified current generation; never run forecasts here."""
-        if runtime.league_state is None or not runtime.publication_generation_id:
+        state = runtime.league_state
+        generation = runtime.publication_generation_id
+        if state is None or not generation or getattr(self._local, "promoting", False):
             return None
+        scope = self._snapshot_key(runtime.user_id, state.league.league_id,
+                                   state.state_id, runtime.selected_team_id)
+        with self._validation_lock:
+            known = self._known_snapshot_manifests.get(scope)
+            cache_key = (scope, generation, known[0]) if known and known[1] == generation else None
+            cached = self._annual_display_cache.get(cache_key)
+            if cached is not None:
+                self._annual_display_cache.move_to_end(cache_key)
+                return cached
         raw = self.load_for_runtime(
             user_id=runtime.user_id, runtime=runtime,
             surface=ANNUAL_FORECAST_SURFACE, exact_only=True,
@@ -862,7 +877,23 @@ class PresentationContinuityStore:
         storage = raw.get("career_storage_fingerprint")
         if not isinstance(storage, str) or not storage.strip():
             return None
-        return PublishedAnnualForecast(contract, mode, *identity, runtime.publication_generation_id, storage)
+        with self._validation_lock:
+            known = self._known_snapshot_manifests.get(scope)
+            if (known is None or known[1] != generation
+                    or self._known_annual_sources.get(scope) != (generation, *identity)
+                    or (cache_key is not None and cache_key[2] != known[0])):
+                return None
+            key = (scope, generation, known[0])
+            # Successful immutable manifests only. A missing or failed read
+            # must not mask a subsequent exact artifact restore.
+            existing = self._annual_display_cache.get(key)
+            if existing is not None:
+                return existing
+            result = PublishedAnnualForecast(contract, mode, *identity, generation, storage)
+            self._annual_display_cache[key] = result
+            while len(self._annual_display_cache) > 2:
+                self._annual_display_cache.popitem(last=False)
+            return result
 
     def load_for_runtime(
         self,

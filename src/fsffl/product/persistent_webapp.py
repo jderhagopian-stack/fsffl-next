@@ -883,9 +883,58 @@ def _published_current_record(context):
     if prepared is not None:
         return _shapley_intrinsic_coordinator.published_record_for_input(context, prepared[0])
     bound = _presentation_continuity.annual_publication_hint(context)
-    if bound is not None:
-        return _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
-    return _shapley_intrinsic_coordinator.current(context)
+    if bound is None:
+        return _shapley_intrinsic_coordinator.current(context)
+    record = _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
+    if record is not None and record.contract is not None:
+        return record
+    # Career may have released the full Current result during a warm publish.
+    # Restore only the durable artifact named by this exact publication.
+    def still_current():
+        active = _runtime_store.get(context.user_id)
+        return (active.publication_generation_id == context.publication_generation_id
+                and active.selected_team_id == context.selected_team_id
+                and active.league_state is not None
+                and active.league_state.state_id == context.league_state.state_id
+                and _presentation_continuity.annual_publication_hint(active) == bound)
+    try:
+        with _heavy_work_coordinator.claim(
+            kind="intrinsic_restore", key=f"{context.user_id}:annual-current", timeout_seconds=0.05,
+        ):
+            if not still_current():
+                return None
+            record = _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
+            if record is not None and record.contract is not None:
+                return record
+            annual = _presentation_continuity.load_annual_forecast_for_runtime(context)
+            if annual is None or (annual.forecast_fingerprint, annual.current_input_fingerprint,
+                                  annual.career_input_fingerprint) != bound:
+                return record
+            contract = _shapley_intrinsic_loader._restore_persisted(
+                context, input_fingerprint=bound[1],
+                forecast_model_version=annual.contract.forecast_model_version,
+            )
+            if contract is None or not still_current():
+                return None
+            if not _shapley_intrinsic_coordinator.register_restored_publication(context, bound[1], contract):
+                return None
+            return _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
+    except TimeoutError:
+        return record
+    except Exception as exc:
+        _logger.warning("Published Current restore unavailable: %s", type(exc).__name__)
+        return record
+
+
+def _published_current_player_ids(context):
+    """Atlas only needs the retained cohort; never hydrate the Current contract."""
+    prepared = context.working_annual_dependencies
+    bound = _presentation_continuity.annual_publication_hint(context)
+    fingerprint = prepared[0] if prepared is not None else bound[1] if bound is not None else None
+    if fingerprint is None:
+        return _shapley_intrinsic_coordinator.completed_player_ids_for_state(context)
+    record = _shapley_intrinsic_coordinator.published_record_for_input(context, fingerprint)
+    return record.active_player_ids if record is not None else None
 
 
 def _published_trade_intrinsic_provider(context, proposal, result=None):
@@ -2002,7 +2051,7 @@ install_intrinsic_market_discovery_routes(
 install_league_value_lens_routes(
     app,
     career_record_loader=_published_career_record,
-    current_record_loader=_published_current_record,
+    current_player_ids_loader=_published_current_player_ids,
     runtime_store=_runtime_store,
     career_publication_validator=_presentation_continuity.career_publication_matches,
     contract_loader=_shapley_intrinsic_loader,

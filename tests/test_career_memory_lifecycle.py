@@ -23,6 +23,7 @@ def function(path, name, namespace):
     namespace.setdefault("_season_comparison_service", NS(prepare=lambda *args, **kwargs: None))
     namespace.setdefault("logging", logging)
     namespace.setdefault("current_record_loader", None)
+    namespace.setdefault("current_player_ids_loader", None)
     namespace.setdefault("_presentation_continuity", NS(annual_publication_hint=lambda ctx: None))
     namespace.setdefault("intrinsic_magnitude_coordinate", intrinsic_magnitude_coordinate)
     namespace.setdefault("reproject_published_intrinsic", reproject_published_intrinsic)
@@ -636,3 +637,68 @@ def test_refresh_prepares_comparison_before_optional_career_readiness(comparison
     run('fixture-user', context, retry_incomplete=True)
     assert calls == ['comparison', 'current']
     assert ('Optional season comparison preparation failed' in caplog.text) is comparison_fails
+
+
+def test_warm_annual_current_read_restores_pinned_contract_but_atlas_only_reads_ids():
+    """Represents the completed record after Career drops its last strong owner."""
+    from datetime import UTC, datetime
+    from weakref import ref
+    from fsffl.product.intrinsic_background import (
+        IntrinsicBuildRecord, IntrinsicBuildStatus, ShapleyIntrinsicBackgroundCoordinator,
+    )
+    class Contract:
+        pass
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Must never run a build or pick a new fingerprint")
+    now = datetime.now(UTC)
+    ctx = NS(user_id="owner", selected_team_id="a", publication_generation_id="published",
+             league_state=NS(state_id="state", league=NS(league_id="league")),
+             working_annual_dependencies=None)
+    coord = ShapleyIntrinsicBackgroundCoordinator(
+        forbidden, intrinsic_input_fingerprint_resolver=forbidden,
+        forecast_coordinate_resolver=lambda _: "qualified",
+    )
+    original = Contract()
+    released = IntrinsicBuildRecord(
+        "owner", "state", "qualified", "current", IntrinsicBuildStatus.COMPLETED,
+        now, now, contract_ref=ref(original), active_player_ids=frozenset({"p1"}),
+    )
+    del original
+    assert released.contract_ref() is None
+    coord._records[("owner", "league", "current")] = released
+    bound = ("forecast", "current", "career")
+    selected = {"bound": bound}
+    contract = NS(estimates=(NS(player_id="p1"),))
+    calls = []
+    def restore(context, **kwargs):
+        assert context is ctx
+        calls.append(kwargs)
+        if selected.get("supersede"):
+            selected["bound"] = ("new-forecast", "new-current", "new-career")
+        return contract
+    ns = dict(_presentation_continuity=NS(
+                  annual_publication_hint=lambda _: selected["bound"],
+                  load_annual_forecast_for_runtime=lambda _: NS(
+                      forecast_fingerprint="forecast", current_input_fingerprint="current",
+                      career_input_fingerprint="career", contract=NS(forecast_model_version="hybrid"))),
+              _runtime_store=NS(get=lambda _: ctx), _shapley_intrinsic_coordinator=coord,
+              _shapley_intrinsic_loader=NS(_restore_persisted=restore),
+              _heavy_work_coordinator=NS(claim=lambda **kw: nullcontext()))
+    try:
+        cohort = function("src/fsffl/product/persistent_webapp.py", "_published_current_player_ids", ns)
+        read = function("src/fsffl/product/persistent_webapp.py", "_published_current_record", ns)
+        assert cohort(ctx) == frozenset({"p1"})
+        selected["bound"] = None
+        assert cohort(ctx) == frozenset({"p1"})
+        assert calls == []
+        selected["bound"] = bound
+        assert read(ctx).contract is contract
+        assert read(ctx).contract is contract
+        assert calls == [{"input_fingerprint": "current", "forecast_model_version": "hybrid"}]
+        assert cohort(ctx) == frozenset({"p1"})
+        coord._records[("owner", "league", "current")] = released
+        selected["supersede"] = True
+        assert read(ctx) is None
+        assert coord._records[("owner", "league", "current")] is released
+    finally:
+        coord._executor.shutdown(wait=False)

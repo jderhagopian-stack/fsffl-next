@@ -21,3 +21,7 @@ This draft adds a non-production numerical bridge. It keeps the qualified mixtur
 - Treat a charts-only switch as a preview. Name affected consumers still on the prior source; do not call the full rollout live.
 - Test the actual private league before cutover. Compare, Intrinsic, Dynasty and both trade flows must agree on the source and every explicit fallback. Include cold-start and legal lineup coverage, with Y1/ROS and Y4+ as controls.
 - Prepare every artifact before switching the live publication pointer. Complete exact-commit CI and review; record the rollback target. Verify the running beta and product evidence after the cutover. Do not ask the owner to refresh unless required.
+
+## Reader lifecycle checkpoint
+
+The warm-release Current reader must reconstruct only the manifest-pinned durable artifact if Career released the strong reference. The Atlas cohort-only reader remains memory-only, including when the shared path is off. Successful annual displays reuse a two-entry cache keyed by owner, league, team, State, generation, and verified manifest fingerprint; absence is never cached. Tested the expired weak-reference handoff, supersession mid-restore, and generation-bound annual cache. Held for the previously defined real-league/hosted acceptance; this is not live. At 9735a90, Stable and ordinary CI succeeded. The separate frozen oracle job failed at GitHub artifact 10318004415 (404) before the parity comparison; a frozen artifact availability failure is not accuracy evidence or permission to replace the oracle.

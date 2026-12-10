@@ -36,7 +36,7 @@ def install_league_value_lens_routes(
     background_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
     presentation_payload_loader: PresentationPayloadLoader | None = None,
     career_record_loader: Callable | None = None,
-    current_record_loader: Callable | None = None,
+    current_player_ids_loader: Callable | None = None,
     career_publication_validator: Callable | None = None,
 ) -> None:
     """Expose Atlas-ready player lenses without creating team value authority."""
@@ -55,9 +55,8 @@ def install_league_value_lens_routes(
         # Read the Current-owned active cohort from the coordinator's small,
         # bounded identity summary. Do not restore or rebuild the Current contract
         # just to recover its reference IDs. Missing cohort evidence fails closed.
-        if can_read and current_record_loader is not None:
-            current_record = current_record_loader(runtime)
-            current_player_ids = getattr(current_record, "active_player_ids", None)
+        if can_read and current_player_ids_loader is not None:
+            current_player_ids = current_player_ids_loader(runtime)
         else:
             current_player_ids = (
                 background_coordinator.completed_player_ids_for_state(runtime)
