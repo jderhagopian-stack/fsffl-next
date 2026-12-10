@@ -8,13 +8,14 @@ from fsffl.value.career_forward_intrinsic import CareerForwardIntrinsicShadowCon
 from .presentation_continuity import MARKET_VALUE_LENSES_ROSTERED_SURFACE, _surface_key
 
 
-def attach_archived_later_components(*, persistence, context, current_later, career_key, archive):
+def attach_archived_later_components(*, persistence, context, current_later, career_key, archive,
+                                     reference_player_ids=frozenset()):
     """The capsule binds an earlier published exact State and saved Career input.
 
     Keep already-live later values where available. The rebase always replaces
     the archived Year 1–3 slice with the new canonical Current and does not
     surface the earlier forecasts. Restrict archival recovery to owned players
-    that are now eligible for valuation.
+    that are now eligible for valuation and independently owned reference rows.
     """
     state = context.league_state
     league_id = state.league.league_id
@@ -71,7 +72,8 @@ def attach_archived_later_components(*, persistence, context, current_later, car
         raise ValueError("Coverage later-year archive does not prove its exact input evidence")
     roster = {player.player_id for team in state.team_states for player in team.roster}
     already = {row.player_id for row in current_later.estimates}
-    wanted = (set(context.working_annual_forecast.contract.player_ids) & roster) - already
+    required = roster | reference_player_ids
+    wanted = (set(context.working_annual_forecast.contract.player_ids) & required) - already
     if not wanted:
         return current_later
     recovery = {**raw, "estimates": [r for r in raw["estimates"] if r["player_id"] in wanted]}

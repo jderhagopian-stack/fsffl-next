@@ -118,3 +118,24 @@ def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint,
     elif existing.key != next_key or not existing.reusable or existing.payload != locator:
         raise ValueError("Coverage source locator is not immutable")
     return selected if owns_state(runtime) else None
+
+
+def published_coverage_has_exact_archive(persistence, runtime, published_fingerprint):
+    """Cheap startup check; the admitted prepare path verifies/replays the source."""
+    state = runtime.league_state
+    if persistence is None or state is None:
+        return False
+    key = _source_locator_key(runtime, published_fingerprint)
+    if key is None:
+        return False
+    record = persistence.get_reusable_artifact(key)
+    if record is None or record.key != key or not record.reusable:
+        return False
+    if record.payload.get("coverage_locator") != LOCATOR_VERSION:
+        return False
+    coverage = record.payload.get("coverage") or {}
+    scope = coverage.get("scope") or {}
+    return (scope.get("state_id") == state.state_id
+            and scope.get("owner_fingerprint") == canonical_fingerprint(runtime.user_id)
+            and scope.get("league_id") == state.league.league_id
+            and bool(coverage.get("later_archive")))

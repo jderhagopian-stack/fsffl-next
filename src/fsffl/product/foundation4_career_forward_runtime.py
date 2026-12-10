@@ -274,6 +274,9 @@ class CareerIntrinsicLoader:
                 else None
             ),
         }
+        selection = getattr(context, "working_annual_forecast", None)
+        if getattr(selection, "coverage_later_archive", None) is not None:
+            payload["exact_coverage_reference_policy"] = "restore-governed-current-reference-v1"
         return hashlib.sha256(
             json.dumps(
                 payload,
@@ -809,11 +812,18 @@ class CareerIntrinsicLoader:
             positions = {p.player_id: p.position for p in context.league_state.players}
             rostered = frozenset(e.player_id for t in context.league_state.team_states for e in t.roster
                                  if getattr(positions.get(e.player_id), "value", None) in ("QB", "RB", "WR", "TE"))
+            reference = frozenset()
+            if getattr(context.working_annual_forecast, "coverage_later_archive", None) is not None:
+                from .career_presentation import career_reference_player_ids
+
+                reference = career_reference_player_ids() & {row.player_id for row in current.estimates}
             contract = rebase_career_on_canonical_current(
                 current=current, later_authority=archived, positions=positions,
                 annual_forecast_model_version=context.working_annual_forecast.contract.forecast_model_version,
-                required_player_ids=rostered,
+                required_player_ids=rostered | reference,
             )
+            if not reference.issubset(row.player_id for row in contract.estimates):
+                raise ValueError("Coverage Career publication lacks an independently governed reference row")
             if (self._current_intrinsic_release_callback is not None
                     and not self._current_intrinsic_release_callback(context, current)):
                 raise RuntimeError("Career could not release the completed Current contract owners")

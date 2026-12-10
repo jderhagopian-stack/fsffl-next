@@ -711,7 +711,8 @@ def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_ma
     context = NS(user_id="owner", publication_generation_id="preview", selected_team_id="a",
                  league_state=object(), forecast_evidence=object(), value_evidence=object(),
                  simulation_analytics=object())
-    exact = {"receipt": True, "input": True, "published": None}
+    exact = {"receipt": True, "input": True, "published": None,
+             "archive": False, "career_reason": None}
     reads = []
     def receipt(store, runtime):
         assert runtime is context
@@ -722,8 +723,13 @@ def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_ma
         reads.append("input")
         return object() if exact["input"] else None
     ns = dict(os=os, _qualified_y23_enabled=lambda user: user == "owner",
-              _presentation_continuity=NS(annual_publication_hint=lambda _: exact["published"]),
+              _presentation_continuity=NS(
+                  annual_publication_hint=lambda _: exact["published"],
+                  load_for_runtime=lambda **kw: {"career_intrinsic": {"reason": exact["career_reason"]}},
+              ),
+              MARKET_VALUE_LENSES_ROSTERED_SURFACE="rostered",
               read_coverage_capsule=lambda *_: None,
+              published_coverage_has_exact_archive=lambda *_: exact["archive"],
               _persistence_store=object(), read_exact_owned_y23=receipt,
               load_prequalified_y23_input=intake)
     pending = function("src/fsffl/product/persistent_webapp.py", "_shared_annual_cutover_pending", ns)
@@ -736,6 +742,14 @@ def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_ma
     assert reads[-1] == "receipt"
     reads.clear()
     exact["published"] = ("forecast", "current", "career")
+    assert not pending(context)
+    exact["career_reason"] = "Career display reference is incomplete"
+    assert not pending(context)
+    exact["archive"] = True
+    assert pending(context)
+    exact["career_reason"] = "another kind of outage"
+    assert not pending(context)
+    exact["career_reason"] = None
     assert not pending(context)
     exact["published"] = None
     context.user_id = "other"
