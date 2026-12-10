@@ -17,6 +17,7 @@ def test_franchise_depth_modes_share_tiles_and_roster_wide_scale():
         const bench = render('bench');
         assert.match(bench, /<h3>Reserve depth<\/h3>/);
         assert.match(bench, /nx-lineup-grid/);
+        assert.match(bench, /Actuals through Week 13/);
         assert.doesNotMatch(bench, /ed-field-room|data-player-intelligence-id="qb"/);
         assert.match(bench, /Bench · WR/);
         assert.match(bench, /TAXI · RB/);
@@ -89,10 +90,17 @@ def _run_renderer(assertions):
         player('ir','WR','IR',null,'Injured WR'),
       ]};
     context.view=view;
+    context.currentDepth={
+      league_state_id:'state-a',evidence_basis:'current_rest_of_season',completed_through_week:13,
+      players:Object.entries({qb:320,flex:200,bench:80,taxi:100,ir:null}).map(([player_id,season_outlook_points])=>
+        ({player_id,team_id:'team:a',season_outlook_points}))
+    };
     const render=(group,position='',lens='production',selectedView=view)=>{
       Object.assign(context,{group,position,lens,selectedView});
       return evaluate([
         'fsfflMyTeamState.view=selectedView;',
+        'fsfflMyTeamState.franchisePublicationGenerationId=selectedView.publication_generation_id;',
+        'fsfflMyTeamState.currentPositionDepth=currentDepth;',
         'fsfflMyTeamState.franchiseRosterFilter=group;',
         'fsfflMyTeamState.rosterPosition=position;',
         'fsfflMyTeamState.rosterLens=lens;',
