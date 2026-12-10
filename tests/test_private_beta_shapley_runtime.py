@@ -2537,10 +2537,13 @@ def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() ->
                                       exact_source_identity="exact-fixture")
 
     store = _MemoryShapleyArtifactStore()
+    def forbidden(**_kwargs):
+        raise AssertionError("The canonical build must not call the predecessor provider")
+
     def loader(snapshot):
         return PrivateBetaShapleyContractLoader(
             year_one_loader=lambda _: evidence,
-            future_forecast_builder=_contract_only_fixture_provider,
+            future_forecast_builder=(forbidden if snapshot is not None else _contract_only_fixture_provider),
             persistence_store=store,
             selected_annual_forecast_reader=lambda _: snapshot,
         )

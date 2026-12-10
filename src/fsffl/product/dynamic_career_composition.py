@@ -564,11 +564,16 @@ def build_dynamic_rostered_career_contract(
 
     # Build the baseline only after releasing incomplete candidate horizons.
     _reclaim_career_stage("career-foundation4-complete")
-    base_future = current_intrinsic_loader._resolve_future_contract(
-        league_state=state,
-        raw_forecasts=base_year_one_raw,
-        year_one=base_year_one,
-    )
+    if selected_annual is None:
+        base_future = current_intrinsic_loader._resolve_future_contract(
+            league_state=state,
+            raw_forecasts=base_year_one_raw,
+            year_one=base_year_one,
+        )
+    else:
+        base_future = selected_annual.for_valuation(
+            frozenset(row.player_id for row in frozen_reference.estimates)
+        ).contract
     if set(base_future.player_ids) & set(live.candidate_source_rows):
         raise ValueError("dynamic Career candidate overlaps accepted future cohort")
 

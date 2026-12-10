@@ -26,6 +26,7 @@ from . import opportunity_workspace as _opportunity_workspace
 from . import webapp as _webapp
 from fsffl import journey_telemetry as _journey_telemetry
 from .annual_preseason_scheduler_routes import install_annual_preseason_scheduler_route
+from .career_presentation import career_reference_player_ids
 from .behavioral_runtime import BehavioralRuntimeCoordinator, default_behavioral_store, default_behavioral_work
 from .franchise_profile import (enabled as _franchise_profile_enabled,
     install_franchise_profile_route, read_exact_saved_future, save_profile)
@@ -292,6 +293,7 @@ _season_comparison_service = SeasonComparisonService(
 )
 _shapley_intrinsic_loader = PrivateBetaShapleyContractLoader(
     selected_annual_forecast_reader=lambda context: context.working_annual_forecast,
+    reference_player_ids_loader=career_reference_player_ids,
     year_one_loader=_preseason_forecast_loader,
     persistence_store=_persistence_store,
     future_forecast_builder=provide_vnext_future_forecast_contract,
@@ -644,21 +646,14 @@ def _prepare_working_annual_forecast(context):
         return context
     if context.working_annual_forecast is not None:
         return context
-    # Resolve the shared incumbent without going through a served chart cache,
-    # which may already see the preview hybrid. Reuse the preserved preseason
-    # coordinate used by the normal valuation loader.
-    from .private_beta_shapley_runtime import _year_one_forecasts
+    # The owned forecast supplies its own connected-scoring coordinate. The
+    # old provider is not needed to select or qualify these inputs.
     with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-selection"):
-        year_one = _preseason_forecast_loader(context.league_state)
-        incumbent = _shapley_intrinsic_loader._resolve_future_contract(
-            league_state=context.league_state, raw_forecasts=year_one.raw_forecasts,
-            year_one=_year_one_forecasts(year_one),
-        )
         selection = prepare_admitted_annual_forecast(
-            _persistence_store, context, incumbent,
+            _persistence_store, context, None,
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
         )
-        if selection is None:
+    if selection is None:
             raise ValueError("Working annual Forecast selection was superseded")
         return _runtime_store.bind_working_annual_forecast(context, selection)
 

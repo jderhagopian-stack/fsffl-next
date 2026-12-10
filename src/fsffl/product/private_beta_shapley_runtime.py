@@ -12,7 +12,7 @@ from typing import Any, Callable
 from fsffl.persistence.contracts import ArtifactKey, PersistenceStore, ReusableArtifactRecord, utc_now
 from fsffl.memory_attribution import sample_rss_phase
 
-from fsffl.forecast.future_contract import FutureForecastContract
+from fsffl.forecast.future_contract import CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE, FutureForecastContract
 from fsffl.forecast.i1_current_facts import CurrentI1FactsArtifact
 from fsffl.forecast.models import ForecastHorizon, ForecastMetric, ForecastObservation
 from fsffl.state.models import LeagueState, Position
@@ -322,6 +322,7 @@ class PrivateBetaShapleyContractLoader:
         selected_annual_forecast_reader: (
             Callable[[UserRuntimeContext], SelectedAnnualForecast | None] | None
         ) = None,
+        reference_player_ids_loader: Callable[[], frozenset[str]] | None = None,
     ) -> None:
         self._lock = RLock()
         self._year_one_loader = year_one_loader
@@ -335,6 +336,7 @@ class PrivateBetaShapleyContractLoader:
         # This reader may only expose a previously selected owned snapshot.
         # It must never hydrate native support or access providers on request.
         self._selected_annual_forecast_reader = selected_annual_forecast_reader
+        self._reference_player_ids_loader = reference_player_ids_loader
         self._future_contract_lock = RLock()
         self._future_contract_cache_key: str | None = None
         self._future_contract_cache: FutureForecastContract | None = None
@@ -491,14 +493,20 @@ class PrivateBetaShapleyContractLoader:
         reader = self._selected_annual_forecast_reader
         return reader(context) if reader is not None else None
 
-    def _annual_value_inputs(self, context, incumbent):
+    def _annual_value_inputs(self, context, evidence, year_one):
         selection = self.selected_annual_forecast(context)
         if selection is None:
-            return incumbent, None, None
-        if (selection.contract.evaluation_season != incumbent.evaluation_season
-                or selection.contract.scoring_coordinate != incumbent.scoring_coordinate):
+            return self._resolve_future_contract(
+                league_state=context.league_state, raw_forecasts=evidence.raw_forecasts,
+                year_one=year_one,
+            ), None, None
+        if (selection.contract.evaluation_season != context.league_state.league.season
+                or selection.contract.scoring_coordinate != CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE):
             raise ValueError("Owned annual Forecast is outside the valuation coordinate")
-        scoped = selection.for_valuation(frozenset(incumbent.player_ids))
+        reference_ids = frozenset(row.player_id for row in year_one)
+        if self._reference_player_ids_loader is not None:
+            reference_ids &= self._reference_player_ids_loader()
+        scoped = selection.for_valuation(reference_ids)
         return scoped.contract, scoped.native_support, scoped.fingerprint
 
     def _compatibility_identity(
@@ -592,12 +600,7 @@ class PrivateBetaShapleyContractLoader:
             if not year_one:
                 raise ValueError("Preserved preseason Year-1 Forecast evidence is empty")
             source_ids = _preseason_source_ids(evidence)
-            future_contract = self._resolve_future_contract(
-                league_state=league_state,
-                raw_forecasts=evidence.raw_forecasts,
-                year_one=year_one,
-            )
-            future_contract, _, annual_identity = self._annual_value_inputs(context, future_contract)
+            future_contract, _, annual_identity = self._annual_value_inputs(context, evidence, year_one)
             h3_player_ids = set(future_contract.player_ids)
             h3_year_one = tuple(
                 item for item in year_one if item.player_id in h3_player_ids
@@ -755,12 +758,7 @@ class PrivateBetaShapleyContractLoader:
             )
 
         try:
-            future_contract = self._resolve_future_contract(
-                league_state=league_state,
-                raw_forecasts=evidence.raw_forecasts,
-                year_one=year_one,
-            )
-            future_contract, native, annual_identity = self._annual_value_inputs(context, future_contract)
+            future_contract, native, annual_identity = self._annual_value_inputs(context, evidence, year_one)
         except ValueError as exc:
             return build_unavailable_shapley_intrinsic_contract(
                 evaluation_season=league_state.league.season,

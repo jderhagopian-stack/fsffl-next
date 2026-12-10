@@ -78,7 +78,7 @@ def _index(contract: FutureForecastContract):
 
 
 def select_annual_forecast(
-    incumbent: FutureForecastContract,
+    incumbent: FutureForecastContract | None,
     qualified: FutureForecastContract | None,
     *,
     native_support: Mapping[tuple[str, int], NativeY23Distribution],
@@ -91,9 +91,9 @@ def select_annual_forecast(
     The preceding contract can supply other horizons and position validation.
     """
 
-    if incumbent.scoring_coordinate != POINTS:
+    if incumbent is not None and incumbent.scoring_coordinate != POINTS:
         raise ValueError("Site-wide annual authority requires connected league points")
-    if any(r.model_version == VERSION for r in incumbent.forecasts):
+    if incumbent is not None and any(r.model_version == VERSION for r in incumbent.forecasts):
         raise ValueError("Incumbent may not depend on the candidate being selected")
     if qualified is None:
         if native_support or exact_source_identity:
@@ -102,12 +102,12 @@ def select_annual_forecast(
     if (
         not exact_source_identity or not exact_source_identity.strip()
         or qualified.forecast_model_version != VERSION
-        or qualified.scoring_coordinate != incumbent.scoring_coordinate
-        or qualified.evaluation_season != incumbent.evaluation_season
+        or qualified.scoring_coordinate != POINTS
+        or (incumbent is not None and qualified.evaluation_season != incumbent.evaluation_season)
     ):
         raise ValueError("Unqualified annual Forecast identity or scoring coordinate")
 
-    base = _index(incumbent)
+    base = _index(incumbent) if incumbent is not None else {}
     admitted = _index(qualified)
     approved_keys = {key for key, row in admitted.items() if row.model_version == VERSION}
     if not approved_keys or approved_keys != set(native_support):
@@ -139,8 +139,8 @@ def select_annual_forecast(
     combined = {key: row for key, row in base.items() if key[1] not in _HORIZONS}
     combined.update({key: admitted[key] for key in approved_keys})
     contract = FutureForecastContract(
-        evaluation_season=incumbent.evaluation_season,
-        scoring_coordinate=incumbent.scoring_coordinate,
+        evaluation_season=qualified.evaluation_season,
+        scoring_coordinate=qualified.scoring_coordinate,
         forecast_model_version=VERSION,
         forecast_source=_SELECTION,
         forecasts=tuple(combined[key] for key in sorted(combined)),
@@ -148,7 +148,7 @@ def select_annual_forecast(
             **qualified.provenance,
             "selected_snapshot": _SELECTION,
             "qualified_source_identity": exact_source_identity,
-            "preserved_other_horizon_model": incumbent.forecast_model_version,
+            "preserved_other_horizon_model": incumbent.forecast_model_version if incumbent is not None else None,
         },
     )
     return SelectedAnnualForecast(
@@ -176,7 +176,7 @@ def annual_owner_scope(runtime) -> str | None:
 
 
 def prepare_admitted_annual_forecast(
-    persistence, runtime, incumbent: FutureForecastContract, *, owns_state,
+    persistence, runtime, incumbent: FutureForecastContract | None, *, owns_state,
 ) -> SelectedAnnualForecast | None:
     """Assemble once under the existing background publication admission.
 
