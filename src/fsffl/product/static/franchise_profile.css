@@ -26,9 +26,6 @@ fsffl-franchise-profile:not([hidden]){display:block;margin:.9rem 0;color:#163f35
 .fp-hq dl>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #c7d8cd}
 .fp-hq dd{text-align:right}
 
-.fp-hq .fp-outlook-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
-.fp-hq .fp-outlook-meta p{margin:0}
-.fp-hq .fp-provisional{background:#f5faf6;border:1px solid #bdd2c4;border-radius:6px;padding:4px 6px;letter-spacing:0}
 .fp-hq .fp-rank-grid>button{min-width:0;min-height:48px;text-align:left;color:#163f35;font:inherit;background:#f7fcf9;border:1px solid #bed3c7;border-radius:8px;padding:8px 9px;cursor:pointer}
 .fp-hq .fp-rank-grid>button[aria-expanded="true"]{color:#fff;background:#174d40;border-color:#174d40}
 .fp-hq .fp-rank-grid>button[aria-expanded="true"] small{color:#e7f5ed}
@@ -49,3 +46,7 @@ fsffl-franchise-profile:not([hidden]){display:block;margin:.9rem 0;color:#163f35
 .fp-hq .fp-lineup-disclosure p{margin:3px 0 7px}
 .fp-hq .fp-bench{border-top:1px solid #d9e6dc;margin-top:3px}
 .fp-hq .fp-bench:not([open]) summary span:last-child,.fp-hq .fp-bench[open] summary span:first-child{display:none}
+
+.fp-hq .fp-outlook-source{margin:0 0 10px}
+.fp-hq .fp-coverage-disclosure{border:0;margin:0}
+.fp-hq .fp-coverage-disclosure>summary{width:fit-content;font-weight:600;font-size:.72rem;color:#45635a;text-decoration:underline;text-underline-offset:2px;min-height:44px}
