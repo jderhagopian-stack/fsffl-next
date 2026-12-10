@@ -101,7 +101,7 @@ from .private_beta_shapley_runtime import PrivateBetaShapleyContractLoader
 from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
-from .qualified_y23_authority import complete_incumbent_roster_pairs, prepare_admitted_annual_forecast
+from .qualified_y23_authority import prepare_admitted_annual_forecast
 from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
@@ -654,30 +654,6 @@ def _prepare_working_annual_forecast(context):
             league_state=context.league_state, raw_forecasts=year_one.raw_forecasts,
             year_one=_year_one_forecasts(year_one),
         )
-        preview = read_exact_owned_y23(_persistence_store, context)
-        admitted = frozenset(preview.player_ids) if preview is not None else frozenset()
-        rostered = {entry.player_id for team in context.league_state.team_states for entry in team.roster}
-        missing = rostered - set(incumbent.player_ids) - admitted
-        if missing:
-            # Prime explicitly labeled prior-policy annual rows before anything
-            # fingerprints this generation. The old Career pipeline already
-            # owns this source and its exact-state qualification rules.
-            del year_one
-            pinned = _career_intrinsic_loader.pin_build_context(context)
-            candidates = _hosted_career_candidate_builder(
-                context.league_state, projection_history_as_of=pinned.career_fingerprint_evaluation_as_of,
-            )
-            if candidates.future is not None:
-                eligible = frozenset(
-                    (set(candidates.year_one_league) & set(candidates.year_one_standard))
-                    - set(candidates.failures)
-                ) & missing
-                incumbent = complete_incumbent_roster_pairs(
-                    incumbent, candidates.future.contract,
-                    eligible_players=frozenset(eligible), admitted_players=admitted,
-                )
-            del candidates
-            release_unused_process_memory(label="annual-fallback-capture")
         selection = prepare_admitted_annual_forecast(
             _persistence_store, context, incumbent,
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,

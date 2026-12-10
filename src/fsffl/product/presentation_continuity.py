@@ -865,14 +865,16 @@ class PresentationContinuityStore:
         if any(not isinstance(value, str) or not value.strip() for value in identity):
             return None
         mode = raw.get("mode")
-        if mode not in ("qualified", "previous_forecast"):
+        if mode != "qualified":
             return None
         try:
             contract = FutureForecastContract.model_validate(raw.get("forecast"))
         except (ValueError, TypeError):
             return None
         if (contract.evaluation_season != runtime.league_state.league.season
-                or any(row.year_index not in (2, 3) for row in contract.forecasts)):
+                or any(row.year_index not in (2, 3)
+                       or row.model_version != contract.forecast_model_version
+                       for row in contract.forecasts)):
             return None
         storage = raw.get("career_storage_fingerprint")
         if not isinstance(storage, str) or not storage.strip():

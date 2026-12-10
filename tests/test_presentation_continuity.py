@@ -1152,7 +1152,8 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
         FutureForecastContract, FuturePlayerHorizonForecast,
     )
     from fsffl.product.presentation_continuity import ANNUAL_FORECAST_SURFACE, AnnualForecastRelease
-    from fsffl.product.qualified_y23_authority import prepare_admitted_annual_forecast
+    from fsffl.product.qualified_y23_authority import VERSION, annual_owner_scope, select_annual_forecast
+    from fsffl.forecast.native_y23_distribution import NativeY23Distribution
 
     state = _state(datetime(2026, 11, 8, tzinfo=UTC))
     runtime = _runtime(state)
@@ -1170,7 +1171,14 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
         forecasts=tuple(row(y) for y in (2, 3, 4)),
         provenance={"raw_private_receipt": "must not be emitted"},
     )
-    selected = prepare_admitted_annual_forecast(None, runtime, incumbent, owns_state=lambda _: True)
+    candidate_rows = tuple(row(y).model_copy(update={"model_version": VERSION}) for y in (2, 3))
+    candidate = incumbent.model_copy(update={"forecast_model_version": VERSION, "forecasts": candidate_rows})
+    selected = replace(select_annual_forecast(
+        incumbent, candidate,
+        native_support={("p", r.year_index): NativeY23Distribution((r.central_expectation,), (1.0,), r.central_expectation)
+                        for r in candidate_rows},
+        exact_source_identity="fixture-owned",
+    ), owner_scope=annual_owner_scope(runtime))
     release = AnnualForecastRelease(selected, "current-fp", "career-fp", lambda _: True, "career-store-fp")
 
     def values(surface, fingerprint):
@@ -1222,7 +1230,7 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     assert observed.current_input_fingerprint == "current-fp"
     assert observed.career_input_fingerprint == "career-fp"
     assert observed.career_storage_fingerprint == "career-store-fp"
-    assert observed.contract.forecasts == (row(2), row(3))
+    assert observed.contract.forecasts == candidate_rows
     assert not observed.contract.provenance
     assert cold.load_annual_forecast_for_runtime(prior_runtime) is None
     assert cold.load_annual_forecast_for_runtime(replace(context, selected_team_id="b")) is None
@@ -1324,33 +1332,3 @@ def test_staging_does_not_evict_or_expose_unpublished_same_state_valuation():
     assert coordinator.published_record_for_input(published, "live") is None
 
 
-def test_shared_roster_fallback_uses_complete_existing_prior_rows_only():
-    from fsffl.forecast.future_contract import (
-        CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE as POINTS, FutureForecastContract, FuturePlayerHorizonForecast,
-    )
-    from fsffl.product.qualified_y23_authority import complete_incumbent_roster_pairs
-
-    def row(pid, year):
-        return FuturePlayerHorizonForecast(
-            player_id=pid, position="QB", evaluation_season=2026, year_index=year, target_season=2025+year,
-            central_expectation=100.0, scoring_coordinate=POINTS, model_version="existing",
-            source="prior-expanded",
-        )
-
-    base = FutureForecastContract(
-        evaluation_season=2026, scoring_coordinate=POINTS, forecast_model_version="existing",
-        forecast_source="existing", forecasts=(row("base", 2), row("base", 3)),
-    )
-    expanded = base.model_copy(update={"forecasts": tuple(
-        [row(p, y) for p in ("base", "qualified", "prior-extension", "outside") for y in (2, 3)]
-        + [row("partial", 2)]
-    )})
-    out = complete_incumbent_roster_pairs(
-        base, expanded, eligible_players=frozenset({"base", "qualified", "prior-extension", "partial"}),
-        admitted_players=frozenset({"qualified"}),
-    )
-    assert out.forecasts[:2] == base.forecasts
-    assert set(out.player_ids) == {"base", "prior-extension"}
-    extra = out.rows_for_player("prior-extension")
-    assert {r.year_index for r in extra} == {2, 3}
-    assert all(r.evidence_path.startswith("y23:retained-incumbent:") for r in extra)

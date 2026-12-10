@@ -139,9 +139,11 @@ class TestQualifiedNativeY23Support(TestCase):
         self.assertEqual(cohort.contract.forecasts, saved.rows_for_player(player))
         self.assertEqual(cohort.fingerprint, selected.fingerprint)
         self.assertEqual(set(cohort.native_support), {(player, 2), (player, 3)})
-        fallbacks = selected.for_valuation(frozenset({fallback}))
-        self.assertEqual(fallbacks.contract.forecasts, saved.rows_for_player(fallback))
-        self.assertFalse(fallbacks.native_support)
+        self.assertEqual(selected.source_for(fallback, 2), "unavailable")
+        with self.assertRaisesRegex(ValueError, "does not cover"):
+            selected.for_valuation(frozenset({fallback}))
+        both = selected.for_valuation(frozenset({player, fallback}))
+        self.assertEqual(both.contract.forecasts, cohort.contract.forecasts)
         with self.assertRaisesRegex(ValueError, "does not cover"):
             selected.for_valuation(frozenset({"missing"}))
 
@@ -151,6 +153,5 @@ class TestQualifiedNativeY23Support(TestCase):
             prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
         scored = next(key for key in records if key.artifact_kind == ARTIFACT)
         records.pop(scored)
-        previous = prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
-        self.assertEqual(previous.mode, "previous_forecast")
-        self.assertEqual(previous.contract, incumbent)
+        with self.assertRaisesRegex(ValueError, "No canonical"):
+            prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)

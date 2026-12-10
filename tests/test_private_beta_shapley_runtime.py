@@ -2603,6 +2603,5 @@ def test_expanded_career_preparation_reads_same_owned_base_and_roster_rows() -> 
     assert all(c.uncertainty.evidence_path == "one-snapshot"
                for row in got.estimates for c in row.contributions[1:])
     assert all(c.provenance.model_version == VERSION for row in got.estimates for c in row.contributions[1:])
-    incomplete = select_annual_forecast(base, None, native_support={}, exact_source_identity=None)
-    with pytest.raises(ValueError, match="does not cover"):
-        _merge_candidate_inputs(**scope, selected_annual=incomplete)
+    with pytest.raises(ValueError, match="No canonical"):
+        select_annual_forecast(base, None, native_support={}, exact_source_identity=None)

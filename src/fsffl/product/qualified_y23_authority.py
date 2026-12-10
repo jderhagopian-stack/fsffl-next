@@ -23,7 +23,7 @@ from .qualified_y23_continuity import VERSION
 
 
 _HORIZONS = frozenset((2, 3))
-_SELECTION = "sitewide-annual-forecast-selection-v1"
+_SELECTION = "sitewide-annual-forecast-selection-v2"
 _LEGACY_EVIDENCE = "y23:retained-incumbent:"
 
 
@@ -50,8 +50,11 @@ class SelectedAnnualForecast:
         rows = tuple(row for row in self.contract.forecasts
                      if row.player_id in player_ids and row.year_index in _HORIZONS)
         represented = {(row.player_id, row.year_index) for row in rows}
-        if represented != {(pid, horizon) for pid in player_ids for horizon in _HORIZONS}:
-            raise ValueError("The selected annual Forecast does not cover this valuation cohort")
+        if not represented:
+            raise ValueError("The canonical annual Forecast does not cover this valuation cohort")
+        covered = {pid for pid, _ in represented}
+        if represented != {(pid, horizon) for pid in covered for horizon in _HORIZONS}:
+            raise ValueError("The canonical annual Forecast has an incomplete valuation pair")
         scoped_native = {key: value for key, value in self.native_support.items()
                          if key in represented}
         return AnnualValuationForecast(
@@ -67,17 +70,11 @@ class SelectedAnnualForecast:
                         if r.year_index == year_index), None)
         if row is None:
             return "unavailable"
-        return "qualified" if row.model_version == VERSION else "previous_forecast"
+        return "qualified" if row.model_version == VERSION else "unavailable"
 
 
 def _index(contract: FutureForecastContract):
     return {(row.player_id, row.year_index): row for row in contract.forecasts}
-
-
-def _label_incumbent(row: FuturePlayerHorizonForecast) -> FuturePlayerHorizonForecast:
-    if (row.evidence_path or "").startswith(_LEGACY_EVIDENCE):
-        return row
-    return row.model_copy(update={"evidence_path": _LEGACY_EVIDENCE + (row.evidence_path or "no-path")})
 
 
 def select_annual_forecast(
@@ -87,13 +84,11 @@ def select_annual_forecast(
     native_support: Mapping[tuple[str, int], NativeY23Distribution],
     exact_source_identity: str | None,
 ) -> SelectedAnnualForecast:
-    """Join without mixing forecasts for one player or substituting other years.
+    """Publish only modeled pairs from the owned Y2/Y3 policy.
 
-    Missing qualified State uses one preceding policy across consumers. Once
-    a candidate exists, a mismatched support or scoring coordinate instead
-    rejects the attempted publication; the existing generation remains intact.
-    The caller must supply the exact admitted artifact identity, not a UI
-    value or unverified request identifier.
+    Legacy scored sidecars may still contain old preview rows. Validate their
+    shape but never publish those rows as live forecasts or valuation inputs.
+    The preceding contract can supply other horizons and position validation.
     """
 
     if incumbent.scoring_coordinate != POINTS:
@@ -103,10 +98,7 @@ def select_annual_forecast(
     if qualified is None:
         if native_support or exact_source_identity:
             raise ValueError("Native support has no owned Forecast")
-        return SelectedAnnualForecast(
-            incumbent, "previous_forecast",
-            canonical_fingerprint(_SELECTION, "previous", incumbent.model_dump(mode="json")),
-        )
+        raise ValueError("No canonical Y2/Y3 Forecast is available for this State")
     if (
         not exact_source_identity or not exact_source_identity.strip()
         or qualified.forecast_model_version != VERSION
@@ -144,11 +136,8 @@ def select_annual_forecast(
             row_hashes.append(canonical_fingerprint(key, support.points, support.probabilities))
         elif not (row.evidence_path or "").startswith(_LEGACY_EVIDENCE):
             raise ValueError("Remaining annual rows must be explicitly labeled fallback")
-    combined = {
-        key: (_label_incumbent(row) if key[1] in _HORIZONS else row)
-        for key, row in base.items()
-    }
-    combined.update(admitted)
+    combined = {key: row for key, row in base.items() if key[1] not in _HORIZONS}
+    combined.update({key: admitted[key] for key in approved_keys})
     contract = FutureForecastContract(
         evaluation_season=incumbent.evaluation_season,
         scoring_coordinate=incumbent.scoring_coordinate,
@@ -168,28 +157,6 @@ def select_annual_forecast(
                               contract.model_dump(mode="json"), row_hashes),
         MappingProxyType(dict(native_support)),
     )
-
-
-def complete_incumbent_roster_pairs(
-    incumbent: FutureForecastContract, expanded: FutureForecastContract,
-    *, eligible_players: frozenset[str], admitted_players: frozenset[str],
-) -> FutureForecastContract:
-    """Add only complete prior-model roster pairs absent from both authorities."""
-    if (expanded.evaluation_season != incumbent.evaluation_season
-            or expanded.scoring_coordinate != incumbent.scoring_coordinate):
-        raise ValueError("Expanded prior roster forecast does not match annual scoring")
-    existing = set(incumbent.player_ids) | admitted_players
-    candidates = eligible_players - existing
-    rows = _index(expanded)
-    chosen = []
-    for pid in sorted(candidates):
-        pair = [rows.get((pid, y)) for y in sorted(_HORIZONS)]
-        if any(row is None for row in pair):
-            continue
-        if pair[0].position != pair[1].position or any(row.model_version == VERSION for row in pair):
-            raise ValueError("Expanded annual fallback must come from the previous model")
-        chosen.extend(_label_incumbent(row) for row in pair)
-    return incumbent.model_copy(update={"forecasts": (*incumbent.forecasts, *chosen)})
 
 
 def annual_owner_scope(runtime) -> str | None:

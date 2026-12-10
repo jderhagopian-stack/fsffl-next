@@ -40,13 +40,13 @@ def test_one_selection_preserves_exact_approved_forecasts_and_all_other_horizons
     got = select_annual_forecast(incumbent, qualified, native_support=support, exact_source_identity="snapshot")
     assert got.mode == "qualified"
     assert got.source_for("A", 2) == "qualified"
-    assert got.source_for("B", 2) == got.source_for("C", 3) == "previous_forecast"
+    assert got.source_for("B", 2) == got.source_for("C", 3) == "unavailable"
     assert got.source_for("No data", 3) == "unavailable"
     assert got.source_for("A", 4) is None
     by_id = {(r.player_id, r.year_index): r for r in got.contract.forecasts}
     assert by_id["A", 2] == qualified.forecasts[0]
-    assert by_id["B", 3] == qualified.forecasts[3]
-    assert by_id["C", 2].evidence_path.startswith("y23:retained-incumbent:")
+    assert ("B", 3) not in by_id and ("C", 2) not in by_id
+    assert got.for_valuation(frozenset({"A", "B", "C"})).contract.player_ids == ("A",)
     assert all(by_id[r.player_id, 4] == r for r in incumbent.forecasts if r.year_index == 4)
     # The same point means with different risk cannot reuse valuation caches.
     changed = {**support, ("A", 2): native(102.0, 0.4)}
@@ -59,11 +59,10 @@ def test_one_selection_preserves_exact_approved_forecasts_and_all_other_horizons
     ).fingerprint
 
 
-def test_unqualified_snapshot_uses_one_explicit_prior():
+def test_unqualified_snapshot_does_not_reactivate_previous_model():
     incumbent = contract([row("A", y) for y in (2, 3)])
-    got = select_annual_forecast(incumbent, None, native_support={}, exact_source_identity=None)
-    assert got.contract is incumbent
-    assert got.mode == got.source_for("A", 2) == got.source_for("A", 3) == "previous_forecast"
+    with pytest.raises(ValueError, match="No canonical"):
+        select_annual_forecast(incumbent, None, native_support={}, exact_source_identity=None)
     with pytest.raises(ValueError, match="no owned Forecast"):
         select_annual_forecast(incumbent, None, native_support={}, exact_source_identity="stale")
 
