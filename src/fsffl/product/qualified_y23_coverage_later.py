@@ -75,7 +75,12 @@ def attach_archived_later_components(*, persistence, context, current_later, car
     if not wanted:
         return current_later
     recovery = {**raw, "estimates": [r for r in raw["estimates"] if r["player_id"] in wanted]}
-    recovery["player_count"] = len(recovery["estimates"])
+    recovered_ids = {row["player_id"] for row in recovery["estimates"]}
+    recovery["player_count"] = len(recovered_ids)
+    recovery["player_input_assumptions"] = {
+        player_id: note for player_id, note in raw.get("player_input_assumptions", {}).items()
+        if player_id in recovered_ids
+    }
     for private_key in [k for k in recovery if k.startswith("_")]:
         del recovery[private_key]
     if not recovery["estimates"]:

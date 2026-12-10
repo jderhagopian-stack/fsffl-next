@@ -8,6 +8,7 @@ from fsffl.persistence.session import (
     PUBLISHED_GENERATION_SCOPE_KIND,
 )
 from fsffl.product import qualified_y23_coverage_later as mod, p0_live_candidate_runtime
+from fsffl.value.career_forward_intrinsic import CareerForwardIntrinsicShadowContract
 from fsffl.product.presentation_continuity import MARKET_VALUE_LENSES_ROSTERED_SURFACE, _surface_key
 
 
@@ -44,14 +45,22 @@ def test_archive_fills_only_missing_owned_later_evidence_and_checks_exact_public
                    _career_expansion_complete=True, _career_source_manifest=manifest,
                    _career_complete_input_fingerprint=canonical_fingerprint(
                        "career-complete-live-inputs-v1",dependency,manifest["digest"]),
-                   evaluation_season=2026, estimates=[{"player_id":s} for s in ("old","new","unowned")])
+                   evaluation_season=2026,
+                   player_input_assumptions={"old":"Prior input", "new":"Archived low confidence",
+                                             "unowned":"Unrelated input"},
+                   estimates=[{"player_id":s} for s in ("old","new","unowned")])
     records[old_key] = NS(key=old_key,payload=payload,reusable=True)
     archive = dict(legacy_generation=generation,surface_hash=view_hash,storage=storage,
                    dependency=dependency,input=input_fp,runtime_key=runtime_hash)
 
     def validate(recovery):
         assert len(recovery["estimates"]) == 1 and recovery["estimates"][0]["player_id"]=="new"
-        return NS(evaluation_season=2026,estimates=tuple(NS(**r) for r in recovery["estimates"]))
+        assert recovery["player_input_assumptions"] == {"new":"Archived low confidence"}
+        # Use the real parent validator while stubbing the unrelated nested row economics.
+        candidate = CareerForwardIntrinsicShadowContract.model_construct(
+            **{**recovery, "estimates": tuple(NS(**r) for r in recovery["estimates"])}
+        )
+        return candidate.validate_contract()
 
     monkeypatch.setattr(mod,"CareerForwardIntrinsicShadowContract",NS(model_validate=validate))
     live=NS(evaluation_season=2026,estimates=(NS(player_id="old"),),input_fingerprint="live",
