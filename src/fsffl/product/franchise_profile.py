@@ -129,9 +129,7 @@ def _annual(state, future):
     players = {p.player_id: p for p in state.players}
     # Dynasty Outlook measures currently owned players, not today's fantasy
     # active roster. NFL availability and role are reflected in the forecasts.
-    active = {t.team_id: tuple(x.player_id for x in t.roster if x.player_id in players
-                              and players[x.player_id].position.value in ("QB", "RB", "WR", "TE"))
-              for t in state.team_states}
+    active = {t.team_id: tuple(x.player_id for x in t.roster) for t in state.team_states}
     rostered = set().union(*map(set, active.values()))
     results = {}
     for idx in (2, 3):
