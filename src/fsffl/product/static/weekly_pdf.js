@@ -162,7 +162,7 @@
   function annualGroups(article, doc) {
     const copy = doc.importNode(article, true);
     copy.querySelectorAll('details').forEach(node => {node.hidden = false; node.open = true;});
-    copy.querySelectorAll('button,.ledger-filter,.franchise-compare,.scorecard-switch,[data-feature-link]').forEach(node => node.remove());
+    copy.querySelectorAll('button,.annual-export-controls,.ledger-filter,.franchise-compare,.scorecard-switch,[data-feature-link]').forEach(node => node.remove());
     return [...copy.children].map(section => {
       const heading = section.querySelector(':scope > .kicker');
       const title = heading?.textContent.trim() || 'Trade Annual';
