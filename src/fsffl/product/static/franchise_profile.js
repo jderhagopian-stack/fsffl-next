@@ -67,15 +67,18 @@
       missing>1?number(missing)+' rostered players have no forecast.':'All rostered players covered.';
     const risk=Number.isInteger(y.rank_from)&&y.rank_from!==y.rank_to?
       '<p>Rank range: #'+esc(y.rank_from)+'–#'+esc(y.rank_to)+' in the coverage test.</p>':'';
+    const labelReady=['Sustained Contender','Ascending','Stable','Declining'].includes(team.dynasty.label);
+    const sensitivity=team.dynasty.provisional&&labelReady?
+      '<p>Missing forecasts on this roster or elsewhere in the league could change the outlook label. This does not mean the forecasts are out of date.</p>':'';
     const loss=y.depth_test_name?'<p>Without '+esc(y.depth_test_name)+': '+
       (Number.isFinite(y.starter_loss)?esc(number(y.starter_loss))+' fewer projected points.':'no covered legal replacement lineup.')+'</p>':'';
     return '<div class="fp-lineup-heading"><h4>'+esc(y.year)+' projected lineup</h4>'+
       (starters.length?'<small>PTS</small>':'')+'</div>'+
       (starters.length?lineupRows(starters):'<p>No complete projected lineup.</p>')+
-      '<details class="fp-lineup-disclosure"><summary>Coverage &amp; lineup risk</summary><p>'+esc(coverage)+'</p>'+risk+loss+
-      '<p>Draft flexibility: '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></details>'+
       (starters.length?'<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench</span><span>Hide Bench</span></summary>'+
-        (bench.length?lineupRows(bench,true):'<p>No additional rostered players have a forecast.</p>')+'</details>':'');
+        (bench.length?lineupRows(bench,true):'<p>No additional rostered players have a forecast.</p>')+'</details>':'')+
+      '<details class="fp-lineup-disclosure fp-coverage-disclosure"><summary>Coverage details</summary><p>'+esc(coverage)+'</p>'+risk+sensitivity+loss+
+      '<p>Draft flexibility: '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></details>';
   }
   function renderHq(team,profile){
     const d=team.dynasty, count=profile.teams.length;
@@ -84,9 +87,7 @@
       '<small class="fp-coverage">'+esc(y.comparable)+' of '+esc(count)+' teams ranked</small>':'';
     return '<section class="fp-section fp-hq" aria-label="Dynasty outlook"><header><small>DYNASTY OUTLOOK</small><span>As of '+
       esc(profile.as_of.slice(0,10))+'</span></header><h3>'+esc(d.label)+'</h3>'+
-      '<div class="fp-outlook-meta">'+
-      (profile.future_source?.label?'<p>'+esc(profile.future_source.label)+'</p>':'')+
-      (d.provisional?'<small class="fp-provisional">Provisional</small>':'')+'</div>'+
+      (profile.future_source?.label?'<p class="fp-outlook-source">'+esc(profile.future_source.label)+'</p>':'')+
       (d.years.length?'<div class="fp-rank-grid">'+d.years.map((y,i)=>
         '<button type="button" data-fp-year="'+i+'" aria-controls="'+id+'" aria-expanded="false">'+
         '<span class="fp-year-top"><small>'+esc(y.year)+'</small><strong>'+
