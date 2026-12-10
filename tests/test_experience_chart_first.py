@@ -183,3 +183,49 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     })().catch(error=>{console.error(error);process.exitCode=1;});
     """
     subprocess.run([node, "-e", script], cwd=static, check=True)
+
+
+def test_franchise_production_reads_aligned_actuals_plus_ros_without_preseason_fallback():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node unavailable")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    subprocess.run([node, "-e", r"""
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const window={fsfflMobile:{esc:String}};
+const document={querySelector:()=>null,createElement:()=>({}),head:{appendChild(){}}};
+const state={context:{state_id:'state',team_id:'team'}};
+const global={window,document,state};
+vm.createContext(global);
+vm.runInContext(fs.readFileSync('my_team_dashboard.js','utf8'),global);
+vm.runInContext(`
+const lamb={player_id:'lamb',full_name:'CeeDee Lamb',position:'WR',roster_slot:'WR',projected_starter:true,
+  season_fantasy_points_projection:214.1,forecasts:[{metric:'fantasy_points',horizon:'season',distribution:{mean:214.1}}]};
+const lamar={player_id:'lamar',full_name:'Lamar Jackson',position:'QB',roster_slot:'IR',projected_starter:false,
+  season_fantasy_points_projection:328.1,forecasts:[{metric:'fantasy_points',horizon:'season',distribution:{mean:328.1}}]};
+const view={team_id:'team',display_name:'Hurts So Good',publication_generation_id:'pub',context:{league_state_id:'state'},players:[lamb,lamar]};
+Object.assign(fsfflMyTeamState,{view,franchisePublicationGenerationId:'pub',franchiseRosterFilter:'all',rosterLens:'production',
+  currentPositionDepth:{league_state_id:'state',evidence_basis:'current_rest_of_season',completed_through_week:13,players:[
+    {team_id:'team',player_id:'lamb',season_outlook_points:308.40165847107005},
+    {team_id:'team',player_id:'lamar',season_outlook_points:81.08,participation_assumption:true},
+    {team_id:'other',player_id:'other',season_outlook_points:420},
+  ]}});
+const good=fsfflMyTeamState.currentPositionDepth;
+window.fsfflEdition={lineupField:(_view,rows,_key,metric)=>JSON.stringify({rows,metric})};
+`,global);
+const run=expr=>vm.runInContext(expr,global);
+assert.equal(run('myTeamProjectionNumber(lamb)'),214.1,'separate preseason observation must remain unchanged');
+assert.equal(run('franchiseNSSeasonProjection(lamb)'),308.40165847107005);
+assert.equal(run('franchiseNSSeasonProjection(lamar)'),81.08);
+assert.match(run('franchiseTalentBoard(view,false)'),/"value":308\.40165847107005/);
+assert.match(run('franchiseTalentBoard(view,false)'),/ROS assumed 0/);
+assert.match(run('franchiseNSRoster()'),/308\.4/);
+assert.match(run('franchiseNSRoster()'),/Actuals through Week 13/);
+assert.equal(run('franchiseNSSeasonProjection({player_id:"other"})'),null);
+run('fsfflMyTeamState.currentPositionDepth={...good,league_state_id:"other-state"}');
+assert.equal(run('franchiseNSSeasonProjection(lamb)'),null);
+run('fsfflMyTeamState.currentPositionDepth={...good,evidence_basis:"preseason_remaining_prior"}');
+assert.equal(run('franchiseNSSeasonProjection(lamb)'),null);
+run('fsfflMyTeamState.currentPositionDepth=good;fsfflMyTeamState.franchisePublicationGenerationId="other-pub"');
+assert.equal(run('franchiseNSSeasonProjection(lamb)'),null);
+"""], cwd=static, check=True)

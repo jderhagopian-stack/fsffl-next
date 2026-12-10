@@ -45,6 +45,7 @@ def test_roster_card_separates_three_indexes_and_raw_career_on_mobile():
     harness = r"""
 const assert=require('node:assert/strict');
 const franchiseNSPpg=()=>12,franchiseNSSeasonProjection=()=>204;
+const franchiseNSSeasonProjectionRow=()=>null,franchiseNSSeasonProjectionNote=()=>'';
 const franchiseNSPlayerRole=()=> 'Bench';
 const franchiseNSMarketDisplay=()=>'<strong>4,000</strong><small>40th pct</small>';
 const franchiseNSIntrinsicDisplay=()=>'<strong>5,000</strong><small>50th pct</small>';

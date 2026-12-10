@@ -113,13 +113,13 @@ window.fsfflEdition = (() => {
   function lineupField(view, rows, key, metric, hasStarters, group, rosterCeiling) {
     const ceiling = Number.isFinite(rosterCeiling) ? rosterCeiling :
       rows.reduce((max,{value})=>Number.isFinite(value)?Math.max(max,value):max,0);
-    function playerTile({p,value,overflow}) {
+    function playerTile({p,value,overflow,projectionNote}) {
       const position=p.position||'Unlisted';
       const role=p.projected_starter===true?'Starter · '+(p.projected_lineup_slot||position):
         (['IR','TAXI'].includes(p.roster_slot)?p.roster_slot:p.roster_slot==='BENCH'||hasStarters?'Bench':'Roster')+' · '+position;
       const share=Number.isFinite(value)&&ceiling>0?Math.min(100,Math.max(0,value)/ceiling*100):0;
       return '<button type="button" data-player-intelligence-id="'+esc(p.player_id)+'" data-pi-owner-team-id="'+esc(view.team_id)+'">'+
-        '<small>'+esc(role)+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
+        '<small>'+esc(role)+(key==='production'&&projectionNote?' · '+esc(projectionNote):'')+'</small><strong>'+esc(p.full_name)+'</strong><b>'+fmt(value,1)+(overflow&&Number.isFinite(value)?'+':'')+'</b>'+
         '<i aria-hidden="true" style="width:'+share+'%"></i></button>';
     }
     const starters=hasStarters&&group==='starters';
