@@ -372,6 +372,38 @@ def _release_current_contract_for_career(context, contract) -> bool:
 
 
 
+def _published_later_components_for_cutover(context):
+    """Keep later-year Values from the exact previous same-State publication."""
+    from .foundation4_career_forward_runtime import (
+        CAREER_INTRINSIC_ARTIFACT_KIND, CAREER_INTRINSIC_SCOPE_KIND,
+        CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION, CAREER_FORWARD_INTRINSIC_MODEL_VERSION,
+    )
+    from .p0_live_candidate_runtime import valid_live_source_manifest
+
+    prior = _runtime_store.get(context.user_id)
+    if (not prior.publication_generation_id or prior.selected_team_id != context.selected_team_id
+            or prior.league_state is None or prior.league_state.state_id != context.league_state.state_id
+            or _persistence_store is None):
+        raise ValueError("Exact prior later-year Career publication is unavailable")
+    accepted = _published_career_record(prior)
+    if (accepted is None or accepted.status != IntrinsicBuildStatus.COMPLETED
+            or accepted.contract is None
+            or not _presentation_continuity.career_generation_hint_matches(prior, accepted)):
+        raise ValueError("Exact prior later-year Career valuation is unavailable")
+    artifact = _persistence_store.get_latest_reusable_artifact(
+        artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND, scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
+        scope_id=prior.league_state.league.league_id,
+        model_version=f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}",
+    )
+    payload = artifact.payload if artifact is not None and artifact.reusable else {}
+    manifest = payload.get("_career_source_manifest")
+    if (payload.get("_foundation4_dependency_fingerprint") != accepted.intrinsic_input_fingerprint
+            or payload.get("input_fingerprint") != accepted.contract.input_fingerprint
+            or not valid_live_source_manifest(manifest)):
+        raise ValueError("The saved later-year Career components do not match the incumbent publication")
+    return accepted.contract, manifest
+
+
 _expanded_long_term_reuse = (LongTermIntrinsicReuse(_persistence_store)
                              if _persistence_store is not None else None)
 
@@ -383,6 +415,7 @@ _career_intrinsic_loader = CareerIntrinsicLoader(
     ),
     persistence_store=_persistence_store,
     current_intrinsic_release_callback=_release_current_contract_for_career,
+    published_later_components_loader=_published_later_components_for_cutover,
     expanded_career_contract_loader=lambda context, frozen: (
         build_dynamic_rostered_career_contract(
             context,
