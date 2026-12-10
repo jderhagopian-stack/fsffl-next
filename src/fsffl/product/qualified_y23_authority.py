@@ -46,6 +46,8 @@ class SelectedAnnualForecast:
 
     owner_scope: str | None = None
     approved_expanded_year_one: tuple[ForecastObservation, ...] = field(default=(), repr=False)
+    coverage_later_archive: Mapping[str, str] | None = field(default=None, repr=False)
+    coverage_revision: bool = False
 
     def for_valuation(self, player_ids: frozenset[str]) -> AnnualValuationForecast:
         """Restrict to an existing valuation cohort without choosing new rows."""
@@ -59,6 +61,8 @@ class SelectedAnnualForecast:
             raise ValueError("The canonical annual Forecast has an incomplete valuation pair")
         scoped_native = {key: value for key, value in self.native_support.items()
                          if key in represented}
+        if scoped_native.keys() != represented:
+            raise ValueError("Canonical valuation cohort lacks exact native forecast support")
         return AnnualValuationForecast(
             self.contract.model_copy(update={"forecasts": rows}),
             MappingProxyType(scoped_native),
@@ -200,14 +204,24 @@ def prepare_admitted_annual_forecast(
     scope = annual_owner_scope(runtime)
     if scope is None or not owns_state(runtime):
         return None
+    locator_key = None
+    locator = None
+    if prior_published_fingerprint is not None and persistence is not None:
+        from .qualified_y23_coverage_authority import prepare_coverage_revision
+
+        locator_key = _source_locator_key(runtime, prior_published_fingerprint)
+        locator = persistence.get_reusable_artifact(locator_key)
+        coverage = prepare_coverage_revision(
+            persistence, runtime, prior_published_fingerprint, previous=locator, owns_state=owns_state,
+        )
+        if coverage is not None:
+            return coverage
     replay = rehydrate_owned_y23_native_support(
         persistence, runtime, require_complete_if_present=True,
     )
     reused = False
-    if replay is None and prior_published_fingerprint is not None and persistence is not None:
-        locator_key = _source_locator_key(runtime, prior_published_fingerprint)
-        locator = persistence.get_reusable_artifact(locator_key)
-        if locator is not None and locator.key == locator_key and locator.reusable:
+    if replay is None and locator is not None:
+        if locator.key == locator_key and locator.reusable:
             binding = locator.payload.get("binding")
             if not isinstance(binding, dict):
                 raise ValueError("The published annual Forecast locator is invalid")

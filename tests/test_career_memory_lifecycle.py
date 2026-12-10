@@ -723,6 +723,7 @@ def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_ma
         return object() if exact["input"] else None
     ns = dict(os=os, _qualified_y23_enabled=lambda user: user == "owner",
               _presentation_continuity=NS(annual_publication_hint=lambda _: exact["published"]),
+              read_coverage_capsule=lambda *_: None,
               _persistence_store=object(), read_exact_owned_y23=receipt,
               load_prequalified_y23_input=intake)
     pending = function("src/fsffl/product/persistent_webapp.py", "_shared_annual_cutover_pending", ns)

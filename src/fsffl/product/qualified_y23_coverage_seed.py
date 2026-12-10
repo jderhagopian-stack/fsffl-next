@@ -1,0 +1,182 @@
+"""One-shot, owner-bound transport for an additive forecast coverage correction.
+
+No player rows travel in source control. Only the normalized append-only delta
+is transferred; the prior approved inputs are read through their existing
+publication locator. Operators retain actual source receipts separately.
+"""
+from dataclasses import asdict, replace
+from datetime import datetime, timedelta
+import base64
+import gzip
+import hashlib
+import hmac
+from io import BytesIO
+import json
+import os
+
+from fsffl.forecast.nflverse_weekly_workload import HEX64, Workload, WorkloadCapture
+from fsffl.persistence.contracts import canonical_fingerprint, utc_now
+
+from .qualified_y23_continuity import enabled
+from .qualified_y23_expansion import prepare_qualified_coverage_expansion
+from .qualified_y23_provider import AnnualAnchor, QualifiedIdentity, offense_scoring_policy
+
+DELTA_ENV = "FSFFL_Y23_COVERAGE_DELTA_B64"
+DELTA_SHA_ENV = "FSFFL_Y23_COVERAGE_DELTA_SHA256"
+VERSION = "fsffl-y23-additive-coverage-delta-v1"
+_MAX_ENCODED = 48 * 1024
+_MAX_RAW = 384 * 1024
+_SCOPE_FIELDS = frozenset(("owner_fingerprint", "league_id", "state_id",
+                            "season", "completed_week", "scoring_sha256",
+                            "prior_forecast_fingerprint", "expires_at"))
+_BODY_FIELDS = frozenset(("version", "scope", "source_decision_sha256", "parent_receipt",
+                           "capture", "identities", "anchors", "observed_at", "later_archive"))
+_ARCHIVE_FIELDS = frozenset(("legacy_generation", "surface_hash", "storage", "dependency", "input", "runtime_key"))
+_CAPTURE_FIELDS = frozenset(("season", "completed_week", "asset_sha256",
+                              "final_games_receipt_sha256", "game_count",
+                              "player_week_rows", "players"))
+
+
+def _validate_scope(scope):
+    if set(scope) != _SCOPE_FIELDS:
+        raise ValueError("Coverage capsule must declare exact owner, State and publication scope")
+    for name in ("owner_fingerprint", "scoring_sha256", "prior_forecast_fingerprint"):
+        if not isinstance(scope[name], str) or not HEX64.fullmatch(scope[name]):
+            raise ValueError("Coverage scope requires exact fingerprint bindings")
+    for name in ("league_id", "state_id"):
+        if not isinstance(scope[name], str) or not scope[name].strip() or len(scope[name]) > 160:
+            raise ValueError("Invalid coverage league or State")
+    if (type(scope["season"]) is not int or scope["season"] != 2026
+            or type(scope["completed_week"]) is not int
+            or not 1 <= scope["completed_week"] <= 18):
+        raise ValueError("Invalid coverage season or completed week")
+    until = datetime.fromisoformat(scope["expires_at"])
+    if until.tzinfo is None or until.utcoffset() is None:
+        raise ValueError("Coverage capsule expiry must have a timezone")
+    return until
+
+
+def _validate_archive(archive):
+    if archive is not None and (
+        not isinstance(archive, dict) or set(archive) != _ARCHIVE_FIELDS
+        or any(not isinstance(value, str) or not HEX64.fullmatch(value)
+               for value in archive.values())
+    ):
+        raise ValueError("Coverage archive requires exact prior publication proofs")
+
+
+def build_coverage_capsule(
+    parent, observed: WorkloadCapture, new_identities, new_anchors, *,
+    verified_observed_at, authorized_scope, source_decision_sha256, later_archive=None,
+):
+    """Operator only: validate the whole qualified capture before trimming it."""
+    _validate_archive(later_archive)
+    until = _validate_scope(authorized_scope)
+    now = utc_now()
+    if not now < until <= now + timedelta(days=2):
+        raise ValueError("Coverage capsule expiry is outside its bounded window")
+    if not HEX64.fullmatch(source_decision_sha256):
+        raise ValueError("Coverage data is missing its verified source decision")
+    if ((authorized_scope["season"], authorized_scope["completed_week"],
+         authorized_scope["scoring_sha256"]) !=
+            (observed.season, observed.completed_week, parent.receipt.scoring_sha256)):
+        raise ValueError("Coverage capsule scope and football coordinate disagree")
+    if verified_observed_at > now:
+        raise ValueError("Future-dated coverage observation")
+    prepare_qualified_coverage_expansion(
+        parent, observed, new_identities, new_anchors, verified_observed_at=verified_observed_at,
+    )
+    candidates = {(x.gsis_id, x.position) for x in new_identities}
+    capture = replace(observed, players=tuple(w for w in observed.players if (w.gsis_id, w.position) in candidates))
+    content = {
+        "version": VERSION, "scope": authorized_scope, "source_decision_sha256": source_decision_sha256,
+        "parent_receipt": canonical_fingerprint(parent.receipt.dump()),
+        "capture": asdict(capture), "identities": [asdict(x) for x in new_identities],
+        "anchors": [asdict(x) for x in new_anchors], "observed_at": verified_observed_at.isoformat(),
+        "later_archive": later_archive,
+    }
+    raw = json.dumps(content, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    compressed = gzip.compress(raw, mtime=0)
+    envelope = base64.b64encode(compressed).decode("ascii")
+    if len(raw) > _MAX_RAW or len(envelope) > _MAX_ENCODED:
+        raise ValueError("Coverage capsule exceeds bounded transport")
+    return envelope, hashlib.sha256(compressed).hexdigest()
+
+
+def _decode(value, checksum):
+    if len(value) > _MAX_ENCODED or not HEX64.fullmatch(checksum):
+        raise ValueError("Invalid coverage transport digest or size")
+    try:
+        compressed = base64.b64decode(value, validate=True)
+        if not hmac.compare_digest(hashlib.sha256(compressed).hexdigest(), checksum):
+            raise ValueError("Coverage capsule digest mismatch")
+        with gzip.GzipFile(fileobj=BytesIO(compressed)) as stream:
+            raw = stream.read(_MAX_RAW + 1)
+    except (OSError, EOFError) as exc:
+        raise ValueError("Invalid coverage transport compression") from exc
+    if len(raw) > _MAX_RAW:
+        raise ValueError("Coverage capsule exceeds bounded decoded size")
+    body = json.loads(raw)
+    if (not isinstance(body, dict) or set(body) != _BODY_FIELDS or body["version"] != VERSION
+            or not HEX64.fullmatch(body["source_decision_sha256"])
+            or not HEX64.fullmatch(body["parent_receipt"])):
+        raise ValueError("Unqualified coverage capsule")
+    _validate_scope(body["scope"])
+    _validate_archive(body["later_archive"])
+    if (set(body["capture"]) != _CAPTURE_FIELDS
+            or not all(isinstance(x, list) for x in (
+                body["capture"]["players"], body["identities"], body["anchors"],
+            ))
+            or not 1 <= len(body["identities"]) <= 2000
+            or len(body["capture"]["players"]) != len(body["identities"])
+            or len(body["anchors"]) != len(body["identities"]) * 2):
+        raise ValueError("Invalid coverage delta population")
+    return body
+
+
+def read_coverage_capsule(runtime, prior_published_fingerprint):
+    """Initial admission only. Durable replay never requires the launch secrets."""
+    if runtime.league_state is None or not prior_published_fingerprint or not enabled(runtime.user_id):
+        return None
+    value, sha = os.getenv(DELTA_ENV), os.getenv(DELTA_SHA_ENV)
+    if not value or not sha:
+        return None
+    body = _decode(value, sha)
+    state = runtime.league_state
+    scope = body["scope"]
+    now = utc_now()
+    until = _validate_scope(scope)
+    observed_at = datetime.fromisoformat(body["observed_at"])
+    if (not now < until <= now + timedelta(days=2)
+            or observed_at.tzinfo is None or observed_at > now
+            or scope["owner_fingerprint"] != canonical_fingerprint(runtime.user_id)
+            or scope["league_id"] != state.league.league_id
+            or scope["state_id"] != state.state_id
+            or scope["season"] != state.league.season
+            or scope["completed_week"] != state.completed_through_week
+            or scope["prior_forecast_fingerprint"] != prior_published_fingerprint
+            or scope["scoring_sha256"] != offense_scoring_policy(state.league.rules)[0]):
+        return None
+    return body
+
+
+def materialize_coverage_capsule(parent, body):
+    """Rebuild a validated additive source from the exactly bound predecessor."""
+    if (body["parent_receipt"] != canonical_fingerprint(parent.receipt.dump())
+            or body["scope"]["scoring_sha256"] != parent.receipt.scoring_sha256):
+        raise ValueError("Coverage delta is not based on this immutable parent intake")
+    raw = body["capture"]
+    additions = tuple(Workload(**w) for w in raw["players"])
+    approved = {(i.gsis_id, i.position) for i in parent.identities}
+    if any((w.gsis_id, w.position) in approved for w in additions):
+        raise ValueError("Coverage delta cannot replace an approved workload row")
+    # A directly seeded parent may also hold unmatched raw workloads. They were
+    # not part of the approved model population; newly qualified evidence wins.
+    prior = tuple(w for w in parent.workload.players if (w.gsis_id, w.position) in approved)
+    combined = WorkloadCapture(**{**raw, "players": (*prior, *additions)})
+    identities = tuple(QualifiedIdentity(**x) for x in body["identities"])
+    anchors = tuple(AnnualAnchor(**x) for x in body["anchors"])
+    return prepare_qualified_coverage_expansion(
+        parent, combined, identities, anchors,
+        verified_observed_at=datetime.fromisoformat(body["observed_at"]),
+    )

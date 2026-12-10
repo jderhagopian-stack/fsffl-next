@@ -103,6 +103,7 @@ from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
     publish_owned_y23, read_exact_owned_y23)
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
 from .qualified_y23_authority import prepare_admitted_annual_forecast
+from .qualified_y23_coverage_seed import read_coverage_capsule
 from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
@@ -428,8 +429,16 @@ def _published_later_components_for_cutover(context):
             or payload.get("input_fingerprint") != contract.input_fingerprint
             or not valid_live_source_manifest(manifest)):
         raise ValueError("The saved later-year Career components do not match the published source")
-    return contract, manifest
+    selection = getattr(context, "working_annual_forecast", None)
+    archive = getattr(selection, "coverage_later_archive", None)
+    if archive is not None:
+        from .qualified_y23_coverage_later import attach_archived_later_components
 
+        contract = attach_archived_later_components(
+            persistence=_persistence_store, context=context, current_later=contract,
+            career_key=key, archive=archive,
+        )
+    return contract, manifest
 
 
 _expanded_long_term_reuse = (LongTermIntrinsicReuse(_persistence_store)
@@ -723,7 +732,9 @@ def _approved_expanded_year_one(context, selection):
     eligible = (frozenset(selection.contract.player_ids) & roster) - reference
     if not eligible:
         return ()
-    accepted, _ = _published_later_components_for_cutover(context)
+    archive_context = (replace(context, working_annual_forecast=selection)
+                       if getattr(selection, "coverage_later_archive", None) is not None else context)
+    accepted, _ = _published_later_components_for_cutover(archive_context)
     eligible &= frozenset(row.player_id for row in accepted.estimates)
     del accepted
     if not eligible:
@@ -809,6 +820,19 @@ def _prepare_working_annual_forecast(context):
         raise ValueError("Working annual Forecast selection was superseded")
     with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-year-one"):
         selection = replace(selection, approved_expanded_year_one=_approved_expanded_year_one(context, selection))
+    if getattr(selection, "coverage_revision", False):
+        from types import MappingProxyType
+
+        # The complete market/Charts contract and its fingerprint are already
+        # established. Keep native arrays only for the actual governed Current
+        # valuation cohort before the heavier Current/Career phases can overlap.
+        value_ids = career_reference_player_ids() | frozenset(
+            row.player_id for row in selection.approved_expanded_year_one
+        )
+        selection = replace(selection, native_support=MappingProxyType({
+            key: value for key, value in selection.native_support.items() if key[0] in value_ids
+        }))
+        release_unused_process_memory(label="coverage_valuation_scope")
     return _runtime_store.bind_working_annual_forecast(context, selection)
 
 
@@ -2623,14 +2647,16 @@ app.state.working_seed_pending = lambda published, synced: compatible_seed_pendi
 
 
 def _shared_annual_cutover_pending(context) -> bool:
-    """Only the configured owner's exact saved preview is eligible for launch."""
+    """Admit an exact first cutover or one correction to the served parent."""
     if (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
             or not _qualified_y23_enabled(context.user_id)
             or not context.publication_generation_id or not context.selected_team_id
             or context.league_state is None or context.forecast_evidence is None
-            or context.value_evidence is None or context.simulation_analytics is None
-            or _presentation_continuity.annual_publication_hint(context) is not None):
+            or context.value_evidence is None or context.simulation_analytics is None):
         return False
+    committed = _presentation_continuity.annual_publication_hint(context)
+    if committed is not None:
+        return read_coverage_capsule(context, committed[0]) is not None
     return (read_exact_owned_y23(_persistence_store, context) is not None
             and load_prequalified_y23_input(_persistence_store, context) is not None)
 
