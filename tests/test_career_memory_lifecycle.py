@@ -892,3 +892,69 @@ def test_flags_only_admit_cutover_and_cannot_reset_published_annual_authority(
     assert display(staged) == (True, canonical)
     assert trade(staged) is canonical
     assert store.get("owner") is served
+
+
+def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(monkeypatch):
+    from datetime import UTC, datetime
+    from fsffl.product import p0_live_candidate_runtime
+
+    state = NS(state_id="same", league=NS(league_id="league", season=2026, rules=object()),
+               as_of=datetime(2026, 12, 9, tzinfo=UTC))
+    served = NS(user_id="owner", league_state=state, publication_generation_id="legacy",
+                selected_team_id="team", working_annual_forecast=None)
+    candidate = NS(user_id="owner", league_state=state, publication_generation_id=None,
+                   selected_team_id="team", working_annual_forecast=object())
+    accepted = NS(input_fingerprint="legacy-contract")
+    manifest = {"qualified": "source"}
+    monkeypatch.setattr(p0_live_candidate_runtime, "valid_live_source_manifest", lambda x: x is manifest)
+    lookups = []
+    mode = ["correct"]
+    canonical_hint = [None]
+
+    def exact(key):
+        lookups.append(key.input_fingerprint)
+        if mode[0] == "missing":
+            return None
+        return NS(key=key, reusable=True, payload={
+            "_foundation4_dependency_fingerprint": ("legacy-dependency" if mode[0] == "correct"
+                                                    else "new-unpublished-dependency"),
+            "input_fingerprint": "legacy-contract",
+            "_career_source_manifest": manifest,
+        })
+
+    def storage(ctx):
+        return "legacy-slot" if ctx is served else "new-unpublished-slot"
+
+    def latest(**kwargs):
+        raise AssertionError("Retry must not use the newer unpublished Career artifact")
+
+    def restored(ctx, *, require_complete, canonical_record, verified_dependency_fingerprint):
+        assert ctx is served and require_complete
+        assert canonical_record.key.input_fingerprint == "legacy-slot"
+        assert verified_dependency_fingerprint == "legacy-dependency"
+        return (accepted if canonical_record.payload["_foundation4_dependency_fingerprint"]
+                == verified_dependency_fingerprint else None)
+
+    ns = dict(__package__="fsffl.product",
+              _runtime_store=NS(get=lambda _: candidate, published_context=lambda _: served),
+              _presentation_continuity=NS(same_league_annual_source_context=lambda x:x,
+                  load_annual_forecast_for_runtime=lambda _:None,
+                  annual_publication_hint=lambda _:canonical_hint[0],
+                  published_career_input_hint=lambda ctx:"legacy-dependency" if ctx is served else None),
+              _career_intrinsic_loader=NS(intrinsic_artifact_key_fingerprint=storage,
+                                          _restore_frozen_compatible=restored),
+              _persistence_store=NS(get_reusable_artifact=exact, get_latest_reusable_artifact=latest))
+    restore = function("src/fsffl/product/persistent_webapp.py", "_published_later_components_for_cutover", ns)
+    assert restore(candidate) == (accepted, manifest)
+    assert lookups == ["legacy-slot"]
+    mode[0] = "mismatch"
+    with pytest.raises(ValueError, match="do not match the published source"):
+        restore(candidate)
+    mode[0] = "missing"
+    with pytest.raises(ValueError, match="do not match the published source"):
+        restore(candidate)
+    canonical_hint[0] = ("forecast", "current", "canonical-career")
+    before = list(lookups)
+    with pytest.raises(ValueError, match="No canonical earlier publication"):
+        restore(candidate)
+    assert lookups == before

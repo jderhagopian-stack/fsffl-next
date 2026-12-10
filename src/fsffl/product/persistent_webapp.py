@@ -388,7 +388,7 @@ def _published_later_components_for_cutover(context):
     from .p0_live_candidate_runtime import valid_live_source_manifest
 
     prior = _presentation_continuity.same_league_annual_source_context(
-        _runtime_store.get(context.user_id))
+        _runtime_store.published_context(context.user_id))
     state, previous_state = context.league_state, prior.league_state
     if (not prior.publication_generation_id
             or previous_state is None or state is None or _persistence_store is None
@@ -401,30 +401,27 @@ def _published_later_components_for_cutover(context):
     model_version = f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}"
     if annual is not None:
         dependency = annual.career_input_fingerprint
-        key = ArtifactKey(CAREER_INTRINSIC_ARTIFACT_KIND, CAREER_INTRINSIC_SCOPE_KIND,
-                          state.league.league_id, annual.career_storage_fingerprint, model_version)
-        artifact = _persistence_store.get_reusable_artifact(key)
-        if artifact is not None and artifact.key != key:
-            artifact = None
-        contract = (_career_intrinsic_loader._restore_frozen_compatible(
-            prior, require_complete=True, canonical_record=artifact,
-            verified_dependency_fingerprint=dependency,
-        ) if artifact is not None else None)
+        storage = annual.career_storage_fingerprint
     else:
-        # The initial legacy-to-canonical publication is still exact same-State.
-        if (previous_state.state_id != state.state_id
+        # A damaged canonical publication is not a legacy publication.
+        # The initial legacy-to-canonical transition must be exact same-State.
+        if (_presentation_continuity.annual_publication_hint(prior) is not None
+                or previous_state.state_id != state.state_id
                 or prior.selected_team_id != context.selected_team_id):
             raise ValueError("No canonical earlier publication for these later-year components")
-        accepted = _published_career_record(prior)
-        if (accepted is None or accepted.status != IntrinsicBuildStatus.COMPLETED
-                or accepted.contract is None
-                or not _presentation_continuity.career_generation_hint_matches(prior, accepted)):
+        dependency = _presentation_continuity.published_career_input_hint(prior)
+        if not dependency:
             raise ValueError("Exact prior later-year Career valuation is unavailable")
-        dependency, contract = accepted.intrinsic_input_fingerprint, accepted.contract
-        artifact = _persistence_store.get_latest_reusable_artifact(
-            artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND, scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
-            scope_id=state.league.league_id, model_version=model_version,
-        )
+        # A private attempt can already have saved its Career result. Derive
+        # the legacy slot from the actually served context, never the latest.
+        storage = _career_intrinsic_loader.intrinsic_artifact_key_fingerprint(prior)
+    key = ArtifactKey(CAREER_INTRINSIC_ARTIFACT_KIND, CAREER_INTRINSIC_SCOPE_KIND,
+                      state.league.league_id, storage, model_version)
+    artifact = _persistence_store.get_reusable_artifact(key)
+    contract = (_career_intrinsic_loader._restore_frozen_compatible(
+        prior, require_complete=True, canonical_record=artifact,
+        verified_dependency_fingerprint=dependency,
+    ) if artifact is not None and artifact.key == key and artifact.reusable else None)
     payload = artifact.payload if artifact is not None and artifact.reusable else {}
     manifest = payload.get("_career_source_manifest")
     if (contract is None or payload.get("_foundation4_dependency_fingerprint") != dependency
