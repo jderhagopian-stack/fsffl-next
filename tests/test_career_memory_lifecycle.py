@@ -22,6 +22,8 @@ def function(path, name, namespace):
     namespace.setdefault("season_comparison_service", None)
     namespace.setdefault("_season_comparison_service", NS(prepare=lambda *args, **kwargs: None))
     namespace.setdefault("logging", logging)
+    namespace.setdefault("current_record_loader", None)
+    namespace.setdefault("_presentation_continuity", NS(annual_publication_hint=lambda ctx: None))
     namespace.setdefault("intrinsic_magnitude_coordinate", intrinsic_magnitude_coordinate)
     namespace.setdefault("reproject_published_intrinsic", reproject_published_intrinsic)
     tree = ast.parse(Path(path).read_text())
@@ -83,6 +85,12 @@ def test_startup_restores_without_scheduling_career(snapshot_exists, current_rea
         _prepare_presentation_for_user=forbidden,
         _promote_presentation_for_user=lambda *args:(calls.append('promote') or NS(publication_generation_id='new-generation')),
         _startup_restore_complete=Event(), _log_startup_runtime_readiness=lambda:None, _logger=logger)
+    ns['_presentation_continuity'].load_annual_forecast_for_runtime = lambda ctx: None
+    ns['_presentation_continuity'].annual_publication_hint = lambda ctx: None
+    ns['_published_annual_display'] = lambda ctx: (False, None)
+    ns['_restore_published_annual_values'] = function(
+        'src/fsffl/product/persistent_webapp.py', '_restore_published_annual_values', ns,
+    )
     ns['read_exact_owned_y23'] = read_exact_candidate
     ns['_saved_trade_annual_forecast'] = function(
         'src/fsffl/product/persistent_webapp.py', '_saved_trade_annual_forecast', ns,

@@ -745,7 +745,11 @@ def test_dynasty_route_does_not_deserialize_career_artifact_on_foreground_reques
     source = __import__("pathlib").Path("src/fsffl/product/foundation4_shadow_routes.py").read_text(encoding="utf-8")
     route = source.split('@app.get("/api/league/dynasty-position-rooms")', 1)[1].split("@app.get(FOUNDATION4_Y4_Y7_ENDPOINT)", 1)[0]
     assert "restore_compatible(" not in route
-    assert "coordinator.current(context)" in route
+    assert "read_record(context)" in route
+    reader = source.split("def read_record(context):", 1)[1].split("def _record(", 1)[0]
+    assert "career_record_loader(context)" in reader
+    assert "coordinator.current(context)" in reader
+    assert "restore" not in reader
     assert "presentation_payload_loader" in route
     assert "coordinator.request(context)" not in route
 

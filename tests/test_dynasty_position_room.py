@@ -507,7 +507,7 @@ def test_three_year_completed_state_lookup_cannot_touch_loader_or_fingerprints()
         forecast_coordinate_resolver=forbidden,
     )
     record = SimpleNamespace(league_state_id=state.state_id,
-        status=IntrinsicBuildStatus.COMPLETED, contract=object())
+        status=IntrinsicBuildStatus.COMPLETED, contract=object(), prospective_annual=False)
     key = ('owner', state.league.league_id, 'published-source')
     try:
         assert coordinator.completed_for_state(context) is None
@@ -524,7 +524,7 @@ def test_three_year_completed_state_lookup_cannot_touch_loader_or_fingerprints()
         assert coordinator.completed_for_state(context) is None  # never guess source identity
         coordinator._records.pop(('owner', state.league.league_id, 'other-source'))
         coordinator._records[key] = SimpleNamespace(league_state_id='older-state',
-            status=IntrinsicBuildStatus.COMPLETED, contract=object())
+            status=IntrinsicBuildStatus.COMPLETED, contract=object(), prospective_annual=False)
         assert coordinator.completed_for_state(context) is None
     finally:
         coordinator._executor.shutdown(wait=False)
