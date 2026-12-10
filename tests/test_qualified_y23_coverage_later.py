@@ -76,6 +76,22 @@ def test_archive_fills_only_missing_owned_later_evidence_and_checks_exact_public
         "old":"Current note",
         "new":"Archived input before the current-year update: Archived low confidence",
     }
+    original_validator = validate
+    def validate_reference(recovery):
+        assert [r["player_id"] for r in recovery["estimates"]] == ["new", "unowned"]
+        candidate = CareerForwardIntrinsicShadowContract.model_construct(
+            **{**recovery, "estimates": tuple(NS(**r) for r in recovery["estimates"])}
+        )
+        return candidate.validate_contract()
+
+    monkeypatch.setattr(mod,"CareerForwardIntrinsicShadowContract",NS(model_validate=validate_reference))
+    with_reference=mod.attach_archived_later_components(
+        persistence=scope,context=context,current_later=live,career_key=career_key,archive=archive,
+        reference_player_ids=frozenset({"unowned"}),
+    )
+    assert [x.player_id for x in with_reference.estimates]==["old","new","unowned"]
+    assert with_reference.player_coverage_failures == {}
+    monkeypatch.setattr(mod,"CareerForwardIntrinsicShadowContract",NS(model_validate=original_validator))
     with pytest.raises(ValueError,match="not published"):
         mod.attach_archived_later_components(persistence=scope,context=context,
             current_later=live,career_key=career_key,archive={**archive,"runtime_key":"f"*64})

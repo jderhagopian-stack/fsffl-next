@@ -104,6 +104,7 @@ from .qualified_y23_continuity import (enabled as _qualified_y23_enabled,
 from .qualified_y23_provider import QualifiedY23Provider, load_prequalified_y23_input
 from .qualified_y23_authority import prepare_admitted_annual_forecast
 from .qualified_y23_coverage_seed import read_coverage_capsule
+from .qualified_y23_coverage_authority import published_coverage_has_exact_archive
 from .qualified_y23_seed_env import compatible_seed_pending, stage_seed_capsule_from_env
 from .vnext_future_forecast_provider import (
     VNEXT_FORECAST_VERSION,
@@ -437,6 +438,7 @@ def _published_later_components_for_cutover(context):
         contract = attach_archived_later_components(
             persistence=_persistence_store, context=context, current_later=contract,
             career_key=key, archive=archive,
+            reference_player_ids=career_reference_player_ids(),
         )
     return contract, manifest
 
@@ -2656,7 +2658,17 @@ def _shared_annual_cutover_pending(context) -> bool:
         return False
     committed = _presentation_continuity.annual_publication_hint(context)
     if committed is not None:
-        return read_coverage_capsule(context, committed[0]) is not None
+        if read_coverage_capsule(context, committed[0]) is not None:
+            return True
+        if not published_coverage_has_exact_archive(_persistence_store, context, committed[0]):
+            return False
+        rostered = _presentation_continuity.load_for_runtime(
+            user_id=context.user_id, runtime=context,
+            surface=MARKET_VALUE_LENSES_ROSTERED_SURFACE, exact_only=True,
+        )
+        return ((rostered or {}).get("career_intrinsic") or {}).get("reason") == (
+            "Career display reference is incomplete"
+        )
     return (read_exact_owned_y23(_persistence_store, context) is not None
             and load_prequalified_y23_input(_persistence_store, context) is not None)
 
