@@ -5,8 +5,9 @@ def optimize_roster_expectations(
     league_state: LeagueState, points_by_player: dict[str, float], *, team_id: str,
     as_of: datetime, horizon: ForecastHorizon, excluded_player_ids: frozenset[str] = frozenset(),
     allow_unfilled_slots: bool = False, model_version: str = "next4-lineup-v3",
+    include_fantasy_reserve_slots: bool = False,
 ) -> OptimizedTeamLineup:
-    """Apply the same legal assignment to a caller's single-period Forecast means."""
+    """Assign legal starters; reserved slots are opt-in for the annual outlook."""
     if as_of.tzinfo is None:
         raise ValueError("as_of must be timezone-aware")
     if not team_id.strip() or not model_version.strip():
@@ -22,7 +23,8 @@ def optimize_roster_expectations(
     for entry in team_state.roster:
         if entry.player_id in excluded_player_ids:
             continue
-        if entry.slot in {RosterSlot.TAXI, RosterSlot.IR}:
+        if (not include_fantasy_reserve_slots
+                and entry.slot in {RosterSlot.TAXI, RosterSlot.IR}):
             unavailable.append(entry.player_id)
         else:
             active_roster_ids.append(entry.player_id)
