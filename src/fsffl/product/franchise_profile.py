@@ -19,6 +19,8 @@ from .franchise_profile_lineup import optimize_roster_expectations
 from .qualified_y23_continuity import display_y23_source
 
 VERSION = "franchise-profile-v1"
+# Preserve the response schema but reject profiles computed with slot-based eligibility.
+ARTIFACT_VERSION = "franchise-profile-v2-owned-roster"
 FEATURE_ENV = "FSFFL_FRANCHISE_PROFILE_BETA"
 LOG = logging.getLogger("fsffl.product.franchise_profile")
 
@@ -125,7 +127,11 @@ def _annual(state, future):
     if not (0 < slots <= 12 and len(teams) <= 32 and 6 * slots * (1 << slots) * entries <= 32_000_000):
         return {}
     players = {p.player_id: p for p in state.players}
-    active = {t.team_id: tuple(x.player_id for x in t.roster if x.slot.value not in ("IR","TAXI")) for t in state.team_states}
+    # Dynasty Outlook measures currently owned players, not today's fantasy
+    # active roster. NFL availability and role are reflected in the forecasts.
+    active = {t.team_id: tuple(x.player_id for x in t.roster if x.player_id in players
+                              and players[x.player_id].position.value in ("QB", "RB", "WR", "TE"))
+              for t in state.team_states}
     rostered = set().union(*map(set, active.values()))
     results = {}
     for idx in (2, 3):
@@ -143,7 +149,8 @@ def _annual(state, future):
                  if pid in players and players[pid].position in ceilings}}
         def opt(tid, m, excluded=frozenset()):
             return optimize_roster_expectations(state, m, team_id=tid, as_of=state.as_of,
-                    horizon=ForecastHorizon.MULTI_YEAR, excluded_player_ids=excluded, allow_unfilled_slots=True)
+                    horizon=ForecastHorizon.MULTI_YEAR, excluded_player_ids=excluded, allow_unfilled_slots=True,
+                    include_fantasy_reserve_slots=True)
         base, upside, out = {}, {}, {}
         for tid in teams:
             if tid not in active:
@@ -234,7 +241,7 @@ def _key(user_id, runtime):
     state=runtime.league_state
     return ArtifactKey(artifact_kind="runtime_franchise_profile",scope_kind="user_league_franchise_profile",
         scope_id=canonical_fingerprint(user_id,state.league.league_id,runtime.selected_team_id),
-        input_fingerprint=canonical_fingerprint(state.state_id,runtime.publication_generation_id),model_version=VERSION)
+        input_fingerprint=canonical_fingerprint(state.state_id,runtime.publication_generation_id),model_version=ARTIFACT_VERSION)
 
 
 def save_profile(persistence, user_id, runtime, future):
