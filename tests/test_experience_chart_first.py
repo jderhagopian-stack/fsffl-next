@@ -117,11 +117,21 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     let tag;
     const window={fsfflStudioEnabled:true};
     const state={context:{user_id:'u',state_id:'s',league_id:'l',publication_generation_id:'p',team_id:'1'}};
-    const HTMLElement=class {constructor(){this.dataset={layout:'hq'};this.isConnected=true;}closest(){return null;}};
+    const panel={hidden:true,innerHTML:''};
+    const buttons=Array.from({length:2},()=>({attrs:{},addEventListener(event,cb){assert.equal(event,'click');this.click=cb;},setAttribute(name,value){this.attrs[name]=value;}}));
+    const HTMLElement=class {
+      constructor(){this.dataset={layout:'hq'};this.isConnected=true;}
+      closest(){return null;}
+      querySelector(selector){return selector==='.fp-lineup-panel'?panel:null;}
+      querySelectorAll(selector){return selector==='[data-fp-year]'?buttons:[];}
+    };
     const customElements={define:(name,klass)=>tag=klass};
     const teams=Array.from({length:12},(_,i)=>({team_id:String(i+1),current:{label:'Contender'},
         dynasty:{label:'Incomplete comparison',provisional:true,years:[
-        {year:2027,rank:2,comparable:10,starters:[]},{year:2028,rank:3,comparable:12,starters:[]}]}}));
+        {year:2027,rank:2,comparable:10,forecasts_missing:1,starters:[{name:'Miller',slot:'QB',slot_index:1,points:20}],
+          bench:[{name:'Hart',position:'QB',points:10}]},
+        {year:2028,rank:3,comparable:12,starters:[{name:'Hart',slot:'QB',slot_index:1,points:30}],
+          bench:[{name:'Miller',position:'QB',points:18}]}]}}));
     const profile={status:'ready',as_of:'2026-12-06',league_id:'l',league_state_id:'s',
         publication_generation_id:'p',managed_team_id:'1',teams};
     const fetch=async()=>({ok:true,json:async()=>profile});
@@ -130,10 +140,30 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
 
     const host=new tag();await host.connectedCallback();
     const html=host.innerHTML;
-    assert(html.includes('#2 of 10</strong><small class="fp-coverage">10 of 12 teams ranked'));
+    assert(html.includes('#2 of 10'));
+    assert(html.includes('10 of 12 teams ranked'));
     assert(html.includes('#3 of 12'));
     assert(!html.includes('12 of 12 teams ranked'));
-    assert(html.includes('does not mean every rostered player'));
+    assert(!html.includes('projected lineup'));
+    assert.equal((html.match(/aria-expanded="false"/g)||[]).length,2);
+    assert(panel.hidden);
+    buttons[0].click();
+    assert(!panel.hidden);
+    assert.equal(buttons[0].attrs['aria-expanded'],'true');
+    assert(panel.innerHTML.includes('2027 projected lineup'));
+    assert(panel.innerHTML.includes('1 rostered player has no forecast.'));
+    assert.match(panel.innerHTML,/<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench<\/span>/);
+    assert(panel.innerHTML.indexOf('Miller')<panel.innerHTML.indexOf('See Bench'));
+    assert(panel.innerHTML.indexOf('Hart')>panel.innerHTML.indexOf('See Bench'));
+    buttons[1].click();
+    assert.equal(buttons[0].attrs['aria-expanded'],'false');
+    assert(panel.innerHTML.includes('2028 projected lineup'));
+    assert(panel.innerHTML.indexOf('Hart')<panel.innerHTML.indexOf('See Bench'));
+    assert(panel.innerHTML.indexOf('Miller')>panel.innerHTML.indexOf('See Bench'));
+    buttons[1].click();
+    assert(panel.hidden);
+    assert.equal(panel.innerHTML,'');
+    assert(buttons.every(button=>button.attrs['aria-expanded']==='false'));
 
     })().catch(error=>{console.error(error);process.exitCode=1;});
     """
