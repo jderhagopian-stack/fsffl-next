@@ -20,7 +20,7 @@ from .qualified_y23_continuity import display_y23_source
 
 VERSION = "franchise-profile-v1"
 # Preserve the response schema but reject profiles computed with slot-based eligibility.
-ARTIFACT_VERSION = "franchise-profile-v2-owned-roster"
+ARTIFACT_VERSION = "franchise-profile-v3-projected-bench"
 FEATURE_ENV = "FSFFL_FRANCHISE_PROFILE_BETA"
 LOG = logging.getLogger("fsffl.product.franchise_profile")
 
@@ -157,13 +157,23 @@ def _annual(state, future):
             missing = len(line.missing_forecast_player_ids)
             row = dict(year=y, expected_points=None, forecasts_missing=missing, active=len(active[tid]),
                        rank=None, rank_from=None, rank_to=None, comparable=None, starter_loss=None, depth_test_name=None,
-                       starters=[])
+                       starters=[], bench=[])
             out[tid] = row
             if line.unfilled_slots or not line.assignments:
                 continue
             row["expected_points"] = line.expected_points
             row["starters"] = [dict(slot=a.slot.value, slot_index=a.slot_index, name=players[a.player_id].full_name,
                                     points=a.expected_points) for a in line.assignments]
+            # Bench is the rest of this year's forecasted roster, not today's
+            # fantasy BENCH slots. Uncovered players stay in coverage notes.
+            position_order = {"QB": 0, "RB": 1, "WR": 2, "TE": 3}
+            row["bench"] = [
+                dict(position=players[pid].position.value, name=players[pid].full_name, points=means[pid])
+                for pid in sorted(
+                    line.bench_player_ids,
+                    key=lambda pid: (position_order.get(players[pid].position.value, 4), -means[pid], pid),
+                )
+            ]
             top = max(line.assignments, key=lambda a: a.expected_points)
             relief = opt(tid, means, frozenset((top.player_id,)))
             row["starter_loss"] = max(0., line.expected_points - relief.expected_points) if not relief.unfilled_slots else None

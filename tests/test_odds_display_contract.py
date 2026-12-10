@@ -64,7 +64,7 @@ const render=async()=>{
   assert.match(atlas.innerHTML,/Unavailable/);
   assert.doesNotMatch(atlas.innerHTML,/Playoff berth clinched/);
   const hq=new Profile(),stats=[{},{},{}],heading={};
-  Object.assign(hq,{dataset:{layout:'hq'},isConnected:true,hidden:true,closest:()=>({querySelector:()=>({
+  Object.assign(hq,{dataset:{layout:'hq'},isConnected:true,hidden:true,querySelector:()=>null,closest:()=>({querySelector:()=>({
       querySelector:()=>heading,querySelectorAll:()=>stats})})});
   await hq.connectedCallback();
   assert.deepEqual(stats.map(n=>n.textContent),['<0.1%','>99.9%','Unavailable']);

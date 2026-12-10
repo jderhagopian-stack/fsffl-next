@@ -92,10 +92,17 @@ def test_annual_reoptimizes_legal_lineup_no_foreign_scoring(runtime,future):
     assert {r["slot"]: r["name"] for r in a["starters"]}["QB"] == "qb1"
     assert "wr2" in {r["name"] for r in b["starters"]}
     assert "wr2" not in {r["name"] for r in a["starters"]}
+    assert "wr2" in {r["name"] for r in a["bench"]}
+    assert "wr2" not in {r["name"] for r in b["bench"]}
+    for year in (a, b):
+        assert {r["name"] for r in year["starters"]}.isdisjoint({r["name"] for r in year["bench"]})
+        assert all(r["position"] in {"QB", "RB", "WR", "TE"} for r in year["bench"])
     missing_taxi = future.model_copy(update={
         "forecasts": tuple(r for r in future.forecasts if r.player_id != "wr2")
     })
-    assert _annual(st, missing_taxi)[2028]["team:1"]["forecasts_missing"] == 1
+    missing_board = _annual(st, missing_taxi)[2028]["team:1"]
+    assert missing_board["forecasts_missing"] == 1
+    assert "wr2" not in {r["name"] for r in missing_board["bench"]}
 
     # This exception applies to the annual outlook, not current-year legality.
     from fsffl.forecast.models import ForecastHorizon
@@ -144,15 +151,16 @@ def test_profile_endpoint_default_off_auth_and_exact_generation(monkeypatch,runt
         assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
         save_profile(cache,runtime.user_id,runtime,future)
         # Older artifacts for the very same published generation were computed
-        # with IR/taxi exclusions and must not be returned on a restart.
+        # without a projected bench and must not be returned on a restart.
         current_key = _key("owner", runtime)
         saved = cache.records.pop(current_key)
-        stale_key = replace(current_key, model_version="franchise-profile-v1")
+        stale_key = replace(current_key, model_version="franchise-profile-v2-owned-roster")
         cache.records[stale_key] = replace(saved, key=stale_key)
         assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
         cache.records[current_key] = saved
         x=c.get(url,params=params,auth=auth)
         assert x.json()["status"]=="ready" and x.headers["Cache-Control"]=="private, no-store"
+        assert all("bench" in year for year in x.json()["teams"][0]["dynasty"]["years"])
         assert cache.writes==1 and store.get("owner") is runtime
         assert c.get(url,params={**params,"publication_generation_id":"old"},auth=auth).status_code==409
         assert c.get(url,params={**params,"state_id":"old"},auth=auth).status_code==409
