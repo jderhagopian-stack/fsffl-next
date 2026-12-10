@@ -143,6 +143,8 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     assert(html.includes('#2 of 10'));
     assert(html.includes('10 of 12 teams ranked'));
     assert(html.includes('#3 of 12'));
+    assert(html.includes('Incomplete comparison'));
+    assert(!html.includes('Provisional'));
     assert(!html.includes('12 of 12 teams ranked'));
     assert(!html.includes('projected lineup'));
     assert.equal((html.match(/aria-expanded="false"/g)||[]).length,2);
@@ -152,6 +154,8 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     assert.equal(buttons[0].attrs['aria-expanded'],'true');
     assert(panel.innerHTML.includes('2027 projected lineup'));
     assert(panel.innerHTML.includes('1 rostered player has no forecast.'));
+    assert(panel.innerHTML.indexOf('See Bench')<panel.innerHTML.indexOf('Coverage details'));
+    assert(!panel.innerHTML.includes('could change the outlook label'));
     assert.match(panel.innerHTML,/<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench<\/span>/);
     assert(panel.innerHTML.indexOf('Miller')<panel.innerHTML.indexOf('See Bench'));
     assert(panel.innerHTML.indexOf('Hart')>panel.innerHTML.indexOf('See Bench'));
@@ -164,6 +168,17 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     assert(panel.hidden);
     assert.equal(panel.innerHTML,'');
     assert(buttons.every(button=>button.attrs['aria-expanded']==='false'));
+
+    // Coverage can matter even if this team's roster is fully forecasted.
+    const dynasty=teams[0].dynasty;
+    dynasty.label='Sustained Contender';
+    Object.assign(dynasty.years[1],{forecasts_missing:0,rank_from:3,rank_to:6});
+    const other=new tag();await other.connectedCallback();
+    assert(!other.innerHTML.includes('Provisional'));
+    buttons[1].click();
+    assert(panel.innerHTML.includes('All rostered players covered.'));
+    assert(panel.innerHTML.includes('Rank range: #3–#6 in the coverage test.'));
+    assert(panel.innerHTML.includes('elsewhere in the league could change the outlook label'));
 
     })().catch(error=>{console.error(error);process.exitCode=1;});
     """

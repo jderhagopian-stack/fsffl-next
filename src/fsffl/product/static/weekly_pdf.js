@@ -134,7 +134,164 @@
     }
   }
 
-  window.fsfflSaveWeeklyPdf = async (article, button) => {
+
+  // Trade Annual has an unbounded ledger, not pre-paginated Weekly sections.
+  // Pack real measured blocks before rasterization; never scale a long ledger.
+  const annualPdfCss = `
+    html,body{padding:0;margin:0;background:${paper}}
+    .annual.annual-pdf{width:640px;height:960px;border:0;border-radius:0;overflow:visible;
+      background:#fff;padding:26px;font-size:14px;display:flex;flex-direction:column;box-sizing:border-box}
+    .annual-pdf .spread{padding:10px 0 0;border:0}
+    .annual-pdf .annual-cover{padding:34px 28px}
+    .annual-pdf .mast{font-size:84px}
+    .annual-pdf .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .annual-pdf .legs{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .annual-pdf .deal{margin:0 0 10px}
+    .annual-pdf .deal summary{list-style:none}
+    .annual-pdf .deal summary::-webkit-details-marker{display:none}
+    .annual-pdf .ranking{min-width:0}
+    .annual-pdf .pdf-block,.annual-pdf .pdf-body{display:flow-root;overflow-wrap:anywhere}
+    .annual-pdf .pdf-body,.annual-pdf .pdf-header,.annual-pdf .pdf-footer{flex-shrink:0}
+    .annual-pdf .pdf-block{margin-bottom:10px}
+    .annual-pdf .pdf-header,.annual-pdf .pdf-footer{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#495666}
+    .annual-pdf .pdf-header{border-bottom:1px solid #dce2e6;margin-bottom:12px;padding-bottom:8px}
+    .annual-pdf .pdf-footer{margin-top:auto;border-top:1px solid #dce2e6;padding-top:8px}
+    .annual-pdf .pdf-continuation{padding:8px 10px;margin:0 0 8px;background:#f1f4f6;font-weight:700}
+  `;
+
+  function annualGroups(article, doc) {
+    const copy = doc.importNode(article, true);
+    copy.querySelectorAll('details').forEach(node => {node.hidden = false; node.open = true;});
+    copy.querySelectorAll('button,.annual-export-controls,.ledger-filter,.franchise-compare,.scorecard-switch,[data-feature-link]').forEach(node => node.remove());
+    return [...copy.children].map(section => {
+      const heading = section.querySelector(':scope > .kicker');
+      const title = heading?.textContent.trim() || 'Trade Annual';
+      const atoms = [];
+      if (section.matches('.ledger,.scorecard,.features')) {
+        const direct = [...section.children];
+        const prefix = section.cloneNode(false);
+        for (const child of direct) {
+          if (child.matches('.deal')) {
+            atoms.push(child);
+          } else if (child.matches('.scorecard-panels')) {
+            for (const panel of child.children) atoms.push(...panel.children);
+          } else if (section.matches('.features') && child.matches('.grid')) {
+            atoms.push(...child.children);
+          } else if (child.matches('.latest')) {
+            atoms.push(child);
+          } else {
+            prefix.append(child);
+          }
+        }
+        if (section.matches('.ledger') && !atoms.length) {
+          const empty = doc.createElement('p');
+          empty.textContent = 'No completed trades this season.';
+          prefix.append(empty);
+        }
+        if (section.matches('.features') && !atoms.length) {
+          const empty = doc.createElement('p');
+          empty.textContent = 'The first story starts with the first trade.';
+          prefix.append(empty);
+        }
+        if (prefix.childNodes.length) atoms.unshift(prefix);
+      } else {
+        atoms.push(section);
+      }
+      return {title, atoms};
+    });
+  }
+
+  function packAnnualPages(article, doc) {
+    const pages = [];
+    const make = (title, continuation = false) => {
+      const page = doc.createElement('article');
+      page.className = 'annual annual-pdf';
+      const header = doc.createElement('div'), body = doc.createElement('div'), footer = doc.createElement('div');
+      header.className = 'pdf-header';
+      header.textContent = 'Trade Annual · ' + title + (continuation ? ' · Continued' : '');
+      footer.className = 'pdf-footer';
+      footer.textContent = 'FSFFL NEXT · ' + (pages.length + 1);
+      body.className = 'pdf-body';
+      page.append(header, body, footer);
+      doc.body.replaceChildren(page);
+      pages.push(page);
+      return {body, footer};
+    };
+    const add = (page, atom) => {
+      const block = doc.createElement('div');
+      block.className = 'pdf-block';
+      block.append(atom);
+      page.body.append(block);
+      if (page.body.getBoundingClientRect().bottom <= page.footer.getBoundingClientRect().top + 0.5 &&
+          page.footer.getBoundingClientRect().bottom <= 934.5) return true;
+      block.remove();
+      return false;
+    };
+    for (const {title, atoms} of annualGroups(article, doc)) {
+      if (!atoms.length) continue;
+      let page = make(title);
+      for (const atom of atoms) {
+        if (add(page, atom)) continue;
+        if (page.body.childNodes.length) page = make(title, true);
+        if (add(page, atom)) continue;
+        // An unusually long deal may continue at a content boundary, never
+        // through a clipped screenshot. Repeat only its deal identifier.
+        if (!atom.matches('.deal')) throw new Error('A Trade Annual section is too long; use Print instead.');
+        const label = atom.querySelector('.deal-heading')?.textContent.trim() || 'Deal';
+        const segments = [...atom.children].flatMap(part => part.matches('.legs') ? [...part.children] : [part]);
+        for (const [index, segment] of segments.entries()) {
+          const part = doc.createElement('div');
+          if (index) {
+            const identifier = doc.createElement('p');
+            identifier.className = 'pdf-continuation';
+            identifier.textContent = label + ' · Continued';
+            part.append(identifier);
+          }
+          part.append(segment);
+          if (add(page, part)) continue;
+          if (page.body.childNodes.length) page = make(title, true);
+          if (!add(page, part)) throw new Error('An individual trade entry is too long; use Print instead.');
+        }
+      }
+    }
+    return pages;
+  }
+
+  async function buildTradePdf(article, styles, onProgress) {
+    const draw = await loadRenderer();
+    const frame = document.createElement('iframe');
+    frame.title = 'Trade Annual PDF layout';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:640px;height:960px;border:none;';
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument;
+      const css = doc.createElement('style');
+      css.textContent = styles + annualPdfCss;
+      doc.head.append(css);
+      if (doc.fonts) await doc.fonts.ready;
+      const sections = packAnnualPages(article, doc);
+      if (!sections.length || sections.length > 128) throw new Error('The report has an unsupported page count.');
+      const pages = [];
+      for (const section of sections) {
+        onProgress(pages.length + 1, sections.length);
+        doc.body.replaceChildren(section);
+        const canvas = await draw(section, {backgroundColor:'#fff',logging:false,scale:2,width:640,height:960,
+          windowWidth:640,windowHeight:960,allowTaint:false,foreignObjectRendering:false});
+        try {
+          pages.push({width:canvas.width,height:canvas.height,jpeg:await jpegBytes(canvas)});
+        } finally {
+          canvas.width = canvas.height = 1;
+        }
+      }
+      return makePdf(pages);
+    } finally {
+      frame.remove();
+    }
+  }
+
+  async function savePdf(button, build, labelForLog) {
     if (button.disabled) return;
     button.disabled = true;
     const label = button.textContent;
@@ -143,18 +300,21 @@
     status.className = 'weekly-date weekly-pdf-status';
     status.style.textAlign = 'left';
     status.textContent = 'Preparing your PDF…';
+    button.parentElement.querySelector('.weekly-pdf-status')?.remove();
     button.after(status);
     try {
-      const file = await buildPdf(article, (page, count) => {
+      const file = await build((page, count) => {
         button.textContent = 'Preparing PDF · ' + page + '/' + count;
       });
       const href = URL.createObjectURL(file);
       if (lastDownload && lastDownload.isConnected) {
+        const priorStatus = lastDownload.nextElementSibling;
+        if (priorStatus?.matches('.weekly-pdf-status')) priorStatus.remove();
         lastDownload.replaceWith(lastDownload.originalButton);
       }
       if (lastDownload) URL.revokeObjectURL(lastDownload.href);
       const link = document.createElement('a');
-      link.className = 'weekly-print';
+      link.className = button.className;
       link.href = href;
       link.target = '_blank';
       link.rel = 'noopener';
@@ -164,12 +324,16 @@
       lastDownload = link;
       status.textContent = 'PDF ready. Open it to save or print.';
     } catch (error) {
-      console.warn('Weekly PDF export could not finish.', error);
-      status.textContent = 'PDF export didn’t finish. Tap Save PDF to retry.';
+      console.warn(labelForLog + ' PDF export could not finish.', error);
+      status.textContent = 'PDF export didn’t finish. Tap Save PDF to retry' + (labelForLog === 'Trade Annual' ? ' or use Print.' : '.');
     } finally {
       button.textContent = label;
       button.disabled = false;
       if (button.isConnected) button.addEventListener('click', () => status.remove(), {once:true, capture:true});
     }
-  };
+  }
+
+  window.fsfflSaveWeeklyPdf = (article, button) => savePdf(button, progress => buildPdf(article, progress), 'Weekly');
+  window.fsfflSaveTradePdf = (article, button, styles) =>
+    savePdf(button, progress => buildTradePdf(article, styles, progress), 'Trade Annual');
 })();
