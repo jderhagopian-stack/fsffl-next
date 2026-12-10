@@ -64,11 +64,18 @@ def test_archive_fills_only_missing_owned_later_evidence_and_checks_exact_public
 
     monkeypatch.setattr(mod,"CareerForwardIntrinsicShadowContract",NS(model_validate=validate))
     live=NS(evaluation_season=2026,estimates=(NS(player_id="old"),),input_fingerprint="live",
+            player_coverage_failures={"new":"missing later", "unowned":"untested"},
+            player_input_assumptions={"old":"Current note"},
             model_copy=lambda **kw:NS(**kw["update"]))
     result=mod.attach_archived_later_components(persistence=scope,context=context,
         current_later=live,career_key=career_key,archive=archive)
     assert [x.player_id for x in result.estimates]==["old","new"]
     assert result.estimates[0] is live.estimates[0]
+    assert result.player_coverage_failures == {"unowned":"untested"}
+    assert result.player_input_assumptions == {
+        "old":"Current note",
+        "new":"Archived input before the current-year update: Archived low confidence",
+    }
     with pytest.raises(ValueError,match="not published"):
         mod.attach_archived_later_components(persistence=scope,context=context,
             current_later=live,career_key=career_key,archive={**archive,"runtime_key":"f"*64})

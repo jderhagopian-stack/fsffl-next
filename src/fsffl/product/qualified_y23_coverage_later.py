@@ -89,8 +89,20 @@ def attach_archived_later_components(*, persistence, context, current_later, car
     if approved.evaluation_season != current_later.evaluation_season:
         raise ValueError("Coverage later-year archive has a mismatched evaluation season")
     merged = (*current_later.estimates, *approved.estimates)
+    # Retain archive provenance without implying its superseded Year 1 still applies.
     return current_later.model_copy(update={
         "estimates": merged, "player_count": len(merged),
+        "player_coverage_failures": {
+            pid: reason for pid, reason in current_later.player_coverage_failures.items()
+            if pid not in recovered_ids
+        },
+        "player_input_assumptions": {
+            **{
+                pid: f"Archived input before the current-year update: {note}"
+                for pid, note in approved.player_input_assumptions.items()
+            },
+            **current_later.player_input_assumptions,
+        },
         "input_fingerprint": canonical_fingerprint(
             current_later.input_fingerprint, archive["input"],
             tuple(sorted(row.player_id for row in approved.estimates)),
