@@ -19,7 +19,9 @@
   function year(y) {
     let title = esc(y.year)+' · '+esc(number(y.expected_points))+(Number.isFinite(y.expected_points)?' pts':'');
     if (Number.isInteger(y.rank)) title+=' · #'+esc(y.rank)+' of '+esc(y.comparable)+' covered lineups';
-    let note = y.forecasts_missing ? y.forecasts_missing+' active forecasts missing' : 'Active roster covered';
+    const missing = y.forecasts_missing;
+    let note = missing === 1 ? '1 rostered player without a forecast'
+      : missing > 1 ? missing+' rostered players without forecasts' : 'All rostered players covered';
     if (Number.isInteger(y.rank_from) && y.rank_from!==y.rank_to) note+=' · coverage test #'+y.rank_from+' to #'+y.rank_to;
     let depth = y.depth_test_name ? '<p>Without '+esc(y.depth_test_name)+': '+(Number.isFinite(y.starter_loss)?esc(number(y.starter_loss))+' fewer projected points':'no covered legal replacement lineup')+'.</p>' : '';
     return '<details><summary>'+title+'</summary><p>'+esc(note)+'</p>'+depth+
