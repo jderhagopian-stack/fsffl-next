@@ -547,6 +547,10 @@ class PrivateBetaRuntimeStore:
         overrides = getattr(self._read_local, "contexts", None)
         if overrides is not None and user_id in overrides:
             return overrides[user_id]
+        return self.published_context(user_id)
+
+    def published_context(self, user_id: str) -> UserRuntimeContext:
+        """Read the served pointer even inside a private staging read override."""
         with self._lock:
             return self._published_context(user_id)
 

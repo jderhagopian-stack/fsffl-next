@@ -304,22 +304,28 @@ _shapley_intrinsic_loader = PrivateBetaShapleyContractLoader(
     ),
 )
 def _strict_annual_unpublished(context):
-    return (os.getenv("FSFFL_SHARED_Y23_CUTOVER") == "1"
-            and _qualified_y23_enabled(context.user_id)
-            and not context.publication_generation_id)
+    return (not context.publication_generation_id and (
+        (os.getenv("FSFFL_SHARED_Y23_CUTOVER") == "1" and _qualified_y23_enabled(context.user_id))
+        or _served_annual_authority(context) is not None
+    ))
 
 
 def _published_annual_display(context):
-    if not _qualified_y23_enabled(context.user_id):
-        return False, None
     selection = context.working_annual_forecast
     if selection is not None:
         # Only the promoter's private read context can see this selection.
         # Compose charts from the same staged source as valuation.
         return True, selection.contract
+    # The launch configuration controls admission, not an existing authority.
+    # An exact-State team switch can lose its team-specific pointer, but the
+    # annual Forecast remains owned by the same owner and league.
+    source = _presentation_continuity.same_league_annual_source_context(context)
+    shared, contract = _presentation_continuity.resolve_annual_display(source)
+    if shared:
+        return True, contract
     if _strict_annual_unpublished(context):
         return True, None
-    return _presentation_continuity.resolve_annual_display(context)
+    return False, None
 
 
 _player_future_forecast_cache = PlayerFutureForecastCache(
@@ -771,25 +777,36 @@ def _approved_expanded_year_one(context, selection):
     return ready
 
 
+def _served_annual_authority(context):
+    """Find the served same-league authority, never the private working override."""
+    served = _runtime_store.published_context(context.user_id)
+    if (context.league_state is None or served.league_state is None
+            or served.league_state.league.league_id != context.league_state.league.league_id):
+        return None
+    source = _presentation_continuity.same_league_annual_source_context(served)
+    hint = _presentation_continuity.annual_publication_hint(source)
+    if hint is None:
+        _presentation_continuity.load_annual_forecast_for_runtime(source)
+        hint = _presentation_continuity.annual_publication_hint(source)
+    return hint
+
+
 def _prepare_working_annual_forecast(context):
-    """Only a dedicated server-side cutover can stage both valuations."""
-    if (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
-            or not _qualified_y23_enabled(context.user_id)
-            or not _runtime_store.working_generation_active(context.user_id)
-            or _runtime_store.working_context(context.user_id) is not context):
+    """Admit once by flag; refresh an existing shared publication by authority."""
+    if (not _runtime_store.working_generation_active(context.user_id)
+            or _runtime_store.working_context(context.user_id) is not context
+            or context.working_annual_forecast is not None):
         return context
-    if context.working_annual_forecast is not None:
+    prior = _served_annual_authority(context)
+    if (prior is None and (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
+                          or not _qualified_y23_enabled(context.user_id))):
         return context
-    # The owned forecast supplies its own connected-scoring coordinate. The
-    # old provider is not needed to select or qualify these inputs.
-    prior = _presentation_continuity.same_league_annual_source_context(
-        _runtime_store.get(context.user_id))
-    published = _presentation_continuity.load_annual_forecast_for_runtime(prior)
+    # The owned forecast supplies its own connected-scoring coordinate.
     with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-selection"):
         selection = prepare_admitted_annual_forecast(
             _persistence_store, context, None,
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
-            prior_published_fingerprint=(published.forecast_fingerprint if published else None),
+            prior_published_fingerprint=(prior[0] if prior is not None else None),
         )
     if selection is None:
         raise ValueError("Working annual Forecast selection was superseded")
@@ -805,7 +822,8 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
             "reason": "Canonical LeagueState is unavailable.",
         }
     if (not _runtime_store.working_generation_active(context.user_id)
-            and _presentation_continuity.annual_publication_hint(context) is not None):
+            and (_presentation_continuity.annual_publication_hint(context) is not None
+                 or _strict_annual_unpublished(context))):
         return _intrinsic_readiness_from_record(_published_current_record(context))
     context = _prepare_working_annual_forecast(context)
     prospective = context.working_annual_forecast is not None
@@ -2250,6 +2268,8 @@ def _prepare_presentation_for_user(user_id: str, context, *, retry_incomplete: b
         _shapley_intrinsic_coordinator.adopt_published_annual_input(context, annual[1])
         _career_intrinsic_coordinator.adopt_published_annual_input(context, annual[2])
         return
+    if _strict_annual_unpublished(context):
+        return
     try:
         # A prepared forward cohort is already bound to the core Simulation.
         # Late presentation retries must not independently advance its sources.
@@ -2336,7 +2356,8 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
     if not _presentation_continuity.enabled or context.league_state is None:
         return None
     staged = context.working_annual_forecast
-    if staged is None and _presentation_continuity.annual_publication_hint(context) is not None:
+    if staged is None and (_presentation_continuity.annual_publication_hint(context) is not None
+                           or _served_annual_authority(context) is not None):
         # Startup and late followups may not overwrite a complete shared group
         # by accidentally invoking the old presentation-only path.
         return None

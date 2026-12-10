@@ -791,12 +791,14 @@ def test_strict_charts_cannot_fall_back_before_the_new_state_has_a_publication(m
         calls.append(ctx)
         return False,None
     ns=dict(os=os, _qualified_y23_enabled=lambda user:user=='owner',
-            _presentation_continuity=NS(resolve_annual_display=legacy))
+            _presentation_continuity=NS(resolve_annual_display=legacy,
+                                        same_league_annual_source_context=lambda ctx:ctx))
     path='src/fsffl/product/persistent_webapp.py'
     function(path,'_strict_annual_unpublished',ns)
     read=function(path,'_published_annual_display',ns)
     assert read(runtime)==(True,None)
-    assert calls==[]
+    assert calls==[runtime]
+    calls.clear()
     contract=object()
     runtime.working_annual_forecast=NS(contract=contract)
     assert read(runtime)==(True,contract)
@@ -805,3 +807,88 @@ def test_strict_charts_cannot_fall_back_before_the_new_state_has_a_publication(m
     runtime.publication_generation_id='existing-preview'
     assert read(runtime)==(False,None)
     assert calls==[runtime]
+
+
+@pytest.mark.parametrize("cutover,preview", [("0", False), ("0", True), ("1", False)])
+def test_flags_only_admit_cutover_and_cannot_reset_published_annual_authority(
+    monkeypatch, cutover, preview,
+):
+    import os
+    from dataclasses import dataclass, replace
+    from fsffl.product.runtime import PrivateBetaRuntimeStore, UserRuntimeContext
+
+    @dataclass
+    class Selection:
+        contract: object
+        approved_expanded_year_one: tuple = ()
+
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", cutover)
+    league = NS(league_id="same")
+    served = UserRuntimeContext(user_id="owner", league_state=NS(league=league, state_id="older"),
+                                publication_generation_id="public")
+    working = UserRuntimeContext(user_id="owner", league_state=NS(league=league, state_id="newer"))
+    other = UserRuntimeContext(user_id="owner", league_state=NS(league=NS(league_id="other"), state_id="newer"))
+    store = PrivateBetaRuntimeStore()
+    store._contexts["owner"] = served
+    store._working_contexts["owner"] = working
+    canonical = object()
+    selection = Selection(canonical)
+    known = {}
+    missing = [False]
+
+    def load(ctx):
+        if ctx is served:
+            known["public"] = ("exact", "current", "career")
+            return None if missing[0] else canonical
+
+    def read(ctx):
+        contract = load(ctx)
+        return ctx.publication_generation_id in known, contract
+
+    def prepare(_, ctx, incumbent, *, owns_state, prior_published_fingerprint):
+        assert ctx is working and ctx.league_state.state_id != served.league_state.state_id
+        assert owns_state(ctx) and incumbent is None
+        assert prior_published_fingerprint == "exact"
+        return selection
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("An active canonical forecast cannot invoke a legacy provider")
+
+    ns = dict(os=os, replace=replace, _runtime_store=store, _qualified_y23_enabled=lambda _: preview,
+              _persistence_store=None, _approved_expanded_year_one=lambda *_: (),
+              prepare_admitted_annual_forecast=prepare, read_exact_owned_y23=forbidden,
+              read_exact_saved_future=forbidden,
+              _heavy_work_coordinator=NS(claim=lambda **_: nullcontext()),
+              _presentation_continuity=NS(
+                  enabled=True, same_league_annual_source_context=lambda ctx:ctx,
+                  annual_publication_hint=lambda ctx:known.get(ctx.publication_generation_id),
+                  load_annual_forecast_for_runtime=load, resolve_annual_display=read,
+              ))
+    path = "src/fsffl/product/persistent_webapp.py"
+    authority = function(path, "_served_annual_authority", ns)
+    function(path, "_strict_annual_unpublished", ns)
+    display = function(path, "_published_annual_display", ns)
+    trade = function(path, "_saved_trade_annual_forecast", ns)
+    fence = function(path, "_compose_presentation_for_user", ns)
+    stage = function(path, "_prepare_working_annual_forecast", ns)
+
+    assert not known
+    assert display(served) == (True, canonical)
+    assert trade(served) is canonical
+    missing[0] = True
+    assert display(served) == (True, None)
+    assert trade(served) is None
+    known.clear()
+    with store.read_context("owner", working):
+        assert store.get("owner") is working
+        assert store.published_context("owner") is served
+        assert authority(other) is None
+        assert display(working) == (True, None)
+        # The final writer must reject unstaged new-State promotion even though
+        # its thread's normal get() is intentionally pointed at the candidate.
+        assert fence("owner", working) is None
+    staged = stage(working)
+    assert staged.working_annual_forecast.contract is canonical
+    assert display(staged) == (True, canonical)
+    assert trade(staged) is canonical
+    assert store.get("owner") is served

@@ -822,7 +822,10 @@ class PresentationContinuityStore:
                 or team not in {row.team_id for row in state.teams}):
             return runtime
         predecessor = replace(runtime, selected_team_id=team, publication_generation_id=generation)
-        return predecessor if self.load_annual_forecast_for_runtime(predecessor) else runtime
+        # Verify and remember the binding even when its forecast payload is
+        # missing. It is still canonical; loss of an artifact is not rollback.
+        self.load_annual_forecast_for_runtime(predecessor)
+        return predecessor if self.annual_publication_hint(predecessor) is not None else runtime
 
     def annual_publication_hint(self, runtime: UserRuntimeContext) -> tuple[str, str, str] | None:
         """Memory-only guard for published decision readers; no large record reads."""

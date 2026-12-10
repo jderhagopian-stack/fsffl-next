@@ -1274,6 +1274,11 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     )
     assert cache.resolve(context) == (None, "unavailable")
     assert cold.annual_publication_hint(context) == (selected.fingerprint, "current-fp", "career-fp")
+    cold_after_team_switch = PresentationContinuityStore(persistence)
+    predecessor = cold_after_team_switch.same_league_annual_source_context(changed)
+    assert predecessor.publication_generation_id == context.publication_generation_id
+    assert predecessor.selected_team_id == context.selected_team_id
+    assert cold_after_team_switch.resolve_annual_display(predecessor) == (True, None)
 
 
 def test_published_intrinsic_input_distinguishes_same_state_prospective_record():
