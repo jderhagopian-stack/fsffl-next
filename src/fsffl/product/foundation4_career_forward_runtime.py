@@ -274,7 +274,7 @@ class CareerIntrinsicLoader:
                 else None
             ),
         }
-        selection = context.working_annual_forecast
+        selection = getattr(context, "working_annual_forecast", None)
         if getattr(selection, "coverage_later_archive", None) is not None:
             payload["exact_coverage_reference_policy"] = "restore-governed-current-reference-v1"
         return hashlib.sha256(
