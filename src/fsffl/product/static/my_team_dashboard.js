@@ -346,9 +346,27 @@ function franchiseNSFragility(){
     missingForecast:resilience.missing_forecast_count,
   };
 }
+function franchiseNSSeasonProjectionRow(player,view=fsfflMyTeamState.view){
+  const current=franchiseNSCurrentContract();
+  if(!current||!view?.team_id||!player?.player_id||view!==fsfflMyTeamState.view||
+      current.evidence_basis==='preseason_remaining_prior')return null;
+  const row=(current.players||[]).find(item=>item.team_id===view.team_id&&item.player_id===player.player_id);
+  if(!row||!Number.isFinite(row.season_outlook_points)||
+      /preseason.*prior/i.test(row.ros_basis||''))return null;
+  return row;
+}
 function franchiseNSSeasonProjection(player){
-  const value=myTeamProjectionNumber(player);
-  return typeof value==='number'&&Number.isFinite(value)?value:null;
+  return franchiseNSSeasonProjectionRow(player)?.season_outlook_points??null;
+}
+function franchiseNSSeasonProjectionNote(row){
+  return row?.participation_assumption?'ROS assumed 0':row?.low_confidence?'Limited ROS coverage':'';
+}
+function franchiseNSSeasonProjectionCaption(){
+  const c=franchiseNSCurrentContract();
+  if(!c||c.evidence_basis==='preseason_remaining_prior')return 'Current season outlook unavailable.';
+  const week=c.completed_through_week;
+  if(week===18)return 'Final season actuals.';
+  return Number.isInteger(week)&&week>0?'Actuals through Week '+week+' + rest-of-season forecast.':'Actuals + rest-of-season forecast.';
 }
 function franchiseNSPpg(player){
   const season=franchiseNSSeasonProjection(player);
@@ -392,9 +410,9 @@ function franchiseNSPlayerRole(player){
   return'Bench';
 }
 function franchiseNSPlayerRow(player){
-  const ppg=franchiseNSPpg(player),season=franchiseNSSeasonProjection(player);
+  const ppg=franchiseNSPpg(player),season=franchiseNSSeasonProjection(player),note=franchiseNSSeasonProjectionNote(franchiseNSSeasonProjectionRow(player));
   return '<button type="button" class="franchise-ns-player-row" data-player-intelligence-id="'+myTeamEsc(player.player_id)+'">'+
-    '<span class="franchise-ns-player-id"><i>'+myTeamEsc(player.position||'—')+'</i><span><strong>'+myTeamEsc(player.full_name)+'</strong><small>'+myTeamEsc(franchiseNSPlayerRole(player))+' · Age '+myTeamAge(player.age_years)+'</small></span></span>'+
+    '<span class="franchise-ns-player-id"><i>'+myTeamEsc(player.position||'—')+'</i><span><strong>'+myTeamEsc(player.full_name)+'</strong><small>'+myTeamEsc(franchiseNSPlayerRole(player))+' · Age '+myTeamAge(player.age_years)+(note?' · '+myTeamEsc(note):'')+'</small></span></span>'+
     '<span class="franchise-ns-player-stat"><small>PPG</small><strong>'+(ppg==null?'—':ppg.toFixed(1))+'</strong></span>'+
     '<span class="franchise-ns-player-stat"><small>Proj · 17g</small><strong>'+(season==null?'—':season.toFixed(1))+'</strong></span>'+
     '<span class="franchise-ns-player-values" aria-label="Player value indexes, each 0–10,000">'+
@@ -522,8 +540,8 @@ function mobileFranchiseOverview(){
   const evidence=[starter?'The largest single-player exposure is '+myTeamNum(fragility.drop,1)+' projected lineup points.':'',
     signal?'The '+signal.position+' slot ranks '+signal.league_rank+' of '+signal.team_count+' by current strength.':''].filter(Boolean).join(' ');
   const reserve=signal?(view.players||[]).filter(p=>p.position===signal.position&&p.projected_starter===false&&
-    !['IR','TAXI'].includes(p.roster_slot)&&Number.isFinite(p.season_fantasy_points_projection)).sort((a,b)=>b.season_fantasy_points_projection-a.season_fantasy_points_projection)[0]:null;
-  const reserveRead=reserve?'<button type="button" class="ed-reserve" data-player-intelligence-id="'+m.esc(reserve.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'"><span>In-house '+m.esc(signal.position)+' depth</span><strong>'+m.esc(reserve.full_name)+'</strong><small>'+m.fmt(reserve.season_fantasy_points_projection,1)+' projected season pts · leading available reserve</small></button>':'';
+    !['IR','TAXI'].includes(p.roster_slot)&&Number.isFinite(franchiseNSSeasonProjection(p))).sort((a,b)=>franchiseNSSeasonProjection(b)-franchiseNSSeasonProjection(a))[0]:null;
+  const reserveRead=reserve?'<button type="button" class="ed-reserve" data-player-intelligence-id="'+m.esc(reserve.player_id)+'" data-pi-owner-team-id="'+m.esc(view.team_id)+'"><span>In-house '+m.esc(signal.position)+' depth</span><strong>'+m.esc(reserve.full_name)+'</strong><small>'+m.fmt(franchiseNSSeasonProjection(reserve),1)+' projected season pts · leading available reserve</small></button>':'';
   const lead='<section class="ed-decision"><small>Franchise decision desk</small><h2>'+m.esc(headline)+'</h2>'+
     (evidence?'<p>'+m.esc(evidence)+'</p>':'')+'<div class="ed-decision-links">'+
     (signal?((view.players||[]).some(p=>p.position===signal.position)?m.link('ed-depth-room',signal.position,'Inspect the '+signal.position+' depth','Compare starters and reserves'):m.link('franchise-current-slot',signal.position,'Inspect the '+signal.position+' slot','Open the league comparison')):m.link('franchise-tab','roster','Inspect roster depth'))+
@@ -612,8 +630,9 @@ function franchiseTalentBoard(view,assets){
     rooms.map(room=>'<option '+(position===room?'selected':'')+'>'+m.esc(room)+'</option>').join('')+'</select></label>';
   const rosterRows=myTeamRosterRows(members).map(p=>{
     const v=lenses.get(p.player_id),c=v?.career_status==='ready'&&Number.isFinite(v.career_intrinsic_index)?v:careers.get(p.player_id);
-    const value=key==='production'?(franchiseNSSeasonProjection(p)??p.season_fantasy_points_projection):key==='market'?v?.broad_market_value_index:key==='intrinsic'?v?.intrinsic_value_index:c?.career_intrinsic_index;
-    return {p,value,overflow:key==='career'?c?.career_index_overflow:key==='intrinsic'&&v?.intrinsic_index_overflow};
+    const projection=key==='production'?franchiseNSSeasonProjectionRow(p,view):null;
+    const value=key==='production'?projection?.season_outlook_points:key==='market'?v?.broad_market_value_index:key==='intrinsic'?v?.intrinsic_value_index:c?.career_intrinsic_index;
+    return {p,value,projectionNote:franchiseNSSeasonProjectionNote(projection),overflow:key==='career'?c?.career_index_overflow:key==='intrinsic'&&v?.intrinsic_index_overflow};
   });
   const rows=assets?rosterRows:rosterRows.filter(({p})=>(!position||p.position===position)&&
     (group==='all'||!hasStarters||franchiseNSProjectedStarter(p)===(group==='starters')));
@@ -624,6 +643,7 @@ function franchiseTalentBoard(view,assets){
   if(!assets){
     return '<section class="ed-depth-chart field-board"><header><div><small>'+m.esc(view.display_name)+'</small><h3>Depth chart</h3></div></header>'+
       '<div class="ed-board-tools">'+role+roomFilter+'</div>'+lensNav+
+      (key==='production'?'<p class="lead">'+m.esc(franchiseNSSeasonProjectionCaption())+'</p>':'')+
       window.fsfflEdition.lineupField(view,rows,key,metric,hasStarters,group,high)+'</section>';
   }
   const leaders=rows.filter(row=>Number.isFinite(row.value)).slice(0,3);
@@ -660,7 +680,7 @@ function franchiseNSRoster(){
   const lineupRebuilding=filter==='starters'&&!hasStarterAssignments&&roster.length>0;
   const rows=filter==='starters'?(hasStarterAssignments?roster.filter(franchiseNSProjectedStarter):roster):filter==='bench'?(hasStarterAssignments?roster.filter(player=>!franchiseNSProjectedStarter(player)):roster):roster;
   return '<section class="franchise-ns-view" data-franchise-view="roster">'+
-    '<div class="franchise-ns-roster-head"><div><p class="eyebrow">Roster</p><h3>Lineup and depth</h3><p>PPG and projected season points use the same governed full-season Forecast on a 17-game display basis.</p></div>'+
+    '<div class="franchise-ns-roster-head"><div><p class="eyebrow">Roster</p><h3>Lineup and depth</h3><p>'+myTeamEsc(franchiseNSSeasonProjectionCaption())+' PPG uses a 17-game display basis.</p></div>'+
     '<div class="franchise-ns-segment franchise-ns-roster-filter" role="group" aria-label="Roster filter"><button type="button" data-franchise-roster-filter="starters" aria-pressed="'+(filter==='starters')+'">Starters</button><button type="button" data-franchise-roster-filter="bench" aria-pressed="'+(filter==='bench')+'">Bench</button><button type="button" data-franchise-roster-filter="all" aria-pressed="'+(filter==='all')+'">All Players</button></div></div>'+
     (lineupRebuilding?'<p class="franchise-ns-warning">Starter assignments are rebuilding. Showing canonical roster membership so the roster remains usable.</p>':'')+
     '<div class="franchise-ns-player-list">'+(rows.length?rows.map(franchiseNSPlayerRow).join(''):'<p class="franchise-ns-empty">No players are present in canonical roster State for this view.</p>')+'</div>'+
