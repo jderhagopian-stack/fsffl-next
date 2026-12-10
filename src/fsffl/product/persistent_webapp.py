@@ -2484,6 +2484,41 @@ app.state.working_seed_pending = lambda published, synced: compatible_seed_pendi
 )
 
 
+def _shared_annual_cutover_pending(context) -> bool:
+    """Only the configured owner's exact saved preview is eligible for launch."""
+    if (os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1"
+            or not _qualified_y23_enabled(context.user_id)
+            or not context.publication_generation_id or not context.selected_team_id
+            or context.league_state is None or context.forecast_evidence is None
+            or context.value_evidence is None or context.simulation_analytics is None
+            or _presentation_continuity.annual_publication_hint(context) is not None):
+        return False
+    return (read_exact_owned_y23(_persistence_store, context) is not None
+            and load_prequalified_y23_input(_persistence_store, context) is not None)
+
+
+app.state.shared_annual_cutover_pending = _shared_annual_cutover_pending
+
+
+def _start_shared_annual_cutover_after_restore() -> None:
+    """Explicit deploy flag starts one same-State job, not a live source refresh."""
+    if os.getenv("FSFFL_SHARED_Y23_CUTOVER") != "1" or not _beta_restore_user:
+        return
+
+    def launch():
+        if (not _startup_restore_complete.wait(timeout=120.0)
+                or _startup_restore_state.get("status") != "complete"):
+            return
+        try:
+            context = _runtime_store.get(_beta_restore_user)
+            if _shared_annual_cutover_pending(context):
+                app.state.start_shared_annual_cutover(context.user_id)
+        except Exception as exc:
+            _logger.warning("Shared annual cutover was not started: %s", type(exc).__name__)
+
+    Thread(target=launch, name="fsffl-shared-annual-cutover", daemon=True).start()
+
+
 def _restore_published_annual_values(context) -> bool:
     """Return true when the manifest owns startup, even if one artifact is missing."""
     annual = _presentation_continuity.load_annual_forecast_for_runtime(context)
@@ -2650,5 +2685,6 @@ def _start_lightweight_startup_restore() -> None:
 if _persistence_store is not None:
     app.router.add_event_handler("shutdown", _persistence_store.close)
 app.router.add_event_handler("startup", _start_lightweight_startup_restore)
+app.router.add_event_handler("startup", _start_shared_annual_cutover_after_restore)
 app.router.add_event_handler("startup", _maybe_start_state_first_production_acceptance)
 app.router.add_event_handler("startup", _maybe_start_foundation4_shadow_acceptance)

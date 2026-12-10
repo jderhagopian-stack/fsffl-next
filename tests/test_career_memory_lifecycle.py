@@ -702,3 +702,43 @@ def test_warm_annual_current_read_restores_pinned_contract_but_atlas_only_reads_
         assert coord._records[("owner", "league", "current")] is released
     finally:
         coord._executor.shutdown(wait=False)
+
+
+def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_manifest(monkeypatch):
+    import os
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", "1")
+    context = NS(user_id="owner", publication_generation_id="preview", selected_team_id="a",
+                 league_state=object(), forecast_evidence=object(), value_evidence=object(),
+                 simulation_analytics=object())
+    exact = {"receipt": True, "input": True, "published": None}
+    reads = []
+    def receipt(store, runtime):
+        assert runtime is context
+        reads.append("receipt")
+        return object() if exact["receipt"] else None
+    def intake(store, runtime):
+        assert runtime is context
+        reads.append("input")
+        return object() if exact["input"] else None
+    ns = dict(os=os, _qualified_y23_enabled=lambda user: user == "owner",
+              _presentation_continuity=NS(annual_publication_hint=lambda _: exact["published"]),
+              _persistence_store=object(), read_exact_owned_y23=receipt,
+              load_prequalified_y23_input=intake)
+    pending = function("src/fsffl/product/persistent_webapp.py", "_shared_annual_cutover_pending", ns)
+    assert pending(context)
+    assert reads == ["receipt", "input"]
+    exact["input"] = False
+    assert not pending(context)
+    exact["receipt"] = False
+    assert not pending(context)
+    assert reads[-1] == "receipt"
+    reads.clear()
+    exact["published"] = ("forecast", "current", "career")
+    assert not pending(context)
+    exact["published"] = None
+    context.user_id = "other"
+    assert not pending(context)
+    context.user_id = "owner"
+    monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", "0")
+    assert not pending(context)
+    assert not reads
