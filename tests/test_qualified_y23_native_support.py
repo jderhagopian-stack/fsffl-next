@@ -163,6 +163,15 @@ class TestQualifiedNativeY23Support(TestCase):
         store.put_artifact = lambda record: records.__setitem__(record.key, record)
         original = prepare_admitted_annual_forecast(store, rt, None, owns_state=lambda _: True)
         self.assertEqual(len(records), 3)
+        flags_off = patch.dict(os.environ, {FLAG: "0", "FSFFL_SHARED_Y23_CUTOVER": "0"})
+        flags_off.start()
+        self.addCleanup(flags_off.stop)
+        self.assertIsNone(mod.rehydrate_owned_y23_native_support(store, rt))
+        other_owner = NS(**{**vars(rt), "user_id": "other"})
+        binding = next(record.payload["binding"] for key, record in records.items()
+                       if key.artifact_kind == ARTIFACT)
+        with self.assertRaisesRegex(ValueError, "outside this league scoring scope"):
+            mod.rehydrate_owned_y23_native_support(store, other_owner, source_binding=binding)
         for week in (14, 15):
             at = rt.league_state.as_of + timedelta(days=7)
             state = NS(**{**vars(rt.league_state), "state_id": f"state-{week}", "as_of": at,

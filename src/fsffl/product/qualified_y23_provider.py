@@ -416,7 +416,10 @@ def rehydrate_owned_y23_native_support(
     only the qualified rows, never the incumbent builder: saved incumbent rows
     are explicit fallbacks and carry no hybrid support.
     """
-    if persistence is None or not enabled(runtime.user_id):
+    # The locator caller has already proven the prior publication. Only a
+    # fresh admission depends on the preview flag; a verified replay still
+    # has to pass the exact same owner, league, scoring and receipt checks.
+    if persistence is None or (source_binding is None and not enabled(runtime.user_id)):
         return None
     binding = _binding(runtime)
     if binding is None:
