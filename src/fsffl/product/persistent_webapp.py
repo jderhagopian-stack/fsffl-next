@@ -303,9 +303,22 @@ _shapley_intrinsic_loader = PrivateBetaShapleyContractLoader(
         vnext_future_forecast_input_fingerprint
     ),
 )
+def _strict_annual_unpublished(context):
+    return (os.getenv("FSFFL_SHARED_Y23_CUTOVER") == "1"
+            and _qualified_y23_enabled(context.user_id)
+            and not context.publication_generation_id)
+
+
 def _published_annual_display(context):
     if not _qualified_y23_enabled(context.user_id):
         return False, None
+    selection = context.working_annual_forecast
+    if selection is not None:
+        # Only the promoter's private read context can see this selection.
+        # Compose charts from the same staged source as valuation.
+        return True, selection.contract
+    if _strict_annual_unpublished(context):
+        return True, None
     return _presentation_continuity.resolve_annual_display(context)
 
 
@@ -654,8 +667,8 @@ def _prepare_working_annual_forecast(context):
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
         )
     if selection is None:
-            raise ValueError("Working annual Forecast selection was superseded")
-        return _runtime_store.bind_working_annual_forecast(context, selection)
+        raise ValueError("Working annual Forecast selection was superseded")
+    return _runtime_store.bind_working_annual_forecast(context, selection)
 
 
 def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
@@ -695,18 +708,23 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
             record = _shapley_intrinsic_coordinator.wait_for_terminal(context)
     except IntrinsicBuildSuperseded as exc:
         raise _webapp.IntelligenceJobInterrupted("lifecycle_switch") from exc
+    readiness = _intrinsic_readiness_from_record(record)
     if prospective:
         if record is None or record.status != IntrinsicBuildStatus.COMPLETED or record.contract is None:
             raise ValueError("Shared annual Forecast Current valuation did not complete")
+        current_input = record.intrinsic_input_fingerprint
+        # Career temporarily reads the completed Current result and then
+        # releases its owners before serialization. This initiating worker
+        # must not keep a third strong reference across the Career wait.
+        del record
         career = _career_intrinsic_coordinator.wait_for_terminal(context)
         if (career.status != IntrinsicBuildStatus.COMPLETED or career.contract is None
                 or _career_intrinsic_loader.retryable_incomplete_contract(career.contract)):
             raise ValueError("Shared annual Forecast Career valuation did not complete")
         _runtime_store.complete_working_annual_values(
-            context, record.intrinsic_input_fingerprint, career.intrinsic_input_fingerprint,
+            context, current_input, career.intrinsic_input_fingerprint,
             _career_intrinsic_loader.intrinsic_artifact_key_fingerprint(context),
         )
-    readiness = _intrinsic_readiness_from_record(record)
     # Career is scheduled by the post-publication preparer. Starting it here
     # overlaps its fitting/restore graph with core presentation composition.
     _logger.info(
@@ -846,6 +864,8 @@ def _published_career_record(context):
     prepared = context.working_annual_dependencies
     if prepared is not None:
         return _career_intrinsic_coordinator.published_record_for_input(context, prepared[1])
+    if _strict_annual_unpublished(context):
+        return None
     fingerprint = _presentation_continuity.published_career_input_hint(context)
     if fingerprint is not None:
         return _career_intrinsic_coordinator.published_record_for_input(context, fingerprint)
@@ -858,7 +878,8 @@ def _published_current_record(context):
         return _shapley_intrinsic_coordinator.published_record_for_input(context, prepared[0])
     bound = _presentation_continuity.annual_publication_hint(context)
     if bound is None:
-        return _shapley_intrinsic_coordinator.current(context)
+        return (None if _strict_annual_unpublished(context)
+                else _shapley_intrinsic_coordinator.current(context))
     record = _shapley_intrinsic_coordinator.published_record_for_input(context, bound[1])
     if record is not None and record.contract is not None:
         return record
@@ -906,7 +927,8 @@ def _published_current_player_ids(context):
     bound = _presentation_continuity.annual_publication_hint(context)
     fingerprint = prepared[0] if prepared is not None else bound[1] if bound is not None else None
     if fingerprint is None:
-        return _shapley_intrinsic_coordinator.completed_player_ids_for_state(context)
+        return (None if _strict_annual_unpublished(context)
+                else _shapley_intrinsic_coordinator.completed_player_ids_for_state(context))
     record = _shapley_intrinsic_coordinator.published_record_for_input(context, fingerprint)
     return record.active_player_ids if record is not None else None
 

@@ -124,6 +124,7 @@ def test_hosted_provider_reads_only_existing_memory_owner(bound):
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
     calls = []
     scope = {'__package__': 'fsffl.product',
+        '_strict_annual_unpublished': lambda _:False,
         '_career_intrinsic_coordinator': SimpleNamespace(
             readiness_record_for_state=lambda c: calls.append((c, None)) or record,
             published_record_for_input=lambda c, f: calls.append((c, f)) or record,

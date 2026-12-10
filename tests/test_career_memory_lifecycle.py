@@ -23,6 +23,7 @@ def function(path, name, namespace):
     namespace.setdefault("_season_comparison_service", NS(prepare=lambda *args, **kwargs: None))
     namespace.setdefault("logging", logging)
     namespace.setdefault("current_record_loader", None)
+    namespace.setdefault("_strict_annual_unpublished", lambda ctx: False)
     namespace.setdefault("current_player_ids_loader", None)
     namespace.setdefault("_presentation_continuity", NS(annual_publication_hint=lambda ctx: None))
     namespace.setdefault("intrinsic_magnitude_coordinate", intrinsic_magnitude_coordinate)
@@ -742,3 +743,65 @@ def test_shared_launch_admission_requires_exact_existing_receipts_and_no_live_ma
     monkeypatch.setenv("FSFFL_SHARED_Y23_CUTOVER", "0")
     assert not pending(context)
     assert not reads
+
+
+def test_shared_cutover_releases_waiters_current_record_before_career_wait():
+    from weakref import ref
+    from fsffl.product.intrinsic_background import IntrinsicBuildStatus
+    class Current:
+        pass
+    record = Current()
+    record.status = IntrinsicBuildStatus.COMPLETED
+    record.contract = object()
+    record.intrinsic_input_fingerprint = 'current'
+    held = [record]
+    weak = ref(record)
+    del record
+    context = NS(user_id='owner', league_state=NS(state_id='s'), working_annual_forecast=object())
+    completed = []
+    def career(ctx):
+        assert ctx is context
+        assert weak() is None
+        return NS(status=IntrinsicBuildStatus.COMPLETED, contract=object(),
+                  intrinsic_input_fingerprint='career')
+    ns = dict(
+        IntrinsicBuildStatus=IntrinsicBuildStatus,
+        IntrinsicBuildSuperseded=RuntimeError,
+        _prepare_working_annual_forecast=lambda ctx:ctx,
+        _runtime_store=NS(working_generation_active=lambda _:True,
+                          complete_working_annual_values=lambda *args:completed.append(args)),
+        _shapley_intrinsic_coordinator=NS(restore_compatible_staged=lambda _:held.pop()),
+        _intrinsic_readiness_from_record=lambda row:{'status':'full'},
+        _career_intrinsic_coordinator=NS(wait_for_terminal=career),
+        _career_intrinsic_loader=NS(retryable_incomplete_contract=lambda _:False,
+                                    intrinsic_artifact_key_fingerprint=lambda _:'storage'),
+        _logger=NS(info=lambda *args:None),
+    )
+    reconcile = function('src/fsffl/product/persistent_webapp.py', '_reconcile_hosted_intrinsic', ns)
+    assert reconcile(context) == {'status':'full'}
+    assert completed == [(context, 'current', 'career', 'storage')]
+
+
+def test_strict_charts_cannot_fall_back_before_the_new_state_has_a_publication(monkeypatch):
+    import os
+    monkeypatch.setenv('FSFFL_SHARED_Y23_CUTOVER','1')
+    runtime = NS(user_id='owner', publication_generation_id=None, working_annual_forecast=None)
+    calls=[]
+    def legacy(ctx):
+        calls.append(ctx)
+        return False,None
+    ns=dict(os=os, _qualified_y23_enabled=lambda user:user=='owner',
+            _presentation_continuity=NS(resolve_annual_display=legacy))
+    path='src/fsffl/product/persistent_webapp.py'
+    function(path,'_strict_annual_unpublished',ns)
+    read=function(path,'_published_annual_display',ns)
+    assert read(runtime)==(True,None)
+    assert calls==[]
+    contract=object()
+    runtime.working_annual_forecast=NS(contract=contract)
+    assert read(runtime)==(True,contract)
+    assert calls==[]
+    runtime.working_annual_forecast=None
+    runtime.publication_generation_id='existing-preview'
+    assert read(runtime)==(False,None)
+    assert calls==[runtime]
