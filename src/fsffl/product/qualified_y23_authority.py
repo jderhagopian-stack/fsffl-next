@@ -17,7 +17,7 @@ from fsffl.forecast.future_contract import (
     FuturePlayerHorizonForecast,
 )
 from fsffl.forecast.native_y23_distribution import NativeY23Distribution
-from fsffl.persistence.contracts import canonical_fingerprint
+from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint, utc_now
 
 from .qualified_y23_continuity import VERSION
 
@@ -175,14 +175,23 @@ def annual_owner_scope(runtime) -> str | None:
     )
 
 
+def _source_locator_key(runtime, published_fingerprint):
+    return ArtifactKey(
+        "fsffl_canonical_y23_source_locator", "private_user_league",
+        canonical_fingerprint(runtime.user_id, runtime.league_state.league.league_id),
+        published_fingerprint, _SELECTION,
+    )
+
+
 def prepare_admitted_annual_forecast(
     persistence, runtime, incumbent: FutureForecastContract | None, *, owns_state,
+    prior_published_fingerprint: str | None = None,
 ) -> SelectedAnnualForecast | None:
-    """Assemble once under the existing background publication admission.
+    """Rehydrate exact original inputs rather than tying model age to refresh age.
 
-    Return nothing after ownership is lost. If an approved sidecar exists but
-    cannot be reconstructed, reject the new generation rather than letting one
-    consumer fall back independently. No writes or provider acquisition.
+    The caller may name only a manifest-verified prior publication. A scoped
+    locator stores just the exact original input keys, not private data in
+    display provenance or numerical arrays in the presentation manifest.
     """
     from .qualified_y23_provider import rehydrate_owned_y23_native_support
 
@@ -192,6 +201,19 @@ def prepare_admitted_annual_forecast(
     replay = rehydrate_owned_y23_native_support(
         persistence, runtime, require_complete_if_present=True,
     )
+    reused = False
+    if replay is None and prior_published_fingerprint is not None and persistence is not None:
+        locator_key = _source_locator_key(runtime, prior_published_fingerprint)
+        locator = persistence.get_reusable_artifact(locator_key)
+        if locator is not None and locator.key == locator_key and locator.reusable:
+            binding = locator.payload.get("binding")
+            if not isinstance(binding, dict):
+                raise ValueError("The published annual Forecast locator is invalid")
+            replay = rehydrate_owned_y23_native_support(
+                persistence, runtime, require_complete_if_present=True,
+                source_binding=binding,
+            )
+            reused = True
     if replay is None:
         selected = select_annual_forecast(
             incumbent, None, native_support={}, exact_source_identity=None,
@@ -201,4 +223,20 @@ def prepare_admitted_annual_forecast(
             incumbent, replay.contract, native_support=replay.by_player_year,
             exact_source_identity=replay.exact_source_identity,
         )
+    if reused and selected.fingerprint != prior_published_fingerprint:
+        raise ValueError("Restored annual Forecast differs from its exact published source")
+    if not owns_state(runtime):
+        return None
+    if replay is not None and not reused and persistence is not None:
+        key = _source_locator_key(runtime, selected.fingerprint)
+        payload = {"binding": dict(replay.source_binding)}
+        before = persistence.get_reusable_artifact(key)
+        if before is None:
+            if not owns_state(runtime):
+                return None
+            persistence.put_artifact(ReusableArtifactRecord(
+                key=key, payload=payload, computed_at=utc_now(),
+            ))
+        elif before.key != key or not before.reusable or before.payload != payload:
+            raise ValueError("The annual Forecast locator is not immutable")
     return replace(selected, owner_scope=scope) if owns_state(runtime) else None

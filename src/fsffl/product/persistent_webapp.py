@@ -373,7 +373,8 @@ def _release_current_contract_for_career(context, contract) -> bool:
 
 
 def _published_later_components_for_cutover(context):
-    """Keep later-year Values from the exact previous same-State publication."""
+    """Keep accepted later-year values from the last exact publication."""
+    from fsffl.persistence.contracts import ArtifactKey
     from .foundation4_career_forward_runtime import (
         CAREER_INTRINSIC_ARTIFACT_KIND, CAREER_INTRINSIC_SCOPE_KIND,
         CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION, CAREER_FORWARD_INTRINSIC_MODEL_VERSION,
@@ -381,27 +382,49 @@ def _published_later_components_for_cutover(context):
     from .p0_live_candidate_runtime import valid_live_source_manifest
 
     prior = _runtime_store.get(context.user_id)
+    state, previous_state = context.league_state, prior.league_state
     if (not prior.publication_generation_id or prior.selected_team_id != context.selected_team_id
-            or prior.league_state is None or prior.league_state.state_id != context.league_state.state_id
-            or _persistence_store is None):
-        raise ValueError("Exact prior later-year Career publication is unavailable")
-    accepted = _published_career_record(prior)
-    if (accepted is None or accepted.status != IntrinsicBuildStatus.COMPLETED
-            or accepted.contract is None
-            or not _presentation_continuity.career_generation_hint_matches(prior, accepted)):
-        raise ValueError("Exact prior later-year Career valuation is unavailable")
-    artifact = _persistence_store.get_latest_reusable_artifact(
-        artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND, scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
-        scope_id=prior.league_state.league.league_id,
-        model_version=f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}",
-    )
+            or previous_state is None or state is None or _persistence_store is None
+            or previous_state.league.league_id != state.league.league_id
+            or previous_state.league.season != state.league.season
+            or previous_state.league.rules != state.league.rules
+            or previous_state.as_of > state.as_of):
+        raise ValueError("Compatible prior later-year Career publication is unavailable")
+    annual = _presentation_continuity.load_annual_forecast_for_runtime(prior)
+    model_version = f"{CAREER_FORWARD_INTRINSIC_CONTRACT_VERSION}|{CAREER_FORWARD_INTRINSIC_MODEL_VERSION}"
+    if annual is not None:
+        dependency = annual.career_input_fingerprint
+        key = ArtifactKey(CAREER_INTRINSIC_ARTIFACT_KIND, CAREER_INTRINSIC_SCOPE_KIND,
+                          state.league.league_id, annual.career_storage_fingerprint, model_version)
+        artifact = _persistence_store.get_reusable_artifact(key)
+        if artifact is not None and artifact.key != key:
+            artifact = None
+        contract = (_career_intrinsic_loader._restore_frozen_compatible(
+            prior, require_complete=True, canonical_record=artifact,
+            verified_dependency_fingerprint=dependency,
+        ) if artifact is not None else None)
+    else:
+        # The initial legacy-to-canonical publication is still exact same-State.
+        if previous_state.state_id != state.state_id:
+            raise ValueError("No canonical earlier publication for these later-year components")
+        accepted = _published_career_record(prior)
+        if (accepted is None or accepted.status != IntrinsicBuildStatus.COMPLETED
+                or accepted.contract is None
+                or not _presentation_continuity.career_generation_hint_matches(prior, accepted)):
+            raise ValueError("Exact prior later-year Career valuation is unavailable")
+        dependency, contract = accepted.intrinsic_input_fingerprint, accepted.contract
+        artifact = _persistence_store.get_latest_reusable_artifact(
+            artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND, scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
+            scope_id=state.league.league_id, model_version=model_version,
+        )
     payload = artifact.payload if artifact is not None and artifact.reusable else {}
     manifest = payload.get("_career_source_manifest")
-    if (payload.get("_foundation4_dependency_fingerprint") != accepted.intrinsic_input_fingerprint
-            or payload.get("input_fingerprint") != accepted.contract.input_fingerprint
+    if (contract is None or payload.get("_foundation4_dependency_fingerprint") != dependency
+            or payload.get("input_fingerprint") != contract.input_fingerprint
             or not valid_live_source_manifest(manifest)):
-        raise ValueError("The saved later-year Career components do not match the incumbent publication")
-    return accepted.contract, manifest
+        raise ValueError("The saved later-year Career components do not match the published source")
+    return contract, manifest
+
 
 
 _expanded_long_term_reuse = (LongTermIntrinsicReuse(_persistence_store)
@@ -694,10 +717,13 @@ def _prepare_working_annual_forecast(context):
         return context
     # The owned forecast supplies its own connected-scoring coordinate. The
     # old provider is not needed to select or qualify these inputs.
+    prior = _runtime_store.get(context.user_id)
+    published = _presentation_continuity.load_annual_forecast_for_runtime(prior)
     with _heavy_work_coordinator.claim(kind="forecast", key=f"{context.user_id}:annual-selection"):
         selection = prepare_admitted_annual_forecast(
             _persistence_store, context, None,
             owns_state=lambda runtime: _runtime_store.working_context(runtime.user_id) is runtime,
+            prior_published_fingerprint=(published.forecast_fingerprint if published else None),
         )
     if selection is None:
         raise ValueError("Working annual Forecast selection was superseded")

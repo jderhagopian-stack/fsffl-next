@@ -32,7 +32,7 @@ from fsffl.forecast.qualified_y23_inference import infer_from_package
 from fsffl.persistence.contracts import canonical_fingerprint
 from fsffl.state.models import Position
 
-from .qualified_y23_continuity import VERSION, QualifiedY23Receipt, _binding, _validate, enabled
+from .qualified_y23_continuity import ARTIFACT, VERSION, QualifiedY23Receipt, _binding, _validate, enabled
 
 
 _SCORING_POLICY = "y23-exact-core-v1:four-existing-rare-priors-provisional"
@@ -362,16 +362,23 @@ def publish_prequalified_y23_input(persistence, runtime, material, *, owns_state
 
 def load_prequalified_y23_input(persistence, runtime) -> QualifiedProviderInputs | None:
     """Only the admitted writer may call this; foreground GETs read scored rows."""
-    from fsffl.forecast.nflverse_weekly_workload import Workload
-
     if persistence is None or not enabled(runtime.user_id):
         return None
     b = _intake_key(runtime)
     if b is None:
         return None
-    values, key = b
+    values, _ = b
+    return _read_intake(persistence, values)
+
+
+def _read_intake(persistence, values):
+    from fsffl.persistence.contracts import ArtifactKey
+    from fsffl.forecast.nflverse_weekly_workload import Workload
+
+    key = ArtifactKey(_INPUT_KIND, "user_league_state", values["league_state_id"],
+                      canonical_fingerprint(values), _INPUT_VERSION)
     record = persistence.get_reusable_artifact(key)
-    if record is None or record.payload.get("binding") != values:
+    if not record or record.key != key or not record.reusable or record.payload.get("binding") != values:
         return None
     saved = record.payload.get("validated_content")
     if (not isinstance(saved, dict)
@@ -397,10 +404,11 @@ class QualifiedNativeY23Support:
     by_player_year: Mapping[tuple[str, int], NativeY23Distribution]
     retained_incumbent: tuple[FuturePlayerHorizonForecast, ...]
     exact_source_identity: str
+    source_binding: Mapping[str, object]
 
 
 def rehydrate_owned_y23_native_support(
-    persistence, runtime, *, require_complete_if_present: bool = False,
+    persistence, runtime, *, require_complete_if_present: bool = False, source_binding=None,
 ) -> QualifiedNativeY23Support | None:
     """Owned background/replay only; read exact existing evidence without writes.
 
@@ -414,6 +422,19 @@ def rehydrate_owned_y23_native_support(
     if binding is None:
         return None
     values, key = binding
+    if source_binding is not None:
+        from fsffl.persistence.contracts import ArtifactKey
+
+        stable_fields = ("user_id", "league_id", "season", "rules_fingerprint")
+        if (set(source_binding) != set(values)
+                or any(source_binding[k] != values[k] for k in stable_fields)
+                or not 1 <= source_binding["completed_week"] <= values["completed_week"]
+                or datetime.fromisoformat(source_binding["evaluation_as_of"])
+                > runtime.league_state.as_of):
+            raise ValueError("Prior canonical annual Forecast is outside this league scoring scope")
+        values = dict(source_binding)
+        key = ArtifactKey(ARTIFACT, "user_league_state", values["league_state_id"],
+                          canonical_fingerprint(values), VERSION)
     saved = persistence.get_reusable_artifact(key)
     if saved is None:
         return None
@@ -421,7 +442,7 @@ def rehydrate_owned_y23_native_support(
         if require_complete_if_present:
             raise ValueError("Saved annual Forecast is outside its exact ownership binding")
         return None
-    material = load_prequalified_y23_input(persistence, runtime)
+    material = _read_intake(persistence, values)
     if material is None:
         if require_complete_if_present:
             raise ValueError("Saved annual Forecast cannot establish exact valuation support")
@@ -429,10 +450,26 @@ def rehydrate_owned_y23_native_support(
     if saved.payload.get("receipt") != material.receipt.dump():
         raise ValueError("native Y2/Y3 input and scored artifact receipts differ")
     contract = FutureForecastContract.model_validate(saved.payload["contract"])
-    _validate(runtime, contract)
+    source_runtime = runtime
+    if source_binding is not None:
+        from types import SimpleNamespace
+
+        # The authenticated, immutable scored record fixes the original output
+        # universe. The new roster is not an input to historical inference.
+        # Rules equality was checked above; never change the original cutoff.
+        row_players = {row.player_id: row.position for row in contract.forecasts}
+        original_state = SimpleNamespace(
+            league=runtime.league_state.league,
+            as_of=runtime.league_state.as_of,
+            completed_through_week=values["completed_week"],
+            players=tuple(SimpleNamespace(player_id=p, position=pos)
+                          for p, pos in row_players.items()),
+        )
+        source_runtime = SimpleNamespace(league_state=original_state)
+    _validate(source_runtime, contract)
     if contract.forecast_source != _SCORING_POLICY:
         raise ValueError("unexpected native Y2/Y3 scorer authority")
-    _, rows, supports, _ = _score_qualified(runtime.league_state, material, include_native=True)
+    _, rows, supports, _ = _score_qualified(source_runtime.league_state, material, include_native=True)
     saved_qualified = {}
     fallbacks = []
     for row in contract.forecasts:
@@ -453,5 +490,5 @@ def rehydrate_owned_y23_native_support(
         _SCORING_POLICY,
     )
     return QualifiedNativeY23Support(
-        contract, MappingProxyType(supports), tuple(fallbacks), source_identity,
+        contract, MappingProxyType(supports), tuple(fallbacks), source_identity, MappingProxyType(values),
     )

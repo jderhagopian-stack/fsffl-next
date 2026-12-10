@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import fsum
 from types import SimpleNamespace as NS
 import os
@@ -103,7 +103,7 @@ class TestQualifiedNativeY23Support(TestCase):
         rt.league_state.state_id = "different-state"
         self.assertIsNone(mod.rehydrate_owned_y23_native_support(store, rt))
         rt.league_state.state_id = state_id
-        compact = next(key for key in records if key.artifact_kind != ARTIFACT)
+        compact = next(key for key in records if key.artifact_kind == mod._INPUT_KIND)
         saved_input = records.pop(compact)
         self.assertIsNone(mod.rehydrate_owned_y23_native_support(store, rt))
         records[compact] = saved_input
@@ -134,6 +134,7 @@ class TestQualifiedNativeY23Support(TestCase):
         self.assertIsNone(prepare_admitted_annual_forecast(
             store, rt, incumbent, owns_state=lambda _: next(checks),
         ))
+        store.put_artifact = lambda record: records.__setitem__(record.key, record)
         selected = prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
         cohort = selected.for_valuation(frozenset({player}))
         self.assertEqual(cohort.contract.forecasts, saved.rows_for_player(player))
@@ -147,7 +148,7 @@ class TestQualifiedNativeY23Support(TestCase):
         with self.assertRaisesRegex(ValueError, "does not cover"):
             selected.for_valuation(frozenset({"missing"}))
 
-        compact = next(key for key in records if key.artifact_kind != ARTIFACT)
+        compact = next(key for key in records if key.artifact_kind == mod._INPUT_KIND)
         records.pop(compact)
         with self.assertRaisesRegex(ValueError, "cannot establish exact valuation support"):
             prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
@@ -155,3 +156,45 @@ class TestQualifiedNativeY23Support(TestCase):
         records.pop(scored)
         with self.assertRaisesRegex(ValueError, "No canonical"):
             prepare_admitted_annual_forecast(store, rt, incumbent, owns_state=lambda _: True)
+
+    def test_two_refreshes_share_one_canonical_forecast_without_relabeling(self):
+        from fsffl.product.qualified_y23_authority import prepare_admitted_annual_forecast
+        store, rt, records, _, player, fallback = self.build()
+        store.put_artifact = lambda record: records.__setitem__(record.key, record)
+        original = prepare_admitted_annual_forecast(store, rt, None, owns_state=lambda _: True)
+        self.assertEqual(len(records), 3)
+        for week in (14, 15):
+            at = rt.league_state.as_of + timedelta(days=7)
+            state = NS(**{**vars(rt.league_state), "state_id": f"state-{week}", "as_of": at,
+                          "completed_through_week": week})
+            # The original universe is frozen, independent of the refreshed roster.
+            state.players = (NS(player_id="new-player", position=Position.WR),)
+            rt = NS(user_id=rt.user_id, league_state=state, forecast_evidence=NS(
+                model_version="updated-current", runtime_result=NS(evaluation_as_of=at)))
+            store = NS(get_reusable_artifact=records.get,
+                       put_artifact=lambda _: self.fail("carrying the same vintage must not write"))
+            carried = prepare_admitted_annual_forecast(
+                store, rt, None, owns_state=lambda _: True,
+                prior_published_fingerprint=original.fingerprint,
+            )
+            self.assertEqual(carried.fingerprint, original.fingerprint)
+            self.assertEqual(carried.contract, original.contract)
+            self.assertEqual(carried.native_support, original.native_support)
+            self.assertNotEqual(carried.owner_scope, original.owner_scope)
+            self.assertEqual(carried.source_for(player, 2), "qualified")
+            self.assertEqual(carried.source_for(fallback, 2), "unavailable")
+            self.assertEqual(carried.source_for("new-player", 3), "unavailable")
+        league = rt.league_state.league
+        changed_rules = NS(**{**vars(league.rules), "model_dump": lambda **_: {"scoring": "changed"}})
+        rt.league_state.league = NS(**{**vars(league), "rules": changed_rules})
+        with self.assertRaisesRegex(ValueError, "outside this league scoring scope"):
+            prepare_admitted_annual_forecast(
+                store, rt, None, owns_state=lambda _: True,
+                prior_published_fingerprint=original.fingerprint,
+            )
+        rt.league_state.league = NS(**{**vars(league), "league_id": "other-league"})
+        with self.assertRaisesRegex(ValueError, "No canonical"):
+            prepare_admitted_annual_forecast(
+                store, rt, None, owns_state=lambda _: True,
+                prior_published_fingerprint=original.fingerprint,
+            )

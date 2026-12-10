@@ -31,3 +31,15 @@ The warm-release Current reader must reconstruct only the manifest-pinned durabl
 Management confirmed that the predecessor Y2/Y3 must be inactive for every consumer. A missing canonical player-year is unavailable, never zero or a predecessor estimate. All consumer-facing economics depend on the single canonical published version and must regenerate automatically; do not ship per-surface model switches. Y1/ROS and later-year Forecast policies stay out of the release. A draft default cannot be activated until real installed consumer paths and durable restore prove they agree; ordinary CI alone is not deployment evidence.
 
 Strict selector and Current source entry no longer require calling the predecessor. On the saved owner league, 206 of 215 active supported roster subjects have a modeled pair. Five teams have full roster coverage without the predecessor, compared with nine in the prior fallback rehearsal. A fully roster-complete lineup return is not applicable to the other teams; explain missing coverage without fabricating points. The pre-change two-team rehearsal does not verify this new policy. Keep staging isolated and preserve the live app until the whole canonical switch can be verified.
+
+### Independent release and refresh criterion
+
+Switch the forecast once, after every dependent calculation is prepared against the
+same version. A successful charts preview is not a model rollout. Preserve one
+complete prior publication until that switch, rather than exposing mixed versions.
+An ordinary roster/weekly refresh keeps its own clock: it may reuse the same
+verified dated annual source, with unchanged outlook and exact scoring, without
+requiring a new 2027–28 model run or activating the old model. Preserve Y4+
+components independently. Verify successive State refreshes, durable restart and
+a same-version read across channels before marking the model live. Keep the
+predecessor only for explicit coherent rollback.
