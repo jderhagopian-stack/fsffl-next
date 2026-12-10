@@ -57,3 +57,9 @@ An acquisition failure must not publish a thinner version. Reuse expanded Year-1
 evidence on the same State across managed teams. Team-specific presentation must
 still invalidate on selection, but the next owned reconciliation may recover the
 already-published league Forecast using its exact source team's verified manifest.
+
+
+## Live release and coverage correction, Dec 10
+PR #678 is live at `621b66d1cce7f2a850da85bb43738e3a255a0f0a`. The verified private-beta publication had one Y2/Y3 model, 206 paired players, matching Current and Career dependencies, and unchanged current-season and simulation inputs.
+
+The launch inputs inherited a research filter for the active fantasy roster. It excluded all 22 fantasy IR and 18 taxi players in the beta league, regardless of NFL evidence. The [Forecast authority rule](../../architecture/authority-boundaries.md#player-forecast-eligibility) supersedes that restriction. Repair intake using the same model and qualified sources: evaluate supported NFL players independently of fantasy ownership, show coverage for active, IR, taxi and unrostered players, and test that fantasy assignment alone cannot change a player forecast. Leave lineup eligibility separate. Document genuine sparse-history gaps and require a qualified path before filling them. This documents the rule and the known gap; it does not change the live coverage.

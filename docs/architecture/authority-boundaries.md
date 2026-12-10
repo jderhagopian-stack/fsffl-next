@@ -11,6 +11,11 @@ Owns the canonical point-in-time representation of what is known. State objects 
 ## Forecast authority
 Owns probabilistic future performance and uncertainty. It may combine multiple projection sources and internal models, but must expose provenance and model version.
 
+### Player forecast eligibility
+Fantasy roster membership or assignment must not determine whether a player receives a projection. For the same NFL evidence, scoring rules and forecast cutoff, moving a player among starter, bench, fantasy IR, taxi, or unrostered must not remove the projection or change its performance estimate. Determine coverage from supported position and horizon, verified real-world NFL evidence and qualified model support. Mark genuine evidence gaps explicitly rather than treating them as zero or silently using a predecessor.
+
+Fantasy assignment can determine lineup eligibility, waiver availability and downstream roster analysis. A narrower roster cohort may filter a report or test those workflows; it must not become the production forecast cohort. Test that the same eligible player receives the same forecast across these fantasy states and that a genuinely unsupported player remains explicitly unavailable.
+
 ## Value authority
 Owns conversion of forecast distributions, scarcity, replacement environment, horizon, liquidity, and market evidence into value representations. Distinct value concepts must remain separately typed.
 
