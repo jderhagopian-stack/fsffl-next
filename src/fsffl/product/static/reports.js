@@ -562,6 +562,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
 let weeklyEditionScriptPromise = null;
 let weeklyPdfScriptPromise = null;
+const reportPdfAssetRevision = 'report-device-pdf-20261210';
 async function loadWeeklyEdition() {
   const panel = reportPanel();
   const loading = panel?.querySelector('.lead');
@@ -587,7 +588,7 @@ async function loadWeeklyEdition() {
       try {
         await lazyProductScript('fsfflSaveWeeklyPdf', '/static/weekly_pdf.js',
           'Unable to load the Weekly PDF exporter',
-          () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, 'weekly-fixed-pdf-20261209');
+          () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, reportPdfAssetRevision);
         pdfButton.textContent = 'Save PDF';
         pdfButton.disabled = false;
         await window.fsfflSaveWeeklyPdf(article, pdfButton);
@@ -622,7 +623,8 @@ const annualStyle=`
 .annual .cover-rule{width:42px;height:3px;background:var(--gold);margin-bottom:14px}
 .annual .kicker{font:800 11px/1.4 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#82570b}
 .annual .annual-cover .kicker{color:#f2be5b}
-.annual .cover-action{margin-top:24px;padding:8px 14px;border:1px solid #a7b1bc;border-radius:6px;background:transparent;color:white;cursor:pointer}
+.annual .cover-action{display:inline-block;margin-top:24px;padding:8px 14px;border:1px solid #a7b1bc;border-radius:6px;background:transparent;color:white;cursor:pointer;text-decoration:none;font:inherit}
+.annual .annual-export-controls .weekly-pdf-status{color:#fff;font-size:.88em;margin-top:10px}
 .annual .spread{padding:26px clamp(16px,4vw,42px);border-bottom:1px solid var(--line)}
 .annual .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:14px}
 .annual .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr));gap:8px;margin:18px 0}
@@ -800,7 +802,7 @@ function annualMarkup(issue){
   const franchiseOptions=[...teams.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>`<option>${esc(name)}</option>`).join('');
   const dates=(issue.pricing_dates||[]).map(esc);
   const marketNote=dates.length?`Market prices from ${dates.join(', ')}.`:'Dynasty prices are unavailable for this edition.';
-  return `<article class="annual"><header class="annual-cover"><div class="cover-rule"></div><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE<br>DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><div><button class="cover-action" type="button" data-print-edition>Print or save PDF</button></div></header>
+  return `<article class="annual"><header class="annual-cover"><div class="cover-rule"></div><p class="eyebrow kicker">${esc(issue.league)} • ${season} • The annual league argument</p><h2 class="mast">TRADES<br>ARE<br>DEAD</h2><h3>And Other Bullshit You Dopes Say</h3><p>${count} deals. ${pieces} moving parts. Everybody kept receipts.</p><div class="annual-export-controls"><button class="cover-action" type="button" data-save-trade-pdf>Save PDF</button> <button class="cover-action" type="button" data-print-edition>Print</button></div></header>
   <section class="spread features"><p class="kicker">The big stories</p><h3>Deals worth arguing about</h3><div class="grid">${features||'The first story starts with the first trade.'}</div>${dispatch}</section>
   <section class="spread"><p class="kicker">Executive summary</p><h3>This league picked up the phone.</h3><div class="metric-grid">${[[count,'Trades'],[pieces,'Assets moved'],[issue.counts.player||0,'Player moves'],[issue.counts.pick||0,'Pick moves'],['$'+issue.faab_dollars,'Waiver money']].map(([value,label])=>`<div class="metric"><b>${esc(value)}</b><span class="small">${label}</span></div>`).join('')}</div><p>${issue.participating} franchises made a deal.</p> ${issue.faab_rules?`<p class="small">${esc(issue.faab_rules)}</p>`:''}<div class="chart-block"><h4>Trading calendar</h4><div class="calendar" aria-label="Trades by month">${calendar}</div></div><small>Completed deals through ${esc(issue.cutoff.slice(0,10))} UTC.</small></section>
   <section class="spread scorecard" data-view="season"><p class="kicker">The scorecard</p><h3>Two horizons. Two arguments.</h3><p>${reviewed.length?`${reviewed.length} deals carry the original editorial calls from ${esc(reviewed[0].reviewed_on)}. `:''}Scores average graded deals on a 0–6 scale. NFL production counts stats from the player’s NFL games. The lineup table uses points scored in fantasy starts.</p><p class="small">${marketNote}</p><div class="grade-key">${annualMarks.map(pill).join(' ')}</div><div class="scorecard-switch" role="group" aria-label="Ranking period">
@@ -903,7 +905,25 @@ async function generateTradeEdition(archived=false){
       }).length;
       panel.querySelector('[data-visible-deals]').textContent=`${visible} ${visible===1?'trade':'trades'}`;
     });
-    panel.querySelector('[data-print-edition]').onclick=()=>printTradeEdition(panel.querySelector('article'));
+    const article=panel.querySelector('article.annual');
+    const pdfButton=article.querySelector('[data-save-trade-pdf]');
+    pdfButton.onclick=async()=>{
+      if(pdfButton.disabled)return;
+      pdfButton.disabled=true;
+      pdfButton.textContent='Preparing PDF…';
+      try{
+        await lazyProductScript('fsfflSaveTradePdf','/static/weekly_pdf.js','Unable to load the Trade Annual PDF exporter',
+          ()=>weeklyPdfScriptPromise,value=>weeklyPdfScriptPromise=value,reportPdfAssetRevision);
+        pdfButton.textContent='Save PDF';
+        pdfButton.disabled=false;
+        if(pdfButton.isConnected)await window.fsfflSaveTradePdf(article,pdfButton,annualStyle);
+      }catch(error){
+        weeklyPdfScriptPromise=null;
+        pdfButton.textContent='Retry PDF';
+        pdfButton.disabled=false;
+      }
+    };
+    article.querySelector('[data-print-edition]').onclick=()=>printTradeEdition(article);
   }catch(error){
     if(!active())return;
     renderReportMessage('Trade report unavailable',error.message);
