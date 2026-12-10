@@ -80,12 +80,33 @@ def test_annual_reoptimizes_legal_lineup_no_foreign_scoring(runtime,future):
     assert a["starter_loss"] is not None or a["depth_test_name"]
     assert len(a["starters"])==4
     assert _annual(runtime.league_state,future.model_copy(update={"scoring_coordinate":"incompatible"}))=={}
-    t=runtime.league_state.team_states[0]
-    ir=tuple(x.model_copy(update={"slot":RosterSlot.IR}) if x.player_id=="qb1" else x for x in t.roster)
-    st=runtime.league_state.model_copy(update={"team_states":(t.model_copy(update={"roster":ir}),)})
-    no_ir=_annual(st,future)[2027]["team:1"]
-    assert no_ir["expected_points"] < 99
-    assert "qb1" not in [r["name"] for r in no_ir["starters"]]
+    t = runtime.league_state.team_states[0]
+    orders = {"qb1": RosterSlot.IR, "wr2": RosterSlot.TAXI, "qb2": RosterSlot.QB}
+    roster = tuple(x.model_copy(update={"slot": orders.get(x.player_id, x.slot)}) for x in t.roster)
+    st = runtime.league_state.model_copy(update={"team_states": (t.model_copy(update={"roster": roster}),)})
+    held = _annual(st, future)
+    # The forecast starts its best legal lineup each year; even the current
+    # starting QB does not block the higher projected QB on fantasy IR.
+    assert held[2027]["team:1"] == a
+    assert held[2028]["team:1"] == b
+    assert {r["slot"]: r["name"] for r in a["starters"]}["QB"] == "qb1"
+    assert "wr2" in {r["name"] for r in b["starters"]}
+    assert "wr2" not in {r["name"] for r in a["starters"]}
+    missing_taxi = future.model_copy(update={
+        "forecasts": tuple(r for r in future.forecasts if r.player_id != "wr2")
+    })
+    assert _annual(st, missing_taxi)[2028]["team:1"]["forecasts_missing"] == 1
+
+    # This exception applies to the annual outlook, not current-year legality.
+    from fsffl.forecast.models import ForecastHorizon
+    from fsffl.product.franchise_profile_lineup import optimize_roster_expectations
+
+    current = optimize_roster_expectations(
+        st, {r.player_id: r.distribution.mean for r in forecasts()}, team_id="team:1",
+        as_of=AS_OF, horizon=ForecastHorizon.SEASON,
+    )
+    assert current.unavailable_player_ids == ("qb1", "wr2")
+    assert "qb1" not in {r.player_id for r in current.assignments}
 
 
 def test_durable_future_read_fences_exact_scoring_inputs(runtime,future):
@@ -122,6 +143,14 @@ def test_profile_endpoint_default_off_auth_and_exact_generation(monkeypatch,runt
         monkeypatch.setenv("FSFFL_FRANCHISE_PROFILE_BETA","1")
         assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
         save_profile(cache,runtime.user_id,runtime,future)
+        # Older artifacts for the very same published generation were computed
+        # with IR/taxi exclusions and must not be returned on a restart.
+        current_key = _key("owner", runtime)
+        saved = cache.records.pop(current_key)
+        stale_key = replace(current_key, model_version="franchise-profile-v1")
+        cache.records[stale_key] = replace(saved, key=stale_key)
+        assert c.get(url,params=params,auth=auth).json()=={"status":"unavailable"}
+        cache.records[current_key] = saved
         x=c.get(url,params=params,auth=auth)
         assert x.json()["status"]=="ready" and x.headers["Cache-Control"]=="private, no-store"
         assert cache.writes==1 and store.get("owner") is runtime
