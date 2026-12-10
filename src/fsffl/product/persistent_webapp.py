@@ -693,6 +693,9 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
             "status": "unavailable",
             "reason": "Canonical LeagueState is unavailable.",
         }
+    if (not _runtime_store.working_generation_active(context.user_id)
+            and _presentation_continuity.annual_publication_hint(context) is not None):
+        return _intrinsic_readiness_from_record(_published_current_record(context))
     context = _prepare_working_annual_forecast(context)
     prospective = context.working_annual_forecast is not None
     try:
@@ -1176,7 +1179,7 @@ def _run_hosted_product_acceptance() -> None:
         return
     try:
         intrinsic = _reconcile_hosted_intrinsic(context)
-        record = _shapley_intrinsic_coordinator.current(context)
+        record = _published_current_record(context)
         contract = record.contract if record is not None else None
         if intrinsic.get("status") != "full" or contract is None:
             raise RuntimeError(
@@ -1653,7 +1656,7 @@ def _acceptance_history_probe(label: str, context) -> dict[str, object]:
             )
     else:
         intrinsic = _reconcile_hosted_intrinsic(context)
-        intrinsic_record = _shapley_intrinsic_coordinator.current(context)
+        intrinsic_record = _published_current_record(context)
         contract = intrinsic_record.contract if intrinsic_record is not None else None
         if intrinsic.get("status") != "full" or contract is None:
             raise RuntimeError(
@@ -2026,6 +2029,7 @@ install_in_season_forecast_routes(
 install_intrinsic_value_v1_routes(app, runtime_store=_runtime_store)
 install_shapley_intrinsic_routes(
     app,
+    current_record_loader=_published_current_record,
     runtime_store=_runtime_store,
     contract_loader=_shapley_intrinsic_loader,
     background_coordinator=_shapley_intrinsic_coordinator,
@@ -2043,6 +2047,7 @@ install_career_intrinsic_routes(
 )
 install_intrinsic_market_discovery_routes(
     app,
+    current_record_loader=_published_current_record,
     runtime_store=_runtime_store,
     contract_loader=_shapley_intrinsic_loader,
     require_user=_webapp.require_beta_user,

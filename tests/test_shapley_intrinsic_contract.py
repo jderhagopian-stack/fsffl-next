@@ -311,7 +311,7 @@ def test_released_current_owner_restores_only_the_durable_contract(monkeypatch):
         coordinator._executor.shutdown(wait=True)
 
 
-def _install_intrinsic_read_clients(monkeypatch, coordinator):
+def _install_intrinsic_read_clients(monkeypatch, coordinator, current_record_loader=None):
     import fsffl.product.player_intelligence_routes as player_routes
     import fsffl.product.intrinsic_market_discovery_routes as discovery_routes
 
@@ -338,19 +338,41 @@ def _install_intrinsic_read_clients(monkeypatch, coordinator):
     app = FastAPI()
     install_shapley_intrinsic_routes(
         app, runtime_store=store, background_coordinator=coordinator,
+        current_record_loader=current_record_loader,
         contract_loader=lambda _context: pytest.fail("GET called synchronous loader"),
     )
     player_routes.install_player_intelligence_routes(
         app, runtime_store=store, require_user=lambda: context.user_id,
         intrinsic_coordinator=coordinator, future_cache=SimpleNamespace(),
+        current_record_loader=current_record_loader,
         history_coordinator=SimpleNamespace(),
     )
     discovery_routes.install_intrinsic_market_discovery_routes(
         app, runtime_store=store, require_user=lambda: context.user_id,
         background_coordinator=coordinator,
+        current_record_loader=current_record_loader,
         contract_loader=lambda _context: pytest.fail("GET called synchronous loader"),
     )
     return TestClient(app), context
+
+
+def test_all_current_contract_requests_use_the_injected_publication_reader(monkeypatch):
+    contract = build_shapley_intrinsic_contract(_result(), forecast_model_version="shared-y23")
+    def incumbent(_):
+        pytest.fail("A governed Current GET tried the incumbent owner")
+    calls = []
+    def exact(context):
+        calls.append(context.publication_generation_id)
+        return SimpleNamespace(status=IntrinsicBuildStatus.COMPLETED, contract=contract)
+    client, _ = _install_intrinsic_read_clients(monkeypatch, SimpleNamespace(current=incumbent), exact)
+    with client:
+        raw = client.get("/api/value/intrinsic-shapley-v1")
+        assert raw.json()["forecast_model_version"] == "shared-y23"
+        player = client.get("/api/player-intelligence/p1")
+        assert player.json()["value"]["raw_shapley_marginal_points"] == contract.estimates[0].raw_intrinsic_value
+        discovery = client.get("/api/opportunities/value-disagreements")
+        assert discovery.json()["intrinsic"]["forecast_model_version"] == "shared-y23"
+    assert calls == ["publication-1"] * 3
 
 
 def test_cold_intrinsic_gets_require_refresh_without_scheduling(monkeypatch):

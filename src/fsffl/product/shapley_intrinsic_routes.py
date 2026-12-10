@@ -32,6 +32,7 @@ def install_shapley_intrinsic_routes(
     runtime_store: PrivateBetaRuntimeStore,
     contract_loader: ShapleyIntrinsicContractLoader | None = None,
     background_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
+    current_record_loader: Callable | None = None,
 ) -> None:
     """Expose the versioned Shapley-native Intrinsic contract.
 
@@ -51,7 +52,8 @@ def install_shapley_intrinsic_routes(
         if background_coordinator is not None:
             # Explicit refresh owns computation. Reads may resolve an already
             # completed, weakly released contract through the guarded owner.
-            record = background_coordinator.current(context)
+            record = (current_record_loader(context) if current_record_loader is not None
+                      else background_coordinator.current(context))
             if record is None:
                 return JSONResponse(status_code=503, content={
                     "status": "refresh_required",

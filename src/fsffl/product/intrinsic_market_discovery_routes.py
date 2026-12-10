@@ -27,6 +27,7 @@ def install_intrinsic_market_discovery_routes(
     contract_loader: IntrinsicContractLoader,
     require_user,
     background_coordinator: ShapleyIntrinsicBackgroundCoordinator | None = None,
+    current_record_loader: Callable | None = None,
 ) -> None:
     """Read prepared Intrinsic for discovery without starting a model build."""
 
@@ -43,7 +44,8 @@ def install_intrinsic_market_discovery_routes(
                 detail="Connect a league before requesting value disagreement discovery",
             )
         if background_coordinator is not None:
-            record = background_coordinator.current(runtime)
+            record = (current_record_loader(runtime) if current_record_loader is not None
+                      else background_coordinator.current(runtime))
             if record is None:
                 return JSONResponse(status_code=503, content={
                     "status": "refresh_required",
