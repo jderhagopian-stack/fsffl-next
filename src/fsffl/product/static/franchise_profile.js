@@ -46,21 +46,66 @@
       '<div><small>Dynasty outlook</small><strong>'+esc(team.dynasty.label)+(team.dynasty.provisional?' · Provisional':'')+'</strong></div></div>'+
       '<details class="fp-atlas-evidence"><summary>Outlook details</summary>'+render(team,profile)+'</details>';
   }
+  const outlookSlotOrder = ['QB','RB','WR','TE','FLEX','SUPERFLEX'];
+  let outlookChartId = 0;
+  const slotWeight = slot => {
+    const i = outlookSlotOrder.indexOf(slot);
+    return i < 0 ? outlookSlotOrder.length : i;
+  };
+  function lineupRows(rows, bench = false) {
+    return '<dl class="fp-lineup-rows">'+rows.map(a=>{
+      const slot = bench ? a.position : a.slot;
+      return '<div><dt><small>'+esc(slot==='SUPERFLEX'?'SFLEX':slot)+'</small><span>'+esc(a.name)+'</span></dt>'+
+        '<dd>'+esc(number(a.points))+'</dd></div>';
+    }).join('')+'</dl>';
+  }
+  function hqChart(y,team) {
+    const starters = [...y.starters].sort((a,b)=>slotWeight(a.slot)-slotWeight(b.slot)||a.slot_index-b.slot_index);
+    const bench = y.bench ?? [];
+    const missing=y.forecasts_missing;
+    const coverage=missing===1?'1 rostered player has no forecast.':
+      missing>1?number(missing)+' rostered players have no forecast.':'All rostered players covered.';
+    const risk=Number.isInteger(y.rank_from)&&y.rank_from!==y.rank_to?
+      '<p>Rank range: #'+esc(y.rank_from)+'–#'+esc(y.rank_to)+' in the coverage test.</p>':'';
+    const loss=y.depth_test_name?'<p>Without '+esc(y.depth_test_name)+': '+
+      (Number.isFinite(y.starter_loss)?esc(number(y.starter_loss))+' fewer projected points.':'no covered legal replacement lineup.')+'</p>':'';
+    return '<div class="fp-lineup-heading"><h4>'+esc(y.year)+' projected lineup</h4>'+
+      (starters.length?'<small>PTS</small>':'')+'</div>'+
+      (starters.length?lineupRows(starters):'<p>No complete projected lineup.</p>')+
+      '<details class="fp-lineup-disclosure"><summary>Coverage &amp; lineup risk</summary><p>'+esc(coverage)+'</p>'+risk+loss+
+      '<p>Draft flexibility: '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></details>'+
+      (starters.length?'<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench</span><span>Hide Bench</span></summary>'+
+        (bench.length?lineupRows(bench,true):'<p>No additional rostered players have a forecast.</p>')+'</details>':'');
+  }
   function renderHq(team,profile){
-    const d=team.dynasty;
-    const count=profile.teams.length;
+    const d=team.dynasty, count=profile.teams.length;
+    const id='fp-outlook-chart-'+(++outlookChartId);
     const coverage=y=>Number.isInteger(y.comparable)&&y.comparable>=0&&y.comparable<count?
       '<small class="fp-coverage">'+esc(y.comparable)+' of '+esc(count)+' teams ranked</small>':'';
     return '<section class="fp-section fp-hq" aria-label="Dynasty outlook"><header><small>DYNASTY OUTLOOK</small><span>As of '+
       esc(profile.as_of.slice(0,10))+'</span></header><h3>'+esc(d.label)+'</h3>'+
-      (d.provisional?'<p class="fp-badge">Provisional</p>':'')+
+      '<div class="fp-outlook-meta">'+
       (profile.future_source?.label?'<p>'+esc(profile.future_source.label)+'</p>':'')+
-      (d.years.length?'<div class="fp-rank-grid">'+d.years.map(y=>'<div><small>'+esc(y.year)+'</small><strong>'+
-        (Number.isInteger(y.rank)?'#'+esc(y.rank)+' of '+esc(y.comparable):'Rank unavailable')+'</strong>'+coverage(y)+'</div>').join('')+'</div>':
-        '<p>Matching future lineup projections are not available for this edition.</p>')+
-      '<p>Ranks use projected starter points with today’s roster and available forecasts.</p>'+
-      '<details><summary>See what drives the outlook</summary><p>A team is ranked if it can field a projected starting lineup. That does not mean every rostered player has a forecast.</p>'+d.years.map(year).join('')+
-      '<p>Confirmed draft flexibility: '+esc(number(team.rights))+' picks · '+esc(number(team.firsts))+' first-round.</p></details></section>';
+      (d.provisional?'<small class="fp-provisional">Provisional</small>':'')+'</div>'+
+      (d.years.length?'<div class="fp-rank-grid">'+d.years.map((y,i)=>
+        '<button type="button" data-fp-year="'+i+'" aria-controls="'+id+'" aria-expanded="false">'+
+        '<span class="fp-year-top"><small>'+esc(y.year)+'</small><strong>'+
+        (Number.isInteger(y.rank)?'#'+esc(y.rank)+' of '+esc(y.comparable):'Rank unavailable')+'</strong></span>'+
+        '<span class="fp-year-points">'+(Number.isFinite(y.expected_points)?esc(number(y.expected_points))+' projected pts':'Projection unavailable')+'</span>'+
+        coverage(y)+'</button>').join('')+'</div><div id="'+id+'" class="fp-lineup-panel" hidden></div>':
+        '<p>Matching future lineup projections are not available for this edition.</p>')+'</section>';
+  }
+  function bindHqCharts(host,team) {
+    const panel=host.querySelector('.fp-lineup-panel');
+    if(!panel)return;
+    const buttons=[...host.querySelectorAll('[data-fp-year]')];
+    let selected=-1;
+    buttons.forEach((button,index)=>button.addEventListener('click',()=>{
+      selected=selected===index?-1:index;
+      buttons.forEach((control,i)=>control.setAttribute('aria-expanded',String(i===selected)));
+      panel.hidden=selected<0;
+      panel.innerHTML=selected<0?'':hqChart(team.dynasty.years[selected],team);
+    }));
   }
   function syncHq(host,current){
     const banner=host.closest('.franchise-ns-shell')?.querySelector('.ed-mast.ed-team');
@@ -84,7 +129,7 @@
       if(!t)return;
       const hq=this.dataset.layout==='hq';
       this.innerHTML=hq?renderHq(t,p):this.dataset.layout==='atlas'?renderAtlas(t,p):render(t,p);
-      if(hq)syncHq(this,t.current);
+      if(hq){bindHqCharts(this,t);syncHq(this,t.current);}
       this.hidden=false;
     }
   }
