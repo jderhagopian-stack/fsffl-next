@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "src/fsffl/product/static/weekly*.js"
+      - "src/fsffl/product/static/reports.js"
       - "src/fsffl/product/static/vendor/html2canvas*"
       - "tests/browser/check_weekly_pdf.mjs"
       - ".github/workflows/weekly-fixed-pdf.yml"
@@ -11,7 +12,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     env:
       WEEKLY_PLAYWRIGHT_DIR: /tmp/fsffl-weekly-playwright
     steps:
@@ -32,8 +33,16 @@ jobs:
             test "$(awk '/^Pages:/ {print $2}' "$pdf.info")" = 11
             test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = 11
           done
+          for pdf in trade-annual-pdf-artifacts/*.pdf; do
+            pdfinfo "$pdf" | tee "$pdf.info"
+            pages="$(awk '/^Pages:/ {print $2}' "$pdf.info")"
+            test "$pages" -gt 6
+            test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = "$pages"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-fixed-pdf-synthetic-reports
-          path: weekly-pdf-artifacts/*.pdf
+          path: |
+            weekly-pdf-artifacts/*.pdf
+            trade-annual-pdf-artifacts/*.pdf
           retention-days: 7
