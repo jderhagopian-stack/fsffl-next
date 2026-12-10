@@ -813,7 +813,10 @@ class CareerIntrinsicLoader:
             rostered = frozenset(e.player_id for t in context.league_state.team_states for e in t.roster
                                  if getattr(positions.get(e.player_id), "value", None) in ("QB", "RB", "WR", "TE"))
             reference = frozenset()
-            if getattr(context.working_annual_forecast, "coverage_later_archive", None) is not None:
+            exact_coverage_rebase = getattr(
+                context.working_annual_forecast, "coverage_later_archive", None
+            ) is not None
+            if exact_coverage_rebase:
                 from .career_presentation import career_reference_player_ids
 
                 reference = career_reference_player_ids() & {row.player_id for row in current.estimates}
@@ -824,9 +827,15 @@ class CareerIntrinsicLoader:
             )
             if not reference.issubset(row.player_id for row in contract.estimates):
                 raise ValueError("Coverage Career publication lacks an independently governed reference row")
-            if (self._current_intrinsic_release_callback is not None
-                    and not self._current_intrinsic_release_callback(context, current)):
-                raise RuntimeError("Career could not release the completed Current contract owners")
+            if self._current_intrinsic_release_callback is not None:
+                # Same-State coverage can restore Current into separate typed objects:
+                # Career uses the exact durable values, while the coordinator may
+                # own a different instance or keep only a weak reference. Match the
+                # governed Current fingerprint here, not Python object identity.
+                release_contract = None if exact_coverage_rebase else current
+                if not self._current_intrinsic_release_callback(context, release_contract):
+                    raise RuntimeError("Career could not release the completed Current contract owners")
+                del release_contract
             del current, archived
             self._persist(context, dependency_fingerprint=dependency_fingerprint, component=None,
                           contract=contract, source_manifest=source_manifest)

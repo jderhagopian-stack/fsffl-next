@@ -973,3 +973,48 @@ def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(
     with pytest.raises(ValueError, match="No canonical earlier publication"):
         restore(candidate)
     assert lookups == before
+
+
+@pytest.mark.parametrize("coverage", [True, False])
+def test_exact_coverage_career_handoff_uses_fingerprint_not_object_identity(monkeypatch, coverage):
+    from fsffl.product import career_presentation
+    from fsffl.product import foundation4_career_forward_runtime as career
+
+    monkeypatch.setattr(career_presentation, "career_reference_player_ids", lambda: frozenset({"anchor"}))
+    current = NS(estimates=(NS(player_id="anchor"),))
+    prior = object()
+    rebased = NS(estimates=current.estimates)
+    released = []
+    persisted = []
+
+    def rebase(**kwargs):
+        assert kwargs["current"] is current and kwargs["later_authority"] is prior
+        assert kwargs["required_player_ids"] == ({"anchor"} if coverage else set())
+        return rebased
+
+    def release(ctx, contract):
+        # Restore can leave a different (or only weakly owned) Current object
+        # in the coordinator. None explicitly selects its checked fingerprint.
+        released.append((ctx, contract))
+        return contract is None
+
+    monkeypatch.setattr(career, "rebase_career_on_canonical_current", rebase)
+    context = NS(user_id="owner", league_state=NS(league=NS(season=2026), players=[], team_states=[]),
+                 working_annual_forecast=NS(coverage_later_archive=object() if coverage else None,
+                                            contract=NS(forecast_model_version="canonical")))
+    loader = NS(pin_build_context=lambda ctx: ctx, intrinsic_input_fingerprint=lambda ctx: "career",
+                _lock=RLock(), _cached_user_id=None, _persistence_store=None,
+                _restore_frozen_compatible=lambda *a, **k: None,
+                _current_intrinsic_loader=lambda ctx: current,
+                _published_later_components_loader=lambda ctx: (prior, "same-publication"),
+                _current_intrinsic_release_callback=release,
+                _persist=lambda ctx, **kw: persisted.append((ctx, kw)))
+    if not coverage:
+        with pytest.raises(RuntimeError, match="could not release"):
+            career.CareerIntrinsicLoader.__call__(loader, context)
+        assert released == [(context, current)]
+        assert not persisted
+    else:
+        assert career.CareerIntrinsicLoader.__call__(loader, context) is rebased
+        assert released == [(context, None)]
+        assert persisted[0][1]["contract"] is rebased
