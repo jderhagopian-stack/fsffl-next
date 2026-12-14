@@ -4,6 +4,9 @@ on:
     paths:
       - "src/fsffl/product/static/weekly*.js"
       - "src/fsffl/product/static/reports.js"
+      - "src/fsffl/product/static/season_annual.*"
+      - "src/fsffl/product/static/review_pdf.js"
+      - "tests/browser/check_review_pdf.mjs"
       - "src/fsffl/product/static/vendor/html2canvas*"
       - "tests/browser/check_weekly_pdf.mjs"
       - ".github/workflows/weekly-fixed-pdf.yml"
@@ -39,10 +42,18 @@ jobs:
             test "$pages" -gt 6
             test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = "$pages"
           done
+      - name: Verify Year in Review in desktop Chromium and iPhone-sized WebKit
+        run: |
+          node tests/browser/check_review_pdf.mjs
+          for pdf in review-pdf-artifacts/*.pdf; do
+            pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
+            test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = "$pages"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-fixed-pdf-synthetic-reports
           path: |
             weekly-pdf-artifacts/*.pdf
             trade-annual-pdf-artifacts/*.pdf
+            review-pdf-artifacts/
           retention-days: 7

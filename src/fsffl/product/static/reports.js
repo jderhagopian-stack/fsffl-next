@@ -508,7 +508,7 @@ function renderEvidenceReport(){if(fsfflReportState.kind!=='evidence')return;con
 let seasonAnnualScript;
 async function loadSeasonAnnual(kind){
   await lazyProductScript('fsfflSeasonAnnual','/static/season_annual.js','Unable to load the annual',
-    ()=>seasonAnnualScript,value=>seasonAnnualScript=value).catch(error=>{seasonAnnualScript=null;throw error});
+    ()=>seasonAnnualScript,value=>seasonAnnualScript=value,reportPdfAssetRevision).catch(error=>{seasonAnnualScript=null;throw error});
   if(fsfflReportState.kind===kind)window.fsfflSeasonAnnual.home(kind);
 }
 
@@ -562,7 +562,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
 let weeklyEditionScriptPromise = null;
 let weeklyPdfScriptPromise = null;
-const reportPdfAssetRevision = 'report-device-pdf-20261210';
+const reportPdfAssetRevision = 'report-device-pdf-20261214';
 async function loadWeeklyEdition() {
   const panel = reportPanel();
   const loading = panel?.querySelector('.lead');
@@ -591,7 +591,8 @@ async function loadWeeklyEdition() {
           () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, reportPdfAssetRevision);
         pdfButton.textContent = 'Save PDF';
         pdfButton.disabled = false;
-        await window.fsfflSaveWeeklyPdf(article, pdfButton);
+        await window.fsfflSaveWeeklyPdf(article, pdfButton, () => article.isConnected &&
+          fsfflReportState.kind === 'weekly' && state.context?.league_id === leagueId && reportPanel() === panel);
       } catch (error) {
         weeklyPdfScriptPromise = null;
         pdfButton.textContent = 'Retry PDF';
@@ -916,7 +917,8 @@ async function generateTradeEdition(archived=false){
           ()=>weeklyPdfScriptPromise,value=>weeklyPdfScriptPromise=value,reportPdfAssetRevision);
         pdfButton.textContent='Save PDF';
         pdfButton.disabled=false;
-        if(pdfButton.isConnected)await window.fsfflSaveTradePdf(article,pdfButton,annualStyle);
+        await window.fsfflSaveTradePdf(article, pdfButton, annualStyle, () => article.isConnected &&
+          fsfflReportState.kind === 'trades' && state.context?.league_id === league && reportPanel() === panel);
       }catch(error){
         weeklyPdfScriptPromise=null;
         pdfButton.textContent='Retry PDF';

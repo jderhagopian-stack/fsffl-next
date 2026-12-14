@@ -1,0 +1,772 @@
+{
+  "name": "chromium",
+  "variant": "sample",
+  "bytes": 3031992,
+  "ms": 2357,
+  "pages": [
+    {
+      "footer": "2025 / YEAR IN REVIEW\n1 / 15",
+      "section": "League annual",
+      "cover": [
+        "2025 · League annual",
+        "The Season in Review",
+        "Harbor Lights led the league in scoring",
+        "2250.83 points across 14 regular-season games.",
+        "Iron City took the title. Week 17 finished 156.47–151.04 against Harbor Lights."
+      ],
+      "rows": [],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n2 / 15",
+      "section": "The scoring board",
+      "cover": [],
+      "rows": [
+        [
+          "0",
+          "Harbor Lights2250.83",
+          "100%"
+        ],
+        [
+          "1",
+          "The Aviators2103.79",
+          "93.4673%"
+        ],
+        [
+          "2",
+          "Iron City2084.11",
+          "92.593%"
+        ],
+        [
+          "3",
+          "Union Eleven2059.95",
+          "91.5196%"
+        ],
+        [
+          "4",
+          "Fourth & Pine2053.39",
+          "91.2281%"
+        ],
+        [
+          "5",
+          "Golden Gate2022.67",
+          "89.8633%"
+        ],
+        [
+          "6",
+          "Pacific Rush1961.23",
+          "87.1336%"
+        ],
+        [
+          "7",
+          "Lake Effect1930.51",
+          "85.7688%"
+        ],
+        [
+          "8",
+          "Piedmont Foxes1869.07",
+          "83.0391%"
+        ],
+        [
+          "9",
+          "Southside1844.91",
+          "81.9658%"
+        ],
+        [
+          "10",
+          "River Kings1838.35",
+          "81.6743%"
+        ],
+        [
+          "11",
+          "Redwood Athletic1807.63",
+          "80.3095%"
+        ]
+      ],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n3 / 15",
+      "section": "The games",
+      "cover": [],
+      "rows": [],
+      "moments": [
+        "League high",
+        "Harbor Lights put up 184.56 against Redwood Athletic in Week 13.",
+        "A tough Sunday for Golden Gate",
+        "Golden Gate scored 175.10 in Week 9 and still lost to Harbor Lights.",
+        "Down to 1.82 points",
+        "Harbor Lights edged River Kings 167.69–165.87 in Week 14. That was the smallest winning margin of the regular season."
+      ],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n4 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 0,
+          "team": "Harbor Lights",
+          "metrics": [
+            "11–3Record2250.83Points scored10.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Harbor Lights won 6 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 13 against Redwood Athletic · 184.56–146.76 (win).",
+            "The hardest loss to swallow",
+            "Week 3 against River Kings · 149.26–160.44. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1183.00",
+            "W2166.13",
+            "W3149.26",
+            "W4132.39",
+            "W5183.52",
+            "W6166.65",
+            "W7149.78",
+            "W8132.91",
+            "W9184.04",
+            "W10167.17",
+            "W11150.30",
+            "W12133.43",
+            "W13184.56",
+            "W14167.69"
+          ],
+          "bars": [
+            "99.1547%",
+            "90.0141%",
+            "80.8734%",
+            "71.7328%",
+            "99.4365%",
+            "90.2958%",
+            "81.1552%",
+            "72.0145%",
+            "99.7182%",
+            "90.5776%",
+            "81.4369%",
+            "72.2963%",
+            "100%",
+            "90.8593%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n5 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 1,
+          "team": "The Aviators",
+          "metrics": [
+            "10–4Record2103.79Points scored8.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "The Aviators won 6 of the first seven games and 4 of the last seven.",
+            "The high score",
+            "Week 12 against Union Eleven · 169.57–173.51 (loss)."
+          ],
+          "scores": [
+            "W1146.14",
+            "W2148.27",
+            "W3150.40",
+            "W4152.53",
+            "W5154.66",
+            "W6156.79",
+            "W7158.92",
+            "W8161.05",
+            "W9163.18",
+            "W10165.31",
+            "W11167.44",
+            "W12169.57",
+            "W13103.70",
+            "W14105.83"
+          ],
+          "bars": [
+            "79.1829%",
+            "80.337%",
+            "81.4911%",
+            "82.6452%",
+            "83.7993%",
+            "84.9534%",
+            "86.1075%",
+            "87.2616%",
+            "88.4157%",
+            "89.5698%",
+            "90.7239%",
+            "91.878%",
+            "56.1877%",
+            "57.3418%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n6 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 2,
+          "team": "Iron City",
+          "metrics": [
+            "9–5Record2084.11Points scored8.5Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Iron City won 5 of the first seven games and 4 of the last seven.",
+            "The high score",
+            "Week 9 against Pacific Rush · 181.06–169.14 (win).",
+            "The hardest loss to swallow",
+            "Week 5 against Fourth & Pine · 140.54–165.56. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1168.02",
+            "W2144.15",
+            "W3120.28",
+            "W4164.41",
+            "W5140.54",
+            "W6116.67",
+            "W7160.80",
+            "W8136.93",
+            "W9181.06",
+            "W10157.19",
+            "W11133.32",
+            "W12177.45",
+            "W13153.58",
+            "W14129.71"
+          ],
+          "bars": [
+            "91.0381%",
+            "78.1047%",
+            "65.1712%",
+            "89.0821%",
+            "76.1487%",
+            "63.2152%",
+            "87.1261%",
+            "74.1927%",
+            "98.1036%",
+            "85.1701%",
+            "72.2367%",
+            "96.1476%",
+            "83.2141%",
+            "70.2807%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n7 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 3,
+          "team": "Union Eleven",
+          "metrics": [
+            "8–6Record2059.95Points scored8.2Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Union Eleven won 3 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 12 against The Aviators · 173.51–169.57 (win).",
+            "The hardest loss to swallow",
+            "Week 9 against Fourth & Pine · 172.12–178.08. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1123.08",
+            "W2146.21",
+            "W3169.34",
+            "W4124.47",
+            "W5147.60",
+            "W6170.73",
+            "W7125.86",
+            "W8148.99",
+            "W9172.12",
+            "W10127.25",
+            "W11150.38",
+            "W12173.51",
+            "W13128.64",
+            "W14151.77"
+          ],
+          "bars": [
+            "66.6883%",
+            "79.2208%",
+            "91.7534%",
+            "67.4415%",
+            "79.974%",
+            "92.5065%",
+            "68.1946%",
+            "80.7271%",
+            "93.2596%",
+            "68.9478%",
+            "81.4803%",
+            "94.0128%",
+            "69.7009%",
+            "82.2334%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n8 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 4,
+          "team": "Fourth & Pine",
+          "metrics": [
+            "9–5Record2053.39Points scored7.9Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Fourth & Pine won 4 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 9 against Union Eleven · 178.08–172.12 (win).",
+            "The hardest loss to swallow",
+            "Week 10 against Harbor Lights · 147.21–167.17. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1153.04",
+            "W2122.17",
+            "W3159.30",
+            "W4128.43",
+            "W5165.56",
+            "W6134.69",
+            "W7171.82",
+            "W8140.95",
+            "W9178.08",
+            "W10147.21",
+            "W11116.34",
+            "W12153.47",
+            "W13122.60",
+            "W14159.73"
+          ],
+          "bars": [
+            "82.9215%",
+            "66.1953%",
+            "86.3134%",
+            "69.5871%",
+            "89.7052%",
+            "72.979%",
+            "93.0971%",
+            "76.3708%",
+            "96.4889%",
+            "79.7627%",
+            "63.0364%",
+            "83.1545%",
+            "66.4283%",
+            "86.5464%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n9 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 5,
+          "team": "Golden Gate",
+          "metrics": [
+            "6–8Record2022.67Points scored7.5Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Golden Gate won 4 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 9 against Harbor Lights · 175.10–184.04 (loss)."
+          ],
+          "scores": [
+            "W1138.06",
+            "W2168.19",
+            "W3130.32",
+            "W4160.45",
+            "W5122.58",
+            "W6152.71",
+            "W7114.84",
+            "W8144.97",
+            "W9175.10",
+            "W10137.23",
+            "W11167.36",
+            "W12129.49",
+            "W13159.62",
+            "W14121.75"
+          ],
+          "bars": [
+            "74.8049%",
+            "91.1303%",
+            "70.6112%",
+            "86.9365%",
+            "66.4174%",
+            "82.7427%",
+            "62.2237%",
+            "78.549%",
+            "94.8743%",
+            "74.3552%",
+            "90.6805%",
+            "70.1615%",
+            "86.4868%",
+            "65.9677%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n10 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 6,
+          "team": "Pacific Rush",
+          "metrics": [
+            "5–9Record1961.23Points scored6.7Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Pacific Rush won 2 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 5 against River Kings · 172.62–136.70 (win).",
+            "The hardest loss to swallow",
+            "Week 9 against Iron City · 169.14–181.06. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1108.10",
+            "W2124.23",
+            "W3140.36",
+            "W4156.49",
+            "W5172.62",
+            "W6120.75",
+            "W7136.88",
+            "W8153.01",
+            "W9169.14",
+            "W10117.27",
+            "W11133.40",
+            "W12149.53",
+            "W13165.66",
+            "W14113.79"
+          ],
+          "bars": [
+            "58.5717%",
+            "67.3114%",
+            "76.0511%",
+            "84.7909%",
+            "93.5306%",
+            "65.4259%",
+            "74.1656%",
+            "82.9053%",
+            "91.645%",
+            "63.5403%",
+            "72.28%",
+            "81.0197%",
+            "89.7594%",
+            "61.6547%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n11 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 7,
+          "team": "Lake Effect",
+          "metrics": [
+            "8–6Record1930.51Points scored6.1Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Lake Effect won 5 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 2 against Golden Gate · 170.25–168.19 (win).",
+            "The hardest loss to swallow",
+            "Week 6 against Harbor Lights · 138.77–166.65. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1161.12",
+            "W2170.25",
+            "W3111.38",
+            "W4120.51",
+            "W5129.64",
+            "W6138.77",
+            "W7147.90",
+            "W8157.03",
+            "W9166.16",
+            "W10107.29",
+            "W11116.42",
+            "W12125.55",
+            "W13134.68",
+            "W14143.81"
+          ],
+          "bars": [
+            "87.2995%",
+            "92.2464%",
+            "60.3489%",
+            "65.2958%",
+            "70.2427%",
+            "75.1896%",
+            "80.1365%",
+            "85.0834%",
+            "90.0303%",
+            "58.1329%",
+            "63.0798%",
+            "68.0267%",
+            "72.9736%",
+            "77.9205%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n12 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 8,
+          "team": "Piedmont Foxes",
+          "metrics": [
+            "5–9Record1869.07Points scored5.4Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Piedmont Foxes won 0 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 8 against Southside · 165.07–109.13 (win).",
+            "The hardest loss to swallow",
+            "Week 10 against The Aviators · 155.33–165.31. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1131.16",
+            "W2126.29",
+            "W3121.42",
+            "W4116.55",
+            "W5111.68",
+            "W6106.81",
+            "W7101.94",
+            "W8165.07",
+            "W9160.20",
+            "W10155.33",
+            "W11150.46",
+            "W12145.59",
+            "W13140.72",
+            "W14135.85"
+          ],
+          "bars": [
+            "71.0663%",
+            "68.4276%",
+            "65.7889%",
+            "63.1502%",
+            "60.5115%",
+            "57.8728%",
+            "55.2341%",
+            "89.4397%",
+            "86.801%",
+            "84.1623%",
+            "81.5236%",
+            "78.8849%",
+            "76.2462%",
+            "73.6075%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n13 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 9,
+          "team": "Southside",
+          "metrics": [
+            "6–8Record1844.91Points scored4.7Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Southside won 3 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 6 against Iron City · 160.87–116.67 (win).",
+            "The hardest loss to swallow",
+            "Week 1 against Harbor Lights · 154.22–183.00. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1154.22",
+            "W2128.35",
+            "W3102.48",
+            "W4144.61",
+            "W5118.74",
+            "W6160.87",
+            "W7135.00",
+            "W8109.13",
+            "W9151.26",
+            "W10125.39",
+            "W1199.52",
+            "W12141.65",
+            "W13115.78",
+            "W14157.91"
+          ],
+          "bars": [
+            "83.5609%",
+            "69.5438%",
+            "55.5267%",
+            "78.3539%",
+            "64.3368%",
+            "87.1641%",
+            "73.1469%",
+            "59.1298%",
+            "81.9571%",
+            "67.94%",
+            "53.9228%",
+            "76.7501%",
+            "62.733%",
+            "85.5603%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n14 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 10,
+          "team": "River Kings",
+          "metrics": [
+            "2–12Record1838.35Points scored4.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "River Kings won 1 of the first seven games and 1 of the last seven.",
+            "The high score",
+            "Week 14 against Harbor Lights · 165.87–167.69 (loss)."
+          ],
+          "scores": [
+            "W1116.18",
+            "W2104.31",
+            "W3160.44",
+            "W4148.57",
+            "W5136.70",
+            "W6124.83",
+            "W7112.96",
+            "W8101.09",
+            "W9157.22",
+            "W10145.35",
+            "W11133.48",
+            "W12121.61",
+            "W13109.74",
+            "W14165.87"
+          ],
+          "bars": [
+            "62.9497%",
+            "56.5182%",
+            "86.9311%",
+            "80.4996%",
+            "74.0681%",
+            "67.6365%",
+            "61.205%",
+            "54.7735%",
+            "85.1864%",
+            "78.7549%",
+            "72.3234%",
+            "65.8919%",
+            "59.4603%",
+            "89.8732%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n15 / 15",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 11,
+          "team": "Redwood Athletic",
+          "metrics": [
+            "5–9Record1807.63Points scored4.5Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Redwood Athletic won 3 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 5 against Union Eleven · 161.72–147.60 (win).",
+            "The hardest loss to swallow",
+            "Week 9 against The Aviators · 154.24–163.18. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1101.20",
+            "W2150.33",
+            "W3131.46",
+            "W4112.59",
+            "W5161.72",
+            "W6142.85",
+            "W7123.98",
+            "W8105.11",
+            "W9154.24",
+            "W10135.37",
+            "W11116.50",
+            "W1297.63",
+            "W13146.76",
+            "W14127.89"
+          ],
+          "bars": [
+            "54.8331%",
+            "81.4532%",
+            "71.2289%",
+            "61.0046%",
+            "87.6246%",
+            "77.4003%",
+            "67.176%",
+            "56.9517%",
+            "83.5717%",
+            "73.3474%",
+            "63.1231%",
+            "52.8988%",
+            "79.5189%",
+            "69.2945%"
+          ]
+        }
+      ]
+    }
+  ]
+}

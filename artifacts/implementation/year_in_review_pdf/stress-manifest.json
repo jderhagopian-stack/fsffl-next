@@ -1,0 +1,1433 @@
+{
+  "name": "chromium",
+  "variant": "stress",
+  "bytes": 7443293,
+  "ms": 4281,
+  "pages": [
+    {
+      "footer": "2025 / YEAR IN REVIEW\n1 / 36",
+      "section": "League annual",
+      "cover": [
+        "2025 · League annual",
+        "The Season in Review",
+        "A tie for the scoring crown",
+        "2600.83 points across 14 regular-season games.",
+        "The championship result is unverified."
+      ],
+      "rows": [],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n2 / 36",
+      "section": "The scoring board",
+      "cover": [],
+      "rows": [
+        [
+          "0",
+          "Harbor Lights2600.83",
+          "100%"
+        ],
+        [
+          "1",
+          "Iron City2600.83",
+          "100%"
+        ],
+        [
+          "2",
+          "The Aviators2103.79",
+          "80.8892%"
+        ],
+        [
+          "3",
+          "Union Eleven2059.95",
+          "79.2036%"
+        ],
+        [
+          "4",
+          "Fourth & Pine2053.39",
+          "78.9513%"
+        ],
+        [
+          "5",
+          "LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName2022.67",
+          "77.7702%"
+        ],
+        [
+          "6",
+          "Pacific Rush1961.23",
+          "75.4079%"
+        ],
+        [
+          "7",
+          "Lake Effect1930.51",
+          "74.2267%"
+        ],
+        [
+          "8",
+          "Piedmont Foxes1869.07",
+          "71.8644%"
+        ],
+        [
+          "9",
+          "The Extraordinary Metropolitan Football Association of Northumberland 171864.59",
+          "71.6921%"
+        ],
+        [
+          "10",
+          "Southside1844.91",
+          "70.9354%"
+        ]
+      ],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n3 / 36",
+      "section": "The scoring board  /  Continued",
+      "cover": [],
+      "rows": [
+        [
+          "11",
+          "River Kings1838.35",
+          "70.6832%"
+        ],
+        [
+          "12",
+          "The Extraordinary Metropolitan Football Association of Northumberland 121814.19",
+          "69.7543%"
+        ],
+        [
+          "13",
+          "Redwood Athletic1807.63",
+          "69.502%"
+        ],
+        [
+          "14",
+          "The Extraordinary Metropolitan Football Association of Northumberland 131783.47",
+          "68.5731%"
+        ],
+        [
+          "15",
+          "The Extraordinary Metropolitan Football Association of Northumberland 151722.03",
+          "66.2108%"
+        ],
+        [
+          "16",
+          "The Extraordinary Metropolitan Football Association of Northumberland 141684.75",
+          "64.7774%"
+        ],
+        [
+          "17",
+          "The Extraordinary Metropolitan Football Association of Northumberland 161623.31",
+          "62.4151%"
+        ]
+      ],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n4 / 36",
+      "section": "The scoring board  /  Continued",
+      "cover": [],
+      "rows": [
+        [
+          "18",
+          "The Extraordinary Metropolitan Football Association of Northumberland 191599.15",
+          "61.4861%"
+        ],
+        [
+          "19",
+          "The Extraordinary Metropolitan Football Association of Northumberland 181561.87",
+          "60.0528%"
+        ],
+        [
+          "20",
+          "The Extraordinary Metropolitan Football Association of Northumberland 211537.71",
+          "59.1238%"
+        ],
+        [
+          "21",
+          "The Extraordinary Metropolitan Football Association of Northumberland 201500.43",
+          "57.6904%"
+        ]
+      ],
+      "moments": [],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n5 / 36",
+      "section": "The games",
+      "cover": [],
+      "rows": [],
+      "moments": [
+        "League high",
+        "Harbor Lights put up 209.56 against River Kings in Week 13."
+      ],
+      "profiles": []
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n6 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 0,
+          "team": "Harbor Lights",
+          "metrics": [
+            "14–0Record2600.83Points scored13.4Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Harbor Lights won 7 of the first seven games and 7 of the last seven.",
+            "The high score",
+            "Week 13 against River Kings · 209.56–109.74 (win)."
+          ],
+          "scores": [
+            "W1208.00",
+            "W2191.13",
+            "W3174.26",
+            "W4157.39",
+            "W5208.52",
+            "W6191.65",
+            "W7174.78",
+            "W8157.91",
+            "W9209.04",
+            "W10192.17",
+            "W11175.30",
+            "W12158.43",
+            "W13209.56",
+            "W14192.69"
+          ],
+          "bars": [
+            "99.2556%",
+            "91.2054%",
+            "83.1552%",
+            "75.105%",
+            "99.5037%",
+            "91.4535%",
+            "83.4033%",
+            "75.3531%",
+            "99.7519%",
+            "91.7017%",
+            "83.6515%",
+            "75.6013%",
+            "100%",
+            "91.9498%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n7 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 1,
+          "team": "Iron City",
+          "metrics": [
+            "14–0Record2600.83Points scored13.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Iron City won 7 of the first seven games and 7 of the last seven.",
+            "The high score",
+            "Week 2 against The Extraordinary Metropolitan Football Association of Northumberland 18 · 209.56–110.49 (win)."
+          ],
+          "scores": [
+            "W1192.69",
+            "W2209.56",
+            "W3158.43",
+            "W4175.30",
+            "W5192.17",
+            "W6209.04",
+            "W7157.91",
+            "W8174.78",
+            "W9191.65",
+            "W10208.52",
+            "W11157.39",
+            "W12174.26",
+            "W13191.13",
+            "W14208.00"
+          ],
+          "bars": [
+            "91.9498%",
+            "100%",
+            "75.6013%",
+            "83.6515%",
+            "91.7017%",
+            "99.7519%",
+            "75.3531%",
+            "83.4033%",
+            "91.4535%",
+            "99.5037%",
+            "75.105%",
+            "83.1552%",
+            "91.2054%",
+            "99.2556%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n8 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 2,
+          "team": "The Aviators",
+          "metrics": [
+            "10–4Record2103.79Points scored10.1Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Drive 0 started deep in their own territory and ended with a score. Drive 1 started deep in their own territory and ended with a score. Drive 2 started deep in their own territory and ended with a score. Drive 3 started deep in their own territory and ended with a score. Drive 4 started deep in their own territory and ended with a score. Drive 5 started deep in their own territory and ended with a score. Drive 6 started deep in their own territory and ended with a score. Drive 7 started deep in their own territory and ended with a score. Drive 8 started deep in their own territory and ended with a score. Drive 9 started deep in their own territory and ended with a score. Drive 10 started deep in their own territory and ended with a score. Drive 11 started deep in their own territory and ended with a score. Drive 12 started deep in their own territory and ended with a score. Drive 13 started deep in their own territory and ended with a score. Drive 14 started deep in their own territory and ended with a score. Drive 15 started deep in their own territory and ended with a score. Drive 16 started deep in their own territory and ended with a score. Drive 17 started deep in their own territory and ended with a score. Drive 18 started deep in their own territory and ended with a score. Drive 19 started deep in their own territory and ended with a score. Drive 20 started deep in their own territory and ended with a score. Drive 21 started deep in their own territory and ended with a score. Drive 22 started deep in their own territory and ended with a score. Drive 23 started deep in their own territory and ended with a score. Drive 24 started deep in their own territory and ended with a score."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n9 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 2,
+          "team": "The Aviators",
+          "metrics": [],
+          "copy": [
+            "Drive 25 started deep in their own territory and ended with a score. Drive 26 started deep in their own territory and ended with a score. Drive 27 started deep in their own territory and ended with a score. Drive 28 started deep in their own territory and ended with a score. Drive 29 started deep in their own territory and ended with a score. Drive 30 started deep in their own territory and ended with a score. Drive 31 started deep in their own territory and ended with a score. Drive 32 started deep in their own territory and ended with a score. Drive 33 started deep in their own territory and ended with a score. Drive 34 started deep in their own territory and ended with a score. Drive 35 started deep in their own territory and ended with a score. Drive 36 started deep in their own territory and ended with a score. Drive 37 started deep in their own territory and ended with a score. Drive 38 started deep in their own territory and ended with a score. Drive 39 started deep in their own territory and ended with a score. Drive 40 started deep in their own territory and ended with a score. Drive 41 started deep in their own territory and ended with a score. Drive 42 started deep in their own territory and ended with a score. Drive 43 started deep in their own territory and ended with a score. Drive 44 started deep in their own territory and ended with a score. Drive 45 started deep in their own territory and ended with a score. Drive 46 started deep in their own territory and ended with a score. Drive 47 started deep in their own territory and ended with a score. Drive 48 started deep in their own territory and ended with a score. Drive 49 started deep in their own territory and ended with a score. Drive 50 started deep in their own territory and ended with a score. Drive 51 started deep in their own territory and ended with a score. Drive 52 started deep in their own territory and ended with a score."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n10 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 2,
+          "team": "The Aviators",
+          "metrics": [],
+          "copy": [
+            "Drive 53 started deep in their own territory and ended with a score. Drive 54 started deep in their own territory and ended with a score.",
+            "The high score",
+            "Week 12 against The Extraordinary Metropolitan Football Association of Northumberland 13 · 169.57–93.69 (win).",
+            "The hardest loss to swallow",
+            "Week 7 against Fourth & Pine · 158.92–171.82. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1146.14",
+            "W2148.27",
+            "W3150.40",
+            "W4152.53",
+            "W5154.66",
+            "W6156.79",
+            "W7158.92",
+            "W8161.05",
+            "W9163.18",
+            "W10165.31",
+            "W11167.44",
+            "W12169.57",
+            "W13103.70",
+            "W14105.83"
+          ],
+          "bars": [
+            "69.7366%",
+            "70.753%",
+            "71.7694%",
+            "72.7858%",
+            "73.8023%",
+            "74.8187%",
+            "75.8351%",
+            "76.8515%",
+            "77.8679%",
+            "78.8843%",
+            "79.9007%",
+            "80.9172%",
+            "49.4846%",
+            "50.501%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n11 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 3,
+          "team": "Union Eleven",
+          "metrics": [
+            "10–4Record2059.95Points scored9.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Union Eleven won 4 of the first seven games and 6 of the last seven.",
+            "The high score",
+            "Week 12 against The Extraordinary Metropolitan Football Association of Northumberland 16 · 173.51–89.75 (win).",
+            "The hardest loss to swallow",
+            "Week 9 against Iron City · 172.12–191.65. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1123.08",
+            "W2146.21",
+            "W3169.34",
+            "W4124.47",
+            "W5147.60",
+            "W6170.73",
+            "W7125.86",
+            "W8148.99",
+            "W9172.12",
+            "W10127.25",
+            "W11150.38",
+            "W12173.51",
+            "W13128.64",
+            "W14151.77"
+          ],
+          "bars": [
+            "58.7326%",
+            "69.77%",
+            "80.8074%",
+            "59.3959%",
+            "70.4333%",
+            "81.4707%",
+            "60.0592%",
+            "71.0966%",
+            "82.134%",
+            "60.7225%",
+            "71.7599%",
+            "82.7973%",
+            "61.3858%",
+            "72.4232%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n12 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 4,
+          "team": "Fourth & Pine",
+          "metrics": [
+            "10–4Record2053.39Points scored9.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Fourth & Pine won 5 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 9 against LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName · 178.08–175.10 (win).",
+            "The hardest loss to swallow",
+            "Week 10 against Iron City · 147.21–208.52. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n13 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 4,
+          "team": "Fourth & Pine",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1153.04",
+            "W2122.17",
+            "W3159.30",
+            "W4128.43",
+            "W5165.56",
+            "W6134.69",
+            "W7171.82",
+            "W8140.95",
+            "W9178.08",
+            "W10147.21",
+            "W11116.34",
+            "W12153.47",
+            "W13122.60",
+            "W14159.73"
+          ],
+          "bars": [
+            "73.0292%",
+            "58.2983%",
+            "76.0164%",
+            "61.2856%",
+            "79.0036%",
+            "64.2728%",
+            "81.9908%",
+            "67.26%",
+            "84.978%",
+            "70.2472%",
+            "55.5163%",
+            "73.2344%",
+            "58.5035%",
+            "76.2216%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n14 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 5,
+          "team": "LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName",
+          "metrics": [
+            "7–7Record2022.67Points scored9.0Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName won 4 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 9 against Fourth & Pine · 175.10–178.08 (loss)."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n15 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 5,
+          "team": "LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1138.06",
+            "W2168.19",
+            "W3130.32",
+            "W4160.45",
+            "W5122.58",
+            "W6152.71",
+            "W7114.84",
+            "W8144.97",
+            "W9175.10",
+            "W10137.23",
+            "W11167.36",
+            "W12129.49",
+            "W13159.62",
+            "W14121.75"
+          ],
+          "bars": [
+            "65.8809%",
+            "80.2586%",
+            "62.1874%",
+            "76.5652%",
+            "58.494%",
+            "72.8717%",
+            "54.8005%",
+            "69.1783%",
+            "83.556%",
+            "65.4848%",
+            "79.8626%",
+            "61.7914%",
+            "76.1691%",
+            "58.0979%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n16 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 6,
+          "team": "Pacific Rush",
+          "metrics": [
+            "8–6Record1961.23Points scored8.0Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Pacific Rush won 3 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 5 against Piedmont Foxes · 172.62–111.68 (win).",
+            "The hardest loss to swallow",
+            "Week 3 against The Extraordinary Metropolitan Football Association of Northumberland 12 · 140.36–141.50. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1108.10",
+            "W2124.23",
+            "W3140.36",
+            "W4156.49",
+            "W5172.62",
+            "W6120.75",
+            "W7136.88",
+            "W8153.01",
+            "W9169.14",
+            "W10117.27",
+            "W11133.40",
+            "W12149.53",
+            "W13165.66",
+            "W14113.79"
+          ],
+          "bars": [
+            "51.5843%",
+            "59.2814%",
+            "66.9784%",
+            "74.6755%",
+            "82.3726%",
+            "57.6207%",
+            "65.3178%",
+            "73.0149%",
+            "80.712%",
+            "55.9601%",
+            "63.6572%",
+            "71.3543%",
+            "79.0513%",
+            "54.2995%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n17 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 7,
+          "team": "Lake Effect",
+          "metrics": [
+            "7–7Record1930.51Points scored7.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "Lake Effect won 5 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 2 against The Extraordinary Metropolitan Football Association of Northumberland 13 · 170.25–152.39 (win).",
+            "The hardest loss to swallow",
+            "Week 8 against Iron City · 157.03–174.78. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1161.12",
+            "W2170.25",
+            "W3111.38",
+            "W4120.51",
+            "W5129.64",
+            "W6138.77",
+            "W7147.90",
+            "W8157.03",
+            "W9166.16",
+            "W10107.29",
+            "W11116.42",
+            "W12125.55",
+            "W13134.68",
+            "W14143.81"
+          ],
+          "bars": [
+            "76.8849%",
+            "81.2416%",
+            "53.1495%",
+            "57.5062%",
+            "61.863%",
+            "66.2197%",
+            "70.5764%",
+            "74.9332%",
+            "79.2899%",
+            "51.1977%",
+            "55.5545%",
+            "59.9112%",
+            "64.268%",
+            "68.6247%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n18 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 8,
+          "team": "Piedmont Foxes",
+          "metrics": [
+            "6–8Record1869.07Points scored7.1Schedule-neutral wins"
+          ],
+          "copy": [
+            "A stronger finish",
+            "Piedmont Foxes won 1 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 8 against The Extraordinary Metropolitan Football Association of Northumberland 20 · 165.07–77.31 (win).",
+            "The hardest loss to swallow",
+            "Week 13 against Redwood Athletic · 140.72–146.76. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1131.16",
+            "W2126.29",
+            "W3121.42",
+            "W4116.55",
+            "W5111.68",
+            "W6106.81",
+            "W7101.94",
+            "W8165.07",
+            "W9160.20",
+            "W10155.33",
+            "W11150.46",
+            "W12145.59",
+            "W13140.72",
+            "W14135.85"
+          ],
+          "bars": [
+            "62.5883%",
+            "60.2644%",
+            "57.9404%",
+            "55.6165%",
+            "53.2926%",
+            "50.9687%",
+            "48.6448%",
+            "78.7698%",
+            "76.4459%",
+            "74.122%",
+            "71.7981%",
+            "69.4741%",
+            "67.1502%",
+            "64.8263%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n19 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 9,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 17",
+          "metrics": [
+            "9–5Record1864.59Points scored7.1Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "The Extraordinary Metropolitan Football Association of Northumberland 17 won 5 of the first seven games and 4 of the last seven.",
+            "The high score",
+            "Week 14 against The Extraordinary Metropolitan Football Association of Northumberland 20 · 134.03–88.09 (win).",
+            "The hardest loss to swallow",
+            "Week 13 against Iron City · 133.90–191.13. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n20 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 9,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 17",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1132.34",
+            "W2132.47",
+            "W3132.60",
+            "W4132.73",
+            "W5132.86",
+            "W6132.99",
+            "W7133.12",
+            "W8133.25",
+            "W9133.38",
+            "W10133.51",
+            "W11133.64",
+            "W12133.77",
+            "W13133.90",
+            "W14134.03"
+          ],
+          "bars": [
+            "63.1514%",
+            "63.2134%",
+            "63.2754%",
+            "63.3375%",
+            "63.3995%",
+            "63.4615%",
+            "63.5236%",
+            "63.5856%",
+            "63.6476%",
+            "63.7097%",
+            "63.7717%",
+            "63.8337%",
+            "63.8958%",
+            "63.9578%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n21 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 10,
+          "team": "Southside",
+          "metrics": [
+            "10–4Record1844.91Points scored6.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Southside won 5 of the first seven games and 5 of the last seven.",
+            "The high score",
+            "Week 6 against The Extraordinary Metropolitan Football Association of Northumberland 21 · 160.87–137.07 (win).",
+            "The hardest loss to swallow",
+            "Week 5 against Fourth & Pine · 118.74–165.56. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1154.22",
+            "W2128.35",
+            "W3102.48",
+            "W4144.61",
+            "W5118.74",
+            "W6160.87",
+            "W7135.00",
+            "W8109.13",
+            "W9151.26",
+            "W10125.39",
+            "W1199.52",
+            "W12141.65",
+            "W13115.78",
+            "W14157.91"
+          ],
+          "bars": [
+            "73.5923%",
+            "61.2474%",
+            "48.9025%",
+            "69.0065%",
+            "56.6616%",
+            "76.7656%",
+            "64.4207%",
+            "52.0758%",
+            "72.1798%",
+            "59.8349%",
+            "47.49%",
+            "67.594%",
+            "55.2491%",
+            "75.3531%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n22 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 11,
+          "team": "River Kings",
+          "metrics": [
+            "5–9Record1838.35Points scored6.7Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "River Kings won 3 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 14 against The Aviators · 165.87–105.83 (win).",
+            "The hardest loss to swallow",
+            "Week 10 against The Extraordinary Metropolitan Football Association of Northumberland 15 · 145.35–153.47. Their highest score in a loss."
+          ],
+          "scores": [
+            "W1116.18",
+            "W2104.31",
+            "W3160.44",
+            "W4148.57",
+            "W5136.70",
+            "W6124.83",
+            "W7112.96",
+            "W8101.09",
+            "W9157.22",
+            "W10145.35",
+            "W11133.48",
+            "W12121.61",
+            "W13109.74",
+            "W14165.87"
+          ],
+          "bars": [
+            "55.44%",
+            "49.7757%",
+            "76.5604%",
+            "70.8962%",
+            "65.2319%",
+            "59.5677%",
+            "53.9034%",
+            "48.2392%",
+            "75.0239%",
+            "69.3596%",
+            "63.6954%",
+            "58.0311%",
+            "52.3669%",
+            "79.1516%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n23 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 12,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 12",
+          "metrics": [
+            "6–8Record1814.19Points scored6.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "The Extraordinary Metropolitan Football Association of Northumberland 12 won 3 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 13 against Lake Effect · 152.80–134.68 (win).",
+            "The hardest loss to swallow",
+            "Week 5 against Iron City · 143.76–192.17. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n24 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 12,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 12",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1139.24",
+            "W2106.37",
+            "W3141.50",
+            "W4108.63",
+            "W5143.76",
+            "W6110.89",
+            "W7146.02",
+            "W8113.15",
+            "W9148.28",
+            "W10115.41",
+            "W11150.54",
+            "W12117.67",
+            "W13152.80",
+            "W14119.93"
+          ],
+          "bars": [
+            "66.444%",
+            "50.7587%",
+            "67.5224%",
+            "51.8372%",
+            "68.6009%",
+            "52.9156%",
+            "69.6793%",
+            "53.9941%",
+            "70.7578%",
+            "55.0725%",
+            "71.8362%",
+            "56.151%",
+            "72.9147%",
+            "57.2294%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n25 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 13,
+          "team": "Redwood Athletic",
+          "metrics": [
+            "6–8Record1807.63Points scored6.4Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "Redwood Athletic won 3 of the first seven games and 3 of the last seven.",
+            "The high score",
+            "Week 5 against LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName · 161.72–122.58 (win).",
+            "The hardest loss to swallow",
+            "Week 6 against Iron City · 142.85–209.04. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n26 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 13,
+          "team": "Redwood Athletic",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1101.20",
+            "W2150.33",
+            "W3131.46",
+            "W4112.59",
+            "W5161.72",
+            "W6142.85",
+            "W7123.98",
+            "W8105.11",
+            "W9154.24",
+            "W10135.37",
+            "W11116.50",
+            "W1297.63",
+            "W13146.76",
+            "W14127.89"
+          ],
+          "bars": [
+            "48.2917%",
+            "71.736%",
+            "62.7314%",
+            "53.7269%",
+            "77.1712%",
+            "68.1666%",
+            "59.1621%",
+            "50.1575%",
+            "73.6018%",
+            "64.5973%",
+            "55.5927%",
+            "46.5881%",
+            "70.0324%",
+            "61.0279%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n27 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 14,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 13",
+          "metrics": [
+            "6–8Record1783.47Points scored6.0Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "The Extraordinary Metropolitan Football Association of Northumberland 13 won 4 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 7 against The Extraordinary Metropolitan Football Association of Northumberland 17 · 157.04–133.12 (win).",
+            "The hardest loss to swallow",
+            "Week 2 against Lake Effect · 152.39–170.25. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n28 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 14,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 13",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1124.26",
+            "W2152.39",
+            "W3112.52",
+            "W4140.65",
+            "W5100.78",
+            "W6128.91",
+            "W7157.04",
+            "W8117.17",
+            "W9145.30",
+            "W10105.43",
+            "W11133.56",
+            "W1293.69",
+            "W13121.82",
+            "W14149.95"
+          ],
+          "bars": [
+            "59.2957%",
+            "72.719%",
+            "53.6935%",
+            "67.1168%",
+            "48.0912%",
+            "61.5146%",
+            "74.938%",
+            "55.9124%",
+            "69.3358%",
+            "50.3102%",
+            "63.7335%",
+            "44.708%",
+            "58.1313%",
+            "71.5547%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n29 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 15,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 15",
+          "metrics": [
+            "4–10Record1722.03Points scored5.2Schedule-neutral wins"
+          ],
+          "copy": [
+            "An even split",
+            "The Extraordinary Metropolitan Football Association of Northumberland 15 won 2 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 10 against River Kings · 153.47–145.35 (win).",
+            "The hardest loss to swallow",
+            "Week 14 against Iron City · 141.99–208.00. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n30 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 15,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 15",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W194.30",
+            "W2108.43",
+            "W3122.56",
+            "W4136.69",
+            "W5150.82",
+            "W696.95",
+            "W7111.08",
+            "W8125.21",
+            "W9139.34",
+            "W10153.47",
+            "W1199.60",
+            "W12113.73",
+            "W13127.86",
+            "W14141.99"
+          ],
+          "bars": [
+            "44.999%",
+            "51.7417%",
+            "58.4844%",
+            "65.2271%",
+            "71.9698%",
+            "46.2636%",
+            "53.0063%",
+            "59.749%",
+            "66.4917%",
+            "73.2344%",
+            "47.5282%",
+            "54.2709%",
+            "61.0136%",
+            "67.7563%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n31 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 16,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 14",
+          "metrics": [
+            "4–10Record1684.75Points scored4.8Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "The Extraordinary Metropolitan Football Association of Northumberland 14 won 3 of the first seven games and 1 of the last seven.",
+            "The high score",
+            "Week 3 against LongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenNameLongUnbrokenName · 151.54–130.32 (win).",
+            "The hardest loss to swallow",
+            "Week 9 against The Extraordinary Metropolitan Football Association of Northumberland 12 · 142.32–148.28. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n32 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 16,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 14",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1109.28",
+            "W2130.41",
+            "W3151.54",
+            "W4104.67",
+            "W5125.80",
+            "W6146.93",
+            "W7100.06",
+            "W8121.19",
+            "W9142.32",
+            "W1095.45",
+            "W11116.58",
+            "W12137.71",
+            "W1390.84",
+            "W14111.97"
+          ],
+          "bars": [
+            "52.1474%",
+            "62.2304%",
+            "72.3134%",
+            "49.9475%",
+            "60.0305%",
+            "70.1136%",
+            "47.7477%",
+            "57.8307%",
+            "67.9137%",
+            "45.5478%",
+            "55.6308%",
+            "65.7139%",
+            "43.348%",
+            "53.431%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n33 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 17,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 16",
+          "metrics": [
+            "6–8Record1623.31Points scored4.0Schedule-neutral wins"
+          ],
+          "copy": [
+            "A fast start",
+            "The Extraordinary Metropolitan Football Association of Northumberland 16 won 4 of the first seven games and 2 of the last seven.",
+            "The high score",
+            "Week 11 against Lake Effect · 150.62–116.42 (win).",
+            "The hardest loss to swallow",
+            "Week 10 against Piedmont Foxes · 143.49–155.33. Their highest score in a loss."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n34 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 17,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 16",
+          "metrics": [],
+          "copy": [],
+          "scores": [
+            "W1147.32",
+            "W286.45",
+            "W393.58",
+            "W4100.71",
+            "W5107.84",
+            "W6114.97",
+            "W7122.10",
+            "W8129.23",
+            "W9136.36",
+            "W10143.49",
+            "W11150.62",
+            "W1289.75",
+            "W1396.88",
+            "W14104.01"
+          ],
+          "bars": [
+            "70.2997%",
+            "41.2531%",
+            "44.6555%",
+            "48.0578%",
+            "51.4602%",
+            "54.8626%",
+            "58.2649%",
+            "61.6673%",
+            "65.0697%",
+            "68.472%",
+            "71.8744%",
+            "42.8278%",
+            "46.2302%",
+            "49.6326%"
+          ]
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n35 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 18,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 19",
+          "metrics": [
+            "3–11Record1599.15Points scored3.9Schedule-neutral wins"
+          ],
+          "copy": [
+            "The high score",
+            "Week 3 against Harbor Lights · 142.64–174.26 (loss)."
+          ],
+          "scores": [],
+          "bars": []
+        },
+        {
+          "index": 19,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 18",
+          "metrics": [
+            "3–11Record1561.87Points scored3.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "The high score",
+            "Week 7 against The Extraordinary Metropolitan Football Association of Northumberland 12 · 144.14–146.02 (loss)."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    },
+    {
+      "footer": "2025 / YEAR IN REVIEW\n36 / 36",
+      "section": "Season files",
+      "cover": [],
+      "rows": [],
+      "moments": [],
+      "profiles": [
+        {
+          "index": 20,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 21",
+          "metrics": [
+            "2–12Record1537.71Points scored3.3Schedule-neutral wins"
+          ],
+          "copy": [
+            "The high score",
+            "Week 1 against Harbor Lights · 140.42–208.00 (loss)."
+          ],
+          "scores": [],
+          "bars": []
+        },
+        {
+          "index": 21,
+          "team": "The Extraordinary Metropolitan Football Association of Northumberland 20",
+          "metrics": [
+            "4–10Record1500.43Points scored2.7Schedule-neutral wins"
+          ],
+          "copy": [
+            "The high score",
+            "Week 5 against The Extraordinary Metropolitan Football Association of Northumberland 14 · 139.92–125.80 (win)."
+          ],
+          "scores": [],
+          "bars": []
+        }
+      ]
+    }
+  ]
+}
