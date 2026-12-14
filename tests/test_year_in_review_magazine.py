@@ -10,7 +10,7 @@ from tests.test_championship_magazine import finished
 def test_editorial_is_opt_in_and_reuses_verified_scorecards(finished):
     legacy = review_issue(finished)
     magazine = review_issue(finished, magazine=True)
-    assert magazine["editorial"]["version"] == "magazine-v2"
+    assert magazine["editorial"]["version"] == "magazine-v3"
     assert len(magazine["editorial"]["profiles"]) == len(legacy["teams"])
     assert len(magazine["editorial"]["median"]) == legacy["weeks"]
     assert {k:v for k,v in magazine.items() if k != "editorial"} == legacy
@@ -121,7 +121,7 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     assert "editorial" not in original.json()
     first=c.post(route+"?edition=magazine")
     assert first.status_code==200
-    assert first.json()["editorial"]["version"]=="magazine-v2"
+    assert first.json()["editorial"]["version"]=="magazine-v3"
     assert c.post(route).json()==original.json()
     assert c.post(route+"?edition=magazine").json()==first.json()
     assert calls==[False,True]
@@ -220,3 +220,38 @@ def test_archived_sleeper_dates_give_conservative_same_day_cutoff():
     moves,_=_decision_candidates([(k[1]+timedelta(hours=1),same_day)],
                                 {1:[(1,"p",60.0)]},k,{"p":"Player"},{1:"North",2:"South"})
     assert not moves
+
+
+def test_trade_package_retains_assets_and_compares_only_proven_replacements():
+    dates = {w: datetime(2025,9,1,tzinfo=UTC)+timedelta(weeks=w-1) for w in range(1,7)}
+    def tx(key, w, **kwargs):
+        return dict(transaction_id=key,type="trade",status="complete",
+                    status_updated=(dates[w]-timedelta(days=2)).timestamp()*1000,**kwargs)
+    deal = tx("two",3,adds={"out":2,"a":1,"b":1},drops={"out":1,"a":2,"b":2},
+              draft_picks=[dict(season="2027", round=1, roster_id=2, previous_owner_id=2, owner_id=1)],
+              waiver_budget=[dict(sender=1,receiver=2,amount=20)])
+    # In week 3 the retained WR shifts indices; never treat him as the replacement.
+    # In week 4 both spots turn over; no slot-level comparison. Week 5 has a named fill.
+    raw = dict(league={"roster_positions":["WR","WR","BN"]},weeks={
+     "1":[dict(roster_id=1,starters=["out","peer"],starters_points=[8,9])],
+     "2":[dict(roster_id=1,starters=["out","peer"],starters_points=[8,9])],
+     "3":[dict(roster_id=1,starters=["peer","a"],starters_points=[6,11])],
+     "4":[dict(roster_id=1,starters=["a","b"],starters_points=[12,8])],
+     "5":[dict(roster_id=1,starters=["b","peer"],starters_points=[9,7])],
+    })
+    teams={1:"North",2:"South"}
+    names={p:p.upper() for p in ["out","a","b","peer"]}
+    starts={1:_starter_tape(raw,1,5),2:[(3,"out",20),(4,"out",14),(5,"out",18)]}
+    archive=_archives({"transactions":[deal]},set(teams),dates[6])
+    hits,cost=_decision_candidates(archive,starts,dates,names,teams,raw,5)
+    assert len(hits[1]) == 1
+    card=hits[1][0]
+    assert card["points"] == 40
+    assert card["received"] == ["A","B","2027 Round 1 pick (South)"]
+    assert card["sent"] == ["OUT","$20 waiver budget"]
+    assert card["outgoingPoints"] == 52
+    assert card["replacements"] == [dict(slot="WR",weeks=[3,5],players=[
+        dict(name="A",points=11,weeks=[3]),dict(name="B",points=9,weeks=[5])],
+        points=20,outgoingPoints=38,departed="OUT")]
+    assert cost[1][0]["body"] == card["body"]
+    assert "grade" not in card["body"] and "Weeks 3, 5" in card["body"]

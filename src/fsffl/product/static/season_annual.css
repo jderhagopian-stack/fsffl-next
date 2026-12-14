@@ -192,3 +192,37 @@
 .yr-score-details{font-size:.77rem;margin-top:7px}
 .yr-score-details ol{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;padding:0}
 @media print{.yr-section details{display:none}.yr-section{break-after:page}}
+
+/* Editorial spreads: the same hierarchy from phone to fixed-page export. */
+.yr-editorial.yr-team .yr-teamhead,.yr-editorial.yr-desk .yr-deskhead{
+  padding:clamp(17px,4vw,30px);background:#142e28;color:#fff8e8;border-top:4px solid #4d7c84;
+  margin:0 0 12px;
+}
+.yr-editorial .yr-deskhead .yr-desk-name{color:#edcb8d;font-size:.81em;margin:0 0 .65em}
+.yr-editorial .yr-teamhead .yr-team-name{font:700 1.04em/1.2 Georgia,serif;color:#e0eae2;margin-bottom:.65em}
+.yr-editorial .yr-teamhead .yr-standfirst{font-size:.91em;line-height:1.45;max-width:56ch;margin-bottom:0}
+.yr-editorial .yr-metrics{gap:4px;margin:0 0 12px}
+.yr-editorial .yr-metrics div{background:#e0e7e2;border-top:2px solid #709497}
+.yr-editorial .yr-metrics div small{margin-top:4px}
+.yr-editorial .yr-trend{padding:12px 8px;margin:12px 0 16px;}
+.yr-editorial .yr-trend svg text{font-size:8px}
+.yr-editorial .yr-mvp{margin:13px 0 0;background:#1b493c;align-items:end;padding:9px 10px;}
+.yr-editorial .yr-mvp b{line-height:1.1}
+.yr-editorial .yr-mvp div:last-child b{color:#f1cc88}
+.yr-editorial .yr-case{border-left-width:3px;margin:8px 0}
+.yr-editorial .yr-case small{letter-spacing:.07em}
+.yr-editorial .yr-tone-plain,.yr-editorial .yr-tone-gain{border-color:#3b685a}
+.yr-editorial .yr-tone-question{background:#17392e;color:#fff8e8;border-color:#c29b57}
+.yr-editorial .yr-tone-question small{color:#edcb8d}
+
+.yr-package{margin:8px 0;border-block:1px solid #71867b70}
+.yr-package div{display:grid;grid-template-columns:minmax(4.3rem,1fr) minmax(0,5fr);gap:7px;padding:4px 0}
+.yr-package div+div{border-top:1px solid #71867b45}
+.yr-package dt{font:750 .64rem/1.35 system-ui;text-transform:uppercase;color:#3a5449}
+.yr-package dd{margin:0;font:650 .82rem/1.35 system-ui}
+
+.yr-halves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px;padding:9px 0;border-block:1px solid #abbab0;}
+.yr-halves div{padding:0 7px}
+.yr-halves div+div{border-left:1px solid #c3cbc4}
+.yr-halves small{display:block;color:#426458;font:740 .62rem/1.35 system-ui;letter-spacing:.02em}
+.yr-halves b{display:block;font:700 1.17rem/1.2 Georgia,serif;margin-top:3px}

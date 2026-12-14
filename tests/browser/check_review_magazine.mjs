@@ -77,7 +77,10 @@ for(const [engine,browserType,context] of [['chromium',chromium,{viewport:{width
       assert.ok(diag.digest[0].text.includes(issue.editorial.cover.body));
       for(const f of Object.values(issue.editorial.profiles)){
         assert.ok(diag.digest.some(p=>p.text.includes(f.question)));
-        for(const card of f.desk) assert.ok(diag.digest.some(p=>p.text.includes(card.title)&&p.text.includes(card.body)));
+        for(const card of f.desk){
+          const textParts=card.impact ? [card.title,card.impact,...card.received,...card.sent] : [card.title,card.body];
+          assert.ok(diag.digest.some(p=>textParts.every(part=>p.text.includes(part))));
+        }
       }
       const encoded=await link.evaluate(a=>new Promise((resolve,reject)=>{
         const request=new XMLHttpRequest(); request.open('GET',a.href); request.responseType='blob';

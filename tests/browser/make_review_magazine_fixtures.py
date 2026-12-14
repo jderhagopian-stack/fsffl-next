@@ -54,7 +54,9 @@ def fixture(year, count, weeks, stressful):
     issue=dict(kind="review",season=year,weeks=weeks,teams=ranked,closest=close,
                final=dict(winner=ranked[0]["name"],loser=ranked[1]["name"],week=weeks+3,points=174.3,against=100.77))
     tape=[dict(status="complete",status_updated=(dates[1]-timedelta(days=2)).timestamp()*1000,
-               transaction_id="a",type="trade",adds={"2":2},drops={"2":1}),
+               transaction_id="a",type="trade",adds={"2":2},drops={"2":1},
+               draft_picks=[dict(season="2027",round=1,roster_id=2,previous_owner_id=2,owner_id=1)],
+               waiver_budget=[dict(sender=2,receiver=1,amount=10)]),
           dict(status="complete",status_updated=(dates[2]-timedelta(days=2)).timestamp()*1000,
                transaction_id="b",type="waiver",adds={"3":3},drops={})]
     issue["editorial"]=composer(issue,dict(weeks=weekly,rosters=[dict(roster_id=r) for r in teams],transactions=tape if stressful else None),games,names,dates)

@@ -10,7 +10,7 @@ from math import isfinite
 from statistics import median
 
 
-EDITORIAL_VERSION = "magazine-v2"
+EDITORIAL_VERSION = "magazine-v3"
 _ALLOWED = {"trade", "waiver", "free_agent"}
 
 
@@ -115,6 +115,11 @@ def review_starter_ids(season, end):
 def review_player_names(source, season, end, known):
     """One cold exact-ID publisher lookup only if an archived starter is unresolved."""
     wanted = review_starter_ids(season, end)
+    for row in season.get("transactions") or ():
+        if isinstance(row, dict) and row.get("type") == "trade" and row.get("status") == "complete":
+            for field in (row.get("adds"), row.get("drops")):
+                if isinstance(field, dict):
+                    wanted.update(pid for pid in field if isinstance(pid, str))
     names = {pid: name for pid, name in known.items() if isinstance(name,str) and name.strip()}
     missing = wanted - names.keys()
     if not missing:
@@ -138,7 +143,83 @@ def review_player_names(source, season, end, known):
     return names
 
 
-def _decision_candidates(archive, starts, kickoffs, names, labels):
+def _pick_label(pick, labels):
+    if not isinstance(pick, dict):
+        return None
+    origin, seller, buyer = (pick.get(key) for key in ("roster_id", "previous_owner_id", "owner_id"))
+    year, round_ = pick.get("season"), pick.get("round")
+    if (any(type(rid) is not int or rid not in labels for rid in (origin, seller, buyer))
+            or seller == buyer or not str(year).isascii() or not str(year).isdigit()
+            or len(str(year)) != 4 or type(round_) is not int or not 1 <= round_ <= 99):
+        return None
+    return (seller, buyer, f"{year} Round {round_} pick ({labels[origin]})")
+
+
+def _replacement(season, rid, pid, weeks, end, eligible, names):
+    """An observed vacancy, not a counterfactual: match by slot and retained starters.
+
+    Where multiple identical slots exist, the other starters from the last
+    pre-move lineup must still be present in that group. Never assume another
+    player is a replacement just because his index changed.
+    """
+    if not season or not weeks:
+        return None
+    slots = (season.get("league") or {}).get("roster_positions")
+    if not isinstance(slots, list) or any(not isinstance(x, str) for x in slots):
+        return None
+    slots = [slot for slot in slots if slot not in {"BN", "BENCH", "IR", "TAXI", "RESERVE"}]
+
+    def box(week):
+        rows = [x for x in season["weeks"].get(str(week), []) if x.get("roster_id") == rid]
+        if len(rows) != 1:
+            return None
+        ids, pts = rows[0].get("starters"), rows[0].get("starters_points")
+        if not isinstance(ids, list) or not isinstance(pts, list) or len(ids) != len(slots) or len(pts) != len(slots):
+            return None
+        return ids, pts
+
+    first = min(eligible, default=end+1)
+    # Compare against the last observed start before the move, not another
+    # unverified lineup, and don't infer a role from distant evidence.
+    for w in range(first-1, max(0, first-4), -1):
+        prior = box(w)
+        if prior and pid in prior[0]:
+            break
+    else:
+        return None
+    role = slots[prior[0].index(pid)]
+    group = [i for i, tag in enumerate(slots) if tag == role]
+    peers = {prior[0][i] for i in group} - {pid}
+    if "0" in peers or len(peers) != len(group)-1:
+        return None
+    fill = defaultdict(list)
+    for w, other_pts in weeks:
+        current = box(w)
+        if not current or pid in current[0]:
+            continue
+        ids, points = current
+        group_ids = {ids[i] for i in group}
+        newcomers = group_ids - peers
+        if not peers <= group_ids or len(newcomers) != 1:
+            continue
+        new = newcomers.pop()
+        if new not in names:
+            continue
+        value = points[ids.index(new)]
+        if _number(value):
+            fill[new].append((w, value, other_pts))
+    matched = sorted(w for rows in fill.values() for w, _, _ in rows)
+    if not matched:
+        return None
+    return dict(slot=role, weeks=matched,
+                players=[dict(name=names[p], points=round(sum(r[1] for r in rows),2),
+                              weeks=[r[0] for r in rows])
+                         for p,rows in sorted(fill.items(),key=lambda entry:entry[1][0][0])],
+                points=round(sum(r[1] for rows in fill.values() for r in rows),2),
+                outgoingPoints=round(sum(r[2] for rows in fill.values() for r in rows),2))
+
+
+def _decision_candidates(archive, starts, kickoffs, names, labels, season=None, end=0):
     hits, outgoing, all_ends = defaultdict(list), defaultdict(list), defaultdict(list)
     for closed, row in archive or ():
         for pid, owner in (row.get("drops") or {}).items():
@@ -148,39 +229,123 @@ def _decision_candidates(archive, starts, kickoffs, names, labels):
         method = row["type"]
         if method not in _ALLOWED:
             continue
-        for pid, rid in (row.get("adds") or {}).items():
+        adds, drops = row.get("adds") or {}, row.get("drops") or {}
+        stint = {}
+        for pid, rid in adds.items():
             if rid not in starts or starts[rid] is None or pid not in names:
                 continue
             depart = next((at for at in all_ends[rid,pid] if at > closed), None)
-            # A conservative attribution interval: before the first NFL kickoff
-            # that week and still owned at the start of the following week.
-            # If the interval cannot be proven, don't report move impact.
             got = [(w, p) for w, player, p in starts[rid] if player == pid
                    and w in kickoffs and w+1 in kickoffs and closed < kickoffs[w]
                    and (depart is None or depart > kickoffs[w+1])]
             if not got:
                 continue
-            name = names[pid]
-            pts = round(sum(p for _, p in got), 2)
-            title = {"trade": f"{name} made the trade matter on Sundays",
-                     "waiver": f"The waiver claim that found {name}",
-                     "free_agent": f"{name} turned a pickup into starts"}[method]
-            body = (f"After the {method.replace('_', ' ')} closed on {closed.date().isoformat()}, "
-                    f"{name} delivered {_points(pts)} points across {len(got)} verified regular-season "
-                    f"{'start' if len(got)==1 else 'starts'} during that stint. ")
-            if method == "trade":
-                seller = (row.get("drops") or {}).get(pid)
-                if seller in labels and seller != rid and pts > 0:
-                    outgoing[seller].append(card("cost",f"The lineup points {name} took with them",
-                        f"{name} scored {_points(pts)} across {len(got)} verified starts with "
-                        f"{labels[rid]} after the trade. That is production the franchise moved, "
-                        "not a grade of the players or future picks it received in return.",
-                        points=pts,receipt=str(row["transaction_id"])))
-                body += "That measures lineup production, not who won the full package."
-            else:
-                body += "Only points in this franchise’s actual lineup count."
-            hits[rid].append(card(method, title, body, points=pts, starts=len(got), player=name,
-                                  receipt=str(row["transaction_id"]), date=closed.date().isoformat()))
+            stint[pid] = got
+            if method != "trade":
+                name, pts = names[pid], round(sum(p for _, p in got), 2)
+                title = (f"The waiver claim that found {name}" if method == "waiver"
+                         else f"{name} turned a pickup into starts")
+                body = (f"{name} scored {_points(pts)} points in {len(got)} "
+                        f"regular-season starts after joining on {closed.date().isoformat()}.")
+                hits[rid].append(card(method, title, body, points=pts, starts=len(got), player=name,
+                                      receipt=str(row["transaction_id"]), date=closed.date().isoformat()))
+        if method != "trade":
+            continue
+        raw_picks, budget = row.get("draft_picks") or [], row.get("waiver_budget") or []
+        if not isinstance(raw_picks, list) or not isinstance(budget, list):
+            continue
+        picks = [_pick_label(p, labels) for p in raw_picks]
+        if any(p is None for p in picks):
+            continue
+        picks = list(dict.fromkeys(picks))
+        transfers = []
+        for move in budget:
+            if not isinstance(move, dict):
+                break
+            seller, buyer, amount = (move.get(key) for key in ("sender", "receiver", "amount"))
+            if (type(seller) is not int or type(buyer) is not int or seller not in labels
+                    or buyer not in labels or seller == buyer or type(amount) is not int or amount <= 0):
+                break
+            transfers.append((seller, buyer, f"${amount} waiver budget"))
+        else:
+            picks.extend(transfers)
+        if len(transfers) != len(budget):
+            continue
+        incoming, sent = defaultdict(list), defaultdict(list)
+        for pid in sorted(set(adds) | set(drops), key=lambda p:(names.get(p, ""), p)):
+            if pid in adds and adds.get(pid) == drops.get(pid):
+                continue
+            if pid in adds:
+                incoming[adds[pid]].append(names.get(pid, "Unidentified player"))
+            if pid in drops:
+                sent[drops[pid]].append(names.get(pid, "Unidentified player"))
+        for seller,buyer,label in picks:
+            incoming[buyer].append(label)
+            sent[seller].append(label)
+        for rid in sorted(incoming.keys() | sent.keys()):
+            if rid not in labels:
+                continue
+            own = [pid for pid in stint if adds[pid] == rid]
+            left = [pid for pid in stint if drops.get(pid) == rid and adds[pid] != rid
+                    and sum(pts for _,pts in stint[pid]) > 0]
+            scored = round(sum(pts for pid in own for _,pts in stint[pid]), 2)
+            lost = round(sum(pts for pid in left for _,pts in stint[pid]),2)
+            if not own and not left:
+                continue
+            received, traded = incoming[rid], sent[rid]
+            body = ""
+            if received:
+                body += "Received " + "; ".join(received) + ". "
+            if traded:
+                body += "Sent " + "; ".join(traded) + ". "
+            impact = ""
+            if own:
+                impact += (f"{_points(scored)} points in the starting lineup from "
+                           f"{'the new arrivals' if len(own)>1 else names[own[0]]}. ")
+            if left:
+                by_team = defaultdict(list)
+                for pid in left:
+                    by_team[labels[adds[pid]]].append(pid)
+                sentences = []
+                for destination, pids in by_team.items():
+                    people = ", ".join(names[p] for p in pids)
+                    total = sum(pts for p in pids for _, pts in stint[p])
+                    sentences.append(f"{people} {'combined for' if len(pids)>1 else 'scored'} {_points(total)} for {destination}")
+                impact += "After the trade, " + "; ".join(sentences) + ". "
+            replacements = []
+            if starts.get(rid) is not None:
+                current = [w for w in range(1,end+1) if w in kickoffs and w+1 in kickoffs and closed < kickoffs[w]]
+                for pid in left:
+                    match = _replacement(season, rid, pid, stint[pid], end, current, names)
+                    if not match:
+                        continue
+                    # Do not attribute one slot to multiple departing players in a deal.
+                    if any(old["slot"] == match["slot"] and set(old["weeks"]) & set(match["weeks"]) for old in replacements):
+                        continue
+                    replacements.append(dict(match, departed=names[pid]))
+            for match in replacements:
+                players = match["players"]
+                selected = ", ".join(str(w) for w in match["weeks"])
+                coord = f"{'Week' if len(match['weeks'])==1 else 'Weeks'} {selected}"
+                slot = "Superflex" if match["slot"] in {"SUPER_FLEX","SUPERFLEX"} else match["slot"]
+                departed = match["departed"]
+                if len(players) == 1:
+                    fill = f"{players[0]['name']} scored {_points(match['points'])} at {slot}"
+                else:
+                    people = ", ".join(p["name"] for p in players)
+                    fill = f"{people} combined for {_points(match['points'])} at {slot}"
+                impact += f"In {coord}, {fill}; {departed} scored {_points(match['outgoingPoints'])}. "
+            body += impact
+            bought = ", ".join(names[p] for p in sorted(own,key=lambda p:-sum(n for _,n in stint[p])))
+            sold = ", ".join(names[p] for p in sorted(left,key=lambda p:-sum(n for _,n in stint[p])))
+            receipt=str(row["transaction_id"])
+            proof=dict(receipt=receipt, date=closed.date().isoformat(), received=received, sent=traded,
+                       outgoingPoints=lost, incomingPoints=scored, replacements=replacements, impact=impact.strip())
+            if own:
+                hits[rid].append(card("trade", bought + (" delivered" if len(own)>1 else " reached the lineup"),
+                                      body.strip(), points=scored, starts=sum(len(stint[p]) for p in own), **proof))
+            if left:
+                outgoing[rid].append(card("cost", f"Life after {sold}", body.strip(), points=lost, **proof))
     return hits, outgoing
 
 
@@ -279,7 +444,7 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
     archive = _archives(season, ids, kickoffs.get(issue["final"]["week"]) if issue["final"] else None)
     playoff = _playoff_cards(path, teams)
     move_cover = _move_cover(archive, season, path, teams, names, kickoffs)
-    moves, outgoing = _decision_candidates(archive, starts, kickoffs, names, {int(t["id"]):t["name"] for t in teams})
+    moves, outgoing = _decision_candidates(archive, starts, kickoffs, names, {int(t["id"]):t["name"] for t in teams}, season, end)
     tied_front = [t for t in teams if abs(t["points"]-teams[0]["points"]) <= 0.01]
     swing = max(teams, key=lambda t: (abs(t["wins"] + .5*t["ties"] - t["allPlay"]), t["points"]))
     gap = round(swing["wins"]+.5*swing["ties"]-swing["allPlay"], 2)
@@ -414,7 +579,7 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
                 f"Week {team['best']['week']} brought {_points(team['best']['points'])} points, the team’s high for the season.",
                 "What would make the best weeks easier to repeat?")
         bestmove=max((m for m in moves[rid] if m["points"]>0),key=lambda m:(m["points"],m["starts"],m["date"],m["receipt"]),default=None)
-        desk=[dict(bestmove, label="Best documented lineup payoff")] if bestmove else []
+        desk=[dict(bestmove, label="Best lineup payoff")] if bestmove else []
         costly=max((m for m in outgoing[rid] if not bestmove or m["receipt"] != bestmove["receipt"]),
                    key=lambda m:(m["points"],m["receipt"]),default=None)
         if costly and costly["points"] >= 30:
@@ -426,7 +591,7 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
         if near:
             missing=round(near["opposingPoints"]-near["points"],2)
             if missing <= max(5, team["best"]["points"]*.07):
-                label,hed="The one that got away",f"Week {near['week']} slipped away"
+                label,hed="The one that got away",f"{_points(missing)} points from a win over {near['opponent']}"
             elif len(losses)==1:
                 label,hed="The one loss",f"Only {near['opponent']} got them"
             else:
@@ -449,7 +614,8 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
                 mvp=dict(name=names[pid],points=round(mvps[pid][0],2),starts=mvps[pid][1])
         alternatives=[g for g in games if not near or g["week"] != near["week"]]
         chosen=max(alternatives,key=lambda g:g["points"],default=team["best"])
-        profiles[tid]=dict(headline=headline,standfirst=right,definingGame=playoff.get(tid) or _game_card(chosen),desk=desk,mvp=mvp,question=next_q)
+        profiles[tid]=dict(headline=headline,standfirst=right,
+                           halfSplits=[round(early,2),round(late,2)] if mid else None,definingGame=playoff.get(tid) or _game_card(chosen),desk=desk,mvp=mvp,question=next_q)
     return dict(version=EDITORIAL_VERSION,cover=cover,feature=feature,moments=moments,profiles=profiles,
                 median=[round(median(t["weekly"][i] for t in teams), 2) for i in range(end)],
                 transactionCoverage=("unavailable" if archive is None else "empty"

@@ -274,6 +274,7 @@
       const header=el('header','','FSFFL NEXT');
       header.append(el('span','',section));
       const main=el('main','yr-section yr-'+kind);
+      if(issue.editorial.version==='magazine-v3') main.classList.add('yr-editorial');
       p.append(header,main,el('footer','',issue.season+'  /  Year in Review'));
       doc.body.replaceChildren(p);
       pages.push(p);
@@ -293,6 +294,7 @@
     if(sections.filter(s=>s.dataset.yrSection==='team').length!==issue.teams.length ||
        sections.filter(s=>s.dataset.yrSection==='desk').length!==issue.teams.length)
       throw Error('Incomplete magazine franchise files');
+    let teamPage;
     for(const section of sections) {
       const kind=section.dataset.yrSection;
       const topic=section.querySelector('.yr-kicker').textContent;
@@ -333,9 +335,28 @@
             if(values) item.append(values);
             item.querySelector('details')?.remove();
           }
-          if(!add(body,item)){next();must(body,item);}
+          if(!add(body,item)){
+            // A short next-season note must not create a mostly empty third
+            // franchise page if either facing page can carry it.
+            if(kind==='desk' && item.matches('.yr-tone-question') && issue.editorial.version==='magazine-v3'){
+              body.classList.add('yr-desk-compact');
+              if(add(body,item)) continue;
+              body.classList.remove('yr-desk-compact');
+              if(teamPage){
+                const deskSheet=body.closest('.yr');
+                doc.body.replaceChildren(teamPage.closest('.yr'));
+                teamPage.classList.add('yr-season-compact');
+                const added=add(teamPage,item);
+                if(!added) teamPage.classList.remove('yr-season-compact');
+                doc.body.replaceChildren(deskSheet);
+                if(added) continue;
+              }
+            }
+            next();must(body,item);
+          }
         }
       }
+      teamPage=kind==='team'?body:undefined;
     }
     pages.forEach((p,i)=>{
       p.querySelector('footer').append(el('span','',(i+1)+'  /  '+pages.length));
@@ -346,7 +367,7 @@
   }
 
   window.fsfflReviewLayout = (article, issue, annualStyles='') => {
-    const isMagazine = ['magazine-v1','magazine-v2'].includes(issue.editorial?.version);
+    const isMagazine = ['magazine-v1','magazine-v2','magazine-v3'].includes(issue.editorial?.version);
     const magazinePrint = `
       .yr-mag-paper .yr-section{border:0;padding:17px 0 0;background:transparent;color:inherit}
       .yr-mag-paper.yr-dark{background:#142f28;color:#fff8e7}
@@ -362,6 +383,35 @@
       .yr-mag-paper .yr-race svg{max-height:142px}
       .yr-mag-paper .yr-trend ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;font:12px/18px Arial}
       .yr-mag-paper .yr-trend ol li{text-align:center}
+      .yr-mag-paper .yr-editorial.yr-team .yr-teamhead,.yr-mag-paper .yr-editorial.yr-desk .yr-deskhead{padding:24px 22px}
+      .yr-mag-paper .yr-editorial.yr-team h3,.yr-mag-paper .yr-editorial.yr-desk h3{font-size:42px;line-height:1.03;max-width:19ch}
+      .yr-mag-paper .yr-editorial .yr-trend svg{max-height:none}
+      .yr-mag-paper .yr-editorial .yr-trend{padding:16px 12px 12px}
+      .yr-mag-paper .yr-editorial .yr-trend ol{font-size:13px;line-height:20px;margin-top:6px}
+      .yr-mag-paper .yr-editorial .yr-metrics div{padding:12px 10px}
+      .yr-mag-paper .yr-editorial .yr-metrics b{font-size:27px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-deskhead{padding:14px 20px}
+      .yr-mag-paper .yr-editorial.yr-desk h3{font-size:36px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case{padding:9px 12px;margin:6px 0}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case h4{margin-bottom:4px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case p{font:17px/21px Georgia,serif}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case h4{font-size:23px}
+      .yr-mag-paper .yr-editorial .yr-tone-question h4{font-size:21px;margin:0}
+      .yr-mag-paper .yr-editorial .yr-mvp b{font-size:25px}
+      .yr-mag-paper .yr-editorial .yr-mvp small{font-size:11px}
+      .yr-mag-paper .yr-package{margin:8px 0 10px}
+      .yr-mag-paper .yr-package dt{font-size:11px}
+      .yr-mag-paper .yr-package dd{font-size:14px}
+      .yr-mag-paper .yr-package div{padding:3px 0}
+      .yr-mag-paper .yr-editorial .yr-halves b{font-size:22px}
+      .yr-mag-paper .yr-editorial.yr-desk-compact .yr-case{padding-block:7px;margin-block:4px}
+      .yr-mag-paper .yr-editorial.yr-desk-compact .yr-deskhead{padding-block:11px;margin-bottom:8px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-teamhead{padding-block:16px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-halves{margin-block:7px;padding-block:6px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-trend{padding-block:10px;margin-block:8px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-tone-question{padding-block:8px}
+      .yr-mag-paper .yr-editorial .yr-tone-question h4{max-width:none}
+
     `;
 
     if (!/^\d{4}$/.test(String(issue.season))) throw Error('Invalid review season');
