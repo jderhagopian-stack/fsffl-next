@@ -5,7 +5,7 @@
   'use strict';
   const width = 480, height = 720, stageWidth = 640;
   const paper = '#f6f2e8';
-  let rendererPromise, lastDownload;
+  let rendererPromise;
 
   function loadRenderer() {
     if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
@@ -28,7 +28,7 @@
     return rendererPromise;
   }
 
-  function makePdf(pages) {
+  function makePdf(pages, title) {
     if (!pages.length) throw new Error('No report pages to export.');
     const bytes = new TextEncoder(), chunks = [], offsets = [0];
     let cursor = 0;
@@ -66,10 +66,13 @@
         ' cm\n/Issue Do\nQ\n';
       object(id + 2, () => stream('', bytes.encode(ops)));
     });
+    // The review title is a fixed ASCII prefix plus a validated four-digit year.
+    const info = offsets.length;
+    if (title) object(info, () => put('<< /Title (' + title + ') >>'));
     const xref = cursor;
     put('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
     offsets.slice(1).forEach(value => put(String(value).padStart(10, '0') + ' 00000 n \n'));
-    put('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    put('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R' + (title ? ' /Info ' + info + ' 0 R' : '') + ' >>\nstartxref\n' + xref + '\n%%EOF\n');
     return new Blob(chunks, {type:'application/pdf'});
   }
 
@@ -257,10 +260,10 @@
     return pages;
   }
 
-  async function buildTradePdf(article, styles, onProgress) {
+  async function buildFixedPdf({styles, plan, validate, title}, onProgress) {
     const draw = await loadRenderer();
     const frame = document.createElement('iframe');
-    frame.title = 'Trade Annual PDF layout';
+    frame.title = (title || 'Trade Annual') + ' PDF layout';
     frame.setAttribute('aria-hidden', 'true');
     frame.tabIndex = -1;
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:640px;height:960px;border:none;';
@@ -268,31 +271,35 @@
     try {
       const doc = frame.contentDocument;
       const css = doc.createElement('style');
-      css.textContent = styles + annualPdfCss;
+      css.textContent = styles;
       doc.head.append(css);
       if (doc.fonts) await doc.fonts.ready;
-      const sections = packAnnualPages(article, doc);
+      const sections = await plan(doc);
       if (!sections.length || sections.length > 128) throw new Error('The report has an unsupported page count.');
       const pages = [];
       for (const section of sections) {
         onProgress(pages.length + 1, sections.length);
         doc.body.replaceChildren(section);
+        validate?.(section);
         const canvas = await draw(section, {backgroundColor:'#fff',logging:false,scale:2,width:640,height:960,
           windowWidth:640,windowHeight:960,allowTaint:false,foreignObjectRendering:false});
         try {
+          if (canvas.width !== 1280 || canvas.height !== 1920) throw Error('Unexpected page size');
           pages.push({width:canvas.width,height:canvas.height,jpeg:await jpegBytes(canvas)});
         } finally {
           canvas.width = canvas.height = 1;
         }
       }
-      return makePdf(pages);
+      return makePdf(pages, title);
     } finally {
       frame.remove();
     }
   }
 
-  async function savePdf(button, build, labelForLog) {
-    if (button.disabled) return;
+  // Each mounted edition owns its own URL. Removing a report cancels its
+  // pending capture at the next page boundary, never another report's link.
+  async function savePdf(button, build, labelForLog, active = () => true, filename = '') {
+    if (button.disabled || !button.isConnected || !active()) return;
     button.disabled = true;
     const label = button.textContent;
     const status = document.createElement('p');
@@ -302,38 +309,55 @@
     status.textContent = 'Preparing your PDF…';
     button.parentElement.querySelector('.weekly-pdf-status')?.remove();
     button.after(status);
+    let href, link, cancelled = false;
+    const current = () => !cancelled && status.isConnected && (link || button).isConnected && active();
+    const cleanup = () => {
+      cancelled = true;
+      observer.disconnect();
+      if (href) URL.revokeObjectURL(href);
+      if (link?.isConnected) link.replaceWith(button);
+      status.remove();
+    };
+    const observer = new MutationObserver(() => { if (!current()) cleanup(); });
+    observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
     try {
-      const file = await build((page, count) => {
+      const blob = await build((page, count) => {
+        if (!current()) throw Error('Edition closed');
         button.textContent = 'Preparing PDF · ' + page + '/' + count;
       });
-      const href = URL.createObjectURL(file);
-      if (lastDownload && lastDownload.isConnected) {
-        const priorStatus = lastDownload.nextElementSibling;
-        if (priorStatus?.matches('.weekly-pdf-status')) priorStatus.remove();
-        lastDownload.replaceWith(lastDownload.originalButton);
-      }
-      if (lastDownload) URL.revokeObjectURL(lastDownload.href);
-      const link = document.createElement('a');
+      if (!current()) return cleanup();
+      href = URL.createObjectURL(filename ? new File([blob], filename, {type:'application/pdf'}) : blob);
+      link = document.createElement('a');
       link.className = button.className;
       link.href = href;
       link.target = '_blank';
       link.rel = 'noopener';
       link.textContent = 'Open PDF';
-      link.originalButton = button;
       button.replaceWith(link);
-      lastDownload = link;
       status.textContent = 'PDF ready. Open it to save or print.';
+      if (filename) {
+        status.textContent = 'On iPhone, open the PDF and choose Share → Save to Files. ';
+        const download = document.createElement('a');
+        download.href = href;
+        download.download = filename;
+        download.textContent = 'Download ' + filename;
+        status.append(download);
+      }
     } catch (error) {
+      observer.disconnect();
+      if (!current()) return cleanup();
       console.warn(labelForLog + ' PDF export could not finish.', error);
-      status.textContent = 'PDF export didn’t finish. Tap Save PDF to retry' + (labelForLog === 'Trade Annual' ? ' or use Print.' : '.');
+      status.textContent = 'PDF export didn’t finish. Tap Save PDF to retry' + (labelForLog === 'Weekly' ? '.' : ' or use Print.');
     } finally {
       button.textContent = label;
       button.disabled = false;
-      if (button.isConnected) button.addEventListener('click', () => status.remove(), {once:true, capture:true});
     }
   }
 
   window.fsfflSaveWeeklyPdf = (article, button) => savePdf(button, progress => buildPdf(article, progress), 'Weekly');
   window.fsfflSaveTradePdf = (article, button, styles) =>
-    savePdf(button, progress => buildTradePdf(article, styles, progress), 'Trade Annual');
+    savePdf(button, progress => buildFixedPdf({styles:styles + annualPdfCss,
+      plan:doc => packAnnualPages(article, doc)}, progress), 'Trade Annual');
+  window.fsfflSaveReviewPdf = (button, active, layout) =>
+    savePdf(button, progress => buildFixedPdf(layout, progress), 'Year in Review', active, layout.title + '.pdf');
 })();

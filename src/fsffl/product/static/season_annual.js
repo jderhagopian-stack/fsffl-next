@@ -735,7 +735,37 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
     if(issue.inventory)issue.inventory.teams.forEach((t,i)=>pages.push(gmFile(t,issue.inventory.asOf,i)));
     return pages.join('');
   }
-  let css;
+  let css, reviewScript;
+  function bindReview(out, issue, active) {
+    const button = out.querySelector('[data-sa-pdf]');
+    const article = out.querySelector('.sa-edition');
+    const season = issue.season;
+    const current = () => active() && article.isConnected && out.contains(article) &&
+      issue.kind === 'review' && issue.season === season && reportPanel() === out.closest('.panel') &&
+      (!state.route || state.route === 'reports');
+    button.onclick = async () => {
+      if (button.disabled || !current()) return;
+      button.disabled = true;
+      button.textContent = 'Preparing PDF…';
+      try {
+        await Promise.all([
+          lazyProductScript('fsfflSaveReviewPdf', '/static/weekly_pdf.js', 'Unable to load PDF tools',
+            () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, reportPdfAssetRevision)
+            .catch(error => { weeklyPdfScriptPromise = null; throw error; }),
+          lazyProductScript('fsfflReviewLayout', '/static/review_pdf.js', 'Unable to load review layout',
+            () => reviewScript, value => reviewScript = value, reportPdfAssetRevision)
+            .catch(error => { reviewScript = null; throw error; })
+        ]);
+        if (!current()) return;
+        button.disabled = false;
+        button.textContent = 'Save PDF';
+        await window.fsfflSaveReviewPdf(button, current, window.fsfflReviewLayout(article, issue));
+      } catch {
+        button.disabled = false;
+        button.textContent = 'Retry PDF';
+      }
+    };
+  }
   function home(kind){
     const panel=reportPanel(),league=state.context?.league_id,season=Number(state.context?.season);
     const active=()=>panel.isConnected&&fsfflReportState.kind===kind&&state.context?.league_id===league&&panel.contains(form);
@@ -744,13 +774,18 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
     const form=panel.querySelector('form'),out=panel.querySelector('.sa-output');
     form.onsubmit=async event=>{
       event.preventDefault();
+      if(form.querySelector('button').disabled)return;
       const year=Number(form.querySelector('input').value), submit=form.querySelector('button');
       submit.disabled=true;out.textContent='Opening the edition…';
       try{
         css??=fetch('/static/season_annual.css').then(r=>{if(!r.ok)throw Error('Unable to load the annual layout.');return r.text()}).catch(e=>{css=null;throw e});
         const [issue,style]=await Promise.all([api(`/api/reports/annual/${kind==='review'?'review':'preseason'}/${year}`,{method:'POST'}),css]);
         if(!active())return;
-        out.innerHTML='<button class="secondary-button" data-sa-print>Print / Save PDF</button><div class="sa-edition">'+edition(issue)+'</div>';
+        const controls = kind === 'review'
+          ? '<button class="secondary-button" data-sa-print>Print</button> <button class="secondary-button" data-sa-pdf>Save PDF</button>'
+          : '<button class="secondary-button" data-sa-print>Print / Save PDF</button>';
+        out.innerHTML=controls+'<div class="sa-edition">'+edition(issue)+'</div>';
+        if(kind === 'review') bindReview(out, issue, active);
         const node=document.createElement('style');node.textContent=style;out.prepend(node);
         out.querySelector('[data-sa-print]').onclick=()=>{
           const tab=window.open('','_blank');if(!tab)return;
