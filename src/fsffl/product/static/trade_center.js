@@ -228,7 +228,12 @@ async function simulateTradeDraft(){
   const request=tradeBeginRequest('simulation');
   const button=qs('#simulate-trade');if(button){button.disabled=true;button.textContent='Simulating…'}const target=qs('#trade-simulation-result');if(target)target.innerHTML='<div class="chart-empty"><p>Running the changed roster through governed NEXT-4 simulation…</p></div>';
   try{const result=await api('/api/trade-center/simulate',{method:'POST',body:JSON.stringify(tradeDraftPayload())});if(!tradeRequestIsCurrent(request))return;tradeRequireCurrentEvidence(result);renderTradeSimulationResult(result)}
-  catch(error){const node=qs('#trade-simulation-result');if(node&&tradeRequestIsCurrent(request))node.innerHTML=`<div class="chart-empty"><p>Post-trade simulation is unavailable: ${escapeHtml(error.message)}</p></div>`}
+  catch(error){
+    if(!tradeRequestIsCurrent(request))return;
+    const node=qs('#trade-simulation-result');
+    if(node)node.innerHTML=`<div class="chart-empty"><p>Post-trade simulation is unavailable: ${escapeHtml(error.message)}</p></div>`;
+    return {unavailableReason:error.message||'The season simulation could not finish.'};
+  }
   finally{if(button&&tradeRequestIsCurrent(request)){button.disabled=false;button.textContent='Simulate impact'}}
 }
 

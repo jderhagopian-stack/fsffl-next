@@ -2,7 +2,7 @@
 
 ## December 14 · Published current-season outlook
 
-Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `27bb65a580ef7dc23fd1275d0e71919c72eb07a2` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
+[PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `27bb65a580ef7dc23fd1275d0e71919c72eb07a2` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
 
 | Consumer | Evidence now used |
 | --- | --- |
@@ -15,7 +15,7 @@ The Lamb fixture retains 214.1 preseason and displays 308.4 current. A receiver 
 
 Existing atomic presentation surfaces carry the preparation timestamp from the comparison artifact. The reader uses this receipt to bind comparison rows after restart or same-State refresh. Older generations must match both their bound forward cohort and their published roster totals before serving the prepared all-player comparison. Otherwise they serve their exact rostered depth snapshot. If an older generation cannot prove the all-player cohort, unrostered outlooks are unavailable. The read path uses bulk prepared evidence and does not refresh providers. The exposed rate is season points divided by 17, including for a player with limited participation.
 
-The focused acceptance run passed 642 tests across 48 files. Node syntax checks passed for every changed browser module. The full-suite gate belongs to a later ready-for-review head. Acceptance remains draft review.
+The focused acceptance run passed 642 tests across 48 files. Node syntax checks passed for every changed browser module. The release check exposed a hidden simulation error in Experience 2. The visible trade panel now replaces the loading message with the reason impact is unavailable. In isolated Chromium checks, matching evidence showed expected wins moving from 0.4 to 2.0. Missing and mismatched evidence withheld the comparison. The follow-up focused suite passed 61 tests. Hosted signed-in acceptance remains outstanding.
 
 ## Experience 2.0 carryover review — December 9
 

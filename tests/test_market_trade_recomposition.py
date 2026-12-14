@@ -120,3 +120,37 @@ assert.match(read(),/<h2>Review before acting<\/h2>/);
 """
     result = subprocess.run([node, "-e", script, str(SCRIPT)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_failed_season_impact_replaces_the_visible_loading_panel():
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node required for Trade Center rendering")
+    script = r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root={querySelector:()=>null,prepend(section){this.section=section}};
+const panel={querySelector:()=>root};
+const document={addEventListener(){},querySelector:id=>id==='#trade-analysis-empty'?panel:null,
+  createElement:()=>({classList:{add(){}},querySelector:()=>null,querySelectorAll:()=>[]})};
+const context={document,window:{fsfflStudioEnabled:true,addEventListener(){}},
+  MutationObserver:class{observe(){}},requestAnimationFrame(){},state:{context:{}},qs:()=>null,qsa:()=>[],
+  api:async()=>{throw new Error('Rest-of-season evidence unavailable for <team>')}};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('trade_center.js','utf8'),context);
+const source=fs.readFileSync('market_trade_recomposition.js','utf8');
+vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'window.run=runFullTradeEvaluation;window.receive=r=>tradeAnalysis=r;})();'),context);
+context.window.analyzeTradeDraft=async()=>context.window.receive({warnings:[]});
+context.window.run().then(()=>{
+  const html=root.section.innerHTML;
+  assert.match(html,/Season impact unavailable/);
+  assert.match(html,/Rest-of-season evidence unavailable for &lt;team&gt;/);
+  assert.doesNotMatch(html,/Running season impact|Before \/ After|Calculating wins/);
+  assert.match(html,/Adjust package/);
+}).catch(error=>{console.error(error);process.exitCode=1});
+"""
+    subprocess.run([node, "-e", script], cwd=ROOT, check=True)
