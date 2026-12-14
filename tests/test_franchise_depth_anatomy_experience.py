@@ -81,7 +81,7 @@ def _run_renderer(assertions):
     const player=(player_id,position,roster_slot,season_fantasy_points_projection,full_name,projected_lineup_slot)=>
       ({player_id,position,roster_slot,season_fantasy_points_projection,full_name,
         projected_lineup_slot,projected_starter:Boolean(projected_lineup_slot),age_years:25});
-    const view={team_id:'team:a',display_name:'Sample Team', context:{league_state_id:'state-a'},
+    const view={team_id:'team:a',display_name:'Sample Team', context:{league_id:'league-a',league_state_id:'state-a'},
       publication_generation_id:'pub-a',players:[
         player('qb','QB','QB',320,'<Quarterback>WithAnUnusuallyLongFullName','QB'),
         player('flex','RB','SF',200,'Running Back','SUPERFLEX'),
@@ -91,7 +91,7 @@ def _run_renderer(assertions):
       ]};
     context.view=view;
     context.currentDepth={
-      league_state_id:'state-a',evidence_basis:'current_rest_of_season',completed_through_week:13,
+      league_id:'league-a',league_state_id:'state-a',evidence_basis:'current_rest_of_season',completed_through_week:13,
       players:Object.entries({qb:320,flex:200,bench:80,taxi:100,ir:null}).map(([player_id,season_outlook_points])=>
         ({player_id,team_id:'team:a',season_outlook_points}))
     };

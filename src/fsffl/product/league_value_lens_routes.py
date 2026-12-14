@@ -15,6 +15,7 @@ from .league_value_lenses import (
     LEAGUE_VALUE_LENS_CONTRACT_VERSION,
     build_league_value_lenses,
 )
+from .current_season_reads import attach_season_measures
 from .runtime import PrivateBetaRuntimeStore, UserRuntimeContext
 from .career_presentation import attach_career_player_lenses, career_reference_player_ids
 from .value_lens_evidence import percentile_ranks
@@ -38,6 +39,8 @@ def install_league_value_lens_routes(
     career_record_loader: Callable | None = None,
     current_player_ids_loader: Callable | None = None,
     career_publication_validator: Callable | None = None,
+    season_comparison_service=None,
+    preparing_publication=None,
 ) -> None:
     """Expose Atlas-ready player lenses without creating team value authority."""
 
@@ -176,6 +179,20 @@ def install_league_value_lens_routes(
             result["publication_generation_id"] = runtime.publication_generation_id
         return result
 
+    def present(payload, runtime, *, persisted=False):
+        result = with_career(payload, runtime, persisted=persisted)
+        summary = result.get("all_player_forecast") or {}
+        if persisted and summary.get("source") == "published_season_comparison":
+            return result
+        served = (result.get("presentation_continuity") or {}).get("served_league_state_id", result.get("league_state_id"))
+        generation = result.get("publication_generation_id")
+        preparing = bool(preparing_publication and preparing_publication())
+        comparison = None
+        if (season_comparison_service and served == result.get("league_state_id") == runtime.league_state.state_id
+                and (preparing or generation and generation == runtime.publication_generation_id)):
+            comparison = season_comparison_service.published_comparison(runtime, preparing=preparing)
+        return attach_season_measures(result, comparison)
+
     @app.get("/api/league/value-lenses")
     def league_value_lenses(
         universe: str = "rostered",
@@ -200,7 +217,7 @@ def install_league_value_lens_routes(
             )
             stale = presentation_payload_loader(user_id, runtime, surface)
             if stale is not None:
-                return with_career(stale, runtime, persisted=True)
+                return present(stale, runtime, persisted=True)
 
         first_load_staging = bool(
             runtime.publication_generation_id is None
@@ -348,4 +365,4 @@ def install_league_value_lens_routes(
             (payload.get("intrinsic_execution") or {}).get("forecast_coordinate"),
             (payload.get("fsffl_intrinsic") or {}).get("reason"),
         )
-        return with_career(payload, runtime)
+        return present(payload, runtime)

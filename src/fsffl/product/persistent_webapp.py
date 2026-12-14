@@ -283,6 +283,7 @@ def _prepare_simulation_forecasts(context, evidence):
 _forecast_loader = make_resilient_forecast_loader(_persistence_store)
 _preseason_forecast_loader = make_preseason_baseline_authority_loader(_persistence_store)
 _season_comparison_service = SeasonComparisonService(
+    published_depth_loader=lambda ctx: _presentation_payload_loader(ctx.user_id, ctx, LEAGUE_TEAM_VIEWS_SURFACE),
     persistence_store=_persistence_store,
     baseline_loader=_preseason_forecast_loader,
     frozen_baseline_loader=make_preseason_comparison_loader(_persistence_store),
@@ -2216,6 +2217,8 @@ install_intrinsic_market_discovery_routes(
 )
 install_league_value_lens_routes(
     app,
+    preparing_publication=_presentation_continuity.preparing_publication,
+    season_comparison_service=_season_comparison_service,
     career_record_loader=_published_career_record,
     current_player_ids_loader=_published_current_player_ids,
     runtime_store=_runtime_store,
@@ -2451,9 +2454,9 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
 
     specs = (
         (HOME_SURFACE, "/api/home", {}),
-        (FRANCHISE_SURFACE, "/api/my-team", {}),
         (LEAGUE_ATLAS_SURFACE, "/api/league/atlas", {}),
         (LEAGUE_TEAM_VIEWS_SURFACE, "/api/league/team-views", {}),
+        (FRANCHISE_SURFACE, "/api/my-team", {}),
         (LEAGUE_DYNASTY_POSITION_ROOMS_SURFACE, "/api/league/dynasty-position-rooms", {}),
         (
             MARKET_WORKSPACE_SURFACE,
@@ -2473,6 +2476,10 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
             {"universe": "all"},
         ),
     )
+    # Freeze the managed roster from this generation's league reader without a second
+    # optimizer run or a second persisted league-surface read on each Franchise visit.
+    from .current_season_reads import current_team_views
+    managed_lineup = {}
     builders = []
     for surface, path, kwargs in specs:
         if surface == MARKET_WORKSPACE_SURFACE and kwargs.get("presentation_shell"):
@@ -2488,6 +2495,26 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
             )
             continue
         endpoint = _presentation_route_endpoint(path)
+        if surface == LEAGUE_TEAM_VIEWS_SURFACE:
+            def build_team_views(endpoint=endpoint):
+                surface = endpoint(user_id=user_id)
+                views = current_team_views(surface, preparing=True)
+                team = next((v for v in views if v["team_id"] == context.selected_team_id), None)
+                if team:
+                    for key in ("players", "current_lineup_complete", "current_lineup_points", "current_lineup_note", "known_starter_age_count",
+                                "starter_average_age", "projected_points_age"):
+                        managed_lineup[key] = team[key]
+                comparison = _season_comparison_service.published_comparison(context, preparing=True)
+                return {**surface, "team_views": views,
+                        "season_comparison_prepared_at": (comparison or {}).get("prepared_at")}
+            builders.append((surface, build_team_views))
+            continue
+        if surface == FRANCHISE_SURFACE:
+            def build_franchise(endpoint=endpoint):
+                return {**endpoint(user_id=user_id), **managed_lineup,
+                        "current_lineup_source": "published_position_depth"}
+            builders.append((surface, build_franchise))
+            continue
         if surface == LEAGUE_DYNASTY_POSITION_ROOMS_SURFACE:
             def build_dynasty_rooms(endpoint=endpoint, kwargs=kwargs):
                 record = staged_career_record()

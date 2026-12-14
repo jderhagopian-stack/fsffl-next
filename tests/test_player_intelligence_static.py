@@ -321,7 +321,7 @@ def test_stats_tab_starts_with_governed_current_season_projected_row() -> None:
         'data-pi-panel="methods"', 1
     )[0]
     assert "statsTable()" in stats
-    assert "PROJECTED" in source
+    assert "esc(row.label||'Season outlook')" in source
     assert "current_projected_stats" in source
     assert "Unsupported projected fields remain unavailable" in source
     assert "no football stats are inferred from fantasy points" in source

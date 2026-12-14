@@ -102,6 +102,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return '<dl class="studio-bars">'+rows.map(([label,n])=>'<div><dt>'+esc(label)+'</dt><dd><strong>'+esc(num(n))+(Number.isFinite(n)?' '+esc(unit):'')+'</strong><span aria-hidden="true"><i style="width:'+(max && Number.isFinite(n)?100*n/max:0)+'%"></i></span></dd></div>').join('')+'</dl>';
   }
   window.fsfflLineupBrief = view => {
+    if(view.current_lineup_complete===false)return '<p>Starter contributions unavailable · incomplete published lineup.</p>';
     const starters=(view.players||[]).filter(p=>p.projected_starter).map(p=>({
       id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }));
@@ -121,7 +122,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
         '<b>'+esc(position)+'</b><span>'+num(share(points))+'%</span></button>').join('');
       return '<section class="lineup-brief ed-contribution"><p class="figure-unit">Projected starter contribution</p><h3>'+esc(headline)+'</h3>'+
         (concentration?'<p>'+esc(concentration.text)+'</p>':'')+'<div class="ed-production-strip" aria-hidden="true">'+segments+'</div><div class="ed-share-key">'+keys+'</div>'+
-        '<small>'+cohort.rows.length+' starters · '+num(cohort.total)+' projected season points</small></section>';
+        '<small>'+cohort.rows.length+' starters · '+num(cohort.total)+' season points'+(view.current_lineup_note?' · '+esc(view.current_lineup_note):'')+'</small></section>';
     }
     return '<section class="lineup-brief"><p class="figure-unit">Projected starters · Season points</p><h3>'+esc(headline)+'</h3>'+
       '<div class="production-band" aria-hidden="true">'+rooms.map(([pos,total])=>'<i class="pos-'+positionClass(pos)+'" style="width:'+share(total)+'%"></i>').join('')+'</div>'+
@@ -129,7 +130,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       '<details><summary>See the starters</summary><div class="studio">'+anatomy({id:view.team_id,name:view.display_name,lineup:{starters,positions:rosterRooms(view.players)}})+'</div></details></section>';
   };
   function franchiseAnatomyTeam(view) {
-    return {id:view.team_id,name:view.display_name,lineup:{positions:rosterRooms(view.players||[]),starters:(view.players||[]).filter(p=>p.projected_starter).map(p=>({
+    return {id:view.team_id,name:view.display_name,lineup:{seasonNote:view.current_lineup_note,positions:rosterRooms(view.players||[]),starters:(view.current_lineup_complete===false?[]:view.players||[]).filter(p=>p.projected_starter).map(p=>({
       id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }))}};
   }
@@ -167,7 +168,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
   }
   function lineupTiles(team,cohort,groups,{inFranchise=false}={}) {
     const positive=[...groups].filter(([,points])=>points>0);
-    const totalReading=cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points';
+    const totalReading=cohort.rows.length+' projected starters · '+num(cohort.total)+' full-season points'+(team.lineup?.seasonNote?' · '+team.lineup.seasonNote:'');
     const controls=positive.map(([position,points])=>{
       const contributors=cohort.rows.filter(row=>row.position===position);
       const leader=contributors.reduce((best,p)=>p.points>best.points?p:best);

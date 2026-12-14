@@ -28,6 +28,7 @@ from fsffl.value.models import (
     ValueDistribution,
 )
 
+from .current_season_reads import current_team_views
 from .almanac_features import with_projected_points_age
 from .reconciliation_intent import ReconciliationSyncIntent
 from .foreground_pressure import foreground_pressure
@@ -2829,20 +2830,27 @@ def create_app(
         if presentation_payload_loader is not None:
             stale = presentation_payload_loader(user_id, runtime, "franchise")
             if stale is not None:
-                return with_projected_points_age(stale)
+                if stale.get("current_lineup_source") == "published_position_depth":
+                    return stale
+                surface = presentation_payload_loader(user_id, runtime, "league_team_views") or {}
+                if surface.get("publication_generation_id") != stale.get("publication_generation_id"):
+                    surface = {}
+                aligned = current_team_views({**surface, "team_views": [stale]})
+                return aligned[0]
         current_job = jobs.current(user_id)
         enrichment_running = bool(
             current_job is not None
             and current_job.status.value in {"queued", "running"}
         )
         try:
-            return tag_publication_generation(
+            managed = tag_publication_generation(
                 runtime,
                 _managed_team_view_payload(
                     runtime,
                     state_only_while_enriching=enrichment_running,
                 ),
             )
+            return current_team_views({"team_views": [managed]})[0]
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -2861,7 +2869,7 @@ def create_app(
                 "league_team_views",
             )
             if stale is not None:
-                return {**stale, "team_views": [with_projected_points_age(v) for v in stale.get("team_views", ())]}
+                return {**stale, "team_views": current_team_views(stale)}
 
         source_level: str
         if runtime.simulation_analytics is not None:
@@ -2920,7 +2928,7 @@ def create_app(
             runtime,
             using_last_good=False,
         )
-        return tag_publication_generation(runtime, {
+        surface = tag_publication_generation(runtime, {
             "league_state_id": league_state.state_id,
             "intelligence_freshness": freshness,
             "as_of": league_state.as_of.isoformat(),
@@ -2931,8 +2939,9 @@ def create_app(
                 if runtime.value_evidence is not None
                 else []
             ),
-            "team_views": [with_projected_points_age(view.model_dump(mode="json")) for view in enriched],
+            "team_views": [view.model_dump(mode="json") for view in enriched],
         })
+        return {**surface, "team_views": current_team_views(surface)}
 
     @application.get("/api/league/atlas")
     def league_atlas(user_id: str = Depends(require_beta_user)) -> dict[str, object]:

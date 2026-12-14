@@ -19,6 +19,8 @@ def function(path, name, namespace):
     namespace.setdefault("sync_intent", ReconciliationSyncIntent())
     namespace.setdefault("reconciliation_lock", RLock())
     namespace.setdefault("reconciliation_sync_intents", {})
+    from fsffl.product.current_season_reads import present_player_season
+    namespace.setdefault("present_player_season", present_player_season)
     namespace.setdefault("season_comparison_service", None)
     namespace.setdefault("_season_comparison_service", NS(prepare=lambda *args, **kwargs: None))
     namespace.setdefault("logging", logging)

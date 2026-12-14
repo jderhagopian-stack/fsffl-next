@@ -511,8 +511,8 @@ def test_current_position_mobile_css_cannot_restore_legacy_four_column_compressi
 
 def test_current_position_copy_discloses_governed_gap_fallback() -> None:
     source = Path("src/fsffl/product/static/league_comparison.js").read_text(encoding="utf-8")
-    assert "current_rest_of_season_with_preseason_gap_fallback" in source
-    assert "current ROS with governed preseason gap fallback" in source
+    assert "/prior/i.test(row.ros_basis" in source
+    assert "remaining forecasts including labeled prior-based estimates" in source
 
 
 def test_open_atlas_reloads_when_publication_generation_advances() -> None:

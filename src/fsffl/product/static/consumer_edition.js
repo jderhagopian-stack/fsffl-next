@@ -245,11 +245,10 @@ window.fsfflEdition = (() => {
   }
 
   function forecastVintages(profile) {
-    const f=profile.forecast||{}, c=profile.season_comparison||{}, y1=(f.rows||[]).find(r=>r.year_index===1);
+    const f=profile.forecast||{}, c=profile.season_comparison||{};
     const date=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v)?v.slice(0,10):'Date unavailable';
     const lanes=[['Preseason opening',c.preseason_points,date(c.preseason_as_of)],
-      ['Current-season model',y1?.fantasy_points,(f.current_evidence_basis==='preseason_baseline'?'Preserved preseason inputs · ':'')+date(y1?.as_of||f.current_as_of)],
-      ['Updated outlook',c.outlook_points,(Number.isFinite(c.actual_points)&&Number.isFinite(c.ros_points)?fmt(c.actual_points,1)+' earned + '+fmt(c.ros_points,1)+' remaining':'Earned + remaining')+(Number.isInteger(c.completed_through_week)?' · through W'+c.completed_through_week:'')+' · '+date(c.as_of)]];
+      [c.completed_through_week===18?'Final actuals':'Updated outlook',c.outlook_points,(Number.isFinite(c.actual_points)&&Number.isFinite(c.ros_points)?fmt(c.actual_points,1)+' earned + '+fmt(c.ros_points,1)+' remaining':'Earned + remaining')+(Number.isInteger(c.completed_through_week)?' · through W'+c.completed_through_week:'')+' · '+(f.current_evidence_basis||'Season outlook unavailable')+' · '+date(c.as_of)]];
     return '<section class="ed-vintages"><h3>Which forecast am I reading?</h3>'+lanes.map(([label,value,note])=>
       '<div><span><b>'+label+'</b><small>'+esc(note)+'</small></span><strong>'+fmt(value,1)+(Number.isFinite(value)?' pts':'')+'</strong></div>').join('')+'</section>';
   }

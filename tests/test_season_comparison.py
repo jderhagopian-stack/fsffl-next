@@ -52,6 +52,13 @@ def test_real_actual_scoring_plus_ros_retains_original_snapshot_and_sum(monkeypa
     assert row['change_from_preseason'] == 30
     assert row['preseason_as_of'] == _preseason_forecast().as_of.isoformat()
     assert row['status'] == 'ready'
+    # This player has no franchise owner. The bulk board reuses the scored publication.
+    from fsffl.product.current_season_reads import attach_season_measures
+    assert all(not team.roster for team in state.team_states)
+    free, = attach_season_measures({"players": [{"player_id": PID, "roster_status": "available"}]}, packet)["players"]
+    assert free["season_fantasy_points_projection"] == 200
+    assert free["preseason_points"] == row["preseason_points"]
+
 
 
 def test_stale_completed_week_is_not_backdated_into_new_comparison():
@@ -88,7 +95,9 @@ def packet(state):
 
 
 def context(state):
-    return SimpleNamespace(league_state=state, user_id='u', publication_generation_id='generation-1')
+    return SimpleNamespace(league_state=state, user_id='u', publication_generation_id='generation-1',
+        forecast_evidence=SimpleNamespace(simulation_forward_forecasts=(), simulation_evaluation_as_of=NOW,
+                                          simulation_source_state_id=state.state_id))
 
 
 def test_reader_never_builds_and_other_players_reuse_same_state_artifact():

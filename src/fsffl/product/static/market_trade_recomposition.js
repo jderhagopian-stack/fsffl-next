@@ -278,13 +278,16 @@
     return matches(h.focalAssetRefs,tradeUiState.focalSelected)&&matches(h.counterpartyAssetRefs,tradeUiState.counterpartySelected)
       ?`<p>${esc(h.negotiationNote)}</p>`:'';
   }
-  function renderTradeRoom(){
+  function renderTradeRoom(unavailableReason){
     const root=ensureTradeRoot(),analysis=tradeAnalysis,sim=tradeSimulation;if(!root||!analysis)return;const wasReading=root.querySelector('[data-trade-read]')?.open===true;root.querySelector('#ns2-trade-room')?.remove();const final=Boolean(sim),status=window.fsfflTradeEvidenceStatus?.(sim),ready=final&&!status?.incomplete,action=disposition(sim),counterAction=['counter','counter_or_review','review','no_clear_advantage'].includes(action);const football=ready?window.fsfflTradeFootballStory?.(sim,sim.focal_team_id,storyPlayerName):null;const section=document.createElement('section');section.id='ns2-trade-room';section.className='ns2-trade-room tc-compact';
     const actions=`<section class="ns2-next"><button type="button" class="secondary-button" data-ns2-adjust>Adjust package</button>${final&&counterAction?'<button type="button" class="primary-button" data-ns2-counter>Find a counteroffer</button>':''}</section><div id="ns2-counter-zone">${counterMarkup()}</div><details class="ns2-methods"><summary>Definitions</summary><p>Starter points are projected lineup scoring. Intrinsic measures asset value, including required cuts. The 3-Year and Career horizons overlap. Broad Market is separate.</p>${(analysis.warnings||[]).length?`<ul>${analysis.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}</details>`;
     const legacy=`<header><div><p class="eyebrow">${esc(ready?actionTitle(action,sim):'Your trade')}</p><h2>${esc(final?(status?.incomplete?'Decision incomplete':(action==='review'&&football?.headline?football.headline:actionTitle(action,sim))):'Finishing the trade evaluation')}</h2><p>${esc(final?resultCopy(sim):'Checking how the trade changes your season.')}</p>${negotiationNote()}</div><span class="ns2-status" data-ready="${ready?'true':'false'}">${final?(ready?'Evaluation complete':'Simulation complete · decision incomplete'):'Preliminary'}</span></header>${tradePackage()}${final?(window.fsfflStudioEnabled?editionDecision(sim):comparisonMarkup(sim)):'<p class="ns2-muted" role="status">Calculating wins and playoff chances…</p>'}${actions}`;
     if(window.fsfflStudioEnabled){
       section.classList.add("nt-evaluate");
-      section.innerHTML=evaluatePackage()+tradeRead(sim,{final,ready,status})+
+      const read=unavailableReason
+        ? `<section class="nt-trade-read" role="status"><h2>Season impact unavailable</h2><p>${esc(unavailableReason)}</p></section>`
+        : tradeRead(sim,{final,ready,status});
+      section.innerHTML=evaluatePackage()+read+
         (final?evaluationImpact(sim)+editionDecision(sim):'')+actions;
       section.querySelector("[data-trade-read]")?.toggleAttribute("open",wasReading);
     }else{section.innerHTML=legacy;}
@@ -296,7 +299,31 @@
   }
 
   async function runFullTradeEvaluation(event){
-    if(fullTradeRunning)return;if(event){event.preventDefault();event.stopImmediatePropagation()}const analyze=typeof window.analyzeTradeDraft==='function'?window.analyzeTradeDraft:(typeof analyzeTradeDraft==='function'?analyzeTradeDraft:null),simulate=typeof window.simulateTradeDraft==='function'?window.simulateTradeDraft:(typeof simulateTradeDraft==='function'?simulateTradeDraft:null);if(!analyze||!simulate)return;fullTradeRunning=true;tradeAnalysis=null;tradeSimulation=null;tradeFrontier=null;renderTradeLoading('Analyzing roster and package','Checking roster legality, value after cuts and projected lineup changes.');try{await analyze();if(!tradeAnalysis)return;renderTradeLoading('Running season impact','Adding expected wins, playoff odds and first-place odds for the changed roster.');await simulate()}finally{fullTradeRunning=false;const button=document.querySelector('#analyze-trade');if(button){button.textContent='Analyze Trade';button.disabled=!(tradeUiState?.counterpartyTeamId&&tradeUiState?.focalSelected?.size&&tradeUiState?.counterpartySelected?.size)}}}
+    if(fullTradeRunning)return;
+    if(event){event.preventDefault();event.stopImmediatePropagation()}
+    const analyze=window.analyzeTradeDraft??(typeof analyzeTradeDraft==='function'?analyzeTradeDraft:null);
+    const simulate=window.simulateTradeDraft??(typeof simulateTradeDraft==='function'?simulateTradeDraft:null);
+    if(typeof analyze!=='function'||typeof simulate!=='function')return;
+    fullTradeRunning=true;
+    tradeAnalysis=null;
+    tradeSimulation=null;
+    tradeFrontier=null;
+    renderTradeLoading('Analyzing roster and package','Checking roster legality, value after cuts and projected lineup changes.');
+    try{
+      await analyze();
+      if(!tradeAnalysis)return;
+      renderTradeLoading('Running season impact','Adding expected wins, playoff odds and first-place odds for the changed roster.');
+      const outcome=await simulate();
+      if(window.fsfflStudioEnabled&&outcome?.unavailableReason)renderTradeRoom(outcome.unavailableReason);
+    }finally{
+      fullTradeRunning=false;
+      const button=document.querySelector('#analyze-trade');
+      if(button){
+        button.textContent='Analyze Trade';
+        button.disabled=!(tradeUiState?.counterpartyTeamId&&tradeUiState?.focalSelected?.size&&tradeUiState?.counterpartySelected?.size);
+      }
+    }
+  }
   async function runCounterSearch(){if(counterRunning)return;if(tradeFrontier)return renderTradeRoom();const runner=typeof window.exploreTradeFrontier==='function'?window.exploreTradeFrontier:(typeof exploreTradeFrontier==='function'?exploreTradeFrontier:null);if(!runner)return;const zone=document.querySelector('#ns2-counter-zone'),button=document.querySelector('[data-ns2-counter]'),scope=typeof tradeScopeKey==='function'?tradeScopeKey():null;counterRunning=true;if(button)button.disabled=true;if(zone)zone.innerHTML='<div class="ns2-loading compact"><i></i><div><strong>Searching nearby counter packages…</strong><span>Looking for better terms for both teams.</span></div></div>';try{await runner()}catch(error){if(zone?.isConnected&&(scope===null||scope===tradeScopeKey()))zone.innerHTML=`<div class="ns2-counter-result" role="alert">Counteroffer search couldn’t finish: ${esc(error.message||'Please try again.')}</div>`}finally{counterRunning=false;if(button?.isConnected)button.disabled=false}}
 
 

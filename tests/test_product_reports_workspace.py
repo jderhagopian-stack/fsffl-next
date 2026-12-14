@@ -19,7 +19,7 @@ def test_reports_expose_team_league_and_evidence_views() -> None:
         "expected_wins",
         "playoff_probability",
         "championship_probability",
-        "optimized_expected_points",
+        "current_lineup_points",
         "asset_portfolio_mean",
         "draft_pick_count",
     ):
@@ -34,7 +34,7 @@ def test_reports_expose_team_league_and_evidence_views() -> None:
 def test_reports_use_full_nfl_season_player_projection_only() -> None:
     source = Path("src/fsffl/product/static/reports.js").read_text(encoding="utf-8")
     assert "season_fantasy_points_projection" in source
-    assert "item.horizon==='season'" in source
+    assert "Number.isFinite(player?.season_fantasy_points_projection)" in source
     assert "fantasy_regular_season" not in source
     assert "NFL season projection" in source
 
