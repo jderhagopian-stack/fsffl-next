@@ -10,7 +10,7 @@ from tests.test_championship_magazine import finished
 def test_editorial_is_opt_in_and_reuses_verified_scorecards(finished):
     legacy = review_issue(finished)
     magazine = review_issue(finished, magazine=True)
-    assert magazine["editorial"]["version"] == "magazine-v4"
+    assert magazine["editorial"]["version"] == "magazine-v5"
     assert len(magazine["editorial"]["profiles"]) == len(legacy["teams"])
     assert len(magazine["editorial"]["median"]) == legacy["weeks"]
     assert {k:v for k,v in magazine.items() if k != "editorial"} == legacy
@@ -121,7 +121,7 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     assert "editorial" not in original.json()
     first=c.post(route+"?edition=magazine")
     assert first.status_code==200
-    assert first.json()["editorial"]["version"]=="magazine-v4"
+    assert first.json()["editorial"]["version"]=="magazine-v5"
     assert c.post(route).json()==original.json()
     assert c.post(route+"?edition=magazine").json()==first.json()
     assert calls==[False,True]
@@ -271,10 +271,12 @@ def test_franchise_hardware_uses_actual_comparable_starts():
     ] + [(w, "missing", 40) for w in range(1, 4)]
     awards = _franchise_hardware(tape,names,14,{"name":"MVP"})
     assert [(a["kind"],a["player"]) for a in awards] == [
-        ("breakout","Breakout"),("bust","Decline"),("peak","Peak")
+        ("breakout","Breakout"),("bust","Decline"),("peak","Missed")
     ]
     assert awards[0]["before"] == 7 and awards[0]["after"] == 16
-    assert awards[2]["week"] == 10
+    assert awards[1]["label"] == "Biggest Drop-Off"
+    # One real high score qualifies without a full-season sample.
+    assert awards[2]["week"] == 3 and awards[2]["points"] == 40
     assert not _franchise_hardware(None,names,14,None)
 
 
@@ -297,3 +299,28 @@ def test_offseason_variety_breaks_ties_but_cannot_displace_stronger_evidence():
     tied = (60, *different[1:])
     assert _pick_offseason_question([stronger, different], {"vacancy": 3}) == stronger
     assert _pick_offseason_question([stronger, tied], {"vacancy": 3}) == tied
+
+
+def test_editorial_ledger_uses_the_actual_league_scores(finished):
+    issue = review_issue(finished, magazine=True)
+    ledger = issue["editorial"]["ledger"]
+    weekly = [sum(t["weekly"][i] for t in issue["teams"]) for i in range(issue["weeks"])]
+    assert ledger[0]["title"] == f"Week {weekly.index(max(weekly))+1}"
+    assert f"{max(weekly):,.2f}" in ledger[0]["detail"]
+    assert len(issue["editorial"]["spotlight"]) == 3
+
+
+def test_offseason_slot_receipt_beats_generic_trade_credit():
+    from fsffl.product.year_in_review import _offseason_desk, _pick_offseason_question
+    team = {"name": "Home", "record": "8–6", "wins": 8, "ties": 0, "allPlay": 8,
+            "best": {"week": 2, "points": 145, "opponent": "Visitors"}}
+    best = {"kind": "trade", "leadPlayer": "New Starter", "points": 400, "playersStarted": 1,
+            "starts": 12, "received": ["New Starter"], "sent": ["2026 Round 1 pick"]}
+    cost = {"kind": "cost", "received": ["New Back"],
+            "replacements": [{"slot": "WR", "departed":"Departed", "points": 38.4,
+                             "outgoingPoints": 53.9, "weeks": [8, 9, 10, 11, 12]}]}
+    options = _offseason_desk(team, [], 100, 100, 0, None, best, cost, [], None, 4)
+    _, kind, question, why = _pick_offseason_question(options, {"vacancy": 3})
+    assert kind == "vacancy"
+    assert "WR" in question and "Departed" in question
+    assert all(item in why for item in ("5 matched weeks", "38.40", "53.90", "New Back"))

@@ -37,7 +37,7 @@ for(const [engine,browserType,context] of [['chromium',chromium,{viewport:{width
         layout.plan=async doc=>{
           try{
             const pages=await plan(doc);
-            window.planDigest=pages.map(p=>({text:p.querySelector('main').textContent,counts:[p.querySelectorAll('.yr-teamhead').length,p.querySelectorAll('.yr-trend').length],number:p.querySelector('footer span').textContent}));
+            window.planDigest=pages.map(p=>({text:p.querySelector('main').textContent,counts:[p.querySelectorAll('.yr-teamhead').length,p.querySelectorAll('.yr-trend').length],number:p.querySelector('footer span').textContent, team:p.querySelector('[data-yr-team-page]')?.dataset.yrTeamPage, index:[...p.querySelectorAll('[data-yr-franchise]')].map(a=>[a.dataset.yrFranchise,a.dataset.folio])}));
             return pages;
           }catch(error){window.planError=String(error);throw error;}
         };return layout;
@@ -80,6 +80,11 @@ for(const [engine,browserType,context] of [['chromium',chromium,{viewport:{width
       assert.equal(diag.digest.reduce((n,p)=>n+p.counts[0],0),issue.teams.length);
       assert.ok(diag.digest[0].text.includes(issue.editorial.cover.title));
       assert.ok(diag.digest[0].text.includes(issue.editorial.cover.body));
+      const folios=new Map(diag.digest.flatMap((p,i)=>p.team===undefined?[]:[[p.team,String(i+1)]]));
+      const indexLinks=diag.digest.flatMap(p=>p.index);
+      assert.equal(indexLinks.length,issue.teams.length*2);
+      for(const [id,folio] of indexLinks) assert.equal(folio,folios.get(id));
+      for(const story of issue.editorial.ledger) assert.ok(diag.digest.some(p=>p.text.includes(story.title)&&p.text.includes(story.detail)));
       for(const f of Object.values(issue.editorial.profiles)){
         assert.ok(diag.digest.some(p=>p.text.includes(f.question)&&p.text.includes(f.questionWhy)));
         for(const award of f.awards) assert.ok(diag.digest.some(p=>p.text.includes(award.label)&&p.text.includes(award.detail)));

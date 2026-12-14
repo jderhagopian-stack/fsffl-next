@@ -602,7 +602,7 @@
   }
   function reviewMagazine(issue) {
     const e=issue.editorial, teams=issue.teams, weeks=issue.weeks;
-    const current=e.version==='magazine-v4', styled=current||e.version==='magazine-v3';
+    const press=e.version==='magazine-v5', current=press||e.version==='magazine-v4', styled=current||e.version==='magazine-v3';
     const colors=['#8bbf9d','#dcab70','#a0bfdc','#ce8e79','#b0b582','#c5a4cb','#75a0a4','#dbb6a5','#a7c593','#c4b18a','#a8a3ce','#aec6cf'];
     const esc=h, signed=x=>x<0?'−'+num(Math.abs(x),2):'+'+num(x,2);
     const cases=m=>{
@@ -611,9 +611,9 @@
       const deal=m.impact && [m.received,m.sent].some(items=>items?.length);
       const packageRows=deal?'<dl class="yr-package">'+[['Received',m.received],['Sent',m.sent]]
         .filter(([,items])=>items?.length).map(([side,items])=>`<div><dt>${side}</dt><dd>${items.map(esc).join(' · ')}</dd></div>`).join('')+'</dl>':'';
-      return `<section class="yr-case yr-tone-${tone}"><small>${esc(m.label||'')}</small><h4>${esc(m.title)}</h4>${packageRows}<p>${esc(deal?m.impact:m.body)}</p></section>`;
+      return `<section class="yr-case yr-tone-${tone}${press&&m.week&&m.label?.startsWith('Week ')?' yr-timeline-case':''}"><small>${esc(m.label||'')}</small><h4>${esc(m.title)}</h4>${packageRows}<p>${esc(deal?m.impact:m.body)}</p></section>`;
     };
-    const page=(section,kind,html)=>`<section class="sa-sheet yr-section yr-${kind}${styled?' yr-editorial':''}" data-yr-section="${kind}"${current?' data-yr-current="true"':''}><p class="yr-kicker">${esc(section)}</p>${html}</section>`;
+    const page=(section,kind,html)=>`<section class="sa-sheet yr-section yr-${kind}${styled?' yr-editorial':''}" data-yr-section="${kind}"${current?' data-yr-current="true"':''}${press?' data-yr-press="true"':''}><p class="yr-kicker">${esc(section)}</p>${html}</section>`;
     const totals=Array(teams.length).fill(0);
     const timeline=Array.from({length:weeks},(_,i)=>teams.map((t,j)=>{
       totals[j]+=Number(t.weekly[i]);return [j,totals[j]];
@@ -636,7 +636,7 @@
       const color=colors[j%colors.length], y=rankY(i);
       return `<line x1="${plotEnd}" x2="413" y1="${y}" y2="${y}" stroke="${color}"></line><text class="yr-series-name" x="418" y="${y+3.8}" style="fill:${color}"><title>${esc(teams[j].name)}</title>${esc(aliases[j])}</text>`;
     }).join(''):'';
-    const index=teams.map((t,i)=>`<a href="#sa-yr-team-${i}"><b>${current?`<em class="yr-alias">${esc(aliases[i])}</em> `:''}${esc(t.name)}</b><span>${esc(t.record)} · ${num(t.points,2)} pts</span></a>`);
+    const index=teams.map((t,i)=>`<a href="#sa-yr-team-${i}"${press?` data-yr-franchise="${i}"`:''}><b>${current?`<em class="yr-alias">${esc(aliases[i])}</em> `:''}${esc(t.name)}</b><span>${esc(t.record)} · ${num(t.points,2)} pts</span></a>`);
     const nightly=(t,p)=>{
       const low=Math.min(0,...t.weekly,...e.median), high=Math.max(1,...teams.flatMap(u=>u.weekly)), y=v=>(current?96:106)-(current?74:84)*(v-low)/(high-low);
       const step=398/weeks;
@@ -645,9 +645,13 @@
       const median=e.median.map((v,k)=>`${31+k*step+(step-5)/2},${y(v)}`).join(' ');
       return `<figure class="yr-trend"><figcaption>Weekly scoring <span>Gold: ${p.definingGame.week>weeks?'team high':'featured week'} · Red: league median</span></figcaption><svg viewBox="0 0 440 ${current?120:132}" role="img" aria-label="Weekly scoring chart with league median" xmlns="http://www.w3.org/2000/svg"><line x1="20" x2="430" y1="${y(0)}" y2="${y(0)}" stroke="#8b9e93"></line>${grid}${bars}<polyline fill="none" stroke="#923b27" stroke-width="2" points="${median}"></polyline></svg><details class="yr-score-details"><summary>Weekly point totals</summary><ol>${t.weekly.map((v,k)=>`<li>W${k+1} · ${num(v,2)}</li>`).join('')}</ol></details></figure>`;
     };
-    const cover=page(`${issue.season} / Year in Review`,'mast',`<h2>${esc(e.cover.title)}</h2><p class="yr-deck">${esc(e.cover.body)}</p>
-      <figure class="yr-race"><figcaption>The scoring race <span>Cumulative points rank</span></figcaption><svg viewBox="0 0 456 ${track+21}" role="img" aria-label="Changes in scoring rank across the regular season" xmlns="http://www.w3.org/2000/svg"><text x="0" y="13">1</text><text x="0" y="${rankY(teams.length-1)+3}">${teams.length}</text>${series}${rightLabels}</svg><p><span>Week 1</span><span>Week ${weeks}</span></p></figure><nav class="yr-index" aria-label="Open a franchise file">${index.join('')}</nav>`);
-    const board=page('League scoreboard','board',`<h3>Same scores. Different records.</h3><div class="yr-tally" role="table" aria-label="Actual and schedule-neutral results"><div class="yr-standing" role="row"><b role="columnheader">Team</b><b role="columnheader">Points</b><b role="columnheader">W–L</b><b role="columnheader">Neutral</b><b role="columnheader">Gap</b></div>${teams.map((t,i)=>{const gap=Math.round((t.wins+.5*t.ties-t.allPlay)*100)/100;return `<div class="yr-standing" role="row"><span role="cell"><a href="#sa-yr-team-${i}">${esc(t.name)}</a></span><span role="cell">${num(t.points,2)}</span><span role="cell">${esc(t.record)}</span><span role="cell">${num(t.allPlay,2)}</span><span class="${gap<0?'yr-negative':'yr-positive'}" role="cell">${signed(gap)}</span></div>`;}).join('')}</div><p class="yr-method">Neutral wins are the weekly share of all opponents beaten, with ties counting half. Gap is actual wins with half credit for ties, minus neutral wins.</p>`);
+    const spotlight=press&&e.spotlight?.length?`<aside class="yr-spotlight" aria-label="Season at a glance">${e.spotlight.map(s=>`<div><small>${esc(s.label)}</small><b>${esc(s.value)}</b><span>${esc(s.team)}</span><i>${esc(s.detail)}</i></div>`).join('')}</aside>`:'';
+    const masthead=press?`<div class="yr-cover-brand">YEAR <i>IN</i> REVIEW <span>THE ${esc(issue.season)} SEASON</span></div>`:'';
+    const cover=page(`${issue.season} / Year in Review`,'mast',`${masthead}<h2>${esc(e.cover.title)}</h2><p class="yr-deck">${esc(e.cover.body)}</p>
+      <figure class="yr-race"><figcaption>The scoring race <span>Cumulative points rank</span></figcaption><svg viewBox="0 0 456 ${track+21}" role="img" aria-label="Changes in scoring rank across the regular season" xmlns="http://www.w3.org/2000/svg"><text x="0" y="13">1</text><text x="0" y="${rankY(teams.length-1)+3}">${teams.length}</text>${series}${rightLabels}</svg><p><span>Week 1</span><span>Week ${weeks}</span></p></figure>${press?'<p class="yr-contents-label">FRANCHISE FILES</p>':''}<nav class="yr-index" aria-label="Open a franchise file">${index.join('')}</nav>`);
+    const maxGap=Math.max(1,...teams.map(t=>Math.abs(t.wins+.5*t.ties-t.allPlay)));
+    const gapCell=(gap)=>`<span class="${gap<0?'yr-negative':gap>0?'yr-positive':'yr-even'}" role="cell">${gap===0?'0.00':signed(gap)}${press?`<i class="yr-gap-track" aria-hidden="true"><u style="width:${Math.abs(gap)/maxGap*48}%;${gap<0?'right':'left'}:50%"></u></i>`:''}</span>`;
+    const board=page('League scoreboard','board',`<h3>Same scores. Different records.</h3>${spotlight}<div class="yr-tally" role="table" aria-label="Actual and schedule-neutral results"><div class="yr-standing" role="row"><b role="columnheader">Team</b><b role="columnheader">Points</b><b role="columnheader">W–L</b><b role="columnheader">Neutral</b><b role="columnheader">Gap</b></div>${teams.map((t,i)=>{const gap=Math.round((t.wins+.5*t.ties-t.allPlay)*100)/100;return `<div class="yr-standing" role="row"><span role="cell"><a href="#sa-yr-team-${i}">${esc(t.name)}</a></span><span role="cell">${num(t.points,2)}</span><span role="cell">${esc(t.record)}</span><span role="cell">${num(t.allPlay,2)}</span>${gapCell(gap)}</div>`;}).join('')}</div><p class="yr-method">Neutral wins are the weekly share of all opponents beaten, with ties counting half. Gap is actual wins with half credit for ties, minus neutral wins.</p>`);
     const story=page('Around the league','stories',`<h3>${esc(e.feature.title)}</h3><p>${esc(e.feature.body)}</p>
       ${e.moments.map(m=>cases({...m,label:'Week '+m.week})).join('')}
       ${issue.final?cases({label:'The result book',kind:'final',title:issue.final.winner+' won the title',body:`The final was ${num(issue.final.points,2)} to ${num(issue.final.against,2)} against ${issue.final.loser}.`}):''}`);
@@ -657,15 +661,16 @@
       const question=cases({label:'The offseason question',kind:'question',title:p.question,body:p.questionWhy||''});
       const halves=p.halfSplits? `<aside class="yr-halves"><div><small>FIRST HALF · PTS/G</small><b>${num(p.halfSplits[0],2)}</b></div><div><small>SECOND HALF · PTS/G</small><b>${num(p.halfSplits[1],2)}</b></div><div><small>CHANGE</small><b>${signed(p.halfSplits[1]-p.halfSplits[0])}</b></div></aside>`:'';
       const hardware=p.awards?.length?`<section class="yr-hardware"><h4>Season hardware</h4><dl>${p.awards.map(a=>`<div class="yr-award yr-award-${esc(a.kind)}"><dt>${esc(a.label)}</dt><dd><b>${esc(a.player)}</b><span>${esc(a.detail)}</span></dd></div>`).join('')}</dl></section>`:'';
-      const season=page('Franchise file / The season','team',`<div id="sa-yr-team-${i}" class="yr-teamhead"><p class="yr-team-name">${esc(t.name)}</p><h3>${esc(p.headline)}</h3><p class="yr-standfirst">${esc(p.standfirst)}</p></div>${metrics}${nightly(t,p)}${halves}${hardware}${cases({...p.definingGame,label:'The game that explained it'})}`);
+      const season=page('Franchise file / The season','team',`<div id="sa-yr-team-${i}" class="yr-teamhead"${press?` data-yr-team-page="${i}"`:''}><p class="yr-team-name">${esc(t.name)}${press?`<span>${esc(aliases[i])} / SCORING NO. ${i+1}</span>`:''}</p><h3>${esc(p.headline)}</h3><p class="yr-standfirst">${esc(p.standfirst)}</p></div>${metrics}${nightly(t,p)}${halves}${hardware}${cases({...p.definingGame,label:press?(p.definingGame.playoff?'The playoff turn':'The game to remember'):'The game that explained it'})}`);
       const mvp=p.mvp?`<div class="yr-mvp"><div><small>Team MVP · actual starts</small><b>${esc(p.mvp.name)}</b></div><div><b>${num(p.mvp.points,2)} pts</b><small>${p.mvp.starts} starts</small></div></div>`:'';
-      const desk=page('Franchise file / The Decision Desk','desk',`<div class="yr-deskhead"><p class="yr-desk-name">${esc(t.name)}</p><h3>The Decision Desk</h3>${mvp}</div>${p.desk.map(cases).join('')}${question}`);
+      const desk=page('Franchise file / The Decision Desk','desk',`<div class="yr-deskhead"><p class="yr-desk-name">${esc(t.name)}${press?`<span>${esc(aliases[i])} / MOVES & MVP</span>`:''}</p><h3>The Decision Desk</h3>${mvp}</div>${p.desk.map(cases).join('')}${question}`);
       return season+desk;
     }).join('');
-    return cover+board+story+profiles+page('Back page / The league','index',`<h3>Find your franchise</h3><nav class="yr-index">${index.join('')}</nav>`);
+    const ledger=press&&e.ledger?.length?`<section class="yr-ledger"><p class="yr-ledger-kicker">THE LAST WORD</p><h4>From the season ledger</h4>${e.ledger.map(m=>`<div><small>${esc(m.label)}</small><b>${esc(m.title)}</b><p>${esc(m.detail)}</p></div>`).join('')}</section>`:'';
+    return cover+board+story+profiles+page('Back page / The league','index',`<h3>Find your franchise</h3><nav class="yr-index">${index.join('')}</nav>${ledger}`);
   }
   function edition(issue){
-    if(issue.kind === 'review' && ['magazine-v1','magazine-v2','magazine-v3','magazine-v4'].includes(issue.editorial?.version)) return reviewMagazine(issue);
+    if(issue.kind === 'review' && ['magazine-v1','magazine-v2','magazine-v3','magazine-v4','magazine-v5'].includes(issue.editorial?.version)) return reviewMagazine(issue);
     const pre=issue.kind==='preseason', history=issue.kind==='preseason-history', teams=issue.teams;
     const first=teams[0], tied=teams.filter(t=>pre?t.wins===first.wins:t.points===first.points);
     const headline=tied.length>1?(pre?'A tie atop the win projections':'A tie for the scoring crown'):
