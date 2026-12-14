@@ -276,3 +276,24 @@ def test_franchise_hardware_uses_actual_comparable_starts():
     assert awards[0]["before"] == 7 and awards[0]["after"] == 16
     assert awards[2]["week"] == 10
     assert not _franchise_hardware(None,names,14,None)
+
+
+def test_awards_rank_eligible_changes_before_selecting_winners():
+    from fsffl.product.year_in_review import _franchise_hardware
+    changes = {"raw_rise": (30, 36), "qualifies_rise": (10, 15),
+               "raw_drop": (40, 33), "qualifies_drop": (10, 4)}
+    starts = [(week, player, values[week > 7])
+              for week in range(1, 15) for player, values in changes.items()]
+    awards = _franchise_hardware(starts, {player: player for player in changes}, 14, None)
+    assert {row["kind"]: row["player"] for row in awards if row["kind"] in {"breakout", "bust"}} == {
+        "breakout": "qualifies_rise", "bust": "qualifies_drop",
+    }
+
+
+def test_offseason_variety_breaks_ties_but_cannot_displace_stronger_evidence():
+    from fsffl.product.year_in_review import _pick_offseason_question
+    stronger = (60, "vacancy", "Review the open slot", "Five matched weeks")
+    different = (54, "close", "Review close games", "Two close losses")
+    tied = (60, *different[1:])
+    assert _pick_offseason_question([stronger, different], {"vacancy": 3}) == stronger
+    assert _pick_offseason_question([stronger, tied], {"vacancy": 3}) == tied

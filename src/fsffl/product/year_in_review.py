@@ -453,16 +453,14 @@ def _franchise_hardware(tape, names, end, mvp):
         after = round(sum(late[player]) / len(late[player]), 2)
         changes[player] = (round(after-before, 2), before, after)
     awards = []
-    high = max(changes, key=lambda p:(changes[p][0],changes[p][2],p), default=None)
-    low = min(changes, key=lambda p:(changes[p][0],changes[p][2],p), default=None)
-    for key, label, player, direction in (
-        ("breakout","Biggest Breakout",high,1), ("bust","Biggest Bust",low,-1)
-    ):
+    for key, label, direction in (("breakout","Biggest Breakout",1), ("bust","Biggest Bust",-1)):
+        eligible = (p for p, (delta, before, _) in changes.items()
+                    if delta * direction >= max(3, abs(before)*.22))
+        player = max(eligible, key=lambda p:(direction*changes[p][0],
+                                             direction*changes[p][2],p), default=None)
         if player is None:
             continue
         delta, before, after = changes[player]
-        if delta * direction < max(3, abs(before)*.22):
-            continue
         awards.append(dict(kind=key,label=label,player=names[player],delta=delta,
                            before=before,after=after, starts=len(all_starts[player]),
                            firstStarts=len(early[player]), secondStarts=len(late[player]),
@@ -559,6 +557,11 @@ def _offseason_desk(team, games, first_half, second_half, own_gap, playoff, best
     add(12,"peak",f"What would let this team repeat its Week {peak['week']} ceiling?",
         f"It scored {_points(peak['points'])} against {peak['opponent']} in its best regular-season week and finished No. {rank} in league scoring.")
     return options
+
+
+def _pick_offseason_question(candidates, used_families):
+    """Select the strongest team evidence; use league-wide variety only on ties."""
+    return max(candidates, key=lambda q: (q[0], -used_families.get(q[1], 0), q[1]))
 
 
 def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
@@ -738,7 +741,7 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
         awards = _franchise_hardware(starts[rid], names, end, mvp)
         candidates = _offseason_desk(team, games, early, late, own_gap, playoff.get(tid),
                                      bestmove, costly, awards, near, rank[tid])
-        _, family, question, why = max(candidates, key=lambda q: (q[0]-8*used_questions[q[1]], q[0], q[1]))
+        _, family, question, why = _pick_offseason_question(candidates, used_questions)
         used_questions[family] += 1
         alternatives=[g for g in games if not near or g["week"] != near["week"]]
         chosen=max(alternatives,key=lambda g:g["points"],default=team["best"])
