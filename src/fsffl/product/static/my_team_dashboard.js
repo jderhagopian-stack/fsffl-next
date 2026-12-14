@@ -844,7 +844,7 @@ async function loadFranchiseNorthStar(){
     const managed=results[0],team=results[1]?.team_views?.find(row=>row.team_id===managed.team_id);
     const players=team?.players??(managed.players||[]).map(p=>({...p,projected_starter:false,projected_lineup_slot:null,season_fantasy_points_projection:null}));
     fsfflMyTeamState.view={...managed,players,current_lineup_complete:team?.current_lineup_complete===true,
-      projected_points_age:team?.projected_points_age??null,starter_average_age:team?.starter_average_age??null,
+      current_lineup_note:team?.current_lineup_note??null,projected_points_age:team?.projected_points_age??null,starter_average_age:team?.starter_average_age??null,
       known_starter_age_count:team?.known_starter_age_count??0};
     fsfflMyTeamState.franchisePublicationGenerationId=results[0]?.publication_generation_id??null;
     if(!results[1]?.current_position_depth?.players?.length){

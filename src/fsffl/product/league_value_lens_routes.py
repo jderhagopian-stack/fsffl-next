@@ -184,11 +184,11 @@ def install_league_value_lens_routes(
         summary = result.get("all_player_forecast") or {}
         if persisted and summary.get("source") == "published_season_comparison":
             return result
-        served = result.get("league_state_id")
+        served = (result.get("presentation_continuity") or {}).get("served_league_state_id", result.get("league_state_id"))
         generation = result.get("publication_generation_id")
         preparing = bool(preparing_publication and preparing_publication())
         comparison = None
-        if (season_comparison_service and served == runtime.league_state.state_id
+        if (season_comparison_service and served == result.get("league_state_id") == runtime.league_state.state_id
                 and (preparing or generation and generation == runtime.publication_generation_id)):
             comparison = season_comparison_service.published_comparison(runtime, preparing=preparing)
         return attach_season_measures(result, comparison)

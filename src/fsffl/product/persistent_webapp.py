@@ -2501,7 +2501,7 @@ def _compose_presentation_for_user(user_id: str, context) -> object | None:
                 views = current_team_views(surface, preparing=True)
                 team = next((v for v in views if v["team_id"] == context.selected_team_id), None)
                 if team:
-                    for key in ("players", "current_lineup_complete", "current_lineup_points", "known_starter_age_count",
+                    for key in ("players", "current_lineup_complete", "current_lineup_points", "current_lineup_note", "known_starter_age_count",
                                 "starter_average_age", "projected_points_age"):
                         managed_lineup[key] = team[key]
                 comparison = _season_comparison_service.published_comparison(context, preparing=True)

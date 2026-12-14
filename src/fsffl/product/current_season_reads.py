@@ -55,9 +55,15 @@ def current_team_views(surface, *, preparing=False):
         configured = {slot["slot"]: slot["configured_count"] for slot in depth.get("slots", ())}
         complete = bool(evidence and configured and
                         Counter(p["projected_lineup_slot"] for p in starters) == configured)
+        note = None
+        if any("prior" in (p["current_season_basis"] or "").lower() for p in starters):
+            note = "Includes prior-based estimates for remaining production"
+        elif depth.get("completed_through_week") == 18:
+            note = "Final season actuals"
         total = sum(p["season_fantasy_points_projection"] for p in starters) if complete else None
         ages = [p["age_years"] for p in starters if p.get("age_years") is not None]
         views.append({**view, "players": players, "current_lineup_complete": complete, "current_lineup_points": total,
+                      "current_lineup_note": note if complete else None,
                       "known_starter_age_count": len(ages),
                       "starter_average_age": sum(ages) / len(ages) if complete and len(ages) == len(starters) else None,
                       "projected_points_age": weighted_starter_age(

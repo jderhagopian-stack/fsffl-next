@@ -2850,8 +2850,6 @@ def create_app(
                     state_only_while_enriching=enrichment_running,
                 ),
             )
-            if presentation_payload_loader is None:
-                return managed
             return current_team_views({"team_views": [managed]})[0]
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc

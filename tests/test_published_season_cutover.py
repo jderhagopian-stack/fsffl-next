@@ -143,3 +143,20 @@ def test_expected_retains_only_quantiles_from_the_published_season_distribution(
     comparison["outlook_distribution"]["mean"] = 214.1
     y1, = present_player_season({"rows": []}, comparison)["rows"]
     assert y1["uncertainty"] == {}
+
+
+def test_pre_receipt_generation_rejects_newer_roster_total_with_same_forward_cutoff():
+    state = _state()
+    runtime = context(state)
+    store = Store()
+    published = {"publication_generation_id": runtime.publication_generation_id, "league_state_id": state.state_id,
+                 "current_position_depth": {"league_state_id": state.state_id, "league_id": state.league.league_id,
+                    "completed_through_week": 13, "players": [{"player_id": "wr", "season_outlook_points": 250.0}]}}
+    def prepared(s, **kwargs):
+        return {**packet(s), "completed_through_week": 13, "players": {
+            "wr": {"outlook_points": 280.0, "status": "ready"},
+            "unrostered": {"outlook_points": 160, "status": "ready"}}}
+    service = SeasonComparisonService(persistence_store=store, builder=prepared, published_depth_loader=lambda _: published)
+    service.prepare(runtime)
+    assert service.player(runtime, "wr")["outlook_points"] == 250.0
+    assert service.player(runtime, "unrostered")["status"] == "unavailable"

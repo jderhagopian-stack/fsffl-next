@@ -68,6 +68,7 @@ class _PlayerEvidence(BaseModel):
 
 class _TeamEvidence(BaseModel):
     current_lineup_complete: bool = False
+    current_lineup_note: str | None = None
     outlook: TeamCompetitiveOutcome | None = None
     players: list[_PlayerEvidence]
     roster_average_age: FiniteFloat | None = None
@@ -116,6 +117,7 @@ def _lineup(view):
     return {
         "rosterAge": view.roster_average_age if view.known_age_count == len(view.players) else None,
         "starterAge": view.starter_average_age if view.known_starter_age_count == len(starters) else None,
+        "seasonNote": getattr(view, "current_lineup_note", None),
         "pointsAge": weighted_starter_age((p.age_years, p.season_fantasy_points_projection) for p in starters),
         "positions": {pos.value: sum(p.position == pos for p in view.players) for pos in {p.position for p in view.players}},
         "starters": [dict(id=p.player_id, name=p.full_name, position=p.position.value,

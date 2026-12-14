@@ -28,6 +28,7 @@ class SeasonComparisonService:
         self._active_state = None
         self._verified_cohort = None
         self._published_scope = None
+        self._legacy_depth_match = None
 
     @contextmanager
     def _preparing(self, state):
@@ -164,8 +165,21 @@ class SeasonComparisonService:
             if revision:
                 if payload and revision == payload.get("prepared_at") and (bound is None or aligned):
                     return payload
-            elif aligned:  # Pre-cutover publications bound their forward cohort in Simulation.
-                return payload
+            elif aligned:
+                # A pre-receipt generation must also agree with the roster totals
+                # actually frozen in its surface, even during a same-State refresh.
+                vintage = (key, payload["prepared_at"])
+                if not self._legacy_depth_match or self._legacy_depth_match[0] != vintage:
+                    published = rostered["players"]
+                    prepared = payload.get("players", {})
+                    matches = any(r["outlook_points"] is not None for r in published.values()) and all(
+                        r["outlook_points"] == prepared.get(pid, {}).get("outlook_points")
+                        and r["completed_through_week"] == payload.get("completed_through_week")
+                        for pid, r in published.items()
+                    )
+                    self._legacy_depth_match = vintage, matches
+                if self._legacy_depth_match[1]:
+                    return payload
             return rostered
 
     def _read_published_depth(self, context):

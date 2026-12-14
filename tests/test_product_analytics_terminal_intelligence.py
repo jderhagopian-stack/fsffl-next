@@ -38,6 +38,8 @@ def test_analytics_terminal_keeps_new_diagnostics_presentation_only() -> None:
 def test_analytics_terminal_player_projection_is_full_nfl_season_only() -> None:
     source = TERMINAL.read_text(encoding="utf-8")
     assert "season_fantasy_points_projection" in source
-    assert "item.horizon==='season'" in source
+    projection = source.split("function atProjection(player)", 1)[1].split("\n", 1)[0]
+    assert "Number.isFinite(player?.season_fantasy_points_projection)" in projection
+    assert "forecasts" not in projection
     assert "fantasy_regular_season" not in source
     assert "Season projection" in source
