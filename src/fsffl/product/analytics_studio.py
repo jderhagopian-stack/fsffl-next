@@ -67,6 +67,7 @@ class _PlayerEvidence(BaseModel):
 
 
 class _TeamEvidence(BaseModel):
+    current_lineup_complete: bool = False
     outlook: TeamCompetitiveOutcome | None = None
     players: list[_PlayerEvidence]
     roster_average_age: FiniteFloat | None = None
@@ -80,8 +81,9 @@ def published_lineups(surface, state_id, generation, league_id):
     if (not generation or not isinstance(surface, dict) or surface.get("league_state_id") != state_id
             or surface.get("publication_generation_id") != generation):
         return {}, []
+    from .current_season_reads import current_team_views
     views = {}
-    for row in surface.get("team_views") or []:
+    for row in current_team_views(surface):
         context = row.get("context") if isinstance(row, dict) else None
         if not isinstance(context, dict) or context.get("league_state_id") != state_id or context.get("league_id") != league_id:
             continue
@@ -98,7 +100,7 @@ def published_lineups(surface, state_id, generation, league_id):
                 pass
     depth = surface.get("current_position_depth") or {}
     slots = []
-    if isinstance(depth, dict) and depth.get("league_state_id") == state_id and depth.get("league_id") == league_id:
+    if isinstance(depth, dict) and depth.get("league_state_id") == state_id and depth.get("league_id") == league_id and depth.get("publication_generation_id", generation) == generation:
         for strength in depth.get("strengths") or []:
             try:
                 slot = CurrentPositionSlotStrength.model_validate(strength)
@@ -110,7 +112,7 @@ def published_lineups(surface, state_id, generation, league_id):
 
 
 def _lineup(view):
-    starters = [p for p in view.players if p.projected_starter]
+    starters = [p for p in view.players if p.projected_starter] if getattr(view, "current_lineup_complete", True) else []
     return {
         "rosterAge": view.roster_average_age if view.known_age_count == len(view.players) else None,
         "starterAge": view.starter_average_age if view.known_starter_age_count == len(starters) else None,
@@ -147,14 +149,14 @@ def studio_dataset(runtime, state_id, *, surface=None, published_reader=False):
     slates = _complete_slates(state, set(names), cutoff)
     histories = completed_score_histories(slates, names)
     views, slots = published_lineups(surface, state_id, runtime.publication_generation_id, state.league.league_id)
-    if not published_reader and runtime.simulation_analytics and runtime.publication_generation_id:
+    if not views and not published_reader and runtime.simulation_analytics and runtime.publication_generation_id:
         views = {v.team_id: v for v in runtime.simulation_analytics.team_views
                  if v.context.league_state_id == state_id and v.context.league_id == state.league.league_id and v.team_id in names}
     owners = {o.pick_id: o.owner_team_id for o in state.pick_ownership}
     teams = []
     for team_id, name in names.items():
         history = histories[team_id]
-        teams.append(dict(id=team_id, name=name, outlook=_outlook(views.get(team_id), team_id), lineup=_lineup(views[team_id]) if team_id in views else None,
+        teams.append(dict(id=team_id, name=name, outlook=_outlook(views.get(team_id), team_id), lineup=_lineup(views[team_id]) if isinstance(views.get(team_id), _TeamEvidence) else None,
                           weeks=[dict(week=g["week"], result=g["result"], points=g["points"],
                                       credit=g["credit"]) for g in history]))
     uncertain = state.unconfirmed_pick_ids()

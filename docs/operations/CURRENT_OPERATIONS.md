@@ -1,3 +1,7 @@
+## December 14 · Current-season forecast cutover in draft
+
+The private beta serves #686 at `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e`. The `fix/published-current-season-outlook` branch aligns Experience 2 player production, lineup reads and current decision evidence with the published season outlook. The authorized handoff is one draft PR. [Consumer trace and regression evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-14--published-current-season-outlook)
+
 ## December 6 · Discovery and research release in private beta
 
 The existing Render private beta serves #654 at `90e930f21b734a7cbc16e7132b2e882c2abc4002`. Legacy opens at the root and Experience 2.0 at `/?experience=2`. [Release verification and open acceptance items](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#private-beta-release-of-654)

@@ -48,6 +48,11 @@ def current_forecast_coordinates(state, evidence):
     if getattr(evidence, "simulation_missing_player_ids", ()):
         raise ValueError("Current ROS coverage is incomplete; current roster consequences are unavailable")
     forward = getattr(evidence, "simulation_forward_forecasts", None)
+    if state.completed_through_week and (
+        forward is None or evidence.simulation_source_state_id != state.state_id
+        or evidence.simulation_evaluation_as_of is None
+    ):
+        raise ValueError("Current roster decisions require the published rest-of-season cohort for this State")
     if forward is not None:
         return forward, ForecastHorizon.REST_OF_SEASON, evidence.simulation_evaluation_as_of
     return (evidence.raw_forecasts + evidence.league_scored_forecasts,

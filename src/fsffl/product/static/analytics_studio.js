@@ -102,6 +102,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     return '<dl class="studio-bars">'+rows.map(([label,n])=>'<div><dt>'+esc(label)+'</dt><dd><strong>'+esc(num(n))+(Number.isFinite(n)?' '+esc(unit):'')+'</strong><span aria-hidden="true"><i style="width:'+(max && Number.isFinite(n)?100*n/max:0)+'%"></i></span></dd></div>').join('')+'</dl>';
   }
   window.fsfflLineupBrief = view => {
+    if(view.current_lineup_complete===false)return '<p>Starter contributions unavailable · incomplete published lineup.</p>';
     const starters=(view.players||[]).filter(p=>p.projected_starter).map(p=>({
       id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }));
@@ -129,7 +130,7 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
       '<details><summary>See the starters</summary><div class="studio">'+anatomy({id:view.team_id,name:view.display_name,lineup:{starters,positions:rosterRooms(view.players)}})+'</div></details></section>';
   };
   function franchiseAnatomyTeam(view) {
-    return {id:view.team_id,name:view.display_name,lineup:{positions:rosterRooms(view.players||[]),starters:(view.players||[]).filter(p=>p.projected_starter).map(p=>({
+    return {id:view.team_id,name:view.display_name,lineup:{positions:rosterRooms(view.players||[]),starters:(view.current_lineup_complete===false?[]:view.players||[]).filter(p=>p.projected_starter).map(p=>({
       id:p.player_id,name:p.full_name,position:p.position,points:p.season_fantasy_points_projection,age:p.age_years
     }))}};
   }

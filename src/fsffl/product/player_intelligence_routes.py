@@ -20,6 +20,7 @@ from fsffl.persistence.contracts import PersistenceStore
 from fsffl.value.shapley_intrinsic_contract import ShapleyIntrinsicAvailability
 
 from .intrinsic_background import IntrinsicBuildStatus, ShapleyIntrinsicBackgroundCoordinator
+from .current_season_reads import present_player_season
 from .player_intelligence import (
     PLAYER_INTELLIGENCE_CONTRACT_VERSION,
     HistoricalPlayerSeason,
@@ -331,6 +332,7 @@ def install_player_intelligence_routes(
                 if season_comparison_service is not None
                 else {"status": "needs_refresh"}
             )
+            payload["forecast"] = present_player_season(payload.get("forecast", {}), payload["season_comparison"])
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

@@ -82,7 +82,7 @@ function myTeamIntrinsic(id){const index=myTeamIntrinsicIndex(id),pct=myTeamIntr
 function myTeamMarketNumber(player){const estimate=player?.value_profile?.market_price;return estimate?.scale?.scale_id==='dynasty-market-percentile'&&typeof estimate?.distribution?.mean==='number'&&Number.isFinite(estimate.distribution.mean)?estimate.distribution.mean:null}
 function myTeamMarketIndex(player){const row=myTeamLensMap().get(player?.player_id);return typeof row?.broad_market_value_index==='number'&&Number.isFinite(row.broad_market_value_index)?row.broad_market_value_index:null}
 function myTeamProjectionObservation(player){if(typeof window.fsfflDisplayedProjectionObservation==='function')return window.fsfflDisplayedProjectionObservation(player);const observations=player?.forecasts||[];return observations.find(item=>item.metric==='fantasy_points'&&item.horizon==='season')||null}
-function myTeamProjectionNumber(player){const obs=myTeamProjectionObservation(player);return typeof obs?.distribution?.mean==='number'&&Number.isFinite(obs.distribution.mean)?obs.distribution.mean:null}
+function myTeamProjectionNumber(player){return Number.isFinite(player?.season_fantasy_points_projection)?player.season_fantasy_points_projection:null}
 function myTeamProjection(player){const value=myTeamProjectionNumber(player);return value==null?'—':value.toFixed(1)}
 function myTeamMarket(player){const estimate=player?.value_profile?.market_price,index=myTeamMarketIndex(player),pct=myTeamMarketNumber(player);if(estimate?.scale?.scale_id==='fsffl-market-cardinal'&&typeof estimate?.distribution?.mean==='number'&&Number.isFinite(estimate.distribution.mean))return `${Math.round(estimate.distribution.mean).toLocaleString()}<small>Broad Market Cardinal</small>`;return index==null?(pct==null?'—':`${Math.round(pct*100)}th pct`):`${Math.round(index).toLocaleString()}<small>${pct==null?'':`${Math.round(pct*100)}th pct`}</small>`}
 function myTeamAllLeaguePlayers(){return fsfflMyTeamState.leagueViews.flatMap(team=>team.players||[])}
@@ -305,6 +305,7 @@ function franchiseNSCurrentContract(){
   const current=fsfflMyTeamState.currentPositionDepth;
   const viewGeneration=fsfflMyTeamState.view?.publication_generation_id??null;
   return current
+    && Boolean(viewGeneration) && Boolean(current.league_id) && current.league_id===fsfflMyTeamState.view?.context?.league_id
     && current.league_state_id===franchiseNSStateId()
     && viewGeneration===fsfflMyTeamState.franchisePublicationGenerationId
     ?current:null;
@@ -348,22 +349,21 @@ function franchiseNSFragility(){
 }
 function franchiseNSSeasonProjectionRow(player,view=fsfflMyTeamState.view){
   const current=franchiseNSCurrentContract();
-  if(!current||!view?.team_id||!player?.player_id||view!==fsfflMyTeamState.view||
-      current.evidence_basis==='preseason_remaining_prior')return null;
+  if(!current||!view?.team_id||!player?.player_id||view!==fsfflMyTeamState.view)return null;
   const row=(current.players||[]).find(item=>item.team_id===view.team_id&&item.player_id===player.player_id);
-  if(!row||!Number.isFinite(row.season_outlook_points)||
-      /preseason.*prior/i.test(row.ros_basis||''))return null;
+  if(!row||!Number.isFinite(row.season_outlook_points))return null;
   return row;
 }
 function franchiseNSSeasonProjection(player){
   return franchiseNSSeasonProjectionRow(player)?.season_outlook_points??null;
 }
 function franchiseNSSeasonProjectionNote(row){
-  return row?.participation_assumption?'ROS assumed 0':row?.low_confidence?'Limited ROS coverage':'';
+  return row?.participation_assumption||/no-nfl-team/.test(row?.ros_basis||'')?'ROS assumed 0':/prior/i.test(row?.ros_basis||'')?'Prior-based remaining estimate':row?.low_confidence?'Limited ROS coverage':'';
 }
 function franchiseNSSeasonProjectionCaption(){
   const c=franchiseNSCurrentContract();
-  if(!c||c.evidence_basis==='preseason_remaining_prior')return 'Current season outlook unavailable.';
+  if(!c)return 'Current season outlook unavailable.';
+  if(c.evidence_basis==='preseason_remaining_prior')return 'Actuals + prior-based estimate of remaining production.';
   const week=c.completed_through_week;
   if(week===18)return 'Final season actuals.';
   return Number.isInteger(week)&&week>0?'Actuals through Week '+week+' + rest-of-season forecast.':'Actuals + rest-of-season forecast.';
@@ -636,7 +636,7 @@ function franchiseTalentBoard(view,assets){
   });
   const rows=assets?rosterRows:rosterRows.filter(({p})=>(!position||p.position===position)&&
     (group==='all'||!hasStarters||franchiseNSProjectedStarter(p)===(group==='starters')));
-  if(assets||key!=='production')rows.sort((a,b)=>(Number.isFinite(b.value)?b.value:-Infinity)-(Number.isFinite(a.value)?a.value:-Infinity));
+  rows.sort((a,b)=>(Number.isFinite(b.value)?b.value:-Infinity)-(Number.isFinite(a.value)?a.value:-Infinity));
   const high=rosterRows.reduce((max,r)=>Number.isFinite(r.value)?Math.max(max,r.value):max,0);
   const lensNav='<div class="field-lenses" role="group" aria-label="Player measure">'+options.map(([id,label])=>'<button data-'+(assets?'franchise-asset-lens':'roster-lens')+'="'+id+'" aria-pressed="'+(id===key)+'">'+label+'</button>').join('')+'</div>';
   const role=assets?'':'<label class="field-role">Lineup<select data-roster-group>'+[['starters','Starters'],['bench','Bench'],['all','All players']].map(([k,l])=>'<option value="'+k+'" '+(k===group?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
@@ -725,8 +725,8 @@ function renderFranchiseNorthStar(){
   if(!panel)return;
   if(!view){panel.innerHTML='<div class="franchise-ns-shell"><p class="eyebrow">Franchise</p><h2>Unable to load your franchise.</h2></div>';return}
   const stateLabel=myTeamStateLabel(view.utility?.calculated_competitive_state),expectedWinsRank=franchiseNSExpectedWinsRank();
-  const stateOnly=!view.forecast_authority?.evidence_basis;
-  const fallback=view.forecast_authority?.fallback_active;
+  const stateOnly=!franchiseNSCurrentContract()?.players?.length;
+  const fallback=franchiseNSCurrentContract()?.evidence_basis==='preseason_remaining_prior';
   panel.innerHTML='<div class="franchise-ns-shell">'+
     (window.fsfflStudioEnabled?mobileFranchiseHeader(view,stateLabel):('<header class="franchise-ns-header franchise-home-identity"><div class="franchise-ns-mark" aria-hidden="true">'+myTeamEsc((view.display_name||'?').slice(0,1).toUpperCase())+'</div><div><p class="eyebrow">Franchise</p><h2>'+myTeamEsc(view.display_name)+'</h2><p><strong>'+myTeamEsc(stateLabel)+'</strong>'+(expectedWinsRank?' · Expected wins #'+expectedWinsRank.rank+' of '+expectedWinsRank.count:(window.fsfflStudioEnabled?'':' · Simulation rank unavailable'))+'</p></div></header>'+
     '<nav class="franchise-ns-tabs" role="tablist" aria-label="Franchise views">'+
@@ -734,7 +734,7 @@ function renderFranchiseNorthStar(){
       myTeamTabButton('roster','Roster',fsfflMyTeamState.franchiseTab==='roster')+
       myTeamTabButton('assets','Assets & Picks',fsfflMyTeamState.franchiseTab==='assets')+
     '</nav>'))+
-    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly && window.fsfflStudioEnabled?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster current</strong><span>Team forecast classification unavailable.'+(franchiseNSSimulationPresentation().ready?' Season odds use the latest available simulation.':'')+'</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Forecast fallback active</strong><span>Preserved preseason projections in use · live source-health degraded.</span></aside>':''))+
+    (view.intelligence_freshness?.stale?'<aside class="franchise-ns-forecast-strip fallback" role="status"><strong>State current · last-good intelligence shown</strong><span>Derived fields as of '+myTeamEsc(view.intelligence_freshness.served_as_of||"the last-good snapshot")+'.</span></aside>':stateOnly && window.fsfflStudioEnabled?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster current</strong><span>Team forecast classification unavailable.'+(franchiseNSSimulationPresentation().ready?' Season odds use the latest available simulation.':'')+'</span></aside>':stateOnly?'<aside class="franchise-ns-forecast-strip state-only" role="status"><strong>Roster State current · '+myTeamRosterRows(view.players||[]).length+' players</strong><span>Forecast classification is unavailable. '+(franchiseNSSimulationPresentation().ready?'The season outlook shows '+myTeamEsc(franchiseNSSimulationPresentation().label)+'.':myTeamEsc(state?.context?.capability_readiness?.simulation?.reason||'Simulation is unavailable.'))+' The canonical roster remains usable.</span></aside>':(fallback?'<aside class="franchise-ns-forecast-strip" role="status"><strong>Prior-based remaining estimate</strong><span>Completed actuals are combined with the approved remaining prior.</span></aside>':''))+
     (window.fsfflStudioEnabled&&fsfflMyTeamState.franchiseTab==='anatomy'?'<div class="nx-anatomy-layout">'+window.fsfflFranchiseAnatomy(view,{inFranchise:true})+window.fsfflStudioFranchise(view,{inFranchise:true})+'</div>':fsfflMyTeamState.franchiseTab==='overview'?(window.fsfflStudioEnabled?mobileFranchiseOverview():franchiseNSOverview()):fsfflMyTeamState.franchiseTab==='roster'?(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="roster">'+franchiseTalentBoard(view,false)+'</section>':franchiseNSRoster()):(window.fsfflStudioEnabled?'<section class="field-workspace" data-franchise-view="assets">'+franchiseTalentBoard(view,true)+'</section>':franchiseNSAssets()))+
   '</div>';
   panel.querySelectorAll('[data-ed-anatomy]').forEach(button=>button.onclick=()=>{
@@ -841,9 +841,13 @@ async function loadFranchiseNorthStar(){
     const results=await franchiseNSLoadAlignedPair(expectedStateId);
     if(!results||state?.route!=='my_team'||state?.context?.state_id!==expectedStateId)return;
     if(fsfflMyTeamState.view?.team_id!==results[0]?.team_id||fsfflMyTeamState.view?.context?.league_state_id!==results[0]?.context?.league_state_id)fsfflMyTeamState.rosterPosition='';
-    fsfflMyTeamState.view=results[0];
+    const managed=results[0],team=results[1]?.team_views?.find(row=>row.team_id===managed.team_id);
+    const players=team?.players??(managed.players||[]).map(p=>({...p,projected_starter:false,projected_lineup_slot:null,season_fantasy_points_projection:null}));
+    fsfflMyTeamState.view={...managed,players,current_lineup_complete:team?.current_lineup_complete===true,
+      projected_points_age:team?.projected_points_age??null,starter_average_age:team?.starter_average_age??null,
+      known_starter_age_count:team?.known_starter_age_count??0};
     fsfflMyTeamState.franchisePublicationGenerationId=results[0]?.publication_generation_id??null;
-    if(!results[0]?.forecast_authority?.evidence_basis){
+    if(!results[1]?.current_position_depth?.players?.length){
       // Without Forecast authority there is no governed starter classification.
       // Show the complete canonical roster instead of an empty "Starters" filter.
       fsfflMyTeamState.franchiseTab='roster';

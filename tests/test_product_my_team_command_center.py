@@ -137,8 +137,8 @@ def test_franchise_degraded_forecast_is_compact_and_default_methods_clutter_is_r
         "async function loadFranchiseNorthStarValueLenses", 1
     )[0]
     assert "franchise-ns-forecast-strip" in renderer
-    assert "Forecast fallback active" in renderer
-    assert "Preserved preseason projections in use · live source-health degraded." in renderer
+    assert "Prior-based remaining estimate" in renderer
+    assert "Completed actuals are combined with the approved remaining prior." in renderer
     assert "fallback?" in renderer
     assert "Current governed Forecast" not in renderer
     assert "Methods & evidence" not in NORTH_STAR
@@ -297,10 +297,10 @@ def test_franchise_state_only_mode_shows_complete_roster_instead_of_empty_starte
         "window.renderFsfflMyTeam=loadFranchiseNorthStar", 1
     )[0]
 
-    assert "const stateOnly=!view.forecast_authority?.evidence_basis" in renderer
+    assert "const stateOnly=!franchiseNSCurrentContract()?.players?.length" in renderer
     assert "Roster State current · " in renderer
     assert "canonical roster remains usable" in renderer
-    assert "if(!results[0]?.forecast_authority?.evidence_basis)" in loader
+    assert "if(!results[1]?.current_position_depth?.players?.length)" in loader
     assert "fsfflMyTeamState.franchiseTab='roster'" in loader
     assert "fsfflMyTeamState.franchiseRosterFilter='all'" in loader
     assert "no governed starter classification" in loader

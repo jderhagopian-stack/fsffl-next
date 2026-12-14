@@ -9,7 +9,7 @@ function atIndex(value){return typeof value==='number'&&Number.isFinite(value)?M
 function atPanel(){return document.querySelector('#generic-screen .panel')}
 function atNorm(value){return String(value||'').trim().toLowerCase()}
 function atState(value){return value&&value!=='unknown'?String(value).replaceAll('_',' '):'Not classified'}
-function atProjection(player){if(typeof player?.season_fantasy_points_projection==='number')return player.season_fantasy_points_projection;const rows=player?.forecasts||[],season=rows.find(item=>item.metric==='fantasy_points'&&item.horizon==='season');return typeof season?.distribution?.mean==='number'?season.distribution.mean:null}
+function atProjection(player){return Number.isFinite(player?.season_fantasy_points_projection)?player.season_fantasy_points_projection:null}
 function atRank(rows,key,ref){const eligible=rows.filter(row=>typeof row[key]==='number').sort((a,b)=>b[key]-a[key]);const index=eligible.findIndex(row=>row.ref===ref);return index<0?null:index+1}
 function atLensMap(){return new Map((fsfflAnalyticsTerminal.valueLenses?.players||[]).map(row=>[row.player_id,row]))}
 

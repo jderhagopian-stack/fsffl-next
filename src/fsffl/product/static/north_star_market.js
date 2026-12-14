@@ -662,13 +662,6 @@
     body.querySelectorAll("[data-finder-open]").forEach(button=>button.addEventListener("click",()=>{const path=pathById(payload,button.dataset.finderOpen);market.pathKey=button.dataset.finderOpen;market.detailKey=path?.opportunity_id||"";renderCandidatePathDetail(body,payload)}));
   }
 
-  function projectionFromPlayer(player){
-    const forecasts=player?.forecasts||[];
-    const obs=forecasts.find(item=>item.metric==="fantasy_points"&&item.horizon==="season")||forecasts.find(item=>item.metric==="fantasy_points");
-    if(finite(obs?.distribution?.mean))return obs.distribution.mean;
-    if(finite(player?.season_fantasy_points_projection))return player.season_fantasy_points_projection;
-    return null;
-  }
   function deriveRanks(rows){
     const ranked=[...rows].filter(row=>finite(row.market_index)).sort((a,b)=>b.market_index-a.market_index||String(a.full_name).localeCompare(String(b.full_name)));
     ranked.forEach((row,index)=>row.overall_rank=index+1);
@@ -701,14 +694,14 @@
       (aligned?league.team_views||[]:[]).forEach(team=>(team.players||[]).forEach(player=>{
         const id=String(player.player_id);
         if(analytics.has(id))duplicateOwnership.add(id);
-        analytics.set(id,{...player,analytics_team_id:team.team_id,analytics_team_name:team.display_name});
+        analytics.set(id,{...player,current_lineup_complete:team.current_lineup_complete,analytics_team_id:team.team_id,analytics_team_name:team.display_name});
       }));
       freeStateIsCurrent=!!lenses.league_state_id && lenses.league_state_id===context().state_id &&
         !!lenses.publication_generation_id && lenses.publication_generation_id===(context().capability_readiness?.publication?.generation_id||context().publication_generation_id);
       const identities=new Map();
       for(const row of lenses.players||[])identities.set(row.player_id,(identities.get(row.player_id)||0)+1);
       market.playerRows=(lenses.players||[]).map(row=>{
-        const a=analytics.get(String(row.player_id)),serverProjection=finite(row.season_fantasy_points_projection)?row.season_fantasy_points_projection:null,projection=serverProjection??(a?projectionFromPlayer(a):null),serverPpg=finite(row.season_ppg_17)?row.season_ppg_17:null;
+        const a=analytics.get(String(row.player_id)),serverProjection=finite(row.season_fantasy_points_projection)?row.season_fantasy_points_projection:null,projection=serverProjection,serverPpg=finite(row.season_ppg_17)?row.season_ppg_17:null;
         return{
           board_identity:typeof row.player_id==='string'&&!!row.player_id.trim()&&!!row.full_name?.trim()&&
             identities.get(row.player_id)===1&&(!row.asset_ref||row.asset_ref==='player:'+row.player_id),
@@ -717,13 +710,13 @@
           free_identity:typeof row.player_id==='string' && !!row.player_id.trim() && !!row.full_name?.trim() &&
             !!row.position && row.roster_status==='available' && !row.owner_team_id && !a &&
             identities.get(row.player_id)===1 && (!row.asset_ref || row.asset_ref==='player:'+row.player_id),
-          confirmedReserve:a?.projected_starter===false&&a.analytics_team_id===row.owner_team_id,
+          confirmedReserve:a?.current_lineup_complete===true&&a.projected_starter===false&&a.analytics_team_id===row.owner_team_id,
           publishedProjection:serverProjection,forecastModel:row.season_forecast_model_version,forecastDate:row.season_forecast_as_of,
           activity:row.player_status||'unknown',slot:a?.roster_slot,career_status:row.career_status,
           player_id:String(row.player_id),full_name:row.full_name,position:row.position,nfl_team:row.nfl_team||a?.nfl_team||null,age:row.age_years,
           owner_team_id:row.owner_team_id||null,owner_team_name:row.owner_team_name||null,roster_status:row.roster_status|| (row.owner_team_id?"rostered":"available"),
           projected_starter:a?.projected_starter===true,role:a?(a.projected_starter?"starter":"reserve"):(row.roster_status==="available"?"available":"unavailable"),
-          projection,ppg:serverPpg??(finite(projection)?projection/17:null),forecast_status:row.season_forecast_status||"unavailable",forecast_reason:row.season_forecast_reason||null,
+          projection,ppg:serverPpg,forecast_status:row.season_forecast_status||"unavailable",forecast_reason:row.season_forecast_reason||null,
           market_percentile:row.broad_market_percentile,intrinsic_percentile:row.intrinsic_percentile,
           market_status:row.broad_market_status||"unavailable",market_reason:row.broad_market_reason||null,
           intrinsic_status:row.intrinsic_status||"unavailable",intrinsic_reason:row.intrinsic_reason||null,
@@ -778,7 +771,7 @@
   function playerRowMarkup(row){
     return"<tr><td class='market-ns-player-sticky'><button type='button' class='pi-player-link market-ns-player-link' data-player-intelligence-id='"+esc(row.player_id)+"' "+playerActionContext(row)+"><strong>"+esc(row.full_name)+"</strong><small>"+esc(row.position)+" · "+esc(row.nfl_team||"NFL team unavailable")+"</small></button></td><td>"+age(row.age)+"</td><td>"+esc(row.owner_team_name||(row.roster_status==="available"?"Available":"Unavailable"))+"</td><td title='"+esc(row.market_reason||"")+"'>"+integer(row.market_index)+"</td><td title='"+esc(row.intrinsic_reason||"")+"'>"+(integer(row.intrinsic_index)+(row.intrinsic_overflow?'+':''))+"</td><td title='Career index · 0–10,000; raw Career "+esc(row.career_raw??'unavailable')+"'>"+(integer(row.career_index)+(row.career_overflow?'+':''))+"</td><td class='market-ns-secondary-col'>"+(finite(row.value_gap)?num(row.value_gap,1):"Unavailable")+"</td><td class='market-ns-secondary-col'>"+num(row.ppg,1)+"</td><td class='market-ns-secondary-col'>"+num(row.projection,1)+"</td><td class='market-ns-secondary-col'>"+(row.overall_rank?"#"+row.overall_rank:"Unavailable")+"</td><td class='market-ns-secondary-col'>"+(row.position_rank?"#"+row.position_rank+" "+esc(row.position):"Unavailable")+"</td></tr>";
   }
-  const rankingLabels={fit_gain:'Gain over reserve',market_index:'Broad Market',intrinsic_index:'3-Year Intrinsic',career_index:'Career Intrinsic',value_gap:'Percentile gap (pp)',ppg:'Projected PPG',projection:'Projected season pts',age:'Age',overall_rank:'Overall rank',position_rank:'Position rank',full_name:'Player name'};
+  const rankingLabels={fit_gain:'Gain over reserve',market_index:'Broad Market',intrinsic_index:'3-Year Intrinsic',career_index:'Career Intrinsic',value_gap:'Percentile gap (pp)',ppg:'Season PPG (17-game basis)',projection:'Projected season pts',age:'Age',overall_rank:'Overall rank',position_rank:'Position rank',full_name:'Player name'};
   let rankingLimit=36;
   function rankingList(rows){
     const key=market.boardSort.key;
@@ -786,7 +779,7 @@
       '<section class="ranking-list field-board"><div class="field-caption"><span>Player · franchise</span><span>'+esc(rankingLabels[key])+'</span></div>'+rows.slice(0,rankingLimit).map(r=>{
         const v=key==='full_name'?r.position:r[key];
         const n=finite(v)?num(v,['age','ppg','value_gap','projection'].includes(key)?1:0)+(key==='career_index'&&r.career_overflow||key==='intrinsic_index'&&r.intrinsic_overflow?'+':''):key==='full_name'?esc(v):['market_index','intrinsic_index','career_index'].includes(key)?'Unavailable':'—';
-        return '<button class="field-player" data-player-intelligence-id="'+esc(r.player_id)+'" '+playerActionContext(r)+'>'+window.fsfflEdition.positionTile(r.position)+'<span><b>'+esc(r.full_name)+'</b><small>'+esc(r.owner_team_name||r.roster_status)+'</small></span><strong>'+n+'</strong></button>';
+        return '<button class="field-player" data-player-intelligence-id="'+esc(r.player_id)+'" '+playerActionContext(r)+'>'+window.fsfflEdition.positionTile(r.position)+'<span><b>'+esc(r.full_name)+'</b><small>'+esc([r.owner_team_name||r.roster_status,...(['projection','ppg'].includes(key)?[r.forecast_reason]:[])].filter(Boolean).join(' · '))+'</small></span><strong>'+n+'</strong></button>';
       }).join('')+(rows.length>rankingLimit?'<button class="mf-action" data-more-ranks>Show more players</button>':'')+(!rows.length?'<p>No matching players.</p>':'')+'</section>';
   }
   function renderPlayerBoard(body){
@@ -897,7 +890,7 @@
     const key=market.freeSort.key;
     const overflow=key==='intrinsic_index' && row.intrinsic_overflow || key==='career_index' && row.career_overflow;
     const status=String(row.activity).replaceAll('_',' ');
-    const projection=row.forecast_status==='ready' && finite(row.projection)?num(row.projection,1)+' projected pts':'Season projection unavailable';
+    const projection=row.forecast_status==='ready' && finite(row.projection)?num(row.projection,1)+' pts · '+row.forecast_reason:'Season projection unavailable';
     const canEvaluate=freeStateIsCurrent && !!context().team_id;
     const fit=freeCollection==='fit'?selectedFit(row):row.franchiseFit;
     const contextLine=fit?'<small class="ed-roster-fit">+'+num(fit.gain,1)+' '+esc(fit.unit||'season pts')+' vs '+esc(fit.reserve)+(fit.years?' · '+num(fit.years,1)+' years younger':'')+

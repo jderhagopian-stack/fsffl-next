@@ -1,5 +1,22 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 14 · Published current-season outlook
+
+The draft branch `fix/published-current-season-outlook` starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
+
+| Consumer | Evidence now used |
+| --- | --- |
+| Franchise Production, starter contribution, Anatomy, points-weighted age and Studio | Published Current Position & Depth assigns players to the configured slots. Complete-lineup totals and shares require all configured slots. Missing eligible coverage remains visible. |
+| Rankings, Compare, Player Intelligence, Discover and Free Agents | The prepared Season Comparison supplies expected points and the labeled 17-game display rate for rostered and covered unrostered players. A published distribution supplies only the quantiles it actually contains. The annual total does not supply projected games or football stats. |
+| Atlas, Explorer, current scouting and team reports, What If and Simulator roster selection | Current season totals and roles come from the published roster. Dynasty room order and value indexes retain their own authorities. Frozen opening editions remain separate. |
+| Trade evaluation, search and current roster consequences | The existing forward cohort supplies marginal remaining production. After games have been played, a missing or foreign-State cohort withholds the current decision. Earned points stay with the historical season record. Simulation, Career, Y2/Y3, Intrinsic and Broad Market keep their model inputs. |
+
+The Lamb fixture retains 214.1 preseason and displays 308.4 current. A receiver in the same slot moves from 280 preseason to 250 current. With the peer fixed at 250, raising Lamb's published total from 230 to 308.4 changes the selected WR, his contribution, points-weighted age and the player protected from cuts in trade evaluation. Lamar retains 81.08 earned points with governed zero remaining production. Additional regressions cover prior-only and approved remaining priors, final actuals, unavailable players, warm and restored reads, cross-publication rejection and a real roll-forward of an unrostered fixture player.
+
+Existing atomic presentation surfaces carry the preparation timestamp from the comparison artifact. The reader uses this receipt to bind comparison rows after restart or same-State refresh. Older generations can use their bound forward cohort or their exact rostered depth snapshot. If an older generation cannot prove the all-player cohort, unrostered outlooks are unavailable. The read path uses bulk prepared evidence and does not refresh providers. The exposed rate is season points divided by 17, including for a player with limited participation.
+
+The focused acceptance run passed 579 tests across 43 files. Node syntax checks passed for every changed browser module. The full-suite gate belongs to a later ready-for-review head. Acceptance remains draft review.
+
 ## Experience 2.0 carryover review — December 9
 
 Branch `feature/experience-2-review-carryovers` starts at `c2649599fb7cf2d0c3493a03b4c493d2d14e13ad`. This recovers selected presentation changes from #660 on current main; it does not merge the older branch. The approved reference keeps the existing navy banners, navigation, valuation map, and Anatomy treemap.

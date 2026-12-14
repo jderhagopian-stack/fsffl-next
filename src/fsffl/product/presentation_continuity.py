@@ -209,6 +209,9 @@ class PresentationContinuityStore:
     def enabled(self) -> bool:
         return self._persistence is not None
 
+    def preparing_publication(self) -> bool:
+        return getattr(self._local, "promoting", False)
+
     def promote(
         self,
         *,
