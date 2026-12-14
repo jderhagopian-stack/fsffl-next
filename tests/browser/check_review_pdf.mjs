@@ -23,25 +23,47 @@ function fixture(stress) {
     for (let i=12;i<22;i++) names.push('The Extraordinary Metropolitan Football Association of Northumberland ' + i);
     names[3] = 'LongUnbrokenName'.repeat(6);
   }
-  const teams = names.map((name,i) => {
-    const weekly = Array.from({length:14},(_,w) => +(172 - 3*i - (w*17+i*3)%36 + w*.13).toFixed(2));
-    const high = Math.max(...weekly), week = weekly.indexOf(high)+1;
-    const best = {week,points:high,opponent:names[(i+1)%names.length],opposingPoints:high-15,won:true};
-    const loss = {week:2,points:weekly[1],opponent:names[(i+2)%names.length],opposingPoints:weekly[1]+.18};
-    return {id:String(i),name,record:(11-i%10)+'–'+(3+i%10),points:+weekly.reduce((a,b)=>a+b,0).toFixed(2),
-      allPlay:10.2-i*.4,weekly,best,loss,story:{headline:'A season in two halves',
-        body:'The early weeks set the pace for '+name+'. A late run turned a crowded race into a sprint.'}};
+  // Synthetic round-robin scores. Keep the sample's games, record and board
+  // consistent so its copy can be checked against the exported charts.
+  const scores=names.map((_,i)=>Array.from({length:14},(_,w)=>
+    +(183 - 2*i - (w*17+i*13+w*i*7)%68 + w*.13 + i*.02).toFixed(2)));
+  if(stress){
+    scores[0]=scores[0].map(v=>v+25);
+    scores[1]=[...scores[0]].reverse();
+  }
+  const rotation=names.map((_,i)=>i);
+  const games=names.map(()=>[]);
+  for(let w=0;w<14;w++){
+    rotation.forEach((i,k)=>{
+      const j=rotation[names.length-1-k],points=scores[i][w],opposingPoints=scores[j][w];
+      games[i].push({team:names[i],week:w+1,points,opposingPoints,opponent:names[j],
+        won:points>opposingPoints,tied:points===opposingPoints,margin:+(points-opposingPoints).toFixed(2)});
+    });
+    rotation.splice(1,0,rotation.pop());
+  }
+  const highest=rows=>[...rows].sort((a,b)=>b.points-a.points)[0];
+  const teams=names.map((name,i)=>{
+    const weekly=scores[i],best=highest(games[i]),loss=highest(games[i].filter(g=>!g.won&&!g.tied));
+    const wins=games[i].filter(g=>g.won).length, ties=games[i].filter(g=>g.tied).length;
+    const allPlay=weekly.reduce((sum,v,w)=>sum+scores.filter(row=>row[w]<v).length/(names.length-1),0);
+    const early=games[i].slice(0,7).filter(g=>g.won).length;
+    return {id:String(i),name,record:[wins,14-wins-ties,...(ties?[ties]:[])].join('–'),
+      points:+weekly.reduce((a,b)=>a+b,0).toFixed(2),allPlay,weekly,best,loss,
+      story:{headline:early<wins-early?'A stronger finish':early>wins-early?'A fast start':'An even split',
+        body:name+' won '+early+' of the first seven games and '+(wins-early)+' of the last seven.'}};
   });
   teams.sort((a,b)=>b.points-a.points);
   if (stress) {
-    teams[1].points=teams[0].points;
+    assert.equal(teams[0].points,teams[1].points);
     teams[2].story.body=Array.from({length:55},(_,i)=>'Drive '+i+' started deep in their own territory and ended with a score.').join(' ');
     for (const t of teams.slice(-4)) {t.weekly=[];t.story=null;t.loss=t.best;}
   }
+  const unlucky=highest(games.flat().filter(g=>g.margin<0));
   return {kind:'review',season:2025,weeks:14,teams,
     final:stress?null:{winner:'Iron City',loser:'Harbor Lights',week:17,points:156.47,against:151.04},
-    hardLuck:stress?null:{headline:'A tough Sunday for Harbor Lights',body:'A big score still left Harbor Lights on the wrong side of the ledger.'},
-    closest:stress?null:{team:'Fourth & Pine',opponent:'Harbor Lights',points:155.31,opposingPoints:155.13,margin:.18,week:2}};
+    hardLuck:stress?null:{headline:'A tough Sunday for '+unlucky.team,
+      body:unlucky.team+' scored '+unlucky.points.toFixed(2)+' in Week '+unlucky.week+' and still lost to '+unlucky.opponent+'.'},
+    closest:stress?null:games.flat().filter(g=>g.won).sort((a,b)=>a.margin-b.margin)[0]};
 }
 
 function setup() {
@@ -129,15 +151,15 @@ for (const [name,engine,options] of [
     const requests=[];
     page.on('pageerror',e=>console.error(e));
     page.on('console',m=>{if(m.type()==='warning')console.log(m.text());});
-    await page.route('**/*',route=>{
-      const req=route.request();
-      requests.push(req.method()+' '+req.url());
-      if(req.url()==='https://fixture.test/')return route.fulfill({contentType:'text/html',
-        body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body><main id="generic-screen"><div class="panel"></div></main>'});
-      if(req.url().endsWith('/season_annual.css'))return route.fulfill({contentType:'text/css',body:css});
-      return route.abort();
-    });
-    await page.goto('https://fixture.test/');
+    // WebKit routes blob: reads through a catch-all request interceptor.
+    // Observe network traffic passively so the actual PDF link stays readable.
+    page.on('request',r=>{if(!r.url().startsWith('blob:'))requests.push(r.method()+' '+r.url());});
+    await page.setContent('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body><main id="generic-screen"><div class="panel"></div></main>');
+    await page.evaluate(style=>{
+      const read=window.fetch.bind(window);
+      window.fetch=(url,...args)=>url==='/static/season_annual.css' ?
+        Promise.resolve(new Response(style)) : read(url,...args);
+    },css);
     for(const content of scripts)await page.addScriptTag({content});
     await page.evaluate(setup);
     const save=page.locator('[data-sa-pdf]'), link=page.getByRole('link',{name:'Open PDF',exact:true});
@@ -151,6 +173,7 @@ for (const [name,engine,options] of [
       await page.waitForFunction(()=>document.querySelector('.weekly-pdf-status')?.textContent.match(/didn’t|On iPhone/),null,{timeout:90000});
       assert.equal(await link.count(),1);
     }
+    let opened;
     for (const variant of ['sample','stress','repeat']) {
       if(variant==='repeat')await page.setViewportSize(name==='chromium' ? {width:390,height:844} : {width:1440,height:1000});
       const issue=fixture(variant!=='sample');
@@ -172,6 +195,26 @@ for (const [name,engine,options] of [
       assert.equal(await page.evaluate(()=>calls.length),['sample','stress','repeat'].indexOf(variant)+1);
       assert.equal(await link.getAttribute('target'),'_blank');
       assert.equal(await page.locator('a[download]').getAttribute('download'),'FSFFL NEXT - Year in Review 2025.pdf');
+      if(name==='chromium' && variant==='sample'){
+        const download=page.waitForEvent('download');
+        await page.locator('a[download]').click();
+        assert.equal((await download).suggestedFilename(),'FSFFL NEXT - Year in Review 2025.pdf');
+        if(process.env.REVIEW_CHROME){
+          // Headful-capable desktop Chrome has an inline viewer. Playwright's
+          // default headless shell may instead download the PDF.
+          const popup=page.context().waitForEvent('page');
+          await link.click();
+          opened=await popup;
+          await opened.waitForLoadState();
+          await page.bringToFront();
+          assert.equal(await opened.evaluate(()=>document.contentType),'application/pdf');
+        }
+      }
+      if(opened && variant==='stress'){
+        assert.equal(opened.isClosed(),false);
+        assert.equal(await opened.evaluate(()=>document.contentType),'application/pdf');
+        await opened.close();
+      }
       const pages=await page.evaluate(()=>digest);
       verify(source,pages,issue);
       const key=variant==='sample'?'sample':'stress';
@@ -212,6 +255,13 @@ for (const [name,engine,options] of [
     assert.match(message,/2024/);
     await open(short);
     assert.ok(await page.evaluate(h=>revoked.includes(h),newer));
+    // An unsplittable masthead cannot publish a partial PDF.
+    await page.evaluate(()=>document.querySelector('.sa-cover h3').textContent='Impossible '.repeat(300));
+    await save.click();
+    await page.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('retry'));
+    assert.equal(await link.count(),0);
+    assert.equal(await page.evaluate(()=>digest.length),0);
+    await open(short);
     await page.evaluate(()=>window.fail=true);
     await save.click();
     await page.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('retry'));

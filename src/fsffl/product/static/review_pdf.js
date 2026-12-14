@@ -151,7 +151,11 @@
           else high = n - 1;
         }
         if (low === words.length) return parent;
-        const count = Math.min(low, words.length - 8);
+        let count = Math.min(low, words.length - 8);
+        // Prefer a complete sentence over filling the very last line.
+        for (let end = count; end >= Math.max(8, count - 25); end--) {
+          if (/[.!?]$/.test(words[end - 1])) { count = end; break; }
+        }
         if (count < 8) {
           group.remove();
           if (!parent.querySelector('section, .sa-metrics')) throw Error('Review copy cannot be split');
