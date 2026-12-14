@@ -2,7 +2,7 @@
 
 ## December 14 · Published current-season outlook
 
-The draft branch `fix/published-current-season-outlook` starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
+Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `cc462e17d645ca930b6fd75b804dc9efaa8e8efe` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
 
 | Consumer | Evidence now used |
 | --- | --- |
