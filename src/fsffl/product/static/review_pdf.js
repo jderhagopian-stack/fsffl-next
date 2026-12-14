@@ -68,12 +68,17 @@
 
   function validate(page) {
     const box = page.getBoundingClientRect();
-    if (!fits(page) || !page.querySelector('main').childElementCount ||
-        [...page.querySelectorAll('*')].some(node => {
-          const rect = node.getBoundingClientRect();
-          return rect.left < box.left + 39 || rect.right > box.right - 39 ||
-            (node.clientWidth && node.scrollWidth > node.clientWidth + 1);
-        })) throw Error('Review page exceeds its safe area');
+    const unsafe = [...page.querySelectorAll('*')].find(node => {
+      const rect = node.getBoundingClientRect();
+      // SVG <title> and hidden optional copy have no rendered box.
+      if (!rect.width && !rect.height) return false;
+      return rect.left < box.left + 39 || rect.right > box.right - 39 ||
+        (!node.ownerSVGElement && node.clientWidth && node.scrollWidth > node.clientWidth + 1);
+    });
+    if (!fits(page) || !page.querySelector('main').childElementCount || unsafe)
+      throw Error('Review page exceeds its safe area' +
+        (unsafe ? ': ' + unsafe.tagName + ' ' + (typeof unsafe.className === 'string' ? unsafe.className : '') : ''));
+
   }
 
   function planReview(source, issue, doc) {
@@ -255,15 +260,240 @@
     return pages;
   }
 
-  window.fsfflReviewLayout = (article, issue) => {
+  function planMagazine(source, issue, doc) {
+    const pages = [];
+    const el = (tag, cls='', text=null) => {
+      const node=doc.createElement(tag);
+      if(cls) node.className=cls;
+      if(text != null) node.textContent=text;
+      return node;
+    };
+    const copy = n => doc.importNode(n,true);
+    const newPage = (section, kind) => {
+      const p=el('article','yr yr-mag-paper'+(kind==='mast'?' yr-dark':''));
+      const header=el('header','','FSFFL NEXT');
+      header.append(el('span','',section));
+      const main=el('main','yr-section yr-'+kind);
+      if(['magazine-v3','magazine-v4','magazine-v5'].includes(issue.editorial.version)) main.classList.add('yr-editorial');
+      if(['magazine-v4','magazine-v5'].includes(issue.editorial.version)) main.dataset.yrCurrent='true';
+      if(issue.editorial.version==='magazine-v5') main.dataset.yrPress='true';
+      p.append(header,main,el('footer','',issue.season+'  /  Year in Review'));
+      doc.body.replaceChildren(p);
+      pages.push(p);
+      return main;
+    };
+    const add = (parent,node) => {
+      const present=parent.closest('.yr');
+      parent.append(node);
+      if(fits(present)) return true;
+      node.remove();
+      return false;
+    };
+    const must = (parent,node) => {
+      if(!add(parent,node)) throw Error('Magazine block exceeds fixed page');
+    };
+    const sections = [...source.querySelectorAll(':scope > [data-yr-section]')];
+    if(sections.filter(s=>s.dataset.yrSection==='team').length!==issue.teams.length ||
+       sections.filter(s=>s.dataset.yrSection==='desk').length!==issue.teams.length)
+      throw Error('Incomplete magazine franchise files');
+    let teamPage;
+    for(const section of sections) {
+      const kind=section.dataset.yrSection;
+      const topic=section.querySelector('.yr-kicker').textContent;
+      const nodes=[...section.children].filter(n=>!n.matches('.yr-kicker'));
+      let body=newPage(topic,kind);
+      const next=()=>{
+        body=newPage(topic+' / Continued',kind);
+        if(kind==='desk'||kind==='team') {
+          const name=section.querySelector('.yr-desk-name,.yr-teamhead > p').textContent;
+          must(body,el('h3','',name));
+        }
+      };
+      for(const src of nodes) {
+        if(src.matches('.yr-tally,.yr-index')) {
+          const rows=[...src.children];
+          const table=src.matches('.yr-tally');
+          const rowSet=()=>{
+            const group=el(src.tagName.toLowerCase(),src.className);
+            if(table) group.append(copy(rows[0]));
+            must(body,group);
+            return group;
+          };
+          let group=rowSet(), count=0;
+          for(const row of rows.slice(table?1:0)){
+            const item=copy(row);
+            if (issue.editorial.version==='magazine-v5' && item.hasAttribute('data-yr-franchise')) {
+              if(kind==='mast') item.querySelector('span').textContent='P. 00';
+              else item.querySelector('b').append(el('sup','yr-nav-folio','P. 00'));
+            }
+            for(const a of [item,...item.querySelectorAll('a')]) a.removeAttribute('href');
+            if(!add(group,item)) {
+              if(!count) throw Error('A magazine row does not fit');
+              next();group=rowSet();count=0;must(group,item);
+            }
+            count++;
+          }
+        } else {
+          const item=copy(src);
+          for(const id of [item,...item.querySelectorAll('[id]')]) id.removeAttribute('id');
+          if(item.matches('.yr-trend')){
+            const values = item.querySelector('details ol');
+            if(values) item.append(values);
+            item.querySelector('details')?.remove();
+          }
+          if(!add(body,item)){
+            if(kind==='team' && ['magazine-v4','magazine-v5'].includes(issue.editorial.version)){
+              body.classList.add('yr-season-compact');
+              if(add(body,item)) continue;
+              body.classList.remove('yr-season-compact');
+            }
+            // A short next-season note must not create a mostly empty third
+            // franchise page if either facing page can carry it.
+            if(kind==='desk' && item.matches('.yr-tone-question') && ['magazine-v3','magazine-v4','magazine-v5'].includes(issue.editorial.version)){
+              body.classList.add('yr-desk-compact');
+              if(add(body,item)) continue;
+              body.classList.remove('yr-desk-compact');
+              if(teamPage){
+                const deskSheet=body.closest('.yr');
+                doc.body.replaceChildren(teamPage.closest('.yr'));
+                const wasCompact=teamPage.classList.contains('yr-season-compact');
+                teamPage.classList.add('yr-season-compact');
+                const added=add(teamPage,item);
+                if(!added&&!wasCompact) teamPage.classList.remove('yr-season-compact');
+                doc.body.replaceChildren(deskSheet);
+                if(added) continue;
+              }
+            }
+            next();must(body,item);
+          }
+        }
+      }
+      teamPage=kind==='team'?body:undefined;
+    }
+    if (issue.editorial.version==='magazine-v5') {
+      const folios=new Map();
+      pages.forEach((p,i)=>{
+        const team=p.querySelector('[data-yr-team-page]');
+        if(team) folios.set(team.dataset.yrTeamPage, i+1);
+      });
+      for(const p of pages) for(const entry of p.querySelectorAll('[data-yr-franchise]')) {
+        const folio=folios.get(entry.dataset.yrFranchise);
+        if(!folio) throw Error('Missing franchise folio');
+        entry.dataset.folio=String(folio);
+        if(entry.closest('.yr-mast')) entry.querySelector('span').textContent='P. '+folio;
+        else entry.querySelector('.yr-nav-folio').textContent='P. '+folio;
+      }
+    }
+    pages.forEach((p,i)=>{
+      p.querySelector('footer').append(el('span','',(i+1)+'  /  '+pages.length));
+      doc.body.replaceChildren(p);
+      validate(p);
+    });
+    return pages;
+  }
+
+  window.fsfflReviewLayout = (article, issue, annualStyles='') => {
+    const isMagazine = ['magazine-v1','magazine-v2','magazine-v3','magazine-v4','magazine-v5'].includes(issue.editorial?.version);
+    const magazinePrint = `
+      .yr-mag-paper .yr-section{border:0;padding:17px 0 0;background:transparent;color:inherit}
+      .yr-mag-paper.yr-dark{background:#142f28;color:#fff8e7}
+      .yr-mag-paper .yr-section h2{font-size:64px;line-height:1.02;letter-spacing:-2px}
+      .yr-mag-paper .yr-section h3{font-size:34px;margin-bottom:10px}
+      .yr-mag-paper .yr-section h4{font-size:22px;margin-bottom:6px}
+      .yr-mag-paper .yr-index{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .yr-mag-paper .yr-index a{font-size:14px;line-height:19px;padding:6px}
+      .yr-mag-paper .yr-index a span{font-size:12px}
+      .yr-mag-paper .yr-standing{font-size:15px}
+      .yr-mag-paper .yr-case p{font-size:17px;line-height:22px}
+      .yr-mag-paper .yr-trend svg{max-height:174px}
+      .yr-mag-paper .yr-race svg{max-height:142px}
+      .yr-mag-paper .yr-trend ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;font:12px/18px Arial}
+      .yr-mag-paper .yr-trend ol li{text-align:center}
+      .yr-mag-paper .yr-editorial.yr-team .yr-teamhead,.yr-mag-paper .yr-editorial.yr-desk .yr-deskhead{padding:24px 22px}
+      .yr-mag-paper .yr-editorial.yr-team h3,.yr-mag-paper .yr-editorial.yr-desk h3{font-size:42px;line-height:1.03;max-width:19ch}
+      .yr-mag-paper .yr-editorial .yr-trend svg{max-height:none}
+      .yr-mag-paper .yr-editorial .yr-trend{padding:16px 12px 12px}
+      .yr-mag-paper .yr-editorial .yr-trend ol{font-size:13px;line-height:20px;margin-top:6px}
+      .yr-mag-paper .yr-editorial .yr-metrics div{padding:12px 10px}
+      .yr-mag-paper .yr-editorial .yr-metrics b{font-size:27px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-deskhead{padding:14px 20px}
+      .yr-mag-paper .yr-editorial.yr-desk h3{font-size:36px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case{padding:9px 12px;margin:6px 0}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case h4{margin-bottom:4px}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case p{font:17px/21px Georgia,serif}
+      .yr-mag-paper .yr-editorial.yr-desk .yr-case h4{font-size:23px}
+      .yr-mag-paper .yr-editorial .yr-tone-question h4{font-size:21px;margin:0}
+      .yr-mag-paper .yr-editorial .yr-mvp b{font-size:25px}
+      .yr-mag-paper .yr-editorial .yr-mvp small{font-size:11px}
+      .yr-mag-paper .yr-package{margin:8px 0 10px}
+      .yr-mag-paper .yr-package dt{font-size:11px}
+      .yr-mag-paper .yr-package dd{font-size:14px}
+      .yr-mag-paper .yr-package div{padding:3px 0}
+      .yr-mag-paper .yr-editorial .yr-halves b{font-size:22px}
+      .yr-mag-paper .yr-editorial.yr-desk-compact .yr-case{padding-block:7px;margin-block:4px}
+      .yr-mag-paper .yr-editorial.yr-desk-compact .yr-deskhead{padding-block:11px;margin-bottom:8px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-teamhead{padding-block:16px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-halves{margin-block:7px;padding-block:6px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-trend{padding-block:10px;margin-block:8px}
+      .yr-mag-paper .yr-editorial.yr-season-compact .yr-tone-question{padding-block:8px}
+      .yr-mag-paper .yr-editorial .yr-tone-question h4{max-width:none}
+      .yr-mag-paper [data-yr-current].yr-team .yr-teamhead{padding:12px 18px;margin-bottom:6px}
+      .yr-mag-paper [data-yr-current].yr-team h3{font-size:34px;max-width:none}
+      .yr-mag-paper [data-yr-current].yr-team .yr-trend{margin:8px 0;padding:10px 12px 6px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-trend ol{font-size:12px;line-height:17px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-halves{margin:5px 0;padding:5px 0}
+      .yr-mag-paper [data-yr-current].yr-team .yr-metrics{margin-bottom:4px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-metrics div{padding:8px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware{margin:6px 0;padding-block:5px 3px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware h4{font:750 13px/17px Arial,sans-serif;letter-spacing:.07em}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware dd{font:14px/17px Georgia,serif}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware dt{font-size:11px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-award{padding:3px 0}
+      .yr-mag-paper [data-yr-current].yr-team .yr-case{padding-block:7px;margin:4px 0}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-race svg{max-height:275px}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-race{margin-block:14px}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-index a{padding:5px 6px}
+      .yr-mag-paper [data-yr-current] .yr-tone-question p{font:16px/20px Georgia,serif;margin-top:5px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-hardware{margin:4px 0}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-trend ol{line-height:15px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-trend svg{max-height:125px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-teamhead{padding-block:9px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-tone-question h4{font-size:18px;line-height:1.05}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-tone-question p{font-size:15px;line-height:1.2;margin-top:4px}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-tone-question h4{font-size:19px;line-height:1.04}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-package dd{line-height:1.23}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-case p{line-height:20px}
+
+      .yr-mag-paper [data-yr-press].yr-mast h2{font-size:62px;max-width:17ch;letter-spacing:-2px;margin-bottom:10px}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-deck{font:21px/27px Georgia,serif;max-width:49ch}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-race{margin-block:15px;padding:12px 13px}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-cover-brand{margin-bottom:14px}
+      .yr-mag-paper [data-yr-press] .yr-spotlight div{padding:10px 12px}
+      .yr-mag-paper [data-yr-press] .yr-spotlight b{font-size:32px}
+      .yr-mag-paper [data-yr-press] .yr-spotlight small{font-size:11px}
+      .yr-mag-paper [data-yr-press] .yr-spotlight span,.yr-mag-paper [data-yr-press] .yr-spotlight i{font-size:12px}
+      .yr-mag-paper [data-yr-press] .yr-standing{padding-block:6px}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-index{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-index a{font-size:12px;line-height:15px;padding:5px 6px}
+      .yr-mag-paper [data-yr-press].yr-mast .yr-index span{font-size:10px;line-height:13px}
+      .yr-mag-paper [data-yr-press].yr-stories>.yr-timeline-case{padding-block:13px;margin-block:12px}
+      .yr-mag-paper [data-yr-press] .yr-ledger{margin-top:24px;padding:17px 21px}
+      .yr-mag-paper [data-yr-press] .yr-ledger h4{font-size:29px;margin-bottom:10px}
+      .yr-mag-paper [data-yr-press] .yr-ledger p:not(.yr-ledger-kicker){font:16px/21px Georgia,serif}
+      .yr-mag-paper [data-yr-press] .yr-team-name span,.yr-mag-paper [data-yr-press] .yr-desk-name span{font-size:10px}
+      .yr-mag-paper [data-yr-press].yr-desk .yr-tone-question{margin-top:13px}
+      .yr-mag-paper [data-yr-press].yr-desk-compact .yr-tone-question{margin-top:5px}
+
+    `;
+
     if (!/^\d{4}$/.test(String(issue.season))) throw Error('Invalid review season');
-    return {title:'FSFFL NEXT - Year in Review ' + issue.season, styles, validate,
+    return {title:'FSFFL NEXT - Year in Review ' + issue.season, styles: isMagazine ? annualStyles + styles + magazinePrint : styles, validate,
       async plan(doc) {
         const source = doc.importNode(article, true);
         doc.body.append(source);
         await Promise.all([...source.querySelectorAll('img')].map(img => img.decode()));
         await doc.fonts.ready;
-        return planReview(source, issue, doc);
+        return isMagazine ? planMagazine(source, issue, doc) : planReview(source, issue, doc);
       }};
   };
 })();

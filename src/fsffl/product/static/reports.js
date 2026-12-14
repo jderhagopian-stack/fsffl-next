@@ -562,7 +562,7 @@ async function loadReportKind(){const requested=fsfflReportState.kind;
   if(fsfflReportState.kind==='trades'){tradeEditionHome();return}renderReportMessage('Building report…','Loading current governed evidence.');try{if(fsfflReportState.kind==='team')await loadTeamReport();else if(fsfflReportState.kind==='league')await loadLeagueReport();else if(fsfflReportState.kind==='power')await loadPowerRankings();else if(fsfflReportState.kind==='weekly')await loadWeeklyEdition();else if(fsfflReportState.kind==='championship')await loadChampionshipMagazine();else if(['almanac','review'].includes(requested))await loadSeasonAnnual(requested);else if(fsfflReportState.kind==='preseason')await loadPreseasonGuide();else await loadEvidenceReport()}catch(error){if(requested===fsfflReportState.kind)renderReportMessage('Report unavailable',error.message)}}
 let weeklyEditionScriptPromise = null;
 let weeklyPdfScriptPromise = null;
-const reportPdfAssetRevision = 'report-device-pdf-20261214';
+const reportPdfAssetRevision = 'report-device-pdf-20261214-magazine-v5';
 async function loadWeeklyEdition() {
   const panel = reportPanel();
   const loading = panel?.querySelector('.lead');

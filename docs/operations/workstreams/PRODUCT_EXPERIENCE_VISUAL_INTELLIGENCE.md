@@ -1,5 +1,13 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 14 · Adaptive Year in Review magazine (draft, no release)
+
+Starts at main `b821d41d22c2e0d8772adbb83de97bb3c4aeeab4` after #688. The approved magazine is a visual benchmark, not a template for the story. Choose the cover, league feature, and team-level calls from each completed archive. A two-hundredths league, a schedule-gap league, a scoring runaway, and tied scoring leaders have different covers. Missing player or move evidence drops only the affected block. No outside narrative service, forecast, valuation, or preseason logic changed.
+
+- Reports → Year in Review selects Magazine explicitly; Original remains available. The frozen original is untouched and the current magazine uses the separate `magazine-v2` key. A cold open uses the existing bounded archive pool, one schedule read, and one exact-ID publisher lookup only if today's State does not supply the relevant historical IDs. A valid transaction ledger alone no longer freezes incomplete starter or identity coverage. An empty verified ledger is distinct from an unavailable or malformed one. PDF stays local to the device.
+- Editorial selection now ranks verified championship-bracket consequences ahead of a team's highest regular-season box score. A move with substantial documented starter points across at least two actual playoff wins can win the cover; two distinct hundredths decisions can still lead as a league-wide story. This is measured contribution, not a claim the trade caused a win.
+- 68 focused Python regressions passed. Ran a private 2025 excerpt from the actual archive through the draft selectors: Hungry Dawgs' lower-scoring playoff upset takes precedence over their peak; Henry's dated receipt and 23.80/45.60 playoff starts produce the 69.40-point transaction feature. Independently reconciled all 12 regular-season starter scoring leaders and acquisition candidates using the browser archive. Full raw historical player/transaction tape was not replayed through the app, and iPhone Files remains unverified. Sleeper's historical schedule is date-only; the first calendar day is used as a conservative cutoff. The public repository contains synthetic cases only. Do not merge or deploy before the remaining release gates.
+
 ## December 14 · Year in Review PDF in draft
 
 [Draft PR #688](https://github.com/jderhagopian-stack/fsffl-next/pull/688) on `feature/year-in-review-pdf` starts at main `7212fc5c402f25d2d9f6d50e0c7f083a15c2b622` including #687. Implementation `537c97c65604a610a485b9dfd6c8d6584a85b776` captures the mounted review with edition-owned links, the existing browser renderer and a measured season-book layout. It adds no data requests, persistence or server code.

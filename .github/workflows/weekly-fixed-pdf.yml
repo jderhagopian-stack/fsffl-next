@@ -7,6 +7,9 @@ on:
       - "src/fsffl/product/static/season_annual.*"
       - "src/fsffl/product/static/review_pdf.js"
       - "tests/browser/check_review_pdf.mjs"
+      - "tests/browser/check_review_magazine.mjs"
+      - "tests/browser/make_review_magazine_fixtures.py"
+      - "src/fsffl/product/year_in_review.py"
       - "src/fsffl/product/static/vendor/html2canvas*"
       - "tests/browser/check_weekly_pdf.mjs"
       - ".github/workflows/weekly-fixed-pdf.yml"
@@ -45,7 +48,8 @@ jobs:
       - name: Verify Year in Review in desktop Chromium and iPhone-sized WebKit
         run: |
           node tests/browser/check_review_pdf.mjs
-          for pdf in review-pdf-artifacts/*.pdf; do
+          node tests/browser/check_review_magazine.mjs
+          for pdf in review-pdf-artifacts/*.pdf review-magazine-artifacts/*.pdf; do
             pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
             test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = "$pages"
           done
@@ -56,4 +60,5 @@ jobs:
             weekly-pdf-artifacts/*.pdf
             trade-annual-pdf-artifacts/*.pdf
             review-pdf-artifacts/
+            review-magazine-artifacts/
           retention-days: 7
