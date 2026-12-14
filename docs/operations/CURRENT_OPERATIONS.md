@@ -1,6 +1,6 @@
 ## December 14 · Current-season forecast cutover in draft
 
-The private beta serves #686 at `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e`. The `fix/published-current-season-outlook` branch aligns Experience 2 player production, lineup reads and current decision evidence with the published season outlook. Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains the verified implementation at `cc462e17d645ca930b6fd75b804dc9efaa8e8efe`. [Consumer trace and regression evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-14--published-current-season-outlook)
+The private beta serves #686 at `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e`. The `fix/published-current-season-outlook` branch aligns Experience 2 player production, lineup reads and current decision evidence with the published season outlook. Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains the verified implementation at `27bb65a580ef7dc23fd1275d0e71919c72eb07a2`. [Consumer trace and regression evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-14--published-current-season-outlook)
 
 ## December 6 · Discovery and research release in private beta
 

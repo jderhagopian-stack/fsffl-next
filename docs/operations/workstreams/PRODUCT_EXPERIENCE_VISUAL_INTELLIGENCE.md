@@ -2,7 +2,7 @@
 
 ## December 14 · Published current-season outlook
 
-Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `cc462e17d645ca930b6fd75b804dc9efaa8e8efe` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
+Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `27bb65a580ef7dc23fd1275d0e71919c72eb07a2` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
 
 | Consumer | Evidence now used |
 | --- | --- |
@@ -13,9 +13,9 @@ Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) conta
 
 The Lamb fixture retains 214.1 preseason and displays 308.4 current. A receiver in the same slot moves from 280 preseason to 250 current. With the peer fixed at 250, raising Lamb's published total from 230 to 308.4 changes the selected WR, his contribution, points-weighted age and the player protected from cuts in trade evaluation. Lamar retains 81.08 earned points with governed zero remaining production. Additional regressions cover prior-only and approved remaining priors, final actuals, unavailable players, warm and restored reads, cross-publication rejection and a real roll-forward of an unrostered fixture player.
 
-Existing atomic presentation surfaces carry the preparation timestamp from the comparison artifact. The reader uses this receipt to bind comparison rows after restart or same-State refresh. Older generations can use their bound forward cohort or their exact rostered depth snapshot. If an older generation cannot prove the all-player cohort, unrostered outlooks are unavailable. The read path uses bulk prepared evidence and does not refresh providers. The exposed rate is season points divided by 17, including for a player with limited participation.
+Existing atomic presentation surfaces carry the preparation timestamp from the comparison artifact. The reader uses this receipt to bind comparison rows after restart or same-State refresh. Older generations must match both their bound forward cohort and their published roster totals before serving the prepared all-player comparison. Otherwise they serve their exact rostered depth snapshot. If an older generation cannot prove the all-player cohort, unrostered outlooks are unavailable. The read path uses bulk prepared evidence and does not refresh providers. The exposed rate is season points divided by 17, including for a player with limited participation.
 
-The focused acceptance run passed 579 tests across 43 files. Node syntax checks passed for every changed browser module. The full-suite gate belongs to a later ready-for-review head. Acceptance remains draft review.
+The focused acceptance run passed 642 tests across 48 files. Node syntax checks passed for every changed browser module. The full-suite gate belongs to a later ready-for-review head. Acceptance remains draft review.
 
 ## Experience 2.0 carryover review — December 9
 
