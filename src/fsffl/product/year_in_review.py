@@ -10,7 +10,7 @@ from math import isfinite
 from statistics import median
 
 
-EDITORIAL_VERSION = "magazine-v3"
+EDITORIAL_VERSION = "magazine-v4"
 _ALLOWED = {"trade", "waiver", "free_agent"}
 
 
@@ -433,6 +433,134 @@ def _move_cover(archive, raw, path, teams, names, kickoffs):
                 receipt=receipt,week=biggest[0],team=team,points=total)
 
 
+def _franchise_hardware(tape, names, end, mvp):
+    """Use repeatable regular-season performance, never missing starts as points."""
+    if not tape:
+        return []
+    early, late, all_starts = (defaultdict(list) for _ in range(3))
+    midpoint = end // 2
+    min_half = max(2, (midpoint + 2) // 3)
+    for week, player, pts in tape:
+        if player not in names:
+            continue
+        all_starts[player].append((week, pts))
+        (early if week <= midpoint else late)[player].append(pts)
+    changes = {}
+    for player in early.keys() & late.keys():
+        if min(len(early[player]), len(late[player])) < min_half:
+            continue
+        before = round(sum(early[player]) / len(early[player]), 2)
+        after = round(sum(late[player]) / len(late[player]), 2)
+        changes[player] = (round(after-before, 2), before, after)
+    awards = []
+    high = max(changes, key=lambda p:(changes[p][0],changes[p][2],p), default=None)
+    low = min(changes, key=lambda p:(changes[p][0],changes[p][2],p), default=None)
+    for key, label, player, direction in (
+        ("breakout","Biggest Breakout",high,1), ("bust","Biggest Bust",low,-1)
+    ):
+        if player is None:
+            continue
+        delta, before, after = changes[player]
+        if delta * direction < max(3, abs(before)*.22):
+            continue
+        awards.append(dict(kind=key,label=label,player=names[player],delta=delta,
+                           before=before,after=after, starts=len(all_starts[player]),
+                           firstStarts=len(early[player]), secondStarts=len(late[player]),
+                           detail=f"{_points(before)} → {_points(after)} pts/start, first to second half"))
+    used = {a["player"] for a in awards} | ({mvp["name"]} if mvp else set())
+    peak = max(((pts,w,p) for p, rows in all_starts.items() if names[p] not in used for w,pts in rows),
+               default=None)
+    if peak and peak[0] > 0:
+        pts,w,p = peak
+        awards.append(dict(kind="peak",label="Biggest Sunday",player=names[p],week=w,points=pts,
+                           detail=f"{_points(pts)} points in Week {w}, highest other single start"))
+        used.add(names[p])
+    if len(awards)<3:
+        reliable = []
+        for p,rows in all_starts.items():
+            if names[p] in used or len(rows)<max(3,(end+1)//2):
+                continue
+            typical = median([pts for _,pts in rows])
+            # Floor measured relative to a player's own scoring, not to position.
+            floor = sorted(pts for _,pts in rows)[(len(rows)-1)//4]
+            if typical >= 5 and floor > 0:
+                reliable.append((floor/typical,floor,len(rows),p))
+        if reliable:
+            _,floor,n,p=max(reliable)
+            awards.append(dict(kind="steady",label="Steady Hand",player=names[p],points=floor,
+                               detail=f"At least {_points(floor)} points in most of {n} starts"))
+    return awards
+
+
+def _offseason_desk(team, games, first_half, second_half, own_gap, playoff, bestmove, costly, awards, near, rank):
+    """Score several different decisions and bring a real receipt into the question."""
+    options = []
+    def add(score, kind, question, why):
+        options.append((score,kind,question,why))
+    record = team["record"]
+    if near:
+        diff = round(near["opposingPoints"] - near["points"],2)
+        tight = sum(0 < round(g["opposingPoints"]-g["points"],2) <= 6 for g in games)
+        if tight:
+            add(31+8*tight, "close", f"Can {team['name']} get more from its close games without a roster overhaul?",
+                f"It dropped {tight} {'game' if tight==1 else 'games'} by six points or fewer, including a {_points(diff)}-point loss to {near['opponent']} in Week {near['week']}.")
+    if abs(own_gap) >= 1:
+        actual=team["wins"]+.5*team["ties"]
+        add(35+10*abs(own_gap), "schedule",
+            (f"Can a {record} team stay ahead of its scoring?" if own_gap>0
+             else f"Does a {record} team need a reset or a better-scoring supporting cast?"),
+            f"The same Sunday scores were worth {_points(team['allPlay'])} wins against the whole league, versus {_points(actual)} in the actual standings.")
+    swing=second_half-first_half
+    if abs(swing)>=10:
+        add(36+abs(swing), "split",
+            (f"What would make the late-season pace of {_points(second_half)} sustainable?" if swing>0
+             else f"Where can the lineup recover the {_points(abs(swing))} points per week it lost?"),
+            f"The team averaged {_points(first_half)} in the first half and {_points(second_half)} in the second.")
+    for award in awards:
+        p=award["player"]
+        if award["kind"] in {"breakout","bust"}:
+            established = award["starts"] >= (len(games)+1)//2
+            why = (f"{p} went from {_points(award['before'])} to {_points(award['after'])} points per start "
+                   f"across {award['starts']} lineup starts.")
+            if award["kind"]=="breakout":
+                if not established:
+                    question = f"Can {p} sustain that late-season pace over more starts?"
+                elif rank > max(4, (len(games)+1)//2) and not playoff:
+                    question = f"Can the team build around {p}, or does it need to move a star to reset?"
+                    why += f" Even with that lift, the team finished {record}."
+                else:
+                    question = f"Who can give {p} more help on quieter weeks?"
+            else:
+                question = (f"Where is the backup plan if {p} stays at his second-half pace?" if established else
+                            f"How much of the early-season production can {p} get back?")
+            add(32+2.1*abs(award["delta"]), award["kind"], question, why)
+    for move in (costly, bestmove):
+        if not move:
+            continue
+        for match in move.get("replacements", []):
+            delta = round(match["points"]-match["outgoingPoints"],2)
+            if len(match["weeks"])<2 or delta>=0:
+                continue
+            p=match["departed"]
+            slot="Superflex" if match["slot"] in {"SUPERFLEX","SUPER_FLEX"} else match["slot"]
+            add(43+min(18,abs(delta)/2), "vacancy",
+                f"Is the {slot} room deep enough after moving {p}?",
+                f"In {len(match['weeks'])} matched weeks, the spot returned {_points(match['points'])} points; {p} scored {_points(match['outgoingPoints'])} those same weeks.")
+    if bestmove and bestmove.get("kind")=="trade":
+        incoming=bestmove.get("received",[])
+        if incoming and len(incoming[0])<=40:
+            add(42+min(17,bestmove["points"]/19), "trade",
+                f"Can the team build on the deal that brought in {incoming[0]}?",
+                f"That package supplied {_points(bestmove['points'])} points in the actual starting lineup.")
+    if playoff:
+        add(38, "playoffs",
+            f"What should the team change after its Week {playoff['week']} playoff result?", playoff["body"])
+    peak=team["best"]
+    add(12,"peak",f"What would let this team repeat its Week {peak['week']} ceiling?",
+        f"It scored {_points(peak['points'])} against {peak['opponent']} in its best regular-season week and finished No. {rank} in league scoring.")
+    return options
+
+
 def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
     """Build a versioned view model; absent evidence removes only its story."""
     end = issue["weeks"]
@@ -544,6 +672,7 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
                      f"{_points(abs(gap))}. Neutral wins count each week against every other team.")
     profiles = {}
     rank = {t["id"]:i+1 for i,t in enumerate(teams)}
+    used_questions=defaultdict(int)
     for team in teams:
         tid=team["id"]
         rid=int(tid)
@@ -555,29 +684,23 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
         late=sum(team["weekly"][mid:])/max(len(games)-mid,1)
         own_gap=team["wins"] + .5*team["ties"] - team["allPlay"]
         if late-early >= 12 and len(games)>=4:
-            headline, right, next_q = ("The second-half climb",
-                f"The last stretch averaged {_points(late)} points, up from {_points(early)} in the opening stretch.",
-                "Which late-season role can the team count on to carry into opening week?")
+            headline, right = ("The second-half climb",
+                f"The last stretch averaged {_points(late)} points, up from {_points(early)} in the opening stretch.")
         elif early-late >= 12 and len(games)>=4:
-            headline, right, next_q = ("The points came early",
-                f"The opening stretch averaged {_points(early)} points before the latter stretch fell to {_points(late)}.",
-                "Where can this team add a dependable starter without sacrificing its early-season ceiling?")
+            headline, right = ("The points came early",
+                f"The opening stretch averaged {_points(early)} points before the latter stretch fell to {_points(late)}.")
         elif own_gap <= -1:
-            headline,right,next_q=("Better Sundays than the record shows",
-                f"{team['record']} was the actual finish. Those same scores were worth {_points(team['allPlay'])} wins against the field.",
-                "Does this team need a major move, or would steadier weeks do more?")
+            headline,right=("Better Sundays than the record shows",
+                f"{team['record']} was the actual finish. Those same scores were worth {_points(team['allPlay'])} wins against the field.")
         elif rank[tid] <= 2:
-            headline,right,next_q=("A spot at the top of the scoring board",
-                f"{team['name']} finished No. {rank[tid]} in total points, with a high of {_points(team['best']['points'])}.",
-                "Which starting spot is hardest to replace if one of the leading scorers misses time?")
+            headline,right=("A spot at the top of the scoring board",
+                f"{team['name']} finished No. {rank[tid]} in total points, with a high of {_points(team['best']['points'])}.")
         elif own_gap >= 1:
-            headline,right,next_q=("The record outpaced the scoring",
-                f"The club banked {team['wins']} wins. Against the full weekly field, its scores produced {_points(team['allPlay'])} neutral wins.",
-                "What would raise the weekly floor if the close games stop breaking this way?")
+            headline,right=("The record outpaced the scoring",
+                f"The club banked {team['wins']} wins. Against the full weekly field, its scores produced {_points(team['allPlay'])} neutral wins.")
         else:
-            headline,right,next_q=("What the good weeks looked like",
-                f"Week {team['best']['week']} brought {_points(team['best']['points'])} points, the team’s high for the season.",
-                "What would make the best weeks easier to repeat?")
+            headline,right=("What the good weeks looked like",
+                f"Week {team['best']['week']} brought {_points(team['best']['points'])} points, the team’s high for the season.")
         bestmove=max((m for m in moves[rid] if m["points"]>0),key=lambda m:(m["points"],m["starts"],m["date"],m["receipt"]),default=None)
         desk=[dict(bestmove, label="Best lineup payoff")] if bestmove else []
         costly=max((m for m in outgoing[rid] if not bestmove or m["receipt"] != bestmove["receipt"]),
@@ -612,10 +735,15 @@ def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
             pid=max(mvps,key=lambda p:(round(mvps[p][0],2),mvps[p][1],p))
             if pid in names:
                 mvp=dict(name=names[pid],points=round(mvps[pid][0],2),starts=mvps[pid][1])
+        awards = _franchise_hardware(starts[rid], names, end, mvp)
+        candidates = _offseason_desk(team, games, early, late, own_gap, playoff.get(tid),
+                                     bestmove, costly, awards, near, rank[tid])
+        _, family, question, why = max(candidates, key=lambda q: (q[0]-8*used_questions[q[1]], q[0], q[1]))
+        used_questions[family] += 1
         alternatives=[g for g in games if not near or g["week"] != near["week"]]
         chosen=max(alternatives,key=lambda g:g["points"],default=team["best"])
         profiles[tid]=dict(headline=headline,standfirst=right,
-                           halfSplits=[round(early,2),round(late,2)] if mid else None,definingGame=playoff.get(tid) or _game_card(chosen),desk=desk,mvp=mvp,question=next_q)
+                           halfSplits=[round(early,2),round(late,2)] if mid else None,definingGame=playoff.get(tid) or _game_card(chosen),desk=desk,mvp=mvp,awards=awards,question=question,questionWhy=why,questionKind=family)
     return dict(version=EDITORIAL_VERSION,cover=cover,feature=feature,moments=moments,profiles=profiles,
                 median=[round(median(t["weekly"][i] for t in teams), 2) for i in range(end)],
                 transactionCoverage=("unavailable" if archive is None else "empty"

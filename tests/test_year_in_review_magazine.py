@@ -10,7 +10,7 @@ from tests.test_championship_magazine import finished
 def test_editorial_is_opt_in_and_reuses_verified_scorecards(finished):
     legacy = review_issue(finished)
     magazine = review_issue(finished, magazine=True)
-    assert magazine["editorial"]["version"] == "magazine-v3"
+    assert magazine["editorial"]["version"] == "magazine-v4"
     assert len(magazine["editorial"]["profiles"]) == len(legacy["teams"])
     assert len(magazine["editorial"]["median"]) == legacy["weeks"]
     assert {k:v for k,v in magazine.items() if k != "editorial"} == legacy
@@ -121,7 +121,7 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     assert "editorial" not in original.json()
     first=c.post(route+"?edition=magazine")
     assert first.status_code==200
-    assert first.json()["editorial"]["version"]=="magazine-v3"
+    assert first.json()["editorial"]["version"]=="magazine-v4"
     assert c.post(route).json()==original.json()
     assert c.post(route+"?edition=magazine").json()==first.json()
     assert calls==[False,True]
@@ -255,3 +255,24 @@ def test_trade_package_retains_assets_and_compares_only_proven_replacements():
         points=20,outgoingPoints=38,departed="OUT")]
     assert cost[1][0]["body"] == card["body"]
     assert "grade" not in card["body"] and "Weeks 3, 5" in card["body"]
+
+
+
+def test_franchise_hardware_uses_actual_comparable_starts():
+    from fsffl.product.year_in_review import _franchise_hardware
+    names = dict(b="Breakout",d="Decline",p="Peak",missing="Missed",m="MVP")
+    tape = [
+        (w, p, pts)
+        for w in range(1, 15)
+        for p, pts in (
+            ("b", 7 if w <= 7 else 16), ("d", 16 if w <= 7 else 6),
+            ("p", 24 if w == 10 else 9), ("m", 33)
+        )
+    ] + [(w, "missing", 40) for w in range(1, 4)]
+    awards = _franchise_hardware(tape,names,14,{"name":"MVP"})
+    assert [(a["kind"],a["player"]) for a in awards] == [
+        ("breakout","Breakout"),("bust","Decline"),("peak","Peak")
+    ]
+    assert awards[0]["before"] == 7 and awards[0]["after"] == 16
+    assert awards[2]["week"] == 10
+    assert not _franchise_hardware(None,names,14,None)

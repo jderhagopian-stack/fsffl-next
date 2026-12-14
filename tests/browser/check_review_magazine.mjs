@@ -56,6 +56,11 @@ for(const [engine,browserType,context] of [['chromium',chromium,{viewport:{width
       assert.equal(await page.locator('.yr-desk').count(),issue.teams.length);
       assert.equal(await page.locator('.yr-mast h2').textContent(),issue.editorial.cover.title);
       assert.equal(await page.locator('.yr-mast .yr-index a').count(),issue.teams.length);
+      const tags=await page.locator('.yr-series-name').evaluateAll(nodes=>nodes.map(n=>n.lastChild.textContent));
+      assert.equal(new Set(tags).size,issue.teams.length);
+      assert.ok(tags.every(t=>t.length>=1&&t.length<=4));
+      assert.equal(await page.locator('.yr-award-breakout').count(),issue.teams.length);
+      assert.equal(await page.locator('.yr-award-bust').count(),issue.teams.length);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await page.locator('.yr-mast .yr-index a').nth(1).click();
       assert.ok(page.url().endsWith('#sa-yr-team-1'));
@@ -76,7 +81,8 @@ for(const [engine,browserType,context] of [['chromium',chromium,{viewport:{width
       assert.ok(diag.digest[0].text.includes(issue.editorial.cover.title));
       assert.ok(diag.digest[0].text.includes(issue.editorial.cover.body));
       for(const f of Object.values(issue.editorial.profiles)){
-        assert.ok(diag.digest.some(p=>p.text.includes(f.question)));
+        assert.ok(diag.digest.some(p=>p.text.includes(f.question)&&p.text.includes(f.questionWhy)));
+        for(const award of f.awards) assert.ok(diag.digest.some(p=>p.text.includes(award.label)&&p.text.includes(award.detail)));
         for(const card of f.desk){
           const textParts=card.impact ? [card.title,card.impact,...card.received,...card.sent] : [card.title,card.body];
           assert.ok(diag.digest.some(p=>textParts.every(part=>p.text.includes(part))));

@@ -274,7 +274,8 @@
       const header=el('header','','FSFFL NEXT');
       header.append(el('span','',section));
       const main=el('main','yr-section yr-'+kind);
-      if(issue.editorial.version==='magazine-v3') main.classList.add('yr-editorial');
+      if(['magazine-v3','magazine-v4'].includes(issue.editorial.version)) main.classList.add('yr-editorial');
+      if(issue.editorial.version==='magazine-v4') main.dataset.yrCurrent='true';
       p.append(header,main,el('footer','',issue.season+'  /  Year in Review'));
       doc.body.replaceChildren(p);
       pages.push(p);
@@ -336,18 +337,24 @@
             item.querySelector('details')?.remove();
           }
           if(!add(body,item)){
+            if(kind==='team' && issue.editorial.version==='magazine-v4'){
+              body.classList.add('yr-season-compact');
+              if(add(body,item)) continue;
+              body.classList.remove('yr-season-compact');
+            }
             // A short next-season note must not create a mostly empty third
             // franchise page if either facing page can carry it.
-            if(kind==='desk' && item.matches('.yr-tone-question') && issue.editorial.version==='magazine-v3'){
+            if(kind==='desk' && item.matches('.yr-tone-question') && ['magazine-v3','magazine-v4'].includes(issue.editorial.version)){
               body.classList.add('yr-desk-compact');
               if(add(body,item)) continue;
               body.classList.remove('yr-desk-compact');
               if(teamPage){
                 const deskSheet=body.closest('.yr');
                 doc.body.replaceChildren(teamPage.closest('.yr'));
+                const wasCompact=teamPage.classList.contains('yr-season-compact');
                 teamPage.classList.add('yr-season-compact');
                 const added=add(teamPage,item);
-                if(!added) teamPage.classList.remove('yr-season-compact');
+                if(!added&&!wasCompact) teamPage.classList.remove('yr-season-compact');
                 doc.body.replaceChildren(deskSheet);
                 if(added) continue;
               }
@@ -367,7 +374,7 @@
   }
 
   window.fsfflReviewLayout = (article, issue, annualStyles='') => {
-    const isMagazine = ['magazine-v1','magazine-v2','magazine-v3'].includes(issue.editorial?.version);
+    const isMagazine = ['magazine-v1','magazine-v2','magazine-v3','magazine-v4'].includes(issue.editorial?.version);
     const magazinePrint = `
       .yr-mag-paper .yr-section{border:0;padding:17px 0 0;background:transparent;color:inherit}
       .yr-mag-paper.yr-dark{background:#142f28;color:#fff8e7}
@@ -411,6 +418,32 @@
       .yr-mag-paper .yr-editorial.yr-season-compact .yr-trend{padding-block:10px;margin-block:8px}
       .yr-mag-paper .yr-editorial.yr-season-compact .yr-tone-question{padding-block:8px}
       .yr-mag-paper .yr-editorial .yr-tone-question h4{max-width:none}
+      .yr-mag-paper [data-yr-current].yr-team .yr-teamhead{padding:12px 18px;margin-bottom:6px}
+      .yr-mag-paper [data-yr-current].yr-team h3{font-size:34px;max-width:none}
+      .yr-mag-paper [data-yr-current].yr-team .yr-trend{margin:8px 0;padding:10px 12px 6px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-trend ol{font-size:12px;line-height:17px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-halves{margin:5px 0;padding:5px 0}
+      .yr-mag-paper [data-yr-current].yr-team .yr-metrics{margin-bottom:4px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-metrics div{padding:8px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware{margin:6px 0;padding-block:5px 3px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware h4{font:750 13px/17px Arial,sans-serif;letter-spacing:.07em}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware dd{font:14px/17px Georgia,serif}
+      .yr-mag-paper [data-yr-current].yr-team .yr-hardware dt{font-size:11px}
+      .yr-mag-paper [data-yr-current].yr-team .yr-award{padding:3px 0}
+      .yr-mag-paper [data-yr-current].yr-team .yr-case{padding-block:7px;margin:4px 0}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-race svg{max-height:275px}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-race{margin-block:14px}
+      .yr-mag-paper [data-yr-current].yr-mast .yr-index a{padding:5px 6px}
+      .yr-mag-paper [data-yr-current] .yr-tone-question p{font:16px/20px Georgia,serif;margin-top:5px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-hardware{margin:4px 0}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-trend ol{line-height:15px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-trend svg{max-height:125px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-teamhead{padding-block:9px}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-tone-question h4{font-size:18px;line-height:1.05}
+      .yr-mag-paper [data-yr-current].yr-season-compact .yr-tone-question p{font-size:15px;line-height:1.2;margin-top:4px}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-tone-question h4{font-size:19px;line-height:1.04}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-package dd{line-height:1.23}
+      .yr-mag-paper [data-yr-current].yr-desk-compact .yr-case p{line-height:20px}
 
     `;
 

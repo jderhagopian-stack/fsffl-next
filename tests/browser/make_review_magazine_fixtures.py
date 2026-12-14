@@ -16,6 +16,8 @@ def fixture(year, count, weeks, stressful):
                 if stressful and r%3==0 else f"Franchise {r:02}")
         teams[r]=dict(id=str(r),name=name,weekly=[],wins=0,ties=0)
         names[str(r)]="Player "+str(r)
+        names[f"b{r}"]="Surging Starter "+str(r)
+        names[f"f{r}"]="Fading Starter "+str(r)
     rotation=list(teams)
     close=None
     for week in range(1,weeks+1):
@@ -31,7 +33,8 @@ def fixture(year, count, weeks, stressful):
             if a!=2:
                 opponents.update({1:2,2:1,a:b,b:a})
         weekly[str(week)]=[
-            dict(roster_id=r,starters=[str(r)],starters_points=[round(v/3,2)])
+            dict(roster_id=r,starters=[str(r),f"b{r}",f"f{r}"],
+                 starters_points=[round(v/3,2),6 if week<=weeks//2 else 16,17 if week<=weeks//2 else 8])
             for r,v in scores.items()]
         for rid,score in scores.items():
             op=opponents[rid]
