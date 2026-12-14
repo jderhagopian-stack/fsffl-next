@@ -591,7 +591,8 @@ async function loadWeeklyEdition() {
           () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, reportPdfAssetRevision);
         pdfButton.textContent = 'Save PDF';
         pdfButton.disabled = false;
-        await window.fsfflSaveWeeklyPdf(article, pdfButton);
+        await window.fsfflSaveWeeklyPdf(article, pdfButton, () => article.isConnected &&
+          fsfflReportState.kind === 'weekly' && state.context?.league_id === leagueId && reportPanel() === panel);
       } catch (error) {
         weeklyPdfScriptPromise = null;
         pdfButton.textContent = 'Retry PDF';
@@ -916,7 +917,8 @@ async function generateTradeEdition(archived=false){
           ()=>weeklyPdfScriptPromise,value=>weeklyPdfScriptPromise=value,reportPdfAssetRevision);
         pdfButton.textContent='Save PDF';
         pdfButton.disabled=false;
-        if(pdfButton.isConnected)await window.fsfflSaveTradePdf(article,pdfButton,annualStyle);
+        await window.fsfflSaveTradePdf(article, pdfButton, annualStyle, () => article.isConnected &&
+          fsfflReportState.kind === 'trades' && state.context?.league_id === league && reportPanel() === panel);
       }catch(error){
         weeklyPdfScriptPromise=null;
         pdfButton.textContent='Retry PDF';

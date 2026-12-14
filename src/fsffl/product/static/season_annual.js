@@ -756,9 +756,9 @@ ${issue.openingStories?.length>1?issue.openingStories.slice(1).map(story=>`<h4>$
             () => reviewScript, value => reviewScript = value, reportPdfAssetRevision)
             .catch(error => { reviewScript = null; throw error; })
         ]);
-        if (!current()) return;
         button.disabled = false;
         button.textContent = 'Save PDF';
+        if (!current()) return;
         await window.fsfflSaveReviewPdf(button, current, window.fsfflReviewLayout(article, issue));
       } catch {
         button.disabled = false;

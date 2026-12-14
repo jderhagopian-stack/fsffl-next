@@ -304,10 +304,10 @@
     const label = button.textContent;
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
-    status.className = 'weekly-date weekly-pdf-status';
+    status.className = filename ? 'sa-pdf-status weekly-pdf-status' : 'weekly-date weekly-pdf-status';
     status.style.textAlign = 'left';
     status.textContent = 'Preparing your PDF…';
-    button.parentElement.querySelector('.weekly-pdf-status')?.remove();
+    if (button.nextElementSibling?.matches('.weekly-pdf-status')) button.nextElementSibling.remove();
     button.after(status);
     let href, link, cancelled = false;
     const current = () => !cancelled && status.isConnected && (link || button).isConnected && active();
@@ -317,6 +317,11 @@
       if (href) URL.revokeObjectURL(href);
       if (link?.isConnected) link.replaceWith(button);
       status.remove();
+    };
+    const guard = event => {
+      if (current()) return;
+      event.preventDefault();
+      cleanup();
     };
     const observer = new MutationObserver(() => { if (!current()) cleanup(); });
     observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
@@ -333,12 +338,14 @@
       link.target = '_blank';
       link.rel = 'noopener';
       link.textContent = 'Open PDF';
+      link.addEventListener('click', guard);
       button.replaceWith(link);
       status.textContent = 'PDF ready. Open it to save or print.';
       if (filename) {
         status.textContent = 'On iPhone, open the PDF and choose Share → Save to Files. ';
         const download = document.createElement('a');
         download.href = href;
+        download.addEventListener('click', guard);
         download.download = filename;
         download.textContent = 'Download ' + filename;
         status.append(download);
@@ -354,10 +361,11 @@
     }
   }
 
-  window.fsfflSaveWeeklyPdf = (article, button) => savePdf(button, progress => buildPdf(article, progress), 'Weekly');
-  window.fsfflSaveTradePdf = (article, button, styles) =>
+  window.fsfflSaveWeeklyPdf = (article, button, active) =>
+    savePdf(button, progress => buildPdf(article, progress), 'Weekly', active);
+  window.fsfflSaveTradePdf = (article, button, styles, active) =>
     savePdf(button, progress => buildFixedPdf({styles:styles + annualPdfCss,
-      plan:doc => packAnnualPages(article, doc)}, progress), 'Trade Annual');
+      plan:doc => packAnnualPages(article, doc)}, progress), 'Trade Annual', active);
   window.fsfflSaveReviewPdf = (button, active, layout) =>
     savePdf(button, progress => buildFixedPdf(layout, progress), 'Year in Review', active, layout.title + '.pdf');
 })();
