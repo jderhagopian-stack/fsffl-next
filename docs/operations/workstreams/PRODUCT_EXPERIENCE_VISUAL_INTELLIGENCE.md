@@ -1,5 +1,11 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 14 · Year in Review PDF in draft
+
+[Draft PR #688](https://github.com/jderhagopian-stack/fsffl-next/pull/688) on `feature/year-in-review-pdf` starts at main `7212fc5c402f25d2d9f6d50e0c7f083a15c2b622` including #687. Implementation `537c97c65604a610a485b9dfd6c8d6584a85b776` captures the mounted review with edition-owned links, the existing browser renderer and a measured season-book layout. It adds no data requests, persistence or server code.
+
+[Sample, screenshots, manifests and timing](../../../artifacts/implementation/year_in_review_pdf/README.md) use synthetic editions only. The 38 focused report tests passed. Chromium verified the 15-page sample, two 36-page stress exports, wrong-season input, race, retry, navigation, viewer and download. The browser workflow checks Weekly, Trade Annual and Year in Review on both engines. Check the draft for final workflow status. Physical iPhone Safari and Files remain open for device verification. No merge or deploy authorized.
+
 ## December 14 · Published current-season outlook
 
 [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains implementation commit `27bb65a580ef7dc23fd1275d0e71919c72eb07a2` on `fix/published-current-season-outlook`. It starts at the verified private beta release `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e` (#686). Render reported that exact commit live on service `srv-dae6k7vqj5pc73af7bt0`. The review uses deterministic producer, API reader, optimizer and rendered component fixtures. There was no hosted review of the draft.
