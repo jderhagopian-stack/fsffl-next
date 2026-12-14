@@ -346,7 +346,7 @@
   }
 
   window.fsfflReviewLayout = (article, issue, annualStyles='') => {
-    const isMagazine = issue.editorial?.version === 'magazine-v1';
+    const isMagazine = ['magazine-v1','magazine-v2'].includes(issue.editorial?.version);
     const magazinePrint = `
       .yr-mag-paper .yr-section{border:0;padding:17px 0 0;background:transparent;color:inherit}
       .yr-mag-paper.yr-dark{background:#142f28;color:#fff8e7}

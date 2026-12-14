@@ -57,7 +57,7 @@ def fixture(year, count, weeks, stressful):
                transaction_id="a",type="trade",adds={"2":2},drops={"2":1}),
           dict(status="complete",status_updated=(dates[2]-timedelta(days=2)).timestamp()*1000,
                transaction_id="b",type="waiver",adds={"3":3},drops={})]
-    issue["editorial"]=composer(issue,dict(weeks=weekly,transactions=tape if stressful else None),games,names,dates)
+    issue["editorial"]=composer(issue,dict(weeks=weekly,rosters=[dict(roster_id=r) for r in teams],transactions=tape if stressful else None),games,names,dates)
     return issue
 
 

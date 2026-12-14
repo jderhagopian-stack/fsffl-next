@@ -615,9 +615,9 @@
     const nightly=(t,p)=>{
       const low=Math.min(0,...t.weekly,...e.median), high=Math.max(1,...teams.flatMap(u=>u.weekly)), y=v=>106-84*(v-low)/(high-low);
       const step=402/weeks;
-      const bars=t.weekly.map((v,k)=>`<rect x="${25+k*step}" y="${Math.min(y(0),y(v))}" width="${Math.max(2,step-5)}" height="${Math.abs(y(v)-y(0))}" fill="${k+1===p.definingGame.week?'#a96a34':'#477b66'}"><title>Week ${k+1}: ${num(v,2)} points</title></rect><text x="${25+k*step+(step-5)/2}" y="124" text-anchor="middle">${k+1}</text>`).join('');
+      const bars=t.weekly.map((v,k)=>`<rect x="${25+k*step}" y="${Math.min(y(0),y(v))}" width="${Math.max(2,step-5)}" height="${Math.abs(y(v)-y(0))}" fill="${k+1===(p.definingGame.week>weeks?t.best.week:p.definingGame.week)?'#a96a34':'#477b66'}"><title>Week ${k+1}: ${num(v,2)} points</title></rect><text x="${25+k*step+(step-5)/2}" y="124" text-anchor="middle">${k+1}</text>`).join('');
       const median=e.median.map((v,k)=>`${25+k*step+(step-5)/2},${y(v)}`).join(' ');
-      return `<figure class="yr-trend"><figcaption>Weekly scoring <span>Gold marks the featured week · line is league median</span></figcaption><svg viewBox="0 0 440 132" role="img" aria-label="Weekly scoring chart with league median" xmlns="http://www.w3.org/2000/svg"><line x1="20" x2="430" y1="${y(0)}" y2="${y(0)}" stroke="#8b9e93"></line>${bars}<polyline fill="none" stroke="#923b27" stroke-width="2" points="${median}"></polyline></svg><details class="yr-score-details"><summary>Weekly point totals</summary><ol>${t.weekly.map((v,k)=>`<li>W${k+1} · ${num(v,2)}</li>`).join('')}</ol></details></figure>`;
+      return `<figure class="yr-trend"><figcaption>Weekly scoring <span>Gold marks ${p.definingGame.week>weeks?'the regular-season high':'the featured week'} · line is league median</span></figcaption><svg viewBox="0 0 440 132" role="img" aria-label="Weekly scoring chart with league median" xmlns="http://www.w3.org/2000/svg"><line x1="20" x2="430" y1="${y(0)}" y2="${y(0)}" stroke="#8b9e93"></line>${bars}<polyline fill="none" stroke="#923b27" stroke-width="2" points="${median}"></polyline></svg><details class="yr-score-details"><summary>Weekly point totals</summary><ol>${t.weekly.map((v,k)=>`<li>W${k+1} · ${num(v,2)}</li>`).join('')}</ol></details></figure>`;
     };
     const cover=page(`${issue.season} / Year in Review`,'mast',`<h2>${esc(e.cover.title)}</h2><p class="yr-deck">${esc(e.cover.body)}</p>
       <figure class="yr-race"><figcaption>The scoring race <span>Cumulative points rank</span></figcaption><svg viewBox="0 0 456 96" role="img" aria-label="Changes in scoring rank across the regular season" xmlns="http://www.w3.org/2000/svg"><text x="0" y="13">1</text><text x="0" y="88">${teams.length}</text>${series}</svg><p><span>Week 1</span><span>Week ${weeks}</span></p></figure><nav class="yr-index" aria-label="Open a franchise file">${index.join('')}</nav>`);
@@ -636,7 +636,7 @@
     return cover+board+story+profiles+page('Back page / The league','index',`<h3>Find your franchise</h3><nav class="yr-index">${index.join('')}</nav><p class="yr-method">Lineup payoff counts only verified points in the starting lineup after an acquisition. A draft pick’s eventual value is not graded here. Missing archive evidence does not turn into a zero or a made-up story.</p>`);
   }
   function edition(issue){
-    if(issue.kind === 'review' && issue.editorial?.version === 'magazine-v1') return reviewMagazine(issue);
+    if(issue.kind === 'review' && ['magazine-v1','magazine-v2'].includes(issue.editorial?.version)) return reviewMagazine(issue);
     const pre=issue.kind==='preseason', history=issue.kind==='preseason-history', teams=issue.teams;
     const first=teams[0], tied=teams.filter(t=>pre?t.wins===first.wins:t.points===first.points);
     const headline=tied.length>1?(pre?'A tie atop the win projections':'A tie for the scoring crown'):

@@ -10,7 +10,7 @@ from tests.test_championship_magazine import finished
 def test_editorial_is_opt_in_and_reuses_verified_scorecards(finished):
     legacy = review_issue(finished)
     magazine = review_issue(finished, magazine=True)
-    assert magazine["editorial"]["version"] == "magazine-v1"
+    assert magazine["editorial"]["version"] == "magazine-v2"
     assert len(magazine["editorial"]["profiles"]) == len(legacy["teams"])
     assert len(magazine["editorial"]["median"]) == legacy["weeks"]
     assert {k:v for k,v in magazine.items() if k != "editorial"} == legacy
@@ -86,7 +86,12 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     year=int(finished["league"]["season"])
     league=dict(finished["league"],league_id="60",status="complete")
     final_week=review_issue(finished)["final"]["week"]
-    archive=dict(finished,league=league,transactions=[])
+    archive=deepcopy(dict(finished,league=league,transactions=[]))
+    # All teams need provable starter coverage before a completed file freezes.
+    for week,rows in archive["weeks"].items():
+        for r in rows:
+            r["starters"]=[f'archived-{r["roster_id"]}']
+            r["starters_points"]=[r["points"]]
     state=NS(league=NS(season=year,provider_refs=[NS(provider="sleeper",external_id="60")]),players=[])
     app=FastAPI()
     saved={}
@@ -102,8 +107,13 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     monkeypatch.setattr(routes,"_read_season",read)
     monkeypatch.setattr(routes,"_linked_league",lambda *_:league)
     monkeypatch.setattr(routes,"_review_kickoffs",lambda *_:{final_week:datetime(year,12,30,tzinfo=UTC)})
+    catalog=[]
+    def historic_sources():
+        catalog.append(True)
+        return {f"archived-{r['roster_id']}":dict(full_name="Retired Player "+str(r["roster_id"]))
+                for r in archive["rosters"]}
     routes.install_season_annuals(app,NS(get=lambda _:NS(league_state=state)),Store(),lambda:"test-account",
-                                  source_factory=lambda **_:object())
+                                  source_factory=lambda **_:NS(fetch_nfl_player_universe=historic_sources))
     c=TestClient(app)
     route=f"/api/reports/annual/review/{year}"
     original=c.post(route)
@@ -111,7 +121,102 @@ def test_magazine_archive_is_independent_and_warm_open_does_not_read_provider(fi
     assert "editorial" not in original.json()
     first=c.post(route+"?edition=magazine")
     assert first.status_code==200
-    assert first.json()["editorial"]["version"]=="magazine-v1"
+    assert first.json()["editorial"]["version"]=="magazine-v2"
     assert c.post(route).json()==original.json()
     assert c.post(route+"?edition=magazine").json()==first.json()
     assert calls==[False,True]
+    assert len(catalog)==1
+    editor=first.json()["editorial"]
+    assert editor["transactionCoverage"]=="empty"
+    assert editor["starterCoverage"]==editor["identityCoverage"]=="verified"
+    assert all(p["mvp"]["name"].startswith("Retired Player") for p in editor["profiles"].values())
+
+
+def test_catalogue_resolves_exact_retired_id_and_rejects_conflicting_provider_ref(finished):
+    from types import SimpleNamespace as NS
+    from fsffl.product.year_in_review import review_player_names,review_starter_ids
+
+    ids=sorted(review_starter_ids(finished,1))
+    assert len(ids)>=2
+    exact, conflict=ids[:2]
+    source=NS(fetch_nfl_player_universe=lambda: {
+        exact:dict(full_name="Archive-only starter",player_id=exact),
+        conflict:dict(full_name="Wrong player",player_id="someone-else")})
+    resolved=review_player_names(source,finished,1,{})
+    assert resolved[exact]=="Archive-only starter"
+    assert conflict not in resolved
+
+
+def test_unresolved_historical_identity_prevents_freezing_after_valid_transaction_archive(finished,monkeypatch):
+    from types import SimpleNamespace as NS
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from fsffl.product import season_annuals as routes
+    year=int(finished["league"]["season"])
+    league=finished["league"]
+    state=NS(league=NS(season=year,provider_refs=[NS(provider="sleeper",external_id=league["league_id"])]),players=[])
+    app=FastAPI()
+    saved=[]
+    class Store:
+        def get_reusable_artifact(self,key): return None
+        def put_immutable_artifact(self,record): saved.append(record);return record
+    empty=deepcopy(finished)
+    empty["transactions"]=[]
+    monkeypatch.setattr(routes,"_read_season",lambda *a,**kw:empty)
+    monkeypatch.setattr(routes,"_linked_league",lambda *_:league)
+    monkeypatch.setattr(routes,"_review_kickoffs",lambda *_:{review_issue(finished)["final"]["week"]:datetime(year,12,31,tzinfo=UTC)})
+    routes.install_season_annuals(app,NS(get=lambda _:NS(league_state=state)),Store(),lambda:"verified-user",
+                                  source_factory=lambda **_:NS(fetch_nfl_player_universe=lambda:{}))
+    res=TestClient(app).post(f"/api/reports/annual/review/{year}?edition=magazine")
+    assert res.status_code==200
+    assert res.json()["editorial"]["transactionCoverage"]=="empty"
+    assert res.json()["editorial"]["identityCoverage"]=="partial"
+    assert saved==[]
+
+
+def test_move_can_lead_the_cover_and_bracket_win_can_beat_the_scoring_high():
+    from types import SimpleNamespace as NS
+    from fsffl.product.year_in_review import compose_review
+    # Two independently verified rounds as handed to the producer by the
+    # existing bracket authority. Team's weekly high is 170; its upset is 102.
+    dates=stamps()
+    dates[6]=dates[5]+timedelta(days=7)
+    names={"x":"Archive-only player"}
+    def game(week,opp,pts,others):
+        return dict(week=week,opponent=opp,points=pts,opposingPoints=others,won=pts>others,tied=pts==others)
+    north=[game(1,"South",170,150),game(2,"West",90,157),game(3,"South",100,149)]
+    south=[game(1,"North",150,170),game(2,"North",150,90),game(3,"North",149,100)]
+    west=[game(1,"North",130,170),game(2,"North",157,90),game(3,"North",158,100)]
+    teams=[]
+    for rid, label, tape in (("1","North",north),("2","South",south),("3","West",west)):
+        teams.append(dict(id=rid,name=label,weekly=[g["points"] for g in tape],wins=sum(g["won"] for g in tape),
+                          ties=0,points=sum(g["points"] for g in tape),allPlay=1.5,record="1–2",
+                          best=max(tape,key=lambda g:g["points"]),loss=None))
+    teams.sort(key=lambda t:-t["points"])
+    path=[NS(week=4,left="1",right="2",winner="1",loser="2",left_points=102.,right_points=95.),
+          NS(week=5,left="1",right="3",winner="1",loser="3",left_points=140.,right_points=129.)]
+    issue=dict(teams=teams,weeks=3,final=dict(week=5),closest=None)
+    season=dict(rosters=[dict(roster_id=i) for i in (1,2,3)],weeks={
+        str(w):[dict(roster_id=1,starters=["x"],starters_points=[p])] for w,p in ((1,0),(2,17),(3,19),(4,26),(5,33))},
+        transactions=[tx("chapter",dates[2]-timedelta(days=1),{"x":1},{"x":2})])
+    g={"1":north,"2":south,"3":west}
+    result=compose_review(issue,season,g,names,dates,path=path)
+    assert result["cover"]["kind"]=="move_led" and result["cover"]["points"]==59
+    assert result["profiles"]["1"]["definingGame"]["week"]==5
+    assert result["profiles"]["2"]["definingGame"]["week"]==4
+    draft=compose_review(issue,season,g,names,dates,path=())
+    assert draft["cover"]["kind"]!="move_led"
+    assert draft["profiles"]["1"]["definingGame"]["week"]==1
+
+
+def test_archived_sleeper_dates_give_conservative_same_day_cutoff():
+    from types import SimpleNamespace as NS
+    from fsffl.product.season_annuals import _review_kickoffs
+    raw=[dict(week=1,date="2025-09-07"),dict(week=1,date="2025-09-04"),
+         dict(week=2,date="2025-09-11"),dict(week=3,date="2025-09-11")]
+    k=_review_kickoffs(NS(fetch_nfl_regular_season_schedule=lambda **_:raw),2025)
+    assert k=={1:datetime(2025,9,4,tzinfo=UTC),2:datetime(2025,9,11,tzinfo=UTC)}
+    same_day=tx("not attributed",k[1]+timedelta(hours=1),{"p":1},{"p":2})
+    moves,_=_decision_candidates([(k[1]+timedelta(hours=1),same_day)],
+                                {1:[(1,"p",60.0)]},k,{"p":"Player"},{1:"North",2:"South"})
+    assert not moves

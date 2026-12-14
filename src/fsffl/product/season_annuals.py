@@ -1,6 +1,6 @@
 """Season publications assembled from frozen preseason evidence or completed games."""
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 from dataclasses import replace
 
 from fastapi import Depends, HTTPException
@@ -24,7 +24,7 @@ from .league_atlas_preseason import read_preseason_baseline
 from .periodical_stories import scorecard_story
 from .report_storylines import almanac_question, narrative_bank, render_story, roster_decision, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
-from .year_in_review import EDITORIAL_VERSION, compose_review
+from .year_in_review import EDITORIAL_VERSION, compose_review, review_player_names
 
 
 def preseason_issue(baseline, labels, views):
@@ -232,28 +232,33 @@ def review_issue(season, *, magazine=False, names=None, kickoffs=None):
             against=f"{g['opposingPoints']:.2f}",week=g["week"])
     issue = dict(kind="review",closest=closest,hardLuck=hard_luck,season=int(season["league"]["season"]),weeks=end,teams=rows,final=final)
     if magazine and final:
-        issue["editorial"] = compose_review(issue, season, team_games, names or {}, kickoffs or {})
+        issue["editorial"] = compose_review(issue, season, team_games, names or {}, kickoffs or {}, path=path)
     return issue
 
 
 def _review_kickoffs(source, year):
-    """One schedule read, shared by all the move receipts in the edition."""
+    """Conservative week boundaries from the existing dated NFL schedule."""
     weeks = {}
     try:
-        for row in source.fetch_nfl_regular_season_schedule(season=year):
+        rows = source.fetch_nfl_regular_season_schedule(season=year)
+        for row in rows:
             week = int(row["week"])
-            kickoff, _ = _schedule_coordinate(row)
-            # Date-only rows cannot prove the bounds of a player stint.
-            # Skip the week rather than inventing a kickoff.
-            if not kickoff:
-                weeks[week] = None
-            elif week not in weeks:
-                weeks[week] = kickoff
-            elif weeks[week] is not None:
-                weeks[week] = min(weeks[week], kickoff)
+            if not 1 <= week <= 18:
+                return {}
+            kickoff, day = _schedule_coordinate(row)
+            # Sleeper provides dates, not times, for some historical seasons.
+            # Do not credit acquisitions that closed on the first game date.
+            # Use a conservative late bound when proving week separation.
+            earliest = kickoff or datetime.combine(day, time.min, UTC)
+            latest = (kickoff or datetime.combine(day, time.min, UTC)) + timedelta(days=1)
+            weeks.setdefault(week, []).append((earliest, latest))
     except (AttributeError, OSError, ValueError, TypeError, KeyError):
         return {}
-    return {week:stamp for week,stamp in weeks.items() if stamp is not None}
+    first = {w:min(q[0] for q in rows) for w,rows in weeks.items()}
+    last = {w:max(q[1] for q in rows) for w,rows in weeks.items()}
+    # If dates overlap or the previous week is missing, the start is not
+    # a reliable cutoff for a prior week's stint. Omit rather than guess.
+    return {w:stamp for w,stamp in first.items() if w==1 or w-1 in last and last[w-1] <= stamp}
 
 
 def offseason_deals(source, league, cutoff, names, *, ledger=False):
@@ -441,9 +446,16 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
                 raw = _read_season(source,league,scoreboard="full",transactions=magazine and complete)
                 names = {ref.external_id:player.full_name for player in getattr(state,"players",())
                          for ref in player.provider_refs if ref.provider=="sleeper"} if magazine else {}
+                if magazine and complete:
+                    names = review_player_names(source,raw,playoff_rules(league).round_weeks[0]-1,names)
                 kickoffs = _review_kickoffs(source,year) if magazine and raw["transactions"] is not None else {}
                 issue = review_issue(raw, magazine=magazine and complete, names=names, kickoffs=kickoffs)
-                archive_ready = not magazine or issue.get("editorial",{}).get("transactionCoverage") == "verified"
+                editor = issue.get("editorial",{})
+                archive_ready = not magazine or (
+                    editor.get("starterCoverage") == editor.get("identityCoverage") == "verified" and
+                    (editor.get("transactionCoverage") == "empty" or
+                     editor.get("transactionCoverage") == editor.get("kickoffCoverage") == "verified")
+                )
                 if issue["final"] and persistence and archive_ready:
                     return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,datetime.now(UTC))).payload)
                 return issue

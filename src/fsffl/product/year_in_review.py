@@ -10,7 +10,7 @@ from math import isfinite
 from statistics import median
 
 
-EDITORIAL_VERSION = "magazine-v1"
+EDITORIAL_VERSION = "magazine-v2"
 _ALLOWED = {"trade", "waiver", "free_agent"}
 
 
@@ -92,6 +92,52 @@ def _game_card(game):
                 f"{_points(game['opposingPoints'])}.", week=game["week"], margin=diff)
 
 
+def review_starter_ids(season, end):
+    """Exact Sleeper IDs from complete starter boxes, including the postseason."""
+    players = set()
+    for rid in (row["roster_id"] for row in season["rosters"]):
+        tape = _starter_tape(season, rid, end)
+        if tape:
+            players.update(p for _, p, _ in tape)
+        # Only factual playoff starts are used later, but this union avoids
+        # dropping a newly relevant archived player from the name resolver.
+        for w, boxes in season.get("weeks", {}).items():
+            if int(w) <= end:
+                continue
+            for box in boxes:
+                if box.get("roster_id") == rid:
+                    starters = box.get("starters")
+                    if isinstance(starters, list):
+                        players.update(p for p in starters if isinstance(p, str) and p not in ("0",""))
+    return players
+
+
+def review_player_names(source, season, end, known):
+    """One cold exact-ID publisher lookup only if an archived starter is unresolved."""
+    wanted = review_starter_ids(season, end)
+    names = {pid: name for pid, name in known.items() if isinstance(name,str) and name.strip()}
+    missing = wanted - names.keys()
+    if not missing:
+        return names
+    try:
+        directory = source.fetch_nfl_player_universe()
+    except (AttributeError, OSError, TypeError, ValueError, KeyError):
+        return names
+    if not isinstance(directory, dict):
+        return names
+    for pid in missing:
+        row = directory.get(pid)
+        if not isinstance(row, dict) or str(row.get("player_id", pid)) != pid:
+            continue
+        name = row.get("full_name")
+        if not isinstance(name,str) or not name.strip():
+            name = " ".join(part.strip() for key in ("first_name","last_name")
+                            if isinstance((part := row.get(key)),str) and part.strip())
+        if name.strip():
+            names[pid] = name.strip()
+    return names
+
+
 def _decision_candidates(archive, starts, kickoffs, names, labels):
     hits, outgoing, all_ends = defaultdict(list), defaultdict(list), defaultdict(list)
     for closed, row in archive or ():
@@ -138,7 +184,91 @@ def _decision_candidates(archive, starts, kickoffs, names, labels):
     return hits, outgoing
 
 
-def compose_review(issue, season, games_by_team, names, kickoffs):
+def _playoff_cards(path, teams):
+    """Use only the score-verified championship path; no consolation fixtures."""
+    ranked = {t["id"]: t for t in teams}
+    events = defaultdict(list)
+    for index, g in enumerate(path):
+        winner, loser = ranked.get(g.winner), ranked.get(g.loser)
+        if not winner or not loser:
+            continue
+        last = index == len(path)-1
+        w_record = winner["wins"] + .5*winner["ties"]
+        l_record = loser["wins"] + .5*loser["ties"]
+        upset = l_record-w_record
+        score = f"{_points(max(g.left_points,g.right_points))} to {_points(min(g.left_points,g.right_points))}"
+        win = card("playoff_consequence", f"{winner['name']} {'won the title' if last else 'advanced'}",
+                   f"{winner['name']} beat {loser['name']} {score} in Week {g.week}."
+                   + (f" {loser['name']} had the better regular-season record ({loser['record']} to {winner['record']})." if upset>0 else ""),
+                   week=g.week, playoff=True, won=True)
+        loss = card("playoff_consequence", f"{loser['name']}’s playoff run ended",
+                    f"{winner['name']} beat {loser['name']} {score} in Week {g.week}"
+                    + (" to win the title." if last else " and advanced."),
+                    week=g.week, playoff=True, won=False)
+        # Spotlight a notable upset before a higher-scoring rubber score;
+        # everyone on the official bracket still gets a real consequence.
+        events[g.winner].append(((3 if upset>=2 else 2 if last else 1, upset, g.week), win))
+        events[g.loser].append(((2 if last else 1,0,g.week), loss))
+    return {tid:max(items,key=lambda z:z[0])[1] for tid,items in events.items()}
+
+
+def _move_cover(archive, raw, path, teams, names, kickoffs):
+    """Find sustained, high-leverage playoff scoring from a dated move."""
+    if not archive or not path:
+        return None
+    labels={int(team["id"]):team["name"] for team in teams}
+    starts={}
+    windows=defaultdict(list)
+    for at,row in archive:
+        for pid,rid in (row.get("drops") or {}).items():
+            windows[rid,pid].append(at)
+    for game in path:
+        if game.week not in kickoffs:
+            continue
+        for r in (int(game.left),int(game.right)):
+            box=next((x for x in raw["weeks"].get(str(game.week),[]) if x.get("roster_id")==r),None)
+            if not box:
+                continue
+            ids,pts=box.get("starters"),box.get("starters_points")
+            if not isinstance(ids,list) or not isinstance(pts,list) or len(ids)!=len(pts):
+                continue
+            score=game.left_points if int(game.left)==r else game.right_points
+            for pid,value in zip(ids,pts):
+                if isinstance(pid,str) and ids.count(pid)==1 and _number(value) and value>0:
+                    starts.setdefault((r,pid),[]).append((game.week,value,score,r==int(game.winner)))
+    # Require the archive to precede at least two meaningful winning rounds.
+    # Points are contribution, not an estimate of what the team would score
+    # without the trade. Do not count the same player twice across stints.
+    candidates=[]
+    for at,row in archive:
+        if row.get("type") not in _ALLOWED or not kickoffs.get(1) or at < kickoffs[1]:
+            continue
+        for pid,r in (row.get("adds") or {}).items():
+            if pid not in names or r not in labels:
+                continue
+            depart=next((x for x in windows[r,pid] if x>at),None)
+            games=[q for q in starts.get((r,pid),[]) if q[3] and at<kickoffs[q[0]]
+                   and (depart is None or (q[0]+1 in kickoffs and depart>kickoffs[q[0]+1]))]
+            if len(games)<2:
+                continue
+            cat="trade" if row["type"]=="trade" else "pickup"
+            total=round(sum(q[1] for q in games),2)
+            combined=sum(q[2] for q in games)
+            biggest=max(games,key=lambda q:q[1])
+            if combined<=0 or total<40 or total/combined<.15 or biggest[2]<=0 or biggest[1]/biggest[2]<.22:
+                continue
+            candidates.append((total,biggest[1]/biggest[2],str(row["transaction_id"]),r,pid,cat,at,games,biggest))
+    if not candidates:
+        return None
+    total,_,receipt,r,pid,cat,at,games,biggest=max(candidates,key=lambda z:z[:4])
+    name,team=names[pid],labels[r]
+    return card("move_led", f"The {cat} that showed up in the playoffs",
+                f"{team} brought in {name} on {at.date().isoformat()}. {name} scored {_points(total)} "
+                f"across {len(games)} playoff wins, including {_points(biggest[1])} in Week {biggest[0]}.",
+                receipt=receipt,week=biggest[0],team=team,points=total)
+
+
+def compose_review(issue, season, games_by_team, names, kickoffs, *, path=()):
     """Build a versioned view model; absent evidence removes only its story."""
     end = issue["weeks"]
     teams = issue["teams"]
@@ -147,6 +277,8 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
         raise ValueError("At least two verified franchises are needed.")
     starts = {r: _starter_tape(season,r,end) for r in ids}
     archive = _archives(season, ids, kickoffs.get(issue["final"]["week"]) if issue["final"] else None)
+    playoff = _playoff_cards(path, teams)
+    move_cover = _move_cover(archive, season, path, teams, names, kickoffs)
     moves, outgoing = _decision_candidates(archive, starts, kickoffs, names, {int(t["id"]):t["name"] for t in teams})
     tied_front = [t for t in teams if abs(t["points"]-teams[0]["points"]) <= 0.01]
     swing = max(teams, key=lambda t: (abs(t["wins"] + .5*t["ties"] - t["allPlay"]), t["points"]))
@@ -156,10 +288,13 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
     # Cover and feature have different jobs. Rank evidence, then let each
     # family bring its own headline and explanation rather than switching
     # the team name in a fixed champion-first slot.
-    if close and close["margin"] <= .05 and abs(gap) < max(1.5, end*.23):
-        tight = sorted((g["week"], t["name"], g["opponent"]) for t in teams
-                       for g in games_by_team[t["id"]]
-                       if g["won"] and round(g["points"]-g["opposingPoints"],2)==close["margin"])
+    tight = sorted((g["week"], t["name"], g["opponent"]) for t in teams
+                   for g in games_by_team[t["id"]]
+                   if close and g["won"] and round(g["points"]-g["opposingPoints"],2)==close["margin"])
+    paired_finish = len(tight)>=2 and len({name for _,winner,loser in tight[:2] for name in (winner,loser)})>=3
+    if move_cover and not (close and close["margin"]<=.05 and paired_finish):
+        cover = move_cover
+    elif close and close["margin"] <= .05 and (paired_finish or abs(gap) < max(1.5, end*.23)):
         if len(tight) >= 2:
             w1,t1,o1=tight[0]
             w2,t2,o2=tight[1]
@@ -218,9 +353,16 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
                                 f"the largest week-to-week scoring lift outside the other featured Sundays.",
                                 week=week))
     moments.sort(key=lambda m: m["week"])
-    maxmove = max([(m["points"],m["starts"],r,m) for r,v in moves.items() for m in v],
+    maxmove = max([(m["points"],m["starts"],r,m) for r,v in moves.items() for m in v
+                    if m["receipt"] != cover.get("receipt")],
                   default=None,key=lambda z:(z[0],z[1],z[2],z[3]["receipt"]))
-    if maxmove and maxmove[0] > 0:
+    if cover["kind"] == "move_led":
+        feature=card("field_reaction", "What else was happening around the league",
+                     f"{high['name']} posted the regular-season high of {_points(high['best']['points'])} in Week {high['best']['week']}. "
+                     f"{swing['name']} had the largest gap between real and schedule-neutral wins ({_points(abs(gap))}).")
+    elif move_cover:
+        feature=dict(move_cover, kind="roster_desk")
+    elif maxmove and maxmove[0] > 0:
         _,_,rid,story=maxmove
         owner=next(t["name"] for t in teams if int(t["id"]) == rid)
         feature=card("roster_desk", f"A move that reached {owner}’s lineup",
@@ -307,7 +449,12 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
                 mvp=dict(name=names[pid],points=round(mvps[pid][0],2),starts=mvps[pid][1])
         alternatives=[g for g in games if not near or g["week"] != near["week"]]
         chosen=max(alternatives,key=lambda g:g["points"],default=team["best"])
-        profiles[tid]=dict(headline=headline,standfirst=right,definingGame=_game_card(chosen),desk=desk,mvp=mvp,question=next_q)
+        profiles[tid]=dict(headline=headline,standfirst=right,definingGame=playoff.get(tid) or _game_card(chosen),desk=desk,mvp=mvp,question=next_q)
     return dict(version=EDITORIAL_VERSION,cover=cover,feature=feature,moments=moments,profiles=profiles,
                 median=[round(median(t["weekly"][i] for t in teams), 2) for i in range(end)],
-                transactionCoverage="verified" if archive is not None else "unavailable")
+                transactionCoverage=("unavailable" if archive is None else "empty"
+                                     if not any(row["type"] in _ALLOWED for _,row in archive) else "verified"),
+                starterCoverage="verified" if all(starts.values()) else "partial",
+                identityCoverage="verified" if review_starter_ids(season,end) <= names.keys() else "partial",
+                kickoffCoverage="verified" if all(w in kickoffs for w in range(1,issue["final"]["week"]+1))
+                                else "partial")
