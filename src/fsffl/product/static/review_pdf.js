@@ -68,12 +68,17 @@
 
   function validate(page) {
     const box = page.getBoundingClientRect();
-    if (!fits(page) || !page.querySelector('main').childElementCount ||
-        [...page.querySelectorAll('*')].some(node => {
-          const rect = node.getBoundingClientRect();
-          return rect.left < box.left + 39 || rect.right > box.right - 39 ||
-            (node.clientWidth && node.scrollWidth > node.clientWidth + 1);
-        })) throw Error('Review page exceeds its safe area');
+    const unsafe = [...page.querySelectorAll('*')].find(node => {
+      const rect = node.getBoundingClientRect();
+      // SVG <title> and hidden optional copy have no rendered box.
+      if (!rect.width && !rect.height) return false;
+      return rect.left < box.left + 39 || rect.right > box.right - 39 ||
+        (!node.ownerSVGElement && node.clientWidth && node.scrollWidth > node.clientWidth + 1);
+    });
+    if (!fits(page) || !page.querySelector('main').childElementCount || unsafe)
+      throw Error('Review page exceeds its safe area' +
+        (unsafe ? ': ' + unsafe.tagName + ' ' + (typeof unsafe.className === 'string' ? unsafe.className : '') : ''));
+
   }
 
   function planReview(source, issue, doc) {
@@ -255,15 +260,118 @@
     return pages;
   }
 
-  window.fsfflReviewLayout = (article, issue) => {
+  function planMagazine(source, issue, doc) {
+    const pages = [];
+    const el = (tag, cls='', text=null) => {
+      const node=doc.createElement(tag);
+      if(cls) node.className=cls;
+      if(text != null) node.textContent=text;
+      return node;
+    };
+    const copy = n => doc.importNode(n,true);
+    const newPage = (section, kind) => {
+      const p=el('article','yr yr-mag-paper'+(kind==='mast'?' yr-dark':''));
+      const header=el('header','','FSFFL NEXT');
+      header.append(el('span','',section));
+      const main=el('main','yr-section yr-'+kind);
+      p.append(header,main,el('footer','',issue.season+'  /  Year in Review'));
+      doc.body.replaceChildren(p);
+      pages.push(p);
+      return main;
+    };
+    const add = (parent,node) => {
+      const present=parent.closest('.yr');
+      parent.append(node);
+      if(fits(present)) return true;
+      node.remove();
+      return false;
+    };
+    const must = (parent,node) => {
+      if(!add(parent,node)) throw Error('Magazine block exceeds fixed page');
+    };
+    const sections = [...source.querySelectorAll(':scope > [data-yr-section]')];
+    if(sections.filter(s=>s.dataset.yrSection==='team').length!==issue.teams.length ||
+       sections.filter(s=>s.dataset.yrSection==='desk').length!==issue.teams.length)
+      throw Error('Incomplete magazine franchise files');
+    for(const section of sections) {
+      const kind=section.dataset.yrSection;
+      const topic=section.querySelector('.yr-kicker').textContent;
+      const nodes=[...section.children].filter(n=>!n.matches('.yr-kicker'));
+      let body=newPage(topic,kind);
+      const next=()=>{
+        body=newPage(topic+' / Continued',kind);
+        if(kind==='desk'||kind==='team') {
+          const name=section.querySelector('.yr-desk-name,.yr-teamhead > p').textContent;
+          must(body,el('h3','',name));
+        }
+      };
+      for(const src of nodes) {
+        if(src.matches('.yr-tally,.yr-index')) {
+          const rows=[...src.children];
+          const table=src.matches('.yr-tally');
+          const rowSet=()=>{
+            const group=el(src.tagName.toLowerCase(),src.className);
+            if(table) group.append(copy(rows[0]));
+            must(body,group);
+            return group;
+          };
+          let group=rowSet(), count=0;
+          for(const row of rows.slice(table?1:0)){
+            const item=copy(row);
+            for(const a of [item,...item.querySelectorAll('a')]) a.removeAttribute('href');
+            if(!add(group,item)) {
+              if(!count) throw Error('A magazine row does not fit');
+              next();group=rowSet();count=0;must(group,item);
+            }
+            count++;
+          }
+        } else {
+          const item=copy(src);
+          for(const id of [item,...item.querySelectorAll('[id]')]) id.removeAttribute('id');
+          if(item.matches('.yr-trend')){
+            const values = item.querySelector('details ol');
+            if(values) item.append(values);
+            item.querySelector('details')?.remove();
+          }
+          if(!add(body,item)){next();must(body,item);}
+        }
+      }
+    }
+    pages.forEach((p,i)=>{
+      p.querySelector('footer').append(el('span','',(i+1)+'  /  '+pages.length));
+      doc.body.replaceChildren(p);
+      validate(p);
+    });
+    return pages;
+  }
+
+  window.fsfflReviewLayout = (article, issue, annualStyles='') => {
+    const isMagazine = issue.editorial?.version === 'magazine-v1';
+    const magazinePrint = `
+      .yr-mag-paper .yr-section{border:0;padding:17px 0 0;background:transparent;color:inherit}
+      .yr-mag-paper.yr-dark{background:#142f28;color:#fff8e7}
+      .yr-mag-paper .yr-section h2{font-size:64px;line-height:1.02;letter-spacing:-2px}
+      .yr-mag-paper .yr-section h3{font-size:34px;margin-bottom:10px}
+      .yr-mag-paper .yr-section h4{font-size:22px;margin-bottom:6px}
+      .yr-mag-paper .yr-index{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .yr-mag-paper .yr-index a{font-size:14px;line-height:19px;padding:6px}
+      .yr-mag-paper .yr-index a span{font-size:12px}
+      .yr-mag-paper .yr-standing{font-size:15px}
+      .yr-mag-paper .yr-case p{font-size:17px;line-height:22px}
+      .yr-mag-paper .yr-trend svg{max-height:174px}
+      .yr-mag-paper .yr-race svg{max-height:142px}
+      .yr-mag-paper .yr-trend ol{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;font:12px/18px Arial}
+      .yr-mag-paper .yr-trend ol li{text-align:center}
+    `;
+
     if (!/^\d{4}$/.test(String(issue.season))) throw Error('Invalid review season');
-    return {title:'FSFFL NEXT - Year in Review ' + issue.season, styles, validate,
+    return {title:'FSFFL NEXT - Year in Review ' + issue.season, styles: isMagazine ? annualStyles + styles + magazinePrint : styles, validate,
       async plan(doc) {
         const source = doc.importNode(article, true);
         doc.body.append(source);
         await Promise.all([...source.querySelectorAll('img')].map(img => img.decode()));
         await doc.fonts.ready;
-        return planReview(source, issue, doc);
+        return isMagazine ? planMagazine(source, issue, doc) : planReview(source, issue, doc);
       }};
   };
 })();

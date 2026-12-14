@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel
 
 from fsffl.analytics.team import TeamAnalyticsView
+from fsffl.forecast.late_start_snapshot import _schedule_coordinate
 from fsffl.team_utility.utility import CalculatedCompetitiveState
 
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint
@@ -23,6 +24,7 @@ from .league_atlas_preseason import read_preseason_baseline
 from .periodical_stories import scorecard_story
 from .report_storylines import almanac_question, narrative_bank, render_story, roster_decision, trailing_wins, winning_run
 from .trade_report_names import franchise_labels
+from .year_in_review import EDITORIAL_VERSION, compose_review
 
 
 def preseason_issue(baseline, labels, views):
@@ -184,13 +186,14 @@ def add_schedule(issue, opening_state, league_id, year, stamp, labels):
             slots={r.slot.value:r.count for r in rules.lineup},games=games)
 
 
-def review_issue(season):
+def review_issue(season, *, magazine=False, names=None, kickoffs=None):
     rules = playoff_rules(season["league"])
     end = rules.round_weeks[0]-1
     labels = franchise_labels(season["users"], _owners(season), [r["roster_id"] for r in season["rosters"]])
     rows = []
     closest = None
     used_headlines = set()
+    team_games = {}
     for rid, name in labels.items():
         games, totals = _regular_season(season, rid, end)
         for game in games:
@@ -198,6 +201,8 @@ def review_issue(season):
             margin = round(game["points"] - game["opposingPoints"],2)
             if margin > 0 and (closest is None or margin < closest["margin"]):
                 closest = dict(team=name, margin=margin, **game)
+        if magazine:
+            team_games[str(rid)] = games
         wins = sum(g["won"] for g in games)
         ties = sum(g["tied"] for g in games)
         best = max(games, key=lambda g:g["points"])
@@ -225,7 +230,30 @@ def review_issue(season):
         hard_luck = render_story(narrative_bank(),"seasonHighLosingScore",season["league"]["league_id"],
             team=team["name"],opponent=g["opponent"],points=f"{g['points']:.2f}",
             against=f"{g['opposingPoints']:.2f}",week=g["week"])
-    return dict(kind="review",closest=closest,hardLuck=hard_luck,season=int(season["league"]["season"]),weeks=end,teams=rows,final=final)
+    issue = dict(kind="review",closest=closest,hardLuck=hard_luck,season=int(season["league"]["season"]),weeks=end,teams=rows,final=final)
+    if magazine and final:
+        issue["editorial"] = compose_review(issue, season, team_games, names or {}, kickoffs or {})
+    return issue
+
+
+def _review_kickoffs(source, year):
+    """One schedule read, shared by all the move receipts in the edition."""
+    weeks = {}
+    try:
+        for row in source.fetch_nfl_regular_season_schedule(season=year):
+            week = int(row["week"])
+            kickoff, _ = _schedule_coordinate(row)
+            # Date-only rows cannot prove the bounds of a player stint.
+            # Skip the week rather than inventing a kickoff.
+            if not kickoff:
+                weeks[week] = None
+            elif week not in weeks:
+                weeks[week] = kickoff
+            elif weeks[week] is not None:
+                weeks[week] = min(weeks[week], kickoff)
+    except (AttributeError, OSError, ValueError, TypeError, KeyError):
+        return {}
+    return {week:stamp for week,stamp in weeks.items() if stamp is not None}
 
 
 def offseason_deals(source, league, cutoff, names, *, ledger=False):
@@ -311,13 +339,16 @@ def opening_inventory(state, league_id, season, cutoff, labels):
 
 def install_season_annuals(app,store,persistence,require_user,source_factory=SleeperLiveSource, *, snapshot_store=None):
     @app.post("/api/reports/annual/{kind}/{year}")
-    def generate(kind: str,year: int,user_id: str=Depends(require_user)):
-        issue = load_issue(kind, year, user_id)
+    def generate(kind: str,year: int,user_id: str=Depends(require_user),edition: str="archive"):
+        if edition not in ("archive", "magazine") or (kind != "review" and edition != "archive"):
+            raise HTTPException(404,"Choose an available annual edition.")
+        issue = load_issue(kind, year, user_id, magazine=edition=="magazine")
         if kind == "preseason" and issue.get("chapters"):
             return dict(issue, openingStories=opening_stories(issue), franchiseIdentities=franchise_identities(issue))
         return issue
 
-    def load_issue(kind, year, user_id):
+    def load_issue(kind, year, user_id, *, magazine=False):
+        version = EDITORIAL_VERSION if magazine else "v1"
         runtime = store.get(user_id)
         state = runtime.league_state
         if not state or kind not in ("preseason","review"):
@@ -369,7 +400,7 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             known = active if year == state.league.season else (link.payload.get("leagueId") if link else None)
             if known and kind == "review" and persistence:
                 retained = persistence.get_reusable_artifact(ArtifactKey("season_annual_review", "account_league_season",
-                    canonical_fingerprint(user_id,known,year), "completed", "v1"))
+                    canonical_fingerprint(user_id,known,year), "completed", version))
                 if retained:
                     return dict(retained.payload)
             # A later frozen preseason publication supersedes a historical preview.
@@ -401,13 +432,19 @@ def install_season_annuals(app,store,persistence,require_user,source_factory=Sle
             if persistence and active != lid and not link:
                 persistence.put_immutable_artifact(ReusableArtifactRecord(link_key, {"leagueId":lid}, datetime.now(UTC)))
             scope = canonical_fingerprint(user_id,lid,year)
-            key = ArtifactKey("season_annual_"+kind,"account_league_season",scope,"completed","v1")
+            key = ArtifactKey("season_annual_"+kind,"account_league_season",scope,"completed",version)
             if kind=="review":
                 saved = persistence.get_reusable_artifact(key) if persistence else None
                 if saved:
                     return dict(saved.payload)
-                issue = review_issue(_read_season(source,league,scoreboard="full",transactions=False))
-                if issue["final"] and persistence:
+                complete = league.get("status") == "complete"
+                raw = _read_season(source,league,scoreboard="full",transactions=magazine and complete)
+                names = {ref.external_id:player.full_name for player in getattr(state,"players",())
+                         for ref in player.provider_refs if ref.provider=="sleeper"} if magazine else {}
+                kickoffs = _review_kickoffs(source,year) if magazine and raw["transactions"] is not None else {}
+                issue = review_issue(raw, magazine=magazine and complete, names=names, kickoffs=kickoffs)
+                archive_ready = not magazine or issue.get("editorial",{}).get("transactionCoverage") == "verified"
+                if issue["final"] and persistence and archive_ready:
                     return dict(persistence.put_immutable_artifact(ReusableArtifactRecord(key,issue,datetime.now(UTC))).payload)
                 return issue
             canonical = state.league.league_id if lid==active else f"sleeper:{lid}"

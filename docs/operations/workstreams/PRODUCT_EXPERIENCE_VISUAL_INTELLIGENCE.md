@@ -1,5 +1,12 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 14 · Adaptive Year in Review magazine (draft, no release)
+
+Starts at main `b821d41d22c2e0d8772adbb83de97bb3c4aeeab4` after #688. The approved magazine is a visual benchmark, not a template for the story. Choose the cover, league feature, and team-level calls from each completed archive. A two-hundredths league, a schedule-gap league, a scoring runaway, and tied scoring leaders have different covers. Missing player or move evidence drops only the affected block. No outside narrative service, forecast, valuation, or preseason logic changed.
+
+- Reports → Year in Review selects Magazine explicitly; Original remains available. The account/league/season frozen original key is untouched. A completed magazine with a verified transaction archive uses the existing artifact store under its own version; a partial editorial receipt is not frozen as if complete. One cold open uses the existing bounded archive pool (up to 18 transaction reads), one schedule read, and only existing player identity joins. Warm, exact-key opens and PDF export make no new provider reads. The PDF remains device-local.
+- Keep tested real-season inputs private. A score-and-bracket replay of the 2024 and 2025 completed FSFFL seasons selected different cover/feature families without prewritten league copy. It verified the actual title scores; it did not carry full historical player or transaction tapes. Synthetic coverage verifies exact transaction timing, missed archive handling, separate frozen versions, and export continuation. Next gate is a full historical player/transaction replay, browser CI on the exact head, and physical iPhone Save to Files. Do not merge or deploy before editorial acceptance.
+
 ## December 14 · Year in Review PDF in draft
 
 [Draft PR #688](https://github.com/jderhagopian-stack/fsffl-next/pull/688) on `feature/year-in-review-pdf` starts at main `7212fc5c402f25d2d9f6d50e0c7f083a15c2b622` including #687. Implementation `537c97c65604a610a485b9dfd6c8d6584a85b776` captures the mounted review with edition-owned links, the existing browser renderer and a measured season-book layout. It adds no data requests, persistence or server code.
