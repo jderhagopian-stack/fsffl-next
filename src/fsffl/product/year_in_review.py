@@ -198,11 +198,25 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
                             f"{close['team']} edged {close['opponent']} "
                             f"{_points(close['points'])} to {_points(close['opposingPoints'])}.",
                             week=close["week"]))
-    for result, title in [(t["loss"], t["name"]) for t in teams[:3] if t.get("loss")]:
-        if result["week"] not in {m["week"] for m in moments}:
-            moments.append(card("big_loss", f"A big score wasn't enough for {title}",
-                                f"{_points(result['points'])} points still lost to {result['opponent']}, "
-                                f"who scored {_points(result['opposingPoints'])}.", week=result["week"]))
+    used_weeks={m["week"] for m in moments}
+    big_losses=[(g["points"], g["week"], t["name"],g) for t in teams
+                for g in games_by_team[t["id"]]
+                if not g["won"] and not g["tied"] and g["week"] not in used_weeks]
+    if big_losses:
+        _,_,title,result=max(big_losses,key=lambda v:(v[0],-v[1],v[2]))
+        moments.append(card("big_loss", f"A big score wasn't enough for {title}",
+                            f"{_points(result['points'])} points still lost to {result['opponent']}, "
+                            f"who scored {_points(result['opposingPoints'])}.", week=result["week"]))
+        used_weeks.add(result["week"])
+    rebounds=[(round(t["weekly"][i]-t["weekly"][i-1],2), i+1,t["name"],t["weekly"][i-1],t["weekly"][i])
+              for t in teams for i in range(1,end) if i+1 not in used_weeks]
+    if rebounds:
+        rise,week,team,before,after=max(rebounds,key=lambda v:(v[0],-v[1],v[2]))
+        if rise >= max(15,after*.15):
+            moments.append(card("bounceback", f"{team} answered a quiet week",
+                                f"The lineup went from {_points(before)} to {_points(after)}, "
+                                f"the largest week-to-week scoring lift outside the other featured Sundays.",
+                                week=week))
     moments.sort(key=lambda m: m["week"])
     maxmove = max([(m["points"],m["starts"],r,m) for r,v in moves.items() for m in v],
                   default=None,key=lambda z:(z[0],z[1],z[2],z[3]["receipt"]))
@@ -212,8 +226,11 @@ def compose_review(issue, season, games_by_team, names, kickoffs):
         feature=card("roster_desk", f"A move that reached {owner}’s lineup",
                      story["body"], receipt=story["receipt"])
     elif cover["kind"] == "schedule_gap":
-        feature=card("weekly_ceiling", "A look beyond the standings",
-                     moments[0]["title"]+". "+moments[0]["body"])
+        other=max((t for t in teams if t is not swing),key=lambda t:t["allPlay"]-t["wins"]-.5*t["ties"])
+        feature=card("other_side", "The other side of the standings",
+                     f"{other['name']} finished {other['record']} with {_points(other['points'])} points. "
+                     f"Its weekly scores were worth {_points(other['allPlay'])} neutral wins. "
+                     "That comparison changes the picture without replaying the schedule.")
     else:
         feature=card("records", "Which results did the schedule magnify?",
                      f"{swing['name']} had the widest gap between its record and schedule-neutral wins: "
