@@ -1,4 +1,21 @@
 const weeklyReportStyle = `
+.weekly-bracket-path{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin:0 0 10px;color:var(--ink)}
+.weekly-bracket-path article{min-width:0;background:#e5ebe2;padding:6px;overflow-wrap:anywhere}
+.weekly-bracket-path strong,.weekly-bracket-path small{display:block}
+.weekly-bracket-path strong{font-size:.81em}.weekly-bracket-path small{font-size:.75em;margin-top:3px}
+.weekly-bracket-cover{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.weekly-bracket-cover span{border:1px solid #96a799;padding:4px 8px;border-radius:3px;font-size:.76em}
+.weekly-draft table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;text-align:left;color:var(--ink)}
+.weekly-draft th,.weekly-draft td{padding:6px 5px;overflow-wrap:anywhere;vertical-align:top}
+.weekly-draft th{font-size:.78em;color:var(--dim)}
+.weekly-draft th:first-child{width:29%}
+.weekly-draft tbody tr{background:#e8ede5}
+.weekly-draft tbody tr[data-locked="true"]{background:var(--green);color:#fff}
+.weekly-draft small{display:block;font-size:.72em;opacity:.9}
+.weekly-draft td strong{display:block;font-size:.91em}
+.weekly-draft caption{caption-side:bottom;text-align:left;margin-top:7px}
+.weekly-draft .weekly-note{margin:5px 0}
+
 .weekly-edition{--paper:#f6f2e8;--green:#143430;--ink:#122b29;--dim:#52645e;--rule:#c9cfc3;--copper:#9d3719;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;border-radius:12px;overflow:hidden;text-align:left}
 .weekly-edition *{box-sizing:border-box}
 .weekly-edition :is(h2,h3,h4,p){color:inherit;margin:0}
@@ -752,8 +769,20 @@ function weeklyRaceField(field, teams, h, weeksLeft) {
     <p class="weekly-race-note">The clinch and win-out paths shown work without a points tiebreaker. Other routes can depend on points or more help.</p></div>`;
 }
 
+function weeklyDraftBoard(board, h) {
+  if (!Array.isArray(board?.rows) || !board.rows.length) return '';
+  const locked = row => ['settled','official'].includes(row.status) && Number.isInteger(row.slot) && row.slot>0;
+  const rows = [...board.rows].sort((a,b)=>(locked(a)?a.slot:Infinity)-(locked(b)?b.slot:Infinity));
+  const count = rows.filter(locked).length;
+  const status = row => locked(row) ? (row.status==='official'?'Official Sleeper':'Locked by league rule')
+    : row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'Slot open';
+  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft · ${count} locked · ${rows.length-count} open</p><h3>The Draft Board</h3><p class="weekly-note">One slot across three rounds. Each column shows who holds that pick.</p><table aria-label="Three-round draft pick ownership"><thead><tr><th scope="col">Original team</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead><tbody>${rows.map(row=>`<tr data-locked="${locked(row)}"><td><strong>${h(row.origin)}</strong><small>${status(row)}</small></td>${[0,1,2].map(i=>`<td>${locked(row)?`<small>${i+1}.${String(row.slot).padStart(2,'0')}</small>`:''}<strong>${h(row.owners?.[i]||'—')}</strong></td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+}
+
 function weeklyReportMarkup(issue, voiceBank = {}) {
   const h = reportEsc;
+  const playoff = issue.playoff;
+  const resultsRanking = issue.ranking_mode === 'results';
   const teams = new Map(issue.teams.map(team => [team.id, team]));
   const record = team => team.record?.join('-') || '—';
   const number = (value, digits = 1) => reportNum(value, digits);
@@ -776,7 +805,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   }
   const ranked = issue.teams.filter(team => team.rank != null);
   const cluster = ranked.slice(1,4);
-  const clusterGap = cluster.length === 3 ? cluster[0].power_rating-cluster[2].power_rating : null;
+  const clusterGap = !resultsRanking && cluster.length === 3 ? cluster[0].power_rating-cluster[2].power_rating : null;
   if (clusterGap!=null && clusterGap <= 1) {
     const headline = `Three teams within ${number(clusterGap,2)} power points`;
     stories.push(['The logjam', headline,
@@ -784,7 +813,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   } else if (ranked.length) {
     const first = ranked[0];
     stories.push(['The order', `${first.name} leads the power rankings`,
-      `${number(first.power_rating)} out of 100. Their head-to-head record is ${record(first)}.`]);
+      resultsRanking ? `Their regular-season head-to-head record is ${record(first)}.` : `${number(first.power_rating)} out of 100. Their head-to-head record is ${record(first)}.`]);
   }
   const scorers = issue.teams.filter(team => team.points_per_game != null)
     .sort((a,b) => b.points_per_game-a.points_per_game);
@@ -806,7 +835,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     if (margin > 0) stories.push(['The result', `${teams.get(winner).name} had the biggest win`,
       `A ${number(margin,2)}-point margin in Week ${issue.recap_week}.`]);
   }
-  const order = ranked.map(team => `<div class="weekly-order-row"><span class="weekly-rank">${team.rank}</span><strong class="weekly-name">${h(team.name)}</strong><span>${weeklyMovement(team,issue.rank_comparison_week)}</span><span>${number(team.power_rating)}</span></div>`).join('');
+  const order = ranked.map(team => `<div class="weekly-order-row"><span class="weekly-rank">${team.rank}</span><strong class="weekly-name">${h(team.name)}</strong><span>${weeklyMovement(team,resultsRanking ? null : issue.rank_comparison_week)}</span><span>${number(team.power_rating)}</span></div>`).join('');
   const history = issue.teams.flatMap(team => team.history);
   const through = Math.max(1,...issue.missing_weeks,...history.map(game => game.week));
   const floor = Math.min(50,Math.floor(Math.min(...history.map(game => game.points))/10)*10);
@@ -818,7 +847,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     const last = team.history.at(-1);
     const take = weeklyTeamTake(team,issue,form,scoringLeader,strongestProjection,leaguePPG);
     const initials = (team.name.replace(/^The\s+/i,'').match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(word=>[...word][0]).join('').toUpperCase();
-    return `<article class="weekly-profile"><div><div class="weekly-card-head"><h4 class="weekly-name"><span class="weekly-rank">${team.rank??'—'}</span> <span aria-hidden="true" class="weekly-monogram">${h(initials)}</span> ${h(team.name)}</h4><strong>${record(team)}</strong></div>${take?`<p class="weekly-profile-detail">${h(withLine(...take,team.id))}</p>`:''}<div class="weekly-stats"><span>${number(team.points_per_game)} PPG</span><span>${pct(team.all_play)} all-play</span><span>${recent} last 3</span>${team.playoff_odds!=null?`<span>${pct(team.playoff_odds)} playoffs</span>`:''}${last?`<span>W${last.week} ${last.result} ${number(last.points,2)}</span>`:''}</div></div><div class="weekly-trend-side"><strong>${weeklyMovement(team,issue.rank_comparison_week)}${number(team.power_rating)}</strong><small>Power / 100</small>${trend}</div></article>`;
+    return `<article class="weekly-profile"><div><div class="weekly-card-head"><h4 class="weekly-name"><span class="weekly-rank">${team.rank??'—'}</span> <span aria-hidden="true" class="weekly-monogram">${h(initials)}</span> ${h(team.name)}</h4><strong>${record(team)}</strong></div>${take?`<p class="weekly-profile-detail">${h(withLine(...take,team.id))}</p>`:''}<div class="weekly-stats"><span>${number(team.points_per_game)} PPG</span><span>${pct(team.all_play)} all-play</span><span>${recent} last 3</span>${team.playoff_odds!=null?`<span>${pct(team.playoff_odds)} playoffs</span>`:''}${last?`<span>W${last.week} ${last.result} ${number(last.points,2)}</span>`:''}</div></div><div class="weekly-trend-side"><strong>${weeklyMovement(team,resultsRanking ? null : issue.rank_comparison_week)}${number(team.power_rating)}</strong><small>${resultsRanking?"Results / 100":"Power / 100"}</small>${trend}</div></article>`;
   });
   const profilePages = weeklyPageGroups(cards,6).map((group,index) =>
     `<section class="weekly-section"><p class="weekly-kicker">Power rankings</p><h3>${!ranked.length?'Team by team':index===0&&group.length===6?'The front six':index===0?'Team by team':'The chase'}</h3>
@@ -871,13 +900,23 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     const angle = weeklyGameAngle(game, teams, issue, line);
     return {weight:angle.weight, markup:`<article class="weekly-card"><p class="weekly-kicker">${h(angle.title)}</p><div class="weekly-game">${side(game.a,a)}<span>vs</span>${side(game.b,b)}</div>${winBar}${curves}${listed?`<p class="weekly-matchup-note">${h(listed)}</p>`:''}<p class="weekly-matchup-detail">${h(angle.detail)}</p></article>`};
   }).sort((a,b)=>b.weight-a.weight).map(row=>row.markup);
+  const path = playoff?.rounds?.length ? `<div class="weekly-bracket-path" aria-label="Championship path">${playoff.rounds.map(round=>`<article><strong>${h(round.label)}</strong>${round.games.map(game=>{
+    const side=(team,from)=>teams.has(team)?name(team):from?'Winner of game '+h(from):'TBD';
+    const winner=teams.has(game.winner)?' · '+name(game.winner)+' advances':'';
+    return `<small>G${h(game.game)} · ${side(game.left,game.left_from)} vs ${side(game.right,game.right_from)}${winner}</small>`;
+  }).join('')}</article>`).join('')}</div>` : '';
   const matchups = weeklyPageGroups(games,2).map((group,index) =>
-    `<section class="weekly-section" data-weekly-section="The week ahead"><p class="weekly-kicker">The week ahead</p><h3>${(issue.regular_season_left>0&&issue.regular_season_left<=3 ? ['The games that move the race','The bubble and the byes','Around the league'] : ['The games to watch','Around the league','The rest of the slate'])[index]||'More matchups'}</h3><div class="weekly-game-list">${group.join('')}</div><p class="weekly-chart-source">Scoring estimates from the saved forecast. Listed players aren’t confirmed starters.</p></section>`).join('');
+    `<section class="weekly-section" data-weekly-section="The week ahead"><p class="weekly-kicker">${playoff?'The bracket':'The week ahead'}</p><h3>${playoff?h(playoff.round_label||'Playoff matchups'):(issue.regular_season_left>0&&issue.regular_season_left<=3 ? ['The games that move the race','The bubble and the byes','Around the league'] : ['The games to watch','Around the league','The rest of the slate'])[index]||'More matchups'}</h3>${index===0?path:''}<div class="weekly-game-list">${group.join('')}</div><p class="weekly-chart-source">Scoring estimates from the saved forecast. Listed players aren’t confirmed starters.</p></section>`).join('');
   const left = issue.regular_season_left;
   const thanksgiving = 22+(4-new Date(Date.UTC(published.getUTCFullYear(),10,22)).getUTCDay()+7)%7;
   const holidayPreview = issue.preview_week && published.getUTCMonth()===10 &&
       published.getUTCDate()>=thanksgiving-5 && published.getUTCDate()<=thanksgiving;
-  const lead = holidayPreview ? 'The Thanksgiving Reckoning' : left === 0 ? 'The regular season, in the books' : left === 1 ? 'The last tickets' : left > 0 && left <= 3 ? 'The playoff race tightens' : 'The week ahead';
+  const headlineGame = playoff && issue.matchups.find(game => game.a_win_estimate!=null && game.b_win_estimate!=null && Math.abs(game.a_win_estimate-game.b_win_estimate)<.08);
+  const playoffLead = !playoff ? '' : headlineGame ? 'One call too close to make'
+    : issue.matchups.length===2 && playoff.byes?.length===2 ? 'Two games. Two teams waiting.'
+    : playoff.last_round_label==='Semifinals' && issue.matchups.length===1 ? 'One game left'
+    : playoff.round_label;
+  const lead = playoff ? h(playoffLead || 'The playoffs') : holidayPreview ? 'The Thanksgiving Reckoning' : left === 0 ? 'The regular season, in the books' : left === 1 ? 'The last tickets' : left > 0 && left <= 3 ? 'The playoff race tightens' : 'The week ahead';
   const completeOdds = issue.teams.length && issue.teams.every(team=>team.playoff_odds!=null);
   const strong = completeOdds ? issue.teams.filter(team=>team.playoff_odds>=.9).length : null;
   const bubble = completeOdds ? issue.teams.filter(team=>team.playoff_odds>=.05&&team.playoff_odds<=.85)
@@ -902,7 +941,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const allPlay = issue.teams.filter(team=>team.all_play!=null).sort((a,b)=>b.all_play-a.all_play || b.points_per_game-a.points_per_game);
   const landscape = standings.length && allPlay.length ? `<div class="weekly-landscape"><div><h4>Head-to-head</h4><ol>${tableRows(standings,record)}</ol></div><div><h4>All-play</h4><ol>${tableRows(allPlay,team=>pct(team.all_play))}</ol></div></div>` : '';
   const lateRace = left>0 && left<=3;
-  const showPulse = lateRace || (left===0 && completeOdds);
+  const showPulse = !playoff && (lateRace || (left===0 && completeOdds));
   if (lateRace && bubble.length>1) {
     stories.unshift(['The bubble','Where the odds are closest',bubble.map(t=>`${t.name} ${pct(t.playoff_odds)}`).join(' · ')]);
   }
@@ -926,14 +965,18 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const closer=(paths||longestShot||earlyRace||raceField) ? `<section class="weekly-section" data-weekly-section="The final stretch"><p class="weekly-kicker">The final stretch</p><h3>${left===1?'The last tickets':'The race to the bracket'}</h3><div class="weekly-recap-list">${earlyRace}${paths}</div>${raceField}${longestShot}${longestShot?'<p class="weekly-chart-source">Rounded odds aren’t a clinch. The example is hypothetical.</p>':''}</section>` : '';
   const scheduleTake = helped?.schedule_effect>0 && squeezed
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
-  return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3><p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>
-    <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">The order · Power / 100</p><div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
+  const byes = (playoff?.byes || []).filter(id=>teams.has(id));
+  const bracketCover = playoff ? `<div class="weekly-bracket-cover" aria-label="The playoff bracket">${issue.matchups.map(game=>`<span>${name(game.a)} vs ${name(game.b)}</span>`).join('')}${byes.map(id=>`<span>Bye · ${name(id)}</span>`).join('')}</div>` : '';
+  const draft = playoff ? weeklyDraftBoard(issue.draft_board,h) : '';
+  const offseason = playoff && issue.offseason?.length ? `<section class="weekly-section" data-weekly-section="Next on the clock"><p class="weekly-kicker">For the teams out of the bracket</p><h3>Next on the clock</h3><div class="weekly-recap-list">${issue.offseason.map(row=>`<article class="weekly-card"><h4>${h(row.team)}</h4><p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p></article>`).join('')}</div></section>` : '';
+  return `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>
+    <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">${resultsRanking?'The order · Results / 100':'The order · Power / 100'}</p>${resultsRanking?'<p class="weekly-note">Every team uses the same regular-season results basis. This issue is not compared to projection-based rankings.</p>':''}<div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
     ${profilePages}
     <section class="weekly-section" data-weekly-section="The landscape"><p class="weekly-kicker">The landscape</p><h3>Standings vs. strength</h3><p class="weekly-note">Standings count the opponent you drew. All-play compares your score with everyone else that week.</p>${landscape}<h4 class="weekly-subhead">The schedule effect</h4><p class="weekly-note">Actual wins minus all-play expected wins. Ties count as half a win.</p>${schedule||'<p class="weekly-note">No complete scored weeks.</p>'}${scheduleTake?`<p class="weekly-chart-source">${h(scheduleTake)}</p>`:''}</section>
     ${showPulse?`<section class="weekly-section" data-weekly-section="The pulse"><p class="weekly-kicker">The pulse</p><h3>Playoff pulse</h3>${raceLine?`<p>${h(raceLine)}</p>`:''}<table class="weekly-pulse" aria-label="Playoff pulse"><thead><tr><th scope="col">Team<span class="weekly-pulse-compact-record">Record</span></th><th scope="col" class="weekly-pulse-number weekly-pulse-record">Record</th><th scope="col" class="weekly-pulse-number" aria-label="Projected final regular-season wins">Proj. wins</th><th scope="col" class="weekly-pulse-number weekly-pulse-playoff">Playoff</th>${showByes?'<th scope="col" class="weekly-pulse-number">Bye</th>':''}<th scope="col" class="weekly-pulse-number">Title</th></tr></thead><tbody>${race}</tbody></table>${raceNote?`<p class="weekly-note">${raceNote}</p>`:''}</section>`:''}
-    <section class="weekly-section" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>The week that was</h3><div class="weekly-recap-list">${recap||'<p>A complete final-score slate is unavailable.</p>'}</div></section>
+    <section class="weekly-section" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||'<p>A complete final-score slate is unavailable.</p>'}</div></section>
     ${hardware?`<section class="weekly-section" data-weekly-section="The Weekly Hardware"><p class="weekly-kicker">From the scorebook</p><h3>The Weekly Hardware</h3><div class="weekly-recap-list weekly-hardware">${hardware}</div></section>`:''}
-    ${matchups||'<section class="weekly-section"><h3>Upcoming matchups</h3><p>No unplayed regular-season slate is available.</p></section>'}${closer}</article>`;
+    ${matchups||(playoff?`<section class="weekly-section"><h3>The bracket</h3>${path}</section>`:'<section class="weekly-section"><h3>Upcoming matchups</h3><p>No unplayed regular-season slate is available.</p></section>')}${draft}${offseason}${playoff?'':closer}</article>`;
 }
 
 function stageWeeklyPrint(article, doc = document) {

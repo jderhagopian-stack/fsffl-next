@@ -401,3 +401,65 @@ assert.match(style, /weekly-print-sheet \.weekly-page\{display:flow-root/);
 assert.match(style, /weekly-page:not\(:last-child\)\{page-break-after:always;break-after:page/);
 """
     subprocess.run([node, "-e", script], input=source, text=True, check=True)
+
+
+@pytest.mark.parametrize(("completed", "preview", "recap", "games", "byes"), [
+    (14, 15, 14, 2, 2), (15, 16, 15, 2, 0), (16, 17, 16, 1, 0), (17, None, 17, 0, 0),
+])
+def test_playoff_weekly_separates_the_bracket_from_regular_season_history(completed, preview, recap, games, byes):
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(completed, rounds())
+    issue = build_weekly_report(state, None)
+    assert issue["playoff"] is not None
+    assert issue["preview_week"] == preview and issue["recap_week"] == recap
+    assert len(issue["matchups"]) == games and len(issue["playoff"]["byes"]) == byes
+    assert len(issue["recap"]) == (6 if completed == 14 else 1 if completed == 17 else 2)
+    assert all(team["history"][-1]["week"] == 14 for team in issue["teams"])
+    assert [team["rank"] for team in issue["teams"]] == list(range(1, 13))
+    assert issue["ranking_mode"] == "results" and not issue["ranking_scoring_basis"]
+    assert all(game["a_win_estimate"] is None for game in issue["matchups"])
+
+
+def test_playoff_weekly_uses_the_exact_full_panel_but_not_stale_or_missing_rows():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(14, rounds())
+    scores = tuple(WeeklyTeamScoringDistribution(week=15, team_id=t.team_id, mean_points=100+i,
+        stddev_points=10, model_version="known") for i,t in enumerate(state.teams))
+    prep = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=scores, lineups=())
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=state.state_id)),
+                          scenario_preparation=prep, simulation_result=SimpleNamespace(outcomes=()))
+    issue = build_weekly_report(state, sim)
+    assert issue["ranking_mode"] == "power" and issue["ranking_scoring_basis"] == ["known"]
+    assert all(game["a_win_estimate"] is not None for game in issue["matchups"])
+    prep.forward_weekly_scoring = scores[:-1]
+    assert build_weekly_report(state, sim)["ranking_mode"] == "results"
+    prep.forward_weekly_scoring = scores
+    prep.source_state_id = "unrelated"
+    assert build_weekly_report(state, sim)["ranking_mode"] == "results"
+    no_path = state.model_copy(update={"winners_bracket": ()})
+    assert build_weekly_report(no_path, sim)["playoff"] is None
+
+
+def test_weekly_draft_board_trusts_verified_slot_but_keeps_three_independent_holders():
+    from fsffl.state.models import DraftPick, PickOwnership
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(14, rounds())
+    names = {team.team_id: f"Club {i}" for i, team in enumerate(state.teams, 1)}
+    origin, other, *holders = names
+    picks = tuple(DraftPick(pick_id=f"{o}-{r}", league_id=state.league.league_id, season=2026, round=r,
+                            original_team_id=o, verified_slot=8 if o == origin else None)
+                  for o in (origin, other) for r in (1, 2, 3))
+    ownership = tuple(PickOwnership(pick_id=p.pick_id, owner_team_id=holders[i] if i<3 else other)
+                      for i,p in enumerate(picks))
+    state = state.model_copy(update={"league": state.league.model_copy(update={
+        "rules": state.league.rules.model_copy(update={"rookie_draft_rounds": 3})}),
+        "draft_picks": picks, "pick_ownership": ownership})
+    def first(s):
+        issue = build_weekly_report(s, None, franchise_names=names)
+        return next(row for row in issue["draft_board"]["rows"] if row["origin"] == names[origin])
+    assert first(state) == {"origin": names[origin], "owners": [names[h] for h in holders[:3]],
+                            "status": "official", "slot": 8}
+    changed = state.model_copy(update={"draft_picks": (picks[0].model_copy(update={"verified_slot": 7}), *picks[1:])})
+    assert first(changed)["status"] == "conflict" and first(changed)["slot"] is None
+    partial = state.model_copy(update={"draft_picks": (picks[0].model_copy(update={"verified_slot": None}), *picks[1:])})
+    assert first(partial)["slot"] is None

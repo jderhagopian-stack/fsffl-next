@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import path from 'node:path';
+const require=createRequire(import.meta.url);
+const {chromium,webkit,devices}=require(path.join(process.env.WEEKLY_PLAYWRIGHT_DIR,'node_modules/playwright'));
+const root='src/fsffl/product/static/';
+const assets=await Promise.all(['reports.js','weekly_report.js','weekly_pdf.js','vendor/html2canvas-1.4.1.min.js'].map(name=>readFile(root+name,'utf8')));
+const issue=JSON.parse(await readFile(process.argv[2],'utf8'));
+const out=process.argv[3];
+await mkdir(out,{recursive:true});
+let ran=0;
+for(const [name,engine,profile] of [
+  ['chromium',chromium,{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true}],
+  ['webkit',webkit,devices['iPhone 14']],
+]){
+  if(process.env.WEEKLY_ONLY_BROWSER && name!==process.env.WEEKLY_ONLY_BROWSER)continue;
+  const browser=await engine.launch(name==='chromium'&&process.env.WEEKLY_CHROMIUM_BIN?
+    {headless:true,executablePath:process.env.WEEKLY_CHROMIUM_BIN,args:['--no-sandbox']}:{headless:true});
+  try {
+    for(const width of [320,390,430]){
+      const page=await browser.newPage({...profile,viewport:{width,height:844}});
+      await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><body></body>');
+      for(const content of assets) await page.addScriptTag({content});
+      await page.evaluate(issue=>{
+        document.body.innerHTML=weeklyReportMarkup(issue);
+        const article=document.querySelector('.weekly-edition'), button=article.querySelector('[data-print-weekly]');
+        window.exportedWeekly=[];
+        const draw=window.html2canvas;
+        window.html2canvas=(section,options)=>{
+          window.exportedWeekly.push({heading:section.querySelector('section')?.dataset.weeklySection,
+            height:options.height, draftRows:section.querySelectorAll('.weekly-draft tbody tr').length});
+          return draw(section,options);
+        };
+        button.onclick=()=>window.fsfflSaveWeeklyPdf(article,button);
+      },issue);
+      assert.equal(await page.locator('.weekly-bracket-cover span').count(),4);
+      assert.equal(await page.locator('.weekly-draft tbody tr').count(),12);
+      assert.equal(await page.locator('.weekly-draft tr[data-locked=true]').count(),6);
+      assert.equal(await page.locator('.weekly-draft td small').filter({hasText:'2.02'}).count(),1);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(width===390){
+        await page.locator('.weekly-draft').screenshot({path:out+'/'+name+'-draft-board.png'});
+        await page.getByRole('button',{name:'Save PDF'}).click();
+        const link=page.getByRole('link',{name:'Open PDF'});
+        await link.waitFor({timeout:90000});
+        const blocks=await page.locator('.weekly-edition > section').count(); // cover shares page one
+        const draft=(await page.evaluate(()=>window.exportedWeekly)).filter(row=>row.heading==='The draft board');
+        assert.deepEqual(draft.map(row=>row.draftRows),[12]);
+        assert.ok(draft[0].height<=960,'three-round draft board fits at native print size');
+        const pdf=Buffer.from(await page.evaluate(async href=>[...new Uint8Array(await (await fetch(href)).arrayBuffer())],await link.getAttribute('href')));
+        assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
+        assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,blocks);
+        assert.equal(await page.locator('iframe[title="Weekly PDF layout"]').count(),0);
+        await writeFile(out+'/'+name+'-playoff-weekly.pdf',pdf);
+        console.log(name+': '+blocks+' fixed pages with one draft board and no mobile overflow');
+      }
+      await page.close();
+    }
+    ran++;
+  } finally {
+    await browser.close();
+  }
+}
+assert.ok(ran);

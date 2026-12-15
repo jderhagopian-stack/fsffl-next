@@ -5,8 +5,10 @@ from functools import lru_cache
 from itertools import combinations
 from math import isfinite
 from statistics import NormalDist, fmean
+from types import SimpleNamespace
 
 from fsffl.state.models import LeagueState
+from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import (
     regular_season_matchup_chances,
     resolved_playoff_rules_from_league_state,
@@ -191,6 +193,107 @@ def weekly_features(histories, names, week, pairs, player_names, seed):
     return {"run": best_run[2] if best_run else None, "change": change[2] if change else None}
 
 
+def _playoff_label(weeks, week):
+    if week == weeks[-1]:
+        return "Championship"
+    if week == weeks[-2]:
+        return "Semifinals"
+    return "Opening round"
+
+
+def _playoff_edition(state, rules, completed, season_end):
+    if completed is None or season_end is None or completed < season_end:
+        return None, (), (), ()
+    path = verified_path(state, rules)
+    if not path:
+        return None, (), (), ()
+    weeks = rules.round_weeks
+    next_week = next((week for week in weeks if week > completed), None)
+    last_week = next((week for week in reversed(weeks) if week <= completed), None)
+    byes = sorted({team for g in path if g.week == weeks[1]
+                   for team, parent in ((g.left, g.left_from), (g.right, g.right_from))
+                   if parent is None and team}) if len(weeks) > 1 else []
+    games = tuple(SimpleNamespace(team_a_id=g.left, team_b_id=g.right)
+                  for g in path if g.week == next_week and g.left and g.right)
+    # A pending matchup must not be presented as a known pairing.
+    if next_week and len(games) != sum(g.week == next_week for g in path):
+        return None, (), (), ()
+    recap = tuple({"a": g.left, "b": g.right, "a_points": g.left_points, "b_points": g.right_points}
+                  for g in path if g.week == last_week)
+    bracket_teams = {team for g in path for team in (g.left, g.right) if team}
+    eliminated = sorted(set(t.team_id for t in state.teams) - bracket_teams |
+                        {g.loser for g in path if g.week <= completed and g.loser})
+    return ({
+        "week": next_week or last_week,
+        "round_label": _playoff_label(weeks, next_week) if next_week else "Championship review",
+        "last_round_label": _playoff_label(weeks, last_week) if last_week else None,
+        "last_week": last_week,
+        "byes": byes if next_week == weeks[0] else [],
+        "rounds": [
+            {"label": _playoff_label(weeks, week),
+             "games": [{"left": g.left, "right": g.right, "winner": g.winner,
+                        "left_from": g.left_from, "right_from": g.right_from, "game": g.game}
+                       for g in path if g.week == week]}
+            for week in weeks
+        ],
+    }, games, recap, eliminated)
+
+
+def _draft_board(state, names):
+    """Read ownership and provider-verified positions; never rederive league order here."""
+    season = state.league.season + 1
+    rounds = state.league.rules.rookie_draft_rounds
+    if rounds != 3:
+        return None, {}
+    pick_owners = {x.pick_id: x.owner_team_id for x in state.pick_ownership}
+    unconfirmed = state.unconfirmed_pick_ids()
+    groups = defaultdict(list)
+    for pick in state.draft_picks:
+        if pick.season == season and pick.round <= rounds and pick.original_team_id in names:
+            groups[(pick.original_team_id, pick.round)].append(pick)
+    if not groups:
+        return None, {}
+    rows = []
+    firsts = Counter()
+    for origin in sorted(names):
+        picks = [group[0] if len(group := groups.get((origin, r), ())) == 1 else None
+                 for r in range(1, rounds + 1)]
+        owners = [pick_owners.get(p.pick_id) if p and p.pick_id not in unconfirmed else None for p in picks]
+        if owners[0]:
+            firsts[owners[0]] += 1
+        evidence = {p.verified_slot for p in picks if p and p.verified_slot is not None}
+        slot = next(iter(evidence)) if len(evidence) == 1 else None
+        conflict = len(evidence) > 1 or (slot is not None and slot > len(names))
+        complete = slot is not None and all(p and p.verified_slot == slot and p.pick_id not in unconfirmed
+                                             for p in picks)
+        rows.append({"origin": names[origin], "owners": [names.get(owner) for owner in owners],
+                     "slot": slot if complete and not conflict else None,
+                     "status": "conflict" if conflict else "official" if complete else "projected"})
+    used = Counter(row["slot"] for row in rows if row["slot"] is not None)
+    for row in rows:
+        if row["slot"] is not None and used[row["slot"]] > 1:
+            row.update(slot=None, status="conflict")
+    rows.sort(key=lambda row: (row["slot"] is None, row["slot"] or 0, row["origin"].casefold()))
+    fully_known = all(row["owners"][0] is not None for row in rows)
+    return {"season": season, "rows": rows}, firsts if fully_known else {}
+
+
+def _rank_by_results(teams):
+    # Same observed components of the power index, normalized to 100.
+    if len(teams) < 2 or any(team["recent_credit"] is None for team in teams):
+        return False
+    for team in teams:
+        wins, losses, ties = team["record"]
+        team["power_rating"] = (100 / 55) * (
+            25 * team["all_play"] + 20 * team["recent_credit"] / team["recent_opportunities"]
+            + 10 * (wins + .5 * ties) / (wins + losses + ties)
+        )
+    teams.sort(key=lambda team: (-team["power_rating"], team["id"]))
+    for rank, team in enumerate(teams, 1):
+        team["rank"] = rank
+    return True
+
+
 def build_weekly_report(
     state: LeagueState,
     simulation: LiveSimulationAnalyticsResult | None,
@@ -219,6 +322,13 @@ def build_weekly_report(
     preview_games = [game for game in state.matchups if game.week == preview_week]
     if any(game.team_a_points is not None for game in preview_games):
         preview_games = []
+    playoff_rules = resolved_playoff_rules_from_league_state(state)
+    playoff, postseason_games, postseason_recap, eliminated = _playoff_edition(
+        state, playoff_rules, completed, season_end
+    )
+    if playoff:
+        preview_week = playoff["week"] if postseason_games else None
+        preview_games = postseason_games
     state_id = state.state_id
     exact = simulation is not None and simulation.league_view.context.league_state_id == state_id
     outcomes = {row.team_id: row for row in simulation.simulation_result.outcomes} if exact else {}
@@ -260,14 +370,21 @@ def build_weekly_report(
             "history": history,
         })
 
+    ranking_mode = None
     if not missing:
         _rank_by_weekly_power(teams, weekly_scoring)
+        if teams and teams[0]["rank"] is not None:
+            ranking_mode = "power"
+        elif playoff and _rank_by_results(teams):
+            ranking_mode = "results"
 
     recap = [{
         "a": game.team_a_id, "b": game.team_b_id,
         "a_points": game.team_a_points, "b_points": game.team_b_points,
     } for game in slates.get(cutoff, ())]
-    pairs = lineup_loader(slates, cutoff) if lineup_loader and recap else {}
+    # The regular-season edition already has score and lineup receipts. Do not
+    # acquire fresh playoff box-score inputs just to render the report.
+    pairs = lineup_loader(slates, cutoff) if lineup_loader and recap and not postseason_recap else {}
     player_names = {p.player_id: p.full_name for p in state.players}
     features = weekly_features(histories, names, cutoff, pairs, player_names, (state_id,cutoff))
     if pairs and receipt_loader:
@@ -280,7 +397,26 @@ def build_weekly_report(
     by_id = {team["id"]: team for team in teams}
     if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
-    playoff_rules = resolved_playoff_rules_from_league_state(state)
+    recap_week = playoff["last_week"] if postseason_recap else cutoff if recap else None
+    if postseason_recap:
+        recap = list(postseason_recap)
+    draft_board, firsts = _draft_board(state, names) if playoff else (None, {})
+    offseason = []
+    if playoff and draft_board:
+        by_id = {team["id"]: team for team in teams}
+        for team_id in sorted(eliminated, key=lambda t: (-(firsts.get(t, 0)), names[t].casefold()))[:3]:
+            team = by_id[team_id]
+            first_count = firsts.get(team_id, 0)
+            if not firsts or team["points_per_game"] is None:
+                continue
+            team_name = names[team_id]
+            note = (f"{first_count} upcoming first-round {'pick' if first_count == 1 else 'picks'}"
+                    if first_count else "No upcoming first-round pick")
+            question = ("Which starter is worth moving a first for?" if first_count > 1 else
+                        "Does that first buy a starter or stay on the board?" if first_count else
+                        "Can a later pick fill a starting spot?")
+            offseason.append({"team": team_name, "note": f"{note} · {team['points_per_game']:.1f} points per game",
+                              "question": question})
     left = max(0, season_end - completed) if season_end is not None and completed is not None else None
     late_story = None
     race_field = None
@@ -297,12 +433,13 @@ def build_weekly_report(
     ) else None
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
-        "season": state.league.season, "week": preview_week or cutoff or None,
-        "recap_week": cutoff if recap else None, "preview_week": preview_week,
+        "season": state.league.season, "week": (playoff["week"] if playoff else preview_week or cutoff or None),
+        "recap_week": recap_week, "preview_week": preview_week,
+        "playoff": playoff, "draft_board": draft_board, "offseason": offseason, "ranking_mode": ranking_mode,
         "regular_season_left": left, "longest_shot": longest_shot, "late_race_story": late_story, "playoff_race_field": race_field,
         "playoff_routes": final_week_routes(teams, previews, rules.playoff_team_count, playoff_rules)
         if left == 1 and not missing else {},
-        "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}),
+        "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}) if ranking_mode != "results" else [],
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
         "has_playoff_byes": bool(playoff_rules and playoff_rules.bye_seeds),
         "teams": teams, "features": features, "recap": recap, "matchups": previews,
