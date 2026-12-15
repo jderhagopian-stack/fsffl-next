@@ -128,9 +128,41 @@ def test_browser_manual_refresh_joins_auto_refresh_and_reaches_usable_core_layer
             cardinal_player_coverage=1.0,
         )
 
+    from fsffl.product.intrinsic_background import (
+        IntrinsicBuildStatus,
+        ShapleyIntrinsicBackgroundCoordinator,
+    )
+    from fsffl.value.shapley_intrinsic_contract import build_shapley_intrinsic_contract
+    from tests.test_shapley_intrinsic_contract import _result
+
     intrinsic_reconciled_state_ids: list[str] = []
+    compatibility_checks: list[str] = []
+    intrinsic_entered, release_intrinsic = Event(), Event()
+    execution_lane = HeavyWorkCoordinator(memory_limit_bytes=DEFAULT_MEMORY_LIMIT_BYTES)
+    intrinsic_contract = build_shapley_intrinsic_contract(_result())
+
+    def compatibility(runtime):
+        identity = runtime.league_state.state_id
+        compatibility_checks.append(identity)
+        return identity
+
+    def load_intrinsic(runtime):
+        if runtime.league_state.state_id == refreshed.state_id:
+            intrinsic_entered.set()
+            assert release_intrinsic.wait(timeout=3.0)
+        return intrinsic_contract
+
+    intrinsic = ShapleyIntrinsicBackgroundCoordinator(
+        load_intrinsic,
+        intrinsic_input_fingerprint_resolver=compatibility,
+        forecast_coordinate_resolver=lambda _: "fixture-forecast",
+        heavy_work_coordinator=execution_lane,
+    )
 
     def reconcile_intrinsic(runtime):
+        record = intrinsic.wait_for_terminal(runtime, timeout_seconds=3)
+        assert record.status is IntrinsicBuildStatus.COMPLETED
+        assert record.contract is intrinsic_contract
         intrinsic_reconciled_state_ids.append(runtime.league_state.state_id)
         return {"status": "full"}
 
@@ -141,7 +173,7 @@ def test_browser_manual_refresh_joins_auto_refresh_and_reaches_usable_core_layer
         simulation_loader=lambda state, _evidence: simulation_for(state),
         value_loader=value_for,
         product_capability_reconciler=reconcile_intrinsic,
-        heavy_work_coordinator=HeavyWorkCoordinator(memory_limit_bytes=DEFAULT_MEMORY_LIMIT_BYTES),
+        heavy_work_coordinator=execution_lane,
     )
     connect_jobs = LeagueConnectCoordinator(max_workers=1)
     install_hosted_connect_routes(
@@ -209,6 +241,19 @@ def test_browser_manual_refresh_joins_auto_refresh_and_reaches_usable_core_layer
     assert state_loads == 1
 
     release_forecast.set()
+    assert intrinsic_entered.wait(timeout=2.0)
+    try:
+        with ThreadPoolExecutor(max_workers=4) as readers:
+            responses = list(readers.map(client.get, [
+                "/api/intelligence/status", "/api/product-context",
+                "/api/intelligence/status", "/api/product-context",
+            ]))
+        assert all(response.status_code == 200 for response in responses)
+        assert store.working_generation_active("local-beta-user")
+        assert store.get("local-beta-user").forecast_evidence is None
+    finally:
+        release_intrinsic.set()
+
     deadline = __import__("time").monotonic() + 3.0
     while __import__("time").monotonic() < deadline:
         job = app.state.intelligence_jobs.current("local-beta-user")
@@ -285,6 +330,9 @@ def test_browser_manual_refresh_joins_auto_refresh_and_reaches_usable_core_layer
     assert manual_job.status == IntelligenceJobStatus.COMPLETED, manual_job
     assert manual_job.league_state_id == manually_synced.state_id
     assert state_loads == 2
+    assert compatibility_checks == [refreshed.state_id, after_restart.state_id,
+                                    manually_synced.state_id]
+    intrinsic._executor.shutdown(wait=True)
     resource = app.state.heavy_work_coordinator.snapshot()
     assert resource.memory_limit_bytes == DEFAULT_MEMORY_LIMIT_BYTES
     assert max(resource.current_rss_bytes, resource.peak_rss_bytes) < DEFAULT_MEMORY_LIMIT_BYTES

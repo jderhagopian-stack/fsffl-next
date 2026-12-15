@@ -32,3 +32,9 @@ coherent publication, and identical approved forecast/valuation outputs on
 identical inputs. Verify that failed or superseded work preserves the previous
 publication. A unit regression is not a full-scale memory acceptance result.
 Do not start additional live refreshes or change the plan to test this branch.
+
+Local validation: 220 focused tests passed. The HTTP harness also completed
+changed-State, restart-resume, and separate manual refresh with concurrent
+status/product reads through the real Intrinsic waiter and existing work lane.
+Fixture process peak RSS: 190,181,376 bytes. This fixture substitutes small
+Forecast/Simulation/Value inputs; its peak is not representative of FSFFL.
