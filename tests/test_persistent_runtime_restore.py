@@ -3955,13 +3955,13 @@ def test_history_discovery_skips_later_incompatible_raw_forecast_payloads(monkey
     )
 
     prior_state, prior_raw, source, _rejections = runtime._discover_prior_raw_forecast(
-        "jimmy", target_state=target,
+        "jimmy", target_state=target, exact_raw=None,
     )
 
     assert prior_state.state_id == compatible.state_id
     assert prior_raw is not None
     assert source == "state_history"
-    assert raw_reads == [target.state_id, newest_incompatible.state_id, compatible.state_id]
+    assert raw_reads == [newest_incompatible.state_id, compatible.state_id]
 
 
 def test_runtime_checkpoint_reuses_only_same_state_weakly_owned_artifacts(monkeypatch) -> None:

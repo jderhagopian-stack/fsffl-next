@@ -863,6 +863,27 @@ class ShapleyIntrinsicBackgroundCoordinator:
             return record
         return restored if restored is not None else record
 
+    def release_admitted_current(self, context: UserRuntimeContext, contract) -> bool:
+        """Release only the exact completed owner passed to the annual Career worker."""
+        state = context.league_state
+        if state is None or context.working_annual_forecast is None or not context.working_current_input:
+            return False
+        if contract is None and getattr(context.working_annual_forecast, "coverage_later_archive", None) is None:
+            return False
+        key = context.user_id, state.league.league_id, context.working_current_input
+        with self._lock:
+            record = self._records.get(key)
+            if (record is None or record.status != IntrinsicBuildStatus.COMPLETED
+                    or record.league_state_id != state.state_id
+                    or record.intrinsic_input_fingerprint != context.working_current_input):
+                return False
+            if contract is not None and record.contract is not contract:
+                return record.contract is None and record.contract_ref is not None and record.contract_ref() is contract
+            if record.contract is None:
+                return record.contract_ref is not None
+            self._records[key] = replace(record, contract=None, contract_ref=ref(record.contract))
+            return True
+
     def release_completed_contract(
         self,
         context: UserRuntimeContext,

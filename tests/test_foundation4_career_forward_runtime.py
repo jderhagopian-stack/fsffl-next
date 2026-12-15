@@ -1712,3 +1712,71 @@ def test_published_annual_career_restores_without_build_or_fingerprint_preparati
                                   storage_fingerprint="other-storage") is None
     assert cold.restore_published(context, dependency_fingerprint=dependency,
                                   storage_fingerprint=storage) is None
+
+
+def test_owned_career_rebase_checks_current_once_through_durable_save(monkeypatch):
+    from fsffl.product import foundation4_career_forward_runtime as runtime
+
+    accepted = SimpleNamespace(estimates=(), player_coverage_failures={},
+                               model_dump=lambda **_: {"fixture_value": 42})
+    owned = replace(_context(), working_annual_forecast=SimpleNamespace(
+        contract=SimpleNamespace(forecast_model_version="canonical-test"),
+    ))
+    checks = []
+    fresh = "fresh-v1"
+    storage = "durable-v1"
+
+    def current_identity(context):
+        checks.append((context.league_state.state_id, context.working_annual_forecast))
+        return "current-v1"
+
+    store = MemoryPersistence()
+    current = SimpleNamespace(estimates=())
+    loader = CareerIntrinsicLoader(
+        current_intrinsic_loader=lambda _: current,
+        current_intrinsic_fingerprint_resolver=current_identity,
+        persistence_store=store,
+        expanded_career_contract_loader=lambda *_: pytest.fail("owned rebase must not refit Career"),
+        expanded_career_contract_fingerprint_resolver=lambda _: fresh,
+        career_artifact_key_fingerprint_resolver=lambda _: storage,
+        current_intrinsic_release_callback=lambda _, value: value is current,
+        published_later_components_loader=lambda ctx: (accepted, _fixture_source_manifest(ctx)),
+    )
+    fail_rebase = False
+
+    def rebase(**_):
+        if fail_rebase:
+            raise ValueError("fixture interrupted rebase")
+        return accepted
+
+    monkeypatch.setattr(runtime, "rebase_career_on_canonical_current", rebase)
+    expected_dependency = loader.intrinsic_input_fingerprint(owned)
+    expected_storage = loader.intrinsic_artifact_key_fingerprint(owned)
+    assert expected_dependency != expected_storage
+    checks.clear()
+
+    assert loader(owned) == accepted
+    assert checks == [(owned.league_state.state_id, owned.working_annual_forecast)]
+    records = [record for record in store.artifacts if record.key.artifact_kind == CAREER_INTRINSIC_ARTIFACT_KIND]
+    assert len(records) == 1
+    record = records[0]
+    assert record.key.input_fingerprint == expected_storage
+    assert record.payload["_foundation4_dependency_fingerprint"] == expected_dependency
+    assert record.payload["fixture_value"] == 42
+
+    # The next admitted build must check the input again, preserve the
+    # previous exact publication on mismatch, and keep the durable slot.
+    fresh = "fresh-v2"
+    checks.clear()
+    loader.clear_user_cache(owned.user_id)
+    fail_rebase = True
+    with pytest.raises(ValueError, match="interrupted rebase"):
+        loader(owned)
+    assert store.get_reusable_artifact(record.key).payload["_foundation4_dependency_fingerprint"] == expected_dependency
+    fail_rebase = False
+    checks.clear()
+    assert loader(owned) == accepted
+    assert checks == [(owned.league_state.state_id, owned.working_annual_forecast)]
+    records = [record for record in store.artifacts if record.key.artifact_kind == CAREER_INTRINSIC_ARTIFACT_KIND]
+    assert len(records) == 2 and {receipt.key.input_fingerprint for receipt in records} == {expected_storage}
+    assert records[-1].payload["_foundation4_dependency_fingerprint"] != expected_dependency

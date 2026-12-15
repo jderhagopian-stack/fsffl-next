@@ -1,3 +1,7 @@
+## December 15 · Refresh Intelligence under review
+
+GitHub main and the private beta serve #691 at `4f52d977dc8e1c99e651c1f7c927db36e1f8d392`. The last trial stopped at Career serialization and retained the earlier publication. [PR #692](https://github.com/jderhagopian-stack/fsffl-next/pull/692) continues on `fix/refresh-career-preflight-20261215` with executable changes through `110e39403654116b0291880b9aa9569a3014dbb1`. Hold deployment until a full-scale memory check is authorized and passes. [Execution trace, capped comparisons and acceptance limits](workstreams/REFRESH_MEMORY_20261215.md#december-15-follow-up--refresh-through-restart)
+
 ## December 14 · Current-season forecast cutover in draft
 
 The private beta serves #686 at `ce9c7fdfe44309e33ff83d7c3296611e3ac18e1e`. The `fix/published-current-season-outlook` branch aligns Experience 2 player production, lineup reads and current decision evidence with the published season outlook. Draft [PR #687](https://github.com/jderhagopian-stack/fsffl-next/pull/687) contains the verified implementation at `27bb65a580ef7dc23fd1275d0e71919c72eb07a2`. [Consumer trace and regression evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-14--published-current-season-outlook)

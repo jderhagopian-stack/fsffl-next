@@ -373,7 +373,7 @@ def persist_runtime_snapshot(
     the durable user-runtime pointer or last-good publication identity. This lets a
     replacement generation become durable before its manifest-last atomic publish.
 
-    A caller may supply keys for immutable exact-State Forecast or Simulation
+    A caller may supply keys for immutable exact-State Forecast, Simulation or Value
     objects it has already persisted successfully. In that case, this method can
     reuse the key without encoding and writing the same large payload again.
     """
@@ -438,7 +438,7 @@ def persist_runtime_snapshot(
     persisted_keys: dict[str, ArtifactKey] = {}
     forecast_key = None
     simulation_key = None
-    value_record = None
+    value_key = None
     with sample_rss_phase("persistence.derived_artifact_encode_and_write"):
       if forecast_evidence is not None:
         supplement = getattr(
@@ -509,12 +509,16 @@ def persist_runtime_snapshot(
                 simulation=simulation_analytics,
             )
       if value_evidence is not None:
-        value_record = value_artifact(
-            league_state_id=league_state.state_id,
-            result=value_evidence,
-        )
-        store.put_artifact(value_record)
-        value_key = getattr(value_record, "key", None)
+        value_key = reusable.get(VALUE_ARTIFACT_KIND)
+        if value_key is None or (
+            value_key.artifact_kind != VALUE_ARTIFACT_KIND
+            or value_key.scope_kind != LEAGUE_SCOPE_KIND
+            or value_key.scope_id != league_state.state_id
+            or value_key.model_version != VALUE_MODEL_VERSION
+        ):
+            value_record = value_artifact(league_state_id=league_state.state_id, result=value_evidence)
+            store.put_artifact(value_record)
+            value_key = getattr(value_record, "key", None)
         if value_key is not None:
             persisted_keys[VALUE_ARTIFACT_KIND] = value_key
         if publish_context:
@@ -560,14 +564,14 @@ def persist_runtime_snapshot(
     # last-good presentation snapshot.
     with sample_rss_phase("persistence.atomic_manifest_and_pointer"):
       if publish_context and terminal_bundle:
-        if forecast_key is None or value_record is None:
+        if forecast_key is None or value_key is None:
             raise ValueError("terminal publication requires Forecast and Value artifacts")
         generation_id = str(publication_generation_id or "").strip() or canonical_fingerprint(
             league_state.state_id,
             selected_team_id,
             forecast_key.input_fingerprint,
             simulation_key.input_fingerprint if simulation_key is not None else None,
-            value_record.key.input_fingerprint,
+            value_key.input_fingerprint,
         )
 
         # Crash-safe publication order:
@@ -587,7 +591,7 @@ def persist_runtime_snapshot(
                 publication_generation_id=generation_id,
                 forecast_key=forecast_key,
                 simulation_key=simulation_key,
-                value_key=value_record.key,
+                value_key=value_key,
                 computed_at=now,
             )
         )
@@ -644,6 +648,10 @@ def restore_state_bound_raw_forecast_evidence(
     replay rebuilds State-specific scoring/supplement layers for the target State.
     """
 
+    return _raw_for_replay(_state_forecast_candidate(store, league_state))
+
+
+def _state_forecast_candidate(store: PersistenceStore, league_state: LeagueState):
     forecast_record = store.get_latest_reusable_artifact(
         artifact_kind=FORECAST_ARTIFACT_KIND,
         scope_kind=LEAGUE_SCOPE_KIND,
@@ -653,10 +661,13 @@ def restore_state_bound_raw_forecast_evidence(
     if forecast_record is None:
         return None
     try:
-        candidate = decode_forecast_evidence(dict(forecast_record.payload))
+        return decode_forecast_evidence(dict(forecast_record.payload))
     except (TypeError, ValueError):
         return None
-    if not candidate.raw_forecasts:
+
+
+def _raw_for_replay(candidate):
+    if candidate is None or not candidate.raw_forecasts:
         return None
     minimum_sources = getattr(
         getattr(candidate, "runtime_result", None),
@@ -676,35 +687,22 @@ def restore_state_bound_forecast(
 ) -> "LiveForecastEvidence | None":
     """Load only current-contract Forecast evidence bound to one exact State."""
 
-    forecast = None
-    forecast_record = store.get_latest_reusable_artifact(
-        artifact_kind=FORECAST_ARTIFACT_KIND,
-        scope_kind=LEAGUE_SCOPE_KIND,
-        scope_id=league_state.state_id,
-        model_version=FORECAST_MODEL_VERSION,
-    )
-    if forecast_record is not None:
-        try:
-            candidate_forecast = decode_forecast_evidence(
-                dict(forecast_record.payload)
-            )
-            requires_first_party_fumbles_lost = league_consumes_fumbles_lost(
-                league_state.league.rules
-            )
-            if (
-                not requires_first_party_fumbles_lost
-                or fumbles_lost_runtime_authority_compatible(
-                    league_state,
-                    candidate_forecast.runtime_result,
-                    expected_supplement_version=(
-                        FIRST_PARTY_FUMBLES_LOST_SUPPLEMENT_VERSION
-                    ),
-                )
-            ):
-                forecast = candidate_forecast
-        except (TypeError, ValueError):
-            forecast = None
-    return forecast
+    return _usable_forecast(_state_forecast_candidate(store, league_state), league_state)
+
+
+def _usable_forecast(candidate, league_state):
+    if candidate is None:
+        return None
+    try:
+        if not league_consumes_fumbles_lost(league_state.league.rules) or fumbles_lost_runtime_authority_compatible(
+            league_state,
+            candidate.runtime_result,
+            expected_supplement_version=FIRST_PARTY_FUMBLES_LOST_SUPPLEMENT_VERSION,
+        ):
+            return candidate
+    except (TypeError, ValueError):
+        return None
+    return None
 
 
 def restore_published_state_bound_intelligence(
@@ -851,6 +849,23 @@ def restore_state_bound_intelligence(
         store,
         league_state=league_state,
     )
+    return _restore_state_dependents(store, league_state, forecast)
+
+
+def restore_refresh_inputs(store: PersistenceStore, *, league_state: LeagueState):
+    """Read the exact candidate once, keeping scored and raw eligibility independent.
+
+    Working refresh discards downstream results on a Forecast miss. Legacy
+    State restore can still load standalone Market via restore_state_bound_intelligence.
+    """
+    candidate = _state_forecast_candidate(store, league_state)
+    forecast = _usable_forecast(candidate, league_state)
+    if forecast is None:
+        return None, None, None, _raw_for_replay(candidate)
+    return (*_restore_state_dependents(store, league_state, forecast), None)
+
+
+def _restore_state_dependents(store, league_state, forecast):
     simulation = None
     values = None
     if forecast is not None:

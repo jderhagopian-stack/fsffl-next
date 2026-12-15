@@ -243,6 +243,8 @@ class CareerIntrinsicLoader:
         self,
         context: UserRuntimeContext,
         expanded_fingerprint_resolver: Callable[[UserRuntimeContext], str] | None,
+        *,
+        verified_current_fingerprint: str | None = None,
     ) -> str:
         context = self.pin_build_context(context)
         if context.league_state is None:
@@ -253,7 +255,9 @@ class CareerIntrinsicLoader:
             "league_id": context.league_state.league.league_id,
             "league_rules": _rules_payload(context),
             "current_intrinsic_input_fingerprint": (
-                self._current_intrinsic_fingerprint_resolver(context)
+                verified_current_fingerprint
+                if verified_current_fingerprint is not None
+                else self._current_intrinsic_fingerprint_resolver(context)
             ),
             "long_horizon_board_semantic_sha256": (
                 FOUNDATION4_LONG_HORIZON_BOARD_SEMANTIC_SHA256
@@ -285,16 +289,35 @@ class CareerIntrinsicLoader:
             ).encode()
         ).hexdigest()
 
+    def _prepare_owned_career_keys(self, context: UserRuntimeContext) -> tuple[str, ArtifactKey]:
+        # One immutable State and its admitted Forecast for this build only.
+        # Keep fresh and durable Career identities distinct; only their
+        # shared, expensive Current authority is resolved once.
+        current = self._current_intrinsic_fingerprint_resolver(context)
+        fresh_resolver = self._expanded_career_contract_fingerprint_resolver
+        storage_resolver = self._career_artifact_key_fingerprint_resolver or fresh_resolver
+        fresh = self._input_fingerprint(
+            context, fresh_resolver, verified_current_fingerprint=current,
+        )
+        storage = (fresh if storage_resolver is fresh_resolver else
+                   self._input_fingerprint(
+                       context, storage_resolver, verified_current_fingerprint=current,
+                   ))
+        return fresh, self._career_key(context, fresh, verified_storage_fingerprint=storage)
+
     def _career_key(
         self,
         context: UserRuntimeContext,
         fingerprint: str,
+        *,
+        verified_storage_fingerprint: str | None = None,
     ) -> ArtifactKey:
         assert context.league_state is not None
         # Reuse one durable slot for the same non-time-varying source identity.
         # The payload still carries and validates the exact freshness fingerprint,
         # so a new epoch rebuilds and upserts this row instead of accumulating one.
-        artifact_fingerprint = self.intrinsic_artifact_key_fingerprint(context)
+        artifact_fingerprint = (verified_storage_fingerprint
+                                or self.intrinsic_artifact_key_fingerprint(context))
         return ArtifactKey(
             artifact_kind=CAREER_INTRINSIC_ARTIFACT_KIND,
             scope_kind=CAREER_INTRINSIC_SCOPE_KIND,
@@ -362,6 +385,7 @@ class CareerIntrinsicLoader:
         require_complete: bool = False,
         canonical_record: ReusableArtifactRecord | None | object = _UNREAD_CAREER_RECORD,
         verified_dependency_fingerprint: str | None = None,
+        verified_canonical_key: ArtifactKey | None = None,
     ) -> CareerForwardIntrinsicShadowContract | None:
         if self._persistence_store is None or context.league_state is None:
             return None
@@ -373,14 +397,16 @@ class CareerIntrinsicLoader:
             # can share the stable durable key with last-good completed output;
             # checkpoints must never replace that output or restore as ready.
             record = self._persistence_store.get_reusable_artifact(
-                self._reference_checkpoint_key(context, fingerprint)
+                self._reference_checkpoint_key(
+                    context, fingerprint, verified_canonical_key=verified_canonical_key,
+                )
             )
             if (record is not None
                     and record.payload.get("_foundation4_dependency_fingerprint") != fingerprint):
                 record = None
         if record is None and not prefetched:
             record = self._persistence_store.get_reusable_artifact(
-                self._career_key(context, fingerprint)
+                verified_canonical_key or self._career_key(context, fingerprint)
             )
         migrated_legacy = False
         if record is None:
@@ -464,7 +490,7 @@ class CareerIntrinsicLoader:
                 migrated_payload["_career_complete_input_fingerprint"] = complete_fingerprint
             self._persistence_store.put_artifact(
                 ReusableArtifactRecord(
-                    key=self._career_key(context, fingerprint),
+                    key=verified_canonical_key or self._career_key(context, fingerprint),
                     payload=migrated_payload,
                     computed_at=utc_now(),
                 )
@@ -591,9 +617,13 @@ class CareerIntrinsicLoader:
         return contract
 
     def _reference_checkpoint_key(
-        self, context: UserRuntimeContext, fingerprint: str
+        self,
+        context: UserRuntimeContext,
+        fingerprint: str,
+        *,
+        verified_canonical_key: ArtifactKey | None = None,
     ) -> ArtifactKey:
-        key = self._career_key(context, fingerprint)
+        key = verified_canonical_key or self._career_key(context, fingerprint)
         return ArtifactKey(
             artifact_kind=CAREER_REFERENCE_CHECKPOINT_ARTIFACT_KIND,
             scope_kind=key.scope_kind,
@@ -611,6 +641,7 @@ class CareerIntrinsicLoader:
         contract: CareerForwardIntrinsicShadowContract,
         source_manifest: Mapping[str, object] | None = None,
         retryable_batch_incomplete: bool = False,
+        verified_canonical_key: ArtifactKey | None = None,
     ) -> None:
         if self._persistence_store is None:
             return
@@ -642,10 +673,15 @@ class CareerIntrinsicLoader:
             payload["_career_complete_input_fingerprint"] = canonical_fingerprint(
                 "career-complete-live-inputs-v1", dependency_fingerprint, source_manifest["digest"],
             )
+        if complete:
+            key = verified_canonical_key or self._career_key(context, dependency_fingerprint)
+        else:
+            key = self._reference_checkpoint_key(
+                context, dependency_fingerprint, verified_canonical_key=verified_canonical_key,
+            )
         self._persistence_store.put_artifact(
             ReusableArtifactRecord(
-                key=(self._career_key(context, dependency_fingerprint) if complete
-                     else self._reference_checkpoint_key(context, dependency_fingerprint)),
+                key=key,
                 payload=payload,
                 computed_at=utc_now(),
             )
@@ -787,8 +823,12 @@ class CareerIntrinsicLoader:
         if context.league_state.league.season != 2026:
             raise ValueError("Foundation 4 frozen current-cohort shadow is 2026-only")
 
+        verified_key = None
         with sample_rss_phase("career.preflight"):
-            dependency_fingerprint = self.intrinsic_input_fingerprint(context)
+            if context.working_annual_forecast is not None and self._persistence_store is not None:
+                dependency_fingerprint, verified_key = self._prepare_owned_career_keys(context)
+            else:
+                dependency_fingerprint = self.intrinsic_input_fingerprint(context)
         with self._lock:
             if (
                 self._cached_user_id == context.user_id
@@ -798,10 +838,12 @@ class CareerIntrinsicLoader:
                 return self._cached_contract
 
         canonical_record = (self._persistence_store.get_reusable_artifact(
-            self._career_key(context, dependency_fingerprint)
+            verified_key or self._career_key(context, dependency_fingerprint)
         ) if self._persistence_store is not None else None)
         completed = self._restore_frozen_compatible(
             context, require_complete=True, canonical_record=canonical_record,
+            verified_dependency_fingerprint=dependency_fingerprint if verified_key is not None else None,
+            verified_canonical_key=verified_key,
         )
         if completed is not None:
             return completed
@@ -825,6 +867,9 @@ class CareerIntrinsicLoader:
                 annual_forecast_model_version=context.working_annual_forecast.contract.forecast_model_version,
                 required_player_ids=rostered | reference,
             )
+            # The rebase owns the accepted rows now. Don't retain the
+            # archive wrapper across the Current owner's release checks.
+            del archived
             if not reference.issubset(row.player_id for row in contract.estimates):
                 raise ValueError("Coverage Career publication lacks an independently governed reference row")
             if self._current_intrinsic_release_callback is not None:
@@ -836,9 +881,10 @@ class CareerIntrinsicLoader:
                 if not self._current_intrinsic_release_callback(context, release_contract):
                     raise RuntimeError("Career could not release the completed Current contract owners")
                 del release_contract
-            del current, archived
+            del current
             self._persist(context, dependency_fingerprint=dependency_fingerprint, component=None,
-                          contract=contract, source_manifest=source_manifest)
+                          contract=contract, source_manifest=source_manifest,
+                          verified_canonical_key=verified_key)
             with self._lock:
                 self._cached_user_id = context.user_id
                 self._cached_fingerprint = dependency_fingerprint

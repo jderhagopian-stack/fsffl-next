@@ -459,7 +459,9 @@ def rebase_career_on_canonical_current(
         ],
     }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return CareerForwardIntrinsicShadowContract.model_validate({
-        **later_authority.model_dump(mode="python"),
+        # Every estimate was already rebuilt above. Avoid a second full
+        # transport graph that the next entry immediately overwrites.
+        **later_authority.model_dump(mode="python", exclude={"estimates"}),
         "estimates": tuple(estimates), "player_count": len(estimates),
         "input_fingerprint": fingerprint,
         "player_coverage_failures": {pid: reason for pid, reason in failures.items() if pid not in ids},
