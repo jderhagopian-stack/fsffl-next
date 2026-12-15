@@ -35,6 +35,8 @@ for(const [name,engine,profile] of [
         button.onclick=()=>window.fsfflSaveWeeklyPdf(article,button);
       },issue);
       assert.equal(await page.locator('.weekly-bracket-cover span').count(),4);
+      assert.equal(await page.getByRole('heading',{name:'The rest of the field',exact:true}).count(),1);
+      assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
       assert.equal(await page.locator('.weekly-draft tbody tr').count(),12);
       assert.equal(await page.locator('.weekly-draft tr[data-locked=true]').count(),6);
       assert.equal(await page.locator('.weekly-draft td small').filter({hasText:'2.02'}).count(),1);
