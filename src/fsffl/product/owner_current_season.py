@@ -1,4 +1,5 @@
 """Cheap read-only owner view of canonical current facts; no source acquisition."""
+from fsffl.state.settled_draft_order import pick_positions
 from fsffl.trade_decision.contextual_precedents import current_record_context
 
 
@@ -51,6 +52,7 @@ def current_owner_view(state, team_id, profile):
                 if a.kind=='player' and ref_to_id.get(a.asset_ref) in roster and labels.get(a.asset_ref) not in added:
                     added.append(labels[a.asset_ref])
         if added:insights.append('Recent additions still on the roster: '+', '.join(added[:3])+'.')
+    positions=pick_positions(state)
     firsts=[p for p in holdings if p.round==1]
     if firsts:
         year=min(p.season for p in firsts);n=sum(p.season==year for p in firsts)
@@ -58,7 +60,7 @@ def current_owner_view(state, team_id, profile):
     return {'pick_window_notice':state.rookie_pick_window.notice if state.rookie_pick_window else None,
         'state_id':state.state_id,'as_of':state.as_of.isoformat(),'season':state.league.season,
         'record':current_record_context(state,team_id),'record_basis':'completed_head_to_head_games',
-        'picks':[{'pick_id':p.pick_id,'season':p.season,'round':p.round,
+        'picks':[{**positions[p.pick_id].display(p),'pick_id':p.pick_id,'season':p.season,'round':p.round,
             'available':p.pick_id not in unconfirmed,'verified_slot':p.verified_slot,'owner_team_id':team_id,'original_team_id':p.original_team_id,
             'original_team':teams.get(p.original_team_id,p.original_team_id)} for p in holdings],
         'draft_selections':drafts,'activity_as_of':activity.cutoff.isoformat() if activity else None,

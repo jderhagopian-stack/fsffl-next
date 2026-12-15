@@ -72,7 +72,7 @@ function mobileTradePackage(editable=false){
   const partnerName=tradeSideTeam('counterparty')?.display_name;
   const matchup=partnerName?focalName+' ⇄ '+m.esc(partnerName):focalName;
   return '<section class="deal-ticket"><header><small>Active package</small><b>'+matchup+'</b></header><div class="mf-package">'+
-    sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.asset_kind==='pick'?'Draft right':a.detail||'Player')+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
+    sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.detail||(a.asset_kind==='pick'?'Draft right':'Player'))+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
     (editable?'<button type="button" data-deal-edit="'+s.side+'">+ Add or edit</button>':'')+'</article>').join('')+'</div></section>';
 }
 function refreshMobilePackage(){

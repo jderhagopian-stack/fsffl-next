@@ -1,4 +1,5 @@
 """Translate published Simulation evidence to an already released Value prior."""
+from fsffl.state.settled_draft_order import pick_positions
 from types import MappingProxyType
 
 from fsffl.value.native_pick_prior import NativePickPriorRelease
@@ -19,8 +20,12 @@ def published_pick_values(runtime, release: NativePickPriorRelease | None, simul
         or not runtime.publication_generation_id
         or not release.supports(state.league.rules, season=state.league.season, as_of=state.as_of)):
         return values, sources
+    positions = pick_positions(state)
     probabilities = {}
-    if (analytics is not None and analytics.league_view.context.league_state_id == state.state_id
+    needs_projection = any(p.season == release.draft_season and positions[p.pick_id].status == "projected"
+                           for p in state.draft_picks)
+    if (needs_projection and simulation_fingerprint and analytics is not None
+        and analytics.league_view.context.league_state_id == state.state_id
         and analytics.simulation_result.simulation_input_fingerprint == simulation_fingerprint
         and analytics.simulation_result.simulation_count == AUTHORITATIVE_SIMULATION_COUNT):
         probabilities = {row.original_team_id: row for row in build_origin_probability_evidence_from_simulation(
@@ -35,7 +40,17 @@ def published_pick_values(runtime, release: NativePickPriorRelease | None, simul
             or pick.pick_id not in owners):
             continue
         ranges = {}
-        if pick.season == release.draft_season:
+        position = positions[pick.pick_id]
+        if position.status in {"unavailable", "conflict", "provisional"}:
+            continue
+        if pick.season == release.draft_season and position.slot:
+            for horizon in values:
+                values[horizon][pick.pick_id] = release.slot_point(
+                    round_number=pick.round, slot=position.slot, draft_season=pick.season, horizon=horizon)
+            probability_basis = "official_board" if position.official_slot else "settled_league_rule"
+            slot_model = position.model
+            source_simulation = None
+        elif pick.season == release.draft_season:
             evidence = probabilities.get(pick.original_team_id)
             if evidence is None:
                 continue
@@ -68,6 +83,8 @@ def published_pick_values(runtime, release: NativePickPriorRelease | None, simul
             "probability_basis": probability_basis, "position_model_version": slot_model,
             "class_assumption": "unchanged_released_cohort_prior_no_known_class_adjustment",
             "range_basis": "possible_slot_reference_values_not_predictive_interval" if ranges else None,
+            **({"rule_slot": position.rule_slot, "official_slot": position.official_slot,
+                "position_status": position.status} if position.slot else {}),
             **ranges,
             "three_year_point_basis": ("calendar_structural_zero" if pick.season > release.evaluation_season + 2
                                        else "empirical_expected_native_contribution"),
