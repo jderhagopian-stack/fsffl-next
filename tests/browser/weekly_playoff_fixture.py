@@ -2,6 +2,9 @@ from fsffl.product.weekly_report import build_weekly_report
 from fsffl.state.models import DraftPick, PickOwnership
 from tests.test_postseason_continuity import saved_state, rounds
 import json
+from math import sin
+from types import SimpleNamespace
+from fsffl.team_utility.simulation import WeeklyTeamScoringDistribution
 s=saved_state(14,rounds())
 names={t.team_id:n for t,n in zip(s.teams,("Upper Deckers","Sunday Special","North Stars","Longshot Club","Twin Pines","Fifth Street","Glory Days","The Rainmakers","Red Foxes","Out of Office","Harbor Lights","No Huddle"))}
 ids=list(names)
@@ -10,4 +13,13 @@ picks=tuple(DraftPick(pick_id=f'fixture-{i}-{r}',league_id=s.league.league_id,se
 owners=tuple(PickOwnership(pick_id=p.pick_id,owner_team_id=ids[((i//3)+((i%3)+1 if i//3 in (1,7) else 0))%12]) for i,p in enumerate(picks))
 s=s.model_copy(update={'league':s.league.model_copy(update={'name':'Playoff Weekly | Sample league',
     'rules':s.league.rules.model_copy(update={'rookie_draft_rounds':3})}),'draft_picks':picks,'pick_ownership':owners})
-print(json.dumps(build_weekly_report(s,None,franchise_names=names)))
+s=s.model_copy(update={"matchups":tuple(g.model_copy(update={
+    "team_a_points":round(119+18*sin(g.week*1.26+i)+i%9,2),
+    "team_b_points":round(122+16*sin(g.week*3.15-i)+i%7,2),
+}) for i,g in enumerate(s.matchups))})
+scoring=tuple(WeeklyTeamScoringDistribution(week=15,team_id=t,mean_points=112+2*i,
+    stddev_points=17+i%5,model_version="demo") for i,t in enumerate(ids))
+sim=SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=s.state_id)),
+    scenario_preparation=SimpleNamespace(source_state_id=s.state_id,forward_weekly_scoring=scoring,lineups=()),
+    simulation_result=SimpleNamespace(outcomes=()))
+print(json.dumps(build_weekly_report(s,sim,franchise_names=names)))

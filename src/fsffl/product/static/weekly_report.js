@@ -13,6 +13,8 @@ const weeklyReportStyle = `
 .weekly-draft tbody tr[data-locked="true"]{background:var(--green);color:#fff}
 .weekly-draft small{display:block;font-size:.72em;opacity:.9}
 .weekly-draft td strong{display:block;font-size:.91em}
+.weekly-draft td .weekly-draft-acquired{color:#9d3719}
+.weekly-draft tr[data-locked="true"] td .weekly-draft-acquired{color:#efb78c}
 .weekly-draft caption{caption-side:bottom;text-align:left;margin-top:7px}
 .weekly-draft .weekly-note{margin:5px 0}
 
@@ -199,6 +201,7 @@ const weeklyPrintLayoutStyle = `
   .weekly-hardware .weekly-card .weekly-chart-source{margin-top:10pt;padding-top:7pt;border-top:1px solid var(--rule)}
   .weekly-award-signal strong{font-size:24pt}
   .weekly-game-list .weekly-card{padding:9pt 11pt;min-height:205pt}
+  .weekly-game-list .weekly-card.weekly-no-odds{min-height:0}
   .weekly-game{margin:4pt 0}.weekly-game .weekly-score{font-size:14pt}
   .weekly-distribution{margin-top:6pt}.weekly-distribution img{height:82pt;max-height:none;object-fit:fill}
   .weekly-curve-key{margin:3pt 0}.weekly-edition .weekly-matchup-note,.weekly-edition .weekly-matchup-detail{margin-top:4pt;font-size:8.5pt}
@@ -776,7 +779,7 @@ function weeklyDraftBoard(board, h) {
   const count = rows.filter(locked).length;
   const status = row => locked(row) ? (row.status==='official'?'Official Sleeper':'Locked by league rule')
     : row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'Slot open';
-  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft · ${count} locked · ${rows.length-count} open</p><h3>The Draft Board</h3><p class="weekly-note">One slot across three rounds. Each column shows who holds that pick.</p><table aria-label="Three-round draft pick ownership"><thead><tr><th scope="col">Original team</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead><tbody>${rows.map(row=>`<tr data-locked="${locked(row)}"><td><strong>${h(row.origin)}</strong><small>${status(row)}</small></td>${[0,1,2].map(i=>`<td>${locked(row)?`<small>${i+1}.${String(row.slot).padStart(2,'0')}</small>`:''}<strong>${h(row.owners?.[i]||'—')}</strong></td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft · ${count} locked · ${rows.length-count} open</p><h3>The Draft Board</h3><p class="weekly-note">One slot across three rounds. Each column shows who holds that pick.</p><table aria-label="Three-round draft pick ownership"><thead><tr><th scope="col">Original team</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead><tbody>${rows.map(row=>`<tr data-locked="${locked(row)}"><td><strong>${h(row.origin)}</strong><small>${status(row)}</small></td>${[0,1,2].map(i=>`<td>${locked(row)?`<small>${i+1}.${String(row.slot).padStart(2,'0')}</small>`:''}<strong class="${row.owners?.[i]&&row.owners[i]!==row.origin?'weekly-draft-acquired':''}">${h(row.owners?.[i]||'—')}</strong></td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
 }
 
 function weeklyReportMarkup(issue, voiceBank = {}) {
@@ -812,7 +815,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
       `${cluster.map(team=>team.name).join(', ')}. There’s barely room to breathe in the chase.`]);
   } else if (ranked.length) {
     const first = ranked[0];
-    stories.push(['The order', `${first.name} leads the power rankings`,
+    stories.push(['The order', `${first.name} leads the ${resultsRanking?'results ranking':'power rankings'}`,
       resultsRanking ? `Their regular-season head-to-head record is ${record(first)}.` : `${number(first.power_rating)} out of 100. Their head-to-head record is ${record(first)}.`]);
   }
   const scorers = issue.teams.filter(team => team.points_per_game != null)
@@ -898,7 +901,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     };
     const listed = weeklyLineupWatch(teams.get(game.a), teams.get(game.b));
     const angle = weeklyGameAngle(game, teams, issue, line);
-    return {weight:angle.weight, markup:`<article class="weekly-card"><p class="weekly-kicker">${h(angle.title)}</p><div class="weekly-game">${side(game.a,a)}<span>vs</span>${side(game.b,b)}</div>${winBar}${curves}${listed?`<p class="weekly-matchup-note">${h(listed)}</p>`:''}<p class="weekly-matchup-detail">${h(angle.detail)}</p></article>`};
+    return {weight:angle.weight, markup:`<article class="weekly-card${game.a_win_estimate==null?' weekly-no-odds':''}"><p class="weekly-kicker">${h(angle.title)}</p><div class="weekly-game">${side(game.a,a)}<span>vs</span>${side(game.b,b)}</div>${winBar}${curves}${listed?`<p class="weekly-matchup-note">${h(listed)}</p>`:''}<p class="weekly-matchup-detail">${h(angle.detail)}</p></article>`};
   }).sort((a,b)=>b.weight-a.weight).map(row=>row.markup);
   const path = playoff?.rounds?.length ? `<div class="weekly-bracket-path" aria-label="Championship path">${playoff.rounds.map(round=>`<article><strong>${h(round.label)}</strong>${round.games.map(game=>{
     const side=(team,from)=>teams.has(team)?name(team):from?'Winner of game '+h(from):'TBD';
