@@ -385,55 +385,7 @@ class ShapleyIntrinsicBackgroundCoordinator:
                         league_state_id=context.league_state.state_id,
                     )
                     self._records[key] = existing
-                if existing.status in {
-                    IntrinsicBuildStatus.QUEUED,
-                    IntrinsicBuildStatus.RUNNING,
-                }:
-                    elapsed = (now - existing.created_at).total_seconds()
-                    if elapsed >= self._hard_watchdog_seconds:
-                        error = (
-                            "HardWatchdogError: governed FSFFL Intrinsic preparation "
-                            f"exceeded {self._hard_watchdog_seconds:.1f}s background "
-                            "lifetime guard."
-                        )
-                        existing = replace(
-                            existing,
-                            status=IntrinsicBuildStatus.FAILED,
-                            contract=None,
-                            error=error,
-                            updated_at=now,
-                        )
-                        self._records[key] = existing
-                        _logger.error(
-                            "FSFFL Intrinsic hard watchdog fired user=%s state=%s "
-                            "forecast=%s elapsed=%.3fs watchdog=%.3fs",
-                            existing.user_id,
-                            existing.league_state_id,
-                            existing.forecast_coordinate,
-                            elapsed,
-                            self._hard_watchdog_seconds,
-                        )
-                    elif (
-                        elapsed >= self._response_budget_seconds
-                        and not existing.response_budget_exceeded
-                    ):
-                        existing = replace(
-                            existing,
-                            response_budget_exceeded=True,
-                            updated_at=now,
-                        )
-                        self._records[key] = existing
-                        _logger.info(
-                            "FSFFL Intrinsic response budget crossed; background "
-                            "build remains active user=%s state=%s forecast=%s "
-                            "elapsed=%.3fs response_budget=%.3fs",
-                            existing.user_id,
-                            existing.league_state_id,
-                            existing.forecast_coordinate,
-                            elapsed,
-                            self._response_budget_seconds,
-                        )
-                return existing
+                return self._observe_record_locked(key, existing, now)
 
             # Drop stale same-user records when authoritative State or Forecast
             # coordinate advances. The durable loader cache remains responsible
@@ -486,6 +438,63 @@ class ShapleyIntrinsicBackgroundCoordinator:
             future = self._executor.submit(self._run, key, context)
             self._futures[key] = future
             return record
+
+    def _observe_record_locked(
+        self,
+        key: tuple[str, str, str],
+        existing: IntrinsicBuildRecord,
+        now: datetime,
+    ) -> IntrinsicBuildRecord:
+        """Apply lifecycle time budgets without loading any model inputs."""
+        if existing.status in {
+            IntrinsicBuildStatus.QUEUED,
+            IntrinsicBuildStatus.RUNNING,
+        }:
+            elapsed = (now - existing.created_at).total_seconds()
+            if elapsed >= self._hard_watchdog_seconds:
+                error = (
+                    "HardWatchdogError: governed FSFFL Intrinsic preparation "
+                    f"exceeded {self._hard_watchdog_seconds:.1f}s background "
+                    "lifetime guard."
+                )
+                existing = replace(
+                    existing,
+                    status=IntrinsicBuildStatus.FAILED,
+                    contract=None,
+                    error=error,
+                    updated_at=now,
+                )
+                self._records[key] = existing
+                _logger.error(
+                    "FSFFL Intrinsic hard watchdog fired user=%s state=%s "
+                    "forecast=%s elapsed=%.3fs watchdog=%.3fs",
+                    existing.user_id,
+                    existing.league_state_id,
+                    existing.forecast_coordinate,
+                    elapsed,
+                    self._hard_watchdog_seconds,
+                )
+            elif (
+                elapsed >= self._response_budget_seconds
+                and not existing.response_budget_exceeded
+            ):
+                existing = replace(
+                    existing,
+                    response_budget_exceeded=True,
+                    updated_at=now,
+                )
+                self._records[key] = existing
+                _logger.info(
+                    "FSFFL Intrinsic response budget crossed; background "
+                    "build remains active user=%s state=%s forecast=%s "
+                    "elapsed=%.3fs response_budget=%.3fs",
+                    existing.user_id,
+                    existing.league_state_id,
+                    existing.forecast_coordinate,
+                    elapsed,
+                    self._response_budget_seconds,
+                )
+        return existing
 
     def _set(
         self,
@@ -646,16 +655,40 @@ class ShapleyIntrinsicBackgroundCoordinator:
         with self._lock:
             expected_epoch = self._user_epochs.get(context.user_id, 0)
         record = self.request(context, expected_epoch=expected_epoch)
+        state = context.league_state
+        if state is None:
+            raise ValueError("Shapley Intrinsic requires canonical league state")
+        league = getattr(state, "league", None)
+        league_id = str(getattr(league, "league_id", None) or state.state_id)
+        key = (record.user_id, league_id, record.intrinsic_input_fingerprint)
         while record.status in {
             IntrinsicBuildStatus.QUEUED,
             IntrinsicBuildStatus.RUNNING,
         }:
+            remaining = deadline - monotonic()
+            if remaining > 0:
+                sleep(min(max(0.01, poll_seconds), remaining))
+            # This is an observer of the admitted attempt, not a new request.
+            # Resolving compatibility here rescored preseason authority while
+            # the Intrinsic worker was already using the service's memory.
+            with self._lock:
+                existing = self._records.get(key)
+                if (
+                    self._user_epochs.get(context.user_id, 0) != expected_epoch
+                    or existing is None
+                    or existing.created_at != record.created_at
+                    or existing.league_state_id != state.state_id
+                    or (
+                        self._ownership_validator is not None
+                        and not self._ownership_validator(context)
+                    )
+                ):
+                    raise IntrinsicBuildSuperseded(
+                        "Intrinsic lifecycle was superseded while waiting"
+                    )
+                record = self._observe_record_locked(key, existing, datetime.now(UTC))
             if monotonic() >= deadline:
                 return record
-            sleep(max(0.01, poll_seconds))
-            # request() applies both hard-watchdog policy and lifecycle epoch
-            # validation, so a cleared older waiter cannot recreate its work.
-            record = self.request(context, expected_epoch=expected_epoch)
         return record
 
     def published_record_for_input(
