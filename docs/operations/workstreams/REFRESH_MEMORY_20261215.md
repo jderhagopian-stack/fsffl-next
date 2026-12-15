@@ -59,3 +59,26 @@ the paired archive-read probe's median process peak fell about 3 MiB. These
 phase measurements are separate, not additive, and are not a full refresh
 or cgroup acceptance result. Keep the full isolated cap gate; record
 container-level memory.peak/memory.events, not just process RSS.
+
+### Private-beta trial after #691
+
+The authorized single trial on `4f52d977dc8e1c99e651c1f7c927db36e1f8d392`
+completed Forecast, Simulation and market Value. Career preflight overlapped
+multiple Current compatibility checks. The app reported a roughly 534 MiB
+process high-water; its guard stopped the attempt at
+`career-before-contract-serialization`, before a new publication. No Render
+restart was observed and the previously served generation was not replaced.
+No extra instance was provisioned. This is still a failed refresh, not a
+reason to weaken the guard or change a forecast.
+
+For an admitted build with an already-selected annual Forecast, the Career
+loader now derives its distinct freshness and durable identities using one
+Current dependency resolution. It passes those existing identifiers through
+lookup, verification and persistence. There is no cross-attempt cache. The
+archive wrapper is dropped after its accepted rows are copied and before
+release checks. Legacy/non-working reads, model logic, and publication
+ownership are unchanged. The bounded rebase regression records four resolver
+calls before this correction and one afterward, with identical fresh and
+durable identifiers, a rejected rebase leaving the previous record intact,
+and the next admitted attempt computing a fresh identity. The regression
+tests that loader boundary, not the whole refresh or aggregate peak memory.
