@@ -436,6 +436,10 @@ def _published_later_components_for_cutover(context):
     if archive is not None:
         from .qualified_y23_coverage_later import attach_archived_later_components
 
+        # The validated typed contract and small source receipt are enough.
+        # Do not hold the transport JSON across another Career archive read.
+        del payload, artifact
+        release_unused_process_memory(label="career-before-later-archive")
         contract = attach_archived_later_components(
             persistence=_persistence_store, context=context, current_later=contract,
             career_key=key, archive=archive,

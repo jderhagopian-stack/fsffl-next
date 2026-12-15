@@ -166,3 +166,150 @@ def test_expired_model_restore_resolves_inputs_only_after_memory_admission():
         assert calls and set(calls)=={'intrinsic_restore'}
     finally:
         coordinator._executor.shutdown(wait=True)
+
+
+def test_refresh_wait_polls_existing_build_without_replaying_fingerprint(monkeypatch):
+    from threading import Event
+    from fsffl.product import intrinsic_background
+
+    entered, release = Event(), Event()
+    counts = {"prepare": 0, "fingerprint": 0, "poll": 0, "build": 0, "restore": 0}
+    contract = build_shapley_intrinsic_contract(_result())
+
+    class Loader:
+        def pin_build_context(self, ctx):
+            counts["prepare"] += 1
+            return ctx
+
+        def restore_compatible(self, _):
+            counts["restore"] += 1
+            return None
+
+        def __call__(self, _):
+            counts["build"] += 1
+            entered.set()
+            assert release.wait(3)
+            return contract
+
+    def resolve(_):
+        counts["fingerprint"] += 1
+        assert counts["fingerprint"] == 1, "the waiter replayed compatibility"
+        return "exact"
+
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        Loader(), intrinsic_input_fingerprint_resolver=resolve,
+        forecast_coordinate_resolver=lambda _: "forecast",
+    )
+    ctx = context()
+
+    def tick(_):
+        assert entered.wait(2)
+        counts["poll"] += 1
+        if counts["poll"] == 3:
+            release.set()
+            coordinator._executor.shutdown(wait=True)
+
+    monkeypatch.setattr(intrinsic_background, "sleep", tick)
+    try:
+        terminal = coordinator.wait_for_terminal(ctx)
+        assert terminal.status is IntrinsicBuildStatus.COMPLETED
+        assert terminal.contract is contract
+        assert counts == {"prepare": 1, "fingerprint": 1, "poll": 3, "build": 1, "restore": 0}
+    finally:
+        release.set()
+        coordinator._executor.shutdown(wait=True)
+
+
+@pytest.mark.parametrize("supersession", ["epoch", "owner", "record"])
+def test_refresh_wait_does_not_recreate_superseded_work(monkeypatch, supersession):
+    from threading import Event
+    from fsffl.product import intrinsic_background
+
+    release = Event()
+    owned = True
+
+    def load(_):
+        assert release.wait(3)
+        return build_shapley_intrinsic_contract(_result())
+
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        load, intrinsic_input_fingerprint_resolver=lambda _: "exact",
+        forecast_coordinate_resolver=lambda _: "forecast",
+        ownership_validator=lambda _: owned,
+    )
+    ctx = context()
+
+    def tick(_):
+        nonlocal owned
+        if supersession == "epoch":
+            coordinator.clear_user(ctx.user_id)
+        elif supersession == "owner":
+            owned = False
+        else:
+            # Simulate replacement under the same semantic key.
+            from datetime import timedelta
+            with coordinator._lock:
+                key, existing = next(iter(coordinator._records.items()))
+                coordinator._records[key] = replace(
+                    existing, created_at=existing.created_at + timedelta(seconds=1)
+                )
+
+    monkeypatch.setattr(intrinsic_background, "sleep", tick)
+    try:
+        with pytest.raises(intrinsic_background.IntrinsicBuildSuperseded):
+            coordinator.wait_for_terminal(ctx, timeout_seconds=0.2)
+        assert len(coordinator._futures) <= 1
+    finally:
+        release.set()
+        coordinator._executor.shutdown(wait=True)
+
+
+def test_refresh_wait_keeps_response_budget_and_hard_watchdog(monkeypatch):
+    from datetime import timedelta
+    from threading import Event
+    from fsffl.product import intrinsic_background
+
+    release = Event()
+    elapsed = 0
+    start = datetime.now(UTC)
+
+    class Clock:
+        @staticmethod
+        def now(_):
+            return start + timedelta(seconds=elapsed)
+
+    def load(_):
+        assert release.wait(3)
+        return build_shapley_intrinsic_contract(_result())
+
+    calls = []
+
+    def resolve(_):
+        calls.append(True)
+        return "exact"
+
+    coordinator = ShapleyIntrinsicBackgroundCoordinator(
+        load, intrinsic_input_fingerprint_resolver=resolve,
+        forecast_coordinate_resolver=lambda _: "forecast",
+        response_budget_seconds=1, hard_watchdog_seconds=5,
+    )
+
+    def tick(_):
+        nonlocal elapsed
+        if elapsed:
+            assert next(iter(coordinator._records.values())).response_budget_exceeded
+            elapsed = 6
+        else:
+            elapsed = 2
+
+    monkeypatch.setattr(intrinsic_background, "datetime", Clock)
+    monkeypatch.setattr(intrinsic_background, "sleep", tick)
+    try:
+        terminal = coordinator.wait_for_terminal(context())
+        assert terminal.status is IntrinsicBuildStatus.FAILED
+        assert terminal.response_budget_exceeded
+        assert terminal.error.startswith("HardWatchdogError:")
+        assert len(calls) == 1
+    finally:
+        release.set()
+        coordinator._executor.shutdown(wait=True)
