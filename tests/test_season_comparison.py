@@ -385,3 +385,36 @@ def test_owned_preparation_refreshes_sources_once_and_readers_reuse_result():
     service.prepare(runtime, force=True, already_admitted=True)
     service.prepare(runtime)
     assert calls == [True, True]
+
+
+
+def test_comparison_keeps_only_fallback_rows_during_expensive_build():
+    from types import SimpleNamespace as NS
+    from weakref import ref
+
+    owner = []
+    exact_rows = ("original-fallback-row",)
+    state = NS(state_id="exact", league=NS(season=2026))
+
+    class Baseline:
+        league_scored_forecasts = exact_rows
+
+    def load(_):
+        original = Baseline()
+        owner.append(ref(original))
+        return original
+
+    def frozen(_):
+        assert owner[0]() is None, "fallback evidence graph overlaps frozen baseline load"
+        return {"forecasts": ("frozen-row",), "basis": "original_published_preseason", "as_of": None}
+
+    def build(s, **kwargs):
+        assert owner[0]() is None
+        assert kwargs["fallback_forecasts"] == exact_rows
+        assert kwargs["preseason_forecasts"] == ("frozen-row",)
+        return {"league_state_id": s.state_id}
+
+    service = SeasonComparisonService(
+        baseline_loader=load, frozen_baseline_loader=frozen, builder=build,
+    )
+    service.prepare(NS(league_state=state), force=True)

@@ -94,10 +94,15 @@ class SeasonComparisonService:
                 if not force and self._read(state) is not None:
                     return
             with self._preparing(state), sample_rss_phase("forecast.season_comparison"):
-                baseline = None
+                fallback_forecasts = ()
                 if self.baseline_loader is not None:
                     try:
                         baseline = self.baseline_loader(state)
+                        # Only the scored rows are consumed by the outlook builder.
+                        # Drop the raw, scoring and uncertainty graph before the
+                        # other preseason reader and ROS builder allocate theirs.
+                        fallback_forecasts = tuple(baseline.league_scored_forecasts) if baseline else ()
+                        del baseline
                     except ValueError:
                         pass  # An uncaptured preseason is unavailable, not invented.
                 frozen = (self.frozen_baseline_loader(state) if self.frozen_baseline_loader
@@ -106,7 +111,7 @@ class SeasonComparisonService:
                     state,
                     preseason_forecasts=frozen["forecasts"],
                     preseason_as_of=frozen["as_of"], preseason_basis=frozen["basis"],
-                    fallback_forecasts=tuple(baseline.league_scored_forecasts) if baseline else (),
+                    fallback_forecasts=fallback_forecasts,
                     history_store=self.history_store,
                     refresh_sources=True,
                 )

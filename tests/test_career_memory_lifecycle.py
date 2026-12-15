@@ -913,6 +913,8 @@ def test_flags_only_admit_cutover_and_cannot_reset_published_annual_authority(
 
 def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(monkeypatch):
     from datetime import UTC, datetime
+    from weakref import ref
+    from fsffl.product import qualified_y23_coverage_later
     from fsffl.product import p0_live_candidate_runtime
 
     state = NS(state_id="same", league=NS(league_id="league", season=2026, rules=object()),
@@ -927,17 +929,30 @@ def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(
     lookups = []
     mode = ["correct"]
     canonical_hint = [None]
+    raw_owner = []
+
+    class Transport(dict):
+        pass
+
+    def attach(**kwargs):
+        assert kwargs["current_later"] is accepted
+        assert raw_owner[-1]() is None, "decoded prior Career transport survives the next archive read"
+        return accepted
+
+    monkeypatch.setattr(qualified_y23_coverage_later, "attach_archived_later_components", attach)
 
     def exact(key):
         lookups.append(key.input_fingerprint)
         if mode[0] == "missing":
             return None
-        return NS(key=key, reusable=True, payload={
+        payload = Transport({
             "_foundation4_dependency_fingerprint": ("legacy-dependency" if mode[0] == "correct"
                                                     else "new-unpublished-dependency"),
             "input_fingerprint": "legacy-contract",
             "_career_source_manifest": manifest,
         })
+        raw_owner.append(ref(payload))
+        return NS(key=key, reusable=True, payload=payload)
 
     def storage(ctx):
         return "legacy-slot" if ctx is served else "new-unpublished-slot"
@@ -960,10 +975,14 @@ def test_cutover_retry_uses_served_legacy_career_not_newer_unpublished_artifact(
                   published_career_input_hint=lambda ctx:"legacy-dependency" if ctx is served else None),
               _career_intrinsic_loader=NS(intrinsic_artifact_key_fingerprint=storage,
                                           _restore_frozen_compatible=restored),
+              release_unused_process_memory=lambda **_: None,
+              career_reference_player_ids=lambda: frozenset(),
               _persistence_store=NS(get_reusable_artifact=exact, get_latest_reusable_artifact=latest))
     restore = function("src/fsffl/product/persistent_webapp.py", "_published_later_components_for_cutover", ns)
     assert restore(candidate) == (accepted, manifest)
     assert lookups == ["legacy-slot"]
+    candidate.working_annual_forecast = NS(coverage_later_archive=object())
+    assert restore(candidate) == (accepted, manifest)
     mode[0] = "mismatch"
     with pytest.raises(ValueError, match="do not match the published source"):
         restore(candidate)

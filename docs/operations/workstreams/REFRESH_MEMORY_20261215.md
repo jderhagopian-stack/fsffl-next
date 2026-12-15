@@ -38,3 +38,24 @@ changed-State, restart-resume, and separate manual refresh with concurrent
 status/product reads through the real Intrinsic waiter and existing work lane.
 Fixture process peak RSS: 190,181,376 bytes. This fixture substitutes small
 Forecast/Simulation/Value inputs; its peak is not representative of FSFFL.
+
+### Follow-up: release overlapping transport objects
+
+The initial polling correction preserved all 320 Current and Career estimates
+on saved 12-team input but barely changed the peak in that isolated valuation
+replay. Further inspection found two unnecessary owners. Season Comparison
+only needs the fallback scored rows, not the raw and typed evidence graph,
+before loading the frozen baseline and invoking its builder. Career only
+needs the validated typed prior contract and its small source receipt before
+it reads the legacy coverage archive. Release those graphs before the next
+allocation while preserving every authority and value check.
+
+Both lifetime regressions fail on the previous revision and pass with the
+follow-up. The 200-test focused selection passed. In three paired fresh-
+process checks using byte-verified saved payloads, Season Comparison passed
+the same 662 fallback rows and the controlled allocation probe's median
+process peak fell about 10 MiB. Career returned identical decoded values and
+the paired archive-read probe's median process peak fell about 3 MiB. These
+phase measurements are separate, not additive, and are not a full refresh
+or cgroup acceptance result. Keep the full isolated cap gate; record
+container-level memory.peak/memory.events, not just process RSS.
