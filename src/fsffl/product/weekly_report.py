@@ -228,6 +228,9 @@ def _playoff_edition(state, rules, completed, season_end):
         "round_label": _playoff_label(weeks, next_week) if next_week else "Championship review",
         "last_round_label": _playoff_label(weeks, last_week) if last_week else None,
         "last_week": last_week,
+        "eliminated": eliminated,
+        "knocked_out": sorted({g.loser for g in path if g.week <= completed and g.loser}),
+        "champion": path[-1].winner if next_week is None else None,
         "byes": byes if next_week == weeks[0] else [],
         "rounds": [
             {"label": _playoff_label(weeks, week),
@@ -402,21 +405,86 @@ def build_weekly_report(
         recap = list(postseason_recap)
     draft_board, firsts = _draft_board(state, names) if playoff else (None, {})
     offseason = []
-    if playoff and draft_board:
-        by_id = {team["id"]: team for team in teams}
-        for team_id in sorted(eliminated, key=lambda t: (-(firsts.get(t, 0)), names[t].casefold()))[:3]:
+    if playoff:
+        newest_losses = {g.loser: g for g in state.winners_bracket
+                         if g.week == playoff["last_week"] and g.loser in eliminated}
+        newest = sorted(newest_losses,
+                        key=lambda t: (abs(newest_losses[t].left_points-newest_losses[t].right_points), t))
+        older = sorted(set(eliminated)-set(newest), key=lambda t: (names[t].casefold(), t))
+        if older:
+            shift = 2 * (completed-season_end) % len(older)
+            older = older[shift:] + older[:shift]
+        scorers = sorted((t for t in teams if t["points_per_game"] is not None),
+                         key=lambda t: (-t["points_per_game"], t["id"]))
+        scoring_order = {t["id"]: i for i, t in enumerate(scorers, 1)}
+        seen_angles = set()
+        known_board = draft_board and all(all(row["owners"]) for row in draft_board["rows"])
+        later = Counter(owner for row in (draft_board or {}).get("rows", [])
+                        for owner in row["owners"][1:] if owner) if known_board else {}
+        for team_id in newest + older:
+            if len(offseason) == (6 if playoff["last_week"] is None else 4):
+                break
             team = by_id[team_id]
-            first_count = firsts.get(team_id, 0)
-            if not firsts or team["points_per_game"] is None:
+            name = names[team_id]
+            loss = newest_losses.get(team_id)
+            count = firsts.get(team_id, 0) if firsts else None
+            ppg = team["points_per_game"]
+            notes = []
+            options = []
+            if loss:
+                margin = abs(loss.left_points-loss.right_points)
+                notes.append(f"Lost to {names[loss.winner]} by {margin:.2f}")
+                if margin < 6:
+                    options.append(("close", f"{name} was one scoring play from advancing. Is this a lineup to keep intact or to spend a pick improving?"))
+                else:
+                    options.append(("loss", f"After a {margin:.2f}-point exit, can {name} find another weekly starter without giving up long-term depth?"))
+            if ppg is not None:
+                notes.append(f"{ppg:.1f} regular-season PPG")
+            if count is not None:
+                notes.append(f"{count} upcoming {'first' if count == 1 else 'firsts'}")
+            if scoring_order.get(team_id, len(scorers)+1) <= max(1, len(scorers)//3):
+                options.append(("strong", f"{name} finished {scoring_order[team_id]} in scoring but is out. What’s worth changing on a roster that already puts up points?"))
+            if count is not None and count > 1:
+                options.append(("multiple", f"{name} has {count} firsts. Make every pick, or turn one into a starter who can help Week 1?"))
+            elif count == 1:
+                options.append(("one", f"What kind of starter would make it worth moving {name}’s only first?"))
+            elif count == 0:
+                options.append(("none", f"With no first, does {name} move a veteran to get back into Round 1 or shop for help with later picks?"))
+            if known_board and later.get(name, 0) >= 2:
+                options.append(("later", f"{name} holds {later[name]} picks in Rounds 2 and 3. Keep the extra swings, or bundle some of them for one earlier pick?"))
+            if team["listed_players"] and team["preview_mean"] is not None:
+                anchor = team["listed_players"][0]["name"]
+                options.append(("lineup", f"The saved lineup still gives {anchor} a prominent role. Where does {name} find the next starter around him?"))
+            if not options:
                 continue
-            team_name = names[team_id]
-            note = (f"{first_count} upcoming first-round {'pick' if first_count == 1 else 'picks'}"
-                    if first_count else "No upcoming first-round pick")
-            question = ("Which starter is worth moving a first for?" if first_count > 1 else
-                        "Does that first buy a starter or stay on the board?" if first_count else
-                        "Can a later pick fill a starting spot?")
-            offseason.append({"team": team_name, "note": f"{note} · {team['points_per_game']:.1f} points per game",
-                              "question": question})
+            choice = next((candidate for candidate in options if candidate[0] not in seen_angles), None)
+            if choice is None:
+                # A freshly eliminated club earns a line even if it lost in much
+                # the same way; the opponent and margin are still distinct evidence.
+                if not loss:
+                    continue
+                choice = ("another_loss", f"After facing {names[loss.winner]}, where can {name} close that {margin:.2f}-point gap first?")
+            angle, question = choice
+            seen_angles.add(angle)
+            offseason.append({"team": name, "note": " · ".join(notes), "question": question, "newly_out": bool(loss)})
+        # The lead follows the story on the field, not the name of the round.
+        closest = min((g for g in previews if g["a_win_estimate"] is not None and g["b_win_estimate"] is not None),
+                      key=lambda g: (abs(g["a_win_estimate"]-g["b_win_estimate"]), g["a"], g["b"]), default=None)
+        if not previews and newest:
+            loss = newest_losses[newest[0]]
+            playoff["editorial"] = {"headline": f"{names[loss.winner]} takes the title",
+                "deck": f"{names[loss.winner]} beat {names[loss.loser]} by {abs(loss.left_points-loss.right_points):.2f} in the final."}
+        elif closest and abs(closest["a_win_estimate"]-closest["b_win_estimate"]) < .08:
+            playoff["editorial"] = {"headline": "A game nobody gets to pencil in",
+                "deck": f"{names[closest['a']]} and {names[closest['b']]} are less than eight percentage points apart in the saved forecast."}
+        elif newest:
+            loss = newest_losses[newest[0]]
+            playoff["editorial"] = {"headline": f"{names[loss.winner]} moves on",
+                "deck": f"{names[loss.winner]} beat {names[loss.loser]} by {abs(loss.left_points-loss.right_points):.2f} to advance."}
+        elif len(previews) == 2 and len(playoff["byes"]) == 2:
+            waiting = " and ".join(names[t] for t in playoff["byes"])
+            playoff["editorial"] = {"headline": "Two games. Two teams waiting.",
+                                   "deck": f"{waiting} get the week off. Four teams have to earn the right to play them."}
     left = max(0, season_end - completed) if season_end is not None and completed is not None else None
     late_story = None
     race_field = None

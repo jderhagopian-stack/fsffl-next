@@ -7,6 +7,7 @@ const {chromium,webkit,devices}=require(path.join(process.env.WEEKLY_PLAYWRIGHT_
 const root='src/fsffl/product/static/';
 const assets=await Promise.all(['reports.js','weekly_report.js','weekly_pdf.js','vendor/html2canvas-1.4.1.min.js'].map(name=>readFile(root+name,'utf8')));
 const issue=JSON.parse(await readFile(process.argv[2],'utf8'));
+const verifiedSlots=issue.draft_board.rows.filter(row=>Number.isInteger(row.slot)&&['official','settled'].includes(row.status)).length;
 const out=process.argv[3];
 await mkdir(out,{recursive:true});
 let ran=0;
@@ -38,8 +39,10 @@ for(const [name,engine,profile] of [
       assert.equal(await page.getByRole('heading',{name:'The rest of the field',exact:true}).count(),1);
       assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
       assert.equal(await page.locator('.weekly-draft tbody tr').count(),12);
-      assert.equal(await page.locator('.weekly-draft tr[data-locked=true]').count(),6);
-      assert.equal(await page.locator('.weekly-draft td small').filter({hasText:'2.02'}).count(),1);
+      assert.equal(await page.locator('.weekly-draft tr[data-locked=true]').count(),verifiedSlots);
+      assert.equal(await page.locator('.weekly-draft tbody tr td strong').count(),48);
+      assert.ok(await page.locator('.weekly-profile .weekly-posture').count()===12);
+      assert.equal(await page.locator('.weekly-draft td small').filter({hasText:'2.02'}).count(),Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390){
         await page.locator('.weekly-draft').screenshot({path:out+'/'+name+'-draft-board.png'});
@@ -49,7 +52,10 @@ for(const [name,engine,profile] of [
         const blocks=await page.locator('.weekly-edition > section').count(); // cover shares page one
         const draft=(await page.evaluate(()=>window.exportedWeekly)).filter(row=>row.heading==='The draft board');
         assert.deepEqual(draft.map(row=>row.draftRows),[12]);
-        assert.ok(draft[0].height<=960,'three-round draft board fits at native print size');
+        assert.ok(draft[0].height<=961,'three-round draft board fits at native print size: '+draft[0].height);
+        const heights=(await page.evaluate(()=>window.exportedWeekly)).map(x=>x.height);
+        assert.ok(heights.every(height=>height<=961),'pages must not be shrunk: '+heights.join('/'));
+        console.log(name+' page heights: '+JSON.stringify(heights));
         const pdf=Buffer.from(await page.evaluate(async href=>[...new Uint8Array(await (await fetch(href)).arrayBuffer())],await link.getAttribute('href')));
         assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
         assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,blocks);

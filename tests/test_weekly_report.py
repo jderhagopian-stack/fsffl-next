@@ -463,3 +463,20 @@ def test_weekly_draft_board_trusts_verified_slot_but_keeps_three_independent_hol
     assert first(changed)["status"] == "conflict" and first(changed)["slot"] is None
     partial = state.model_copy(update={"draft_picks": (picks[0].model_copy(update={"verified_slot": None}), *picks[1:])})
     assert first(partial)["slot"] is None
+
+
+def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds())
+    names = {t.team_id: f"Club {t.team_id.split(':')[-1]}" for t in state.teams}
+    issue = build_weekly_report(state, None, franchise_names=names)
+    assert [r["team"] for r in issue["offseason"][:2]] == ["Club 9", "Club 2"]
+    assert all(r["newly_out"] for r in issue["offseason"][:2])
+    assert "Club 5 by 2.00" in issue["offseason"][0]["note"]
+    assert "upcoming" not in issue["offseason"][0]["note"]
+    assert issue["playoff"]["editorial"]["headline"] == "Club 5 moves on"
+    assert len(issue["playoff"]["eliminated"]) == 8
+    assert len(issue["playoff"]["knocked_out"]) == 2
+    final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
+    assert final["playoff"]["editorial"]["headline"] == "Club 8 takes the title"
+    assert "50.75" in final["playoff"]["editorial"]["deck"]
