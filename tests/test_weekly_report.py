@@ -480,3 +480,55 @@ def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final()
     final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
     assert final["playoff"]["editorial"]["headline"] == "Club 8 takes the title"
     assert "50.75" in final["playoff"]["editorial"]["deck"]
+
+
+def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade():
+    from fsffl.state.models import DraftOrderPolicyEvidence, DraftOrderPolicyParameter, DraftPick, PickOwnership, Provenance
+    from tests.test_postseason_continuity import saved_state, rounds
+
+    state = saved_state(14, rounds())
+    stamp = dict(effective_at=state.as_of, retrieved_at=state.as_of)
+    roster_read = Provenance(source="sleeper:roster_settings:ppts", source_version="ppts+ppts_decimal", **stamp)
+    provider = Provenance(source="sleeper", **stamp)
+    bracket_read = Provenance(source="sleeper:winners_bracket_and_weekly_scores", **stamp)
+    params = (
+        DraftOrderPolicyParameter(name="non_playoff_order", value="max_pf"),
+        DraftOrderPolicyParameter(name="origin_slot_carries_across_rounds", value=True),
+    )
+    policy = DraftOrderPolicyEvidence(
+        league_id=state.league.league_id, draft_season=state.league.season + 1,
+        effective_at=state.as_of, available_at=state.as_of, policy_id="test",
+        version="1", mechanism="account_custom_draft_order_v1", description="Test", provenance=provider,
+        parameters=params,
+    )
+    names = {row.team_id: f"Club {row.team_id.split(':')[-1]}" for row in state.teams}
+    ids = {int(k.split(':')[-1]): k for k in names}
+    teams = tuple(row.model_copy(update={
+        "max_points_for": 1000 + int(row.team_id.split(':')[-1]) / 100,
+        "max_points_for_provenance": roster_read,
+    }) for row in state.team_states)
+    trades = {(ids[3], 1): ids[1], (ids[3], 3): ids[12]}
+    picks = tuple(DraftPick(pick_id=f"{origin}-{rnd}", league_id=state.league.league_id,
+                            season=policy.draft_season, round=rnd, original_team_id=origin)
+                  for origin in names for rnd in (1, 2, 3))
+    owners = tuple(PickOwnership(pick_id=p.pick_id,
+                   owner_team_id=trades.get((p.original_team_id, p.round), p.original_team_id)) for p in picks)
+    league = state.league.model_copy(update={
+        "rules": state.league.rules.model_copy(update={"rookie_draft_rounds": 3})})
+    state = state.model_copy(update={"league": league, "draft_order_policies": (policy,), "team_states": teams,
+                                    "provenance": (provider, bracket_read), "draft_picks": picks,
+                                    "pick_ownership": owners})
+
+    def board(s):
+        return build_weekly_report(s, None, franchise_names=names)["draft_board"]["rows"]
+
+    locked = [r for r in board(state) if r["status"] == "settled"]
+    assert [(r["origin"], r["slot"]) for r in locked] == [
+        (names[ids[i]], j) for j, i in enumerate((3, 4, 6, 7, 10, 11), 1)
+    ]
+    assert locked[0]["owners"] == [names[ids[i]] for i in (1, 3, 12)]
+    no_receipt = state.model_copy(update={"provenance": (provider,)})
+    assert not any(r["slot"] is not None for r in board(no_receipt))
+    no_carry = state.model_copy(update={"draft_order_policies": (policy.model_copy(update={
+        "parameters": params[:1]}),)})
+    assert not any(r["slot"] is not None for r in board(no_carry))

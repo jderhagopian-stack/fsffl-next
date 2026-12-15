@@ -7,6 +7,7 @@ from math import isfinite
 from statistics import NormalDist, fmean
 from types import SimpleNamespace
 
+from fsffl.state.closing_draft_order import closing_max_pf_slots
 from fsffl.state.models import LeagueState
 from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import (
@@ -242,8 +243,8 @@ def _playoff_edition(state, rules, completed, season_end):
     }, games, recap, eliminated)
 
 
-def _draft_board(state, names):
-    """Read ownership and provider-verified positions; never rederive league order here."""
+def _draft_board(state, names, playoff_rules):
+    """Render independently verified ownership and State-backed positions."""
     season = state.league.season + 1
     rounds = state.league.rules.rookie_draft_rounds
     if rounds != 3:
@@ -256,6 +257,7 @@ def _draft_board(state, names):
             groups[(pick.original_team_id, pick.round)].append(pick)
     if not groups:
         return None, {}
+    settled = closing_max_pf_slots(state, playoff_rules)
     rows = []
     firsts = Counter()
     for origin in sorted(names):
@@ -266,12 +268,16 @@ def _draft_board(state, names):
             firsts[owners[0]] += 1
         evidence = {p.verified_slot for p in picks if p and p.verified_slot is not None}
         slot = next(iter(evidence)) if len(evidence) == 1 else None
-        conflict = len(evidence) > 1 or (slot is not None and slot > len(names))
-        complete = slot is not None and all(p and p.verified_slot == slot and p.pick_id not in unconfirmed
+        rule_slot = settled.get(origin)
+        conflict = (len(evidence) > 1 or (slot is not None and not 0 < slot <= len(names))
+                    or (rule_slot is not None and bool(evidence - {rule_slot})))
+        official = slot is not None and all(p and p.verified_slot == slot and p.pick_id not in unconfirmed
                                              for p in picks)
+        rule_locked = rule_slot is not None and all(picks)
         rows.append({"origin": names[origin], "owners": [names.get(owner) for owner in owners],
-                     "slot": slot if complete and not conflict else None,
-                     "status": "conflict" if conflict else "official" if complete else "projected"})
+                     "slot": None if conflict else slot if official else rule_slot if rule_locked else None,
+                     "status": ("conflict" if conflict else "official" if official
+                                else "settled" if rule_locked else "projected")})
     used = Counter(row["slot"] for row in rows if row["slot"] is not None)
     for row in rows:
         if row["slot"] is not None and used[row["slot"]] > 1:
@@ -403,7 +409,7 @@ def build_weekly_report(
     recap_week = playoff["last_week"] if postseason_recap else cutoff if recap else None
     if postseason_recap:
         recap = list(postseason_recap)
-    draft_board, firsts = _draft_board(state, names) if playoff else (None, {})
+    draft_board, firsts = _draft_board(state, names, playoff_rules) if playoff else (None, {})
     offseason = []
     if playoff:
         newest_losses = {g.loser: g for g in state.winners_bracket
