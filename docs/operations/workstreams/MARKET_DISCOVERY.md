@@ -1,3 +1,9 @@
+## December 15 · 2027 rookie positions and trade economics
+
+`jderhagopian-stack/fsffl-next` [#690](https://github.com/jderhagopian-stack/fsffl-next/pull/690), branch `feature/settled-rookie-slots`, main `6502f8923cd43980e77ee908d720a22a66f31a88`, implementation `1d0c0d713c05676220eaa58ab606ea4243f194a1`. State owns scoring confirmation, rule and board agreement and renewal receipts. The existing Value release owns prices. Decision continues to require its normal evidence. There is no added provider request, simulation requirement for a known position, migration or model change.
+
+484 focused tests passed with one skip. [Readiness and replay evidence](../evidence/2027_draft_readiness.md) separates the 36 saved rights from controls. See the PR checks for exact final head CI and Stable results. Before release repeat #611's withheld-board replay from the original archive and verify explicit multi-round carry or a linear board. No merge, deployment, production refresh or write authorized.
+
 ## Buyer and seller opening terms — 2026-11-28
 
 Release base `99bee49`. The explicit negotiation comparison checks nearby improvements on the original deal, including when neither team has a shortfall. After cuts, favor a modest improvement on price that preserves the seeking owner's priorities and gives the partner a reason to participate. Keep the original when it is the best credible starting point checked. Discovery and confirmation budgets are unchanged.

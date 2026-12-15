@@ -27,10 +27,10 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-717e1416ad95';
+const leagueAtlasStaticVersion='20261005-atlas-4a9b13e3462a';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
-const franchiseNorthStarStaticVersion='20261007-franchise-e6fc7c44bcb4';
-const ownerHistoryStaticVersion='20261205-partner-receipts';
+const franchiseNorthStarStaticVersion='20261007-franchise-5324e1ddb8d6';
+const ownerHistoryStaticVersion='20261215-settled-picks';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;
 let myTeamScriptPromise=null;
@@ -111,7 +111,7 @@ function ensureLeagueComparisonScript(){
   return leagueComparisonScriptPromise
 }
 function ensureMyTeamScript(){return lazyProductScript('renderFsfflMyTeam','/static/my_team_dashboard.js','Unable to load Franchise presentation module',()=>myTeamScriptPromise,value=>myTeamScriptPromise=value,franchiseNorthStarStaticVersion)}
-function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value,'git-326510e32789')}
+function ensureLeagueRulesScript(){return lazyProductScript('renderFsfflLeagueRules','/static/league_rules.js','Unable to load league settings',()=>leagueRulesScriptPromise,value=>leagueRulesScriptPromise=value,'git-11bfd67d2d82')}
 function ensureReportsScript(){return lazyProductScript('renderFsfflReports','/static/reports.js','Unable to load Reports presentation module',()=>reportsScriptPromise,value=>reportsScriptPromise=value,'git-520911e7e292')}
 function ensureOpportunitiesScript(){if(typeof window.renderFsfflOpportunities==='function')return Promise.resolve();if(opportunitiesScriptPromise)return opportunitiesScriptPromise;opportunitiesScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=`/static/opportunities.js?v=${opportunityHomeIntentStaticVersion}`;script.defer=true;script.onload=resolve;script.onerror=()=>reject(new Error('Unable to load Opportunity Engine presentation module'));document.head.appendChild(script)});return opportunitiesScriptPromise}
 function ensureBehavioralIntelligenceScript(){return lazyProductScript('renderFsfflBehavioralIntelligence','/static/behavioral_intelligence.js','Unable to load Behavioral Intelligence presentation module',()=>behavioralIntelligenceScriptPromise,value=>behavioralIntelligenceScriptPromise=value,ownerHistoryStaticVersion)}

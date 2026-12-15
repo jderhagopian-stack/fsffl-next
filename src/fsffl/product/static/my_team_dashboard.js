@@ -100,7 +100,7 @@ function myTeamArchiveRight(pick){
       pick.original_team_id!==league+':team:'+origin)return id;
   return 'sleeper:pick:'+season+':'+round+':'+origin;
 }
-function myTeamPickLabel(row){const pick=row.pick||{};const season=pick.season??'Future';const round=pick.round!=null?myTeamOrdinalRound(pick.round):'pick';const owner=myTeamTeamName(pick.original_team_id);return `${season} ${round}${owner?` (${owner})`:''}`}
+function myTeamPickLabel(row){const pick=row.pick||{};const season=pick.season??'Future';const round=pick.round!=null?myTeamOrdinalRound(pick.round):'pick';const owner=myTeamTeamName(pick.original_team_id);const label=row.position_label||`${season} ${round}`;return `${label}${owner?` (${owner})`:''}`}
 function myTeamStateLabel(value){return value&&value!=='unknown'?String(value).replaceAll('_',' '):'Not classified'}
 function myTeamStrengths(view){return(view?.position_strengths||[]).filter(row=>typeof row?.strength_index==='number'&&Number.isFinite(row.strength_index)).sort((a,b)=>b.strength_index-a.strength_index)}
 function myTeamAverageAge(players){const ages=(players||[]).map(row=>row.age_years).filter(value=>typeof value==='number'&&Number.isFinite(value));return ages.length?ages.reduce((sum,value)=>sum+value,0)/ages.length:null}
@@ -668,7 +668,7 @@ function franchiseCapitalBoard(){
         const name=m.esc(myTeamTeamName(row.pick.original_team_id));
         return '<details><summary aria-label="Round '+m.esc(row.pick.round)+' · '+name+'"><b data-round="'+m.esc(row.pick.round)+'">R'+m.esc(row.pick.round)+'</b></summary>'+
           '<div class="nx-right-note"><p>'+m.esc(myTeamPickLabel(row))+'</p><p>Originally '+name+' · Held by '+m.esc(fsfflMyTeamState.view.display_name)+
-          (Number.isInteger(row.pick.verified_slot)?' · Slot '+row.pick.verified_slot:'')+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small>'+
+          (row.position_reason?' · '+m.esc(row.position_reason):'')+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small>'+
           (row.pick.pick_id?'<button type="button" class="ed-trace" data-ed-right="'+m.esc(row.pick.pick_id)+'">Trace this right ↗</button>':'')+'</div></details>';
       }).join('')+'</div><strong class="nx-pick-count" aria-label="'+picks.length+' confirmed picks">'+picks.length+'</strong></section>').join('')||
       '<p>No owned rights were returned in this team view.</p>')+'</section>';

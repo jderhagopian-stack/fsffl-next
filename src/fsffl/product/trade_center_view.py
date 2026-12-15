@@ -1,4 +1,5 @@
 from __future__ import annotations
+from fsffl.state.settled_draft_order import pick_positions
 
 from pydantic import model_validator
 
@@ -13,6 +14,10 @@ class TradeAssetOption(FrozenModel):
     detail: str | None = None
     player_id: str | None = None
     pick_id: str | None = None
+    position_status: str | None = None
+    rule_slot: int | None = None
+    official_slot: int | None = None
+    slot_disagreement: bool = False
     roster_slot: RosterSlot | None = None
     age_years: float | None = None
 
@@ -44,7 +49,7 @@ class TradeCenterBrowserView(FrozenModel):
     product_version: str = "next8-trade-browser-v2:player-state-age"
 
 
-def _team_browser(league_state: LeagueState, team_id: str) -> TeamTradeBrowser:
+def _team_browser(league_state: LeagueState, team_id: str, positions=None) -> TeamTradeBrowser:
     team = next((item for item in league_state.teams if item.team_id == team_id), None)
     team_state = next((item for item in league_state.team_states if item.team_id == team_id), None)
     if team is None or team_state is None:
@@ -70,6 +75,8 @@ def _team_browser(league_state: LeagueState, team_id: str) -> TeamTradeBrowser:
             )
         )
 
+    if positions is None:
+        positions = pick_positions(league_state)
     picks_by_id = {pick.pick_id: pick for pick in league_state.draft_picks}
     unconfirmed = league_state.unconfirmed_pick_ids()
     for ownership in league_state.pick_ownership:
@@ -78,6 +85,7 @@ def _team_browser(league_state: LeagueState, team_id: str) -> TeamTradeBrowser:
         pick = picks_by_id.get(ownership.pick_id)
         if pick is None:
             continue
+        position = positions[pick.pick_id]
         original_team = next(
             (item.display_name for item in league_state.teams if item.team_id == pick.original_team_id),
             pick.original_team_id,
@@ -86,10 +94,11 @@ def _team_browser(league_state: LeagueState, team_id: str) -> TeamTradeBrowser:
             TradeAssetOption(
                 asset_ref=f"pick:{pick.pick_id}",
                 asset_kind="pick",
-                label=(f"{pick.season} {pick.round}.{pick.verified_slot:02d}" if pick.verified_slot
-                       else f"{pick.season} Round {pick.round}"),
+                label=position.label(pick), position_status=position.status,
+                official_slot=position.official_slot, rule_slot=position.rule_slot,
+                slot_disagreement=position.status == "conflict",
                 available=pick.pick_id not in unconfirmed,
-                detail=f"Originally {original_team}" + (" · Awaiting draft update" if pick.pick_id in unconfirmed else ""),
+                detail=" · ".join(filter(None, (f"Originally {original_team}", position.reason))),
                 pick_id=pick.pick_id,
             )
         )
@@ -115,9 +124,10 @@ def build_trade_center_browser_view(
     State so product surfaces can share one ownership-aware asset catalog.
     """
 
-    focal = _team_browser(league_state, focal_team_id)
+    positions = pick_positions(league_state)
+    focal = _team_browser(league_state, focal_team_id, positions)
     counterparties = tuple(
-        _team_browser(league_state, team.team_id)
+        _team_browser(league_state, team.team_id, positions)
         for team in sorted(league_state.teams, key=lambda item: (item.display_name, item.team_id))
         if team.team_id != focal_team_id
     )

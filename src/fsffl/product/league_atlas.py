@@ -1,4 +1,5 @@
 from __future__ import annotations
+from fsffl.state.settled_draft_order import pick_positions
 
 from collections import defaultdict
 from typing import Iterable
@@ -287,6 +288,7 @@ def _pick_map(
     seasons = sorted({pick.season for pick in state.draft_picks})
     rounds = sorted({pick.round for pick in state.draft_picks})
 
+    positions = pick_positions(state)
     owned_by_team: dict[str, list[dict[str, object]]] = defaultdict(list)
     traded_away_by_team: dict[str, list[dict[str, object]]] = defaultdict(list)
     for pick_id, pick in picks.items():
@@ -294,8 +296,9 @@ def _pick_map(
         if owner_team_id is None:
             continue
         status = "own" if owner_team_id == pick.original_team_id else "acquired"
-        projection = projection_by_pick.get(pick.pick_id)
-        pick_value = value_by_pick.get(pick.pick_id)
+        position = positions[pick.pick_id]
+        projection = projection_by_pick.get(pick.pick_id) if position.status == "projected" else None
+        pick_value = value_by_pick.get(pick.pick_id) if position.status == "projected" else None
         origin_estimate = (
             getattr(pick_value, "origin_aware_estimate", None)
             if pick_value is not None
@@ -307,6 +310,7 @@ def _pick_map(
             else None
         )
         row = {
+            **position.display(pick),
             "pick_id": pick.pick_id,
             "season": pick.season,
             "round": pick.round,
@@ -628,6 +632,7 @@ def build_league_atlas_payload(
             "competitive_state": "existing Team Utility calculated competitive state",
             "pick_ownership": "canonical State",
             "pick_location": (
+                "Official board or confirmed original-franchise finish, otherwise "
                 "governed NEXT-4 Simulation team-of-origin exact slot distribution "
                 "for the next draft season only"
             ),
