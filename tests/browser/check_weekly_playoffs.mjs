@@ -30,7 +30,7 @@ for(const [name,engine,profile] of [
         const draw=window.html2canvas;
         window.html2canvas=(section,options)=>{
           window.exportedWeekly.push({heading:section.querySelector('section')?.dataset.weeklySection,
-            height:options.height, draftRows:section.querySelectorAll('.weekly-draft tbody tr').length});
+            height:options.height, draftCells:section.querySelectorAll('.weekly-draft-wide td').length});
           return draw(section,options);
         };
         button.onclick=()=>window.fsfflSaveWeeklyPdf(article,button);
@@ -38,11 +38,14 @@ for(const [name,engine,profile] of [
       assert.equal(await page.locator('.weekly-bracket-cover span').count(),4);
       assert.equal(await page.getByRole('heading',{name:'The rest of the field',exact:true}).count(),1);
       assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
-      assert.equal(await page.locator('.weekly-draft tbody tr').count(),12);
-      assert.equal(await page.locator('.weekly-draft tr[data-locked=true]').count(),verifiedSlots);
-      assert.equal(await page.locator('.weekly-draft tbody tr td strong').count(),48);
-      assert.ok(await page.locator('.weekly-profile .weekly-posture').count()===12);
-      assert.equal(await page.locator('.weekly-draft td small').filter({hasText:'2.02'}).count(),Number(issue.draft_board.rows.some(row=>row.slot===2)));
+      const grid=page.locator('.weekly-draft-mobile td:visible');
+      assert.equal(await grid.count(),36);
+      assert.equal(await page.locator('.weekly-draft-wide td:visible').count(),0);
+      assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]:visible').count(),verifiedSlots*3);
+      assert.equal(await page.locator('.weekly-draft-mobile table[data-locked=false] [data-pick-slot]').count(),0);
+      assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),12);
+      assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]').filter({hasText:'2.02'}).count(),
+        Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390){
         await page.locator('.weekly-draft').screenshot({path:out+'/'+name+'-draft-board.png'});
@@ -51,7 +54,7 @@ for(const [name,engine,profile] of [
         await link.waitFor({timeout:90000});
         const blocks=await page.locator('.weekly-edition > section').count(); // cover shares page one
         const draft=(await page.evaluate(()=>window.exportedWeekly)).filter(row=>row.heading==='The draft board');
-        assert.deepEqual(draft.map(row=>row.draftRows),[12]);
+        assert.deepEqual(draft.map(row=>row.draftCells),[36]);
         assert.ok(draft[0].height<=961,'three-round draft board fits at native print size: '+draft[0].height);
         const heights=(await page.evaluate(()=>window.exportedWeekly)).map(x=>x.height);
         assert.ok(heights.every(height=>height<=961),'pages must not be shrunk: '+heights.join('/'));

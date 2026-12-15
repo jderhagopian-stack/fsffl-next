@@ -14,18 +14,27 @@ const weeklyReportStyle = `
 .weekly-bracket-path strong{font-size:.81em}.weekly-bracket-path small{font-size:.75em;margin-top:3px}
 .weekly-bracket-cover{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .weekly-bracket-cover span{border:1px solid #96a799;padding:4px 8px;border-radius:3px;font-size:.76em}
-.weekly-draft table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;text-align:left;color:var(--ink)}
-.weekly-draft th,.weekly-draft td{padding:6px 5px;overflow-wrap:anywhere;vertical-align:top}
-.weekly-draft th{font-size:.78em;color:var(--dim)}
-.weekly-draft th:first-child{width:29%}
-.weekly-draft tbody tr{background:#e8ede5}
-.weekly-draft tbody tr[data-locked="true"]{background:var(--green);color:#fff}
-.weekly-draft small{display:block;font-size:.72em;opacity:.9}
-.weekly-draft td strong{display:block;font-size:.91em}
-.weekly-draft td .weekly-draft-acquired{color:#9d3719}
-.weekly-draft tr[data-locked="true"] td .weekly-draft-acquired{color:#efb78c}
-.weekly-draft caption{caption-side:bottom;text-align:left;margin-top:7px}
-.weekly-draft .weekly-note{margin:5px 0}
+.weekly-draft .weekly-note{margin:5px 0 9px}
+.weekly-draft-grid{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;text-align:left;color:var(--ink);margin:4px -4px 8px}
+.weekly-draft-grid :is(th,td){overflow-wrap:anywhere;vertical-align:middle}
+.weekly-draft-grid th{font-size:.72em;color:var(--dim);line-height:1.2}
+.weekly-draft-grid th[scope="col"]{padding:3px;text-align:center}
+.weekly-draft-grid th:first-child{width:39px}
+.weekly-draft-grid td{padding:6px;line-height:1.2;border:1px solid #cfddd1;border-radius:5px;background:#fff}
+.weekly-draft-grid td[data-traded="true"]{background:#def0e4;border-color:#c5dece}
+.weekly-draft-grid td small{display:block;color:#245b49;font-weight:800;margin-bottom:3px}
+.weekly-draft-grid td strong{display:block;font-size:.83em}
+.weekly-draft-grid small.weekly-draft-disputed{display:block;color:#843c25}
+.weekly-draft-band{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:8px}
+.weekly-draft-band span{font-size:.73em;font-weight:750;color:var(--green)}
+.weekly-draft .weekly-draft-legend{margin-top:8px;font-size:.75em;color:var(--dim)}
+.weekly-draft-legend i{display:inline-block;width:.8em;height:.8em;background:#def0e4;border:1px solid #97b9a4;border-radius:2px;margin-right:4px}
+.weekly-draft-mobile{display:none}
+@media (max-width:540px){
+  .weekly-draft-wide{display:none}
+  .weekly-draft-mobile{display:block}
+  .weekly-draft-mobile .weekly-draft-grid th:first-child{width:33px}
+}
 
 .weekly-edition{--paper:#f6f2e8;--green:#143430;--ink:#122b29;--dim:#52645e;--rule:#c9cfc3;--copper:#9d3719;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif;border-radius:12px;overflow:hidden;text-align:left}
 .weekly-edition *{box-sizing:border-box}
@@ -175,8 +184,10 @@ const weeklyPrintLayoutStyle = `
   .weekly-section h3{font-size:29pt;line-height:1.03;break-after:avoid;margin:4pt 0 7pt}
   .weekly-section h4{font-size:11.5pt;line-height:1.15}
   .weekly-print-sheet .weekly-draft{font-size:8.6pt;line-height:1.23}
-  .weekly-print-sheet .weekly-draft table{border-spacing:0 2px}
-  .weekly-print-sheet .weekly-draft :is(th,td){padding:3px 5px}
+  .weekly-print-sheet .weekly-draft-wide{display:block}
+  .weekly-print-sheet .weekly-draft-mobile{display:none}
+  .weekly-print-sheet .weekly-draft-grid{border-spacing:3px;margin-bottom:6px}
+  .weekly-print-sheet .weekly-draft-grid :is(th,td){padding:4px 5px}
   .weekly-print-sheet .weekly-draft .weekly-desk-note{margin-top:8pt;padding:6pt 8pt}
   .weekly-print-sheet .weekly-offseason .weekly-card{min-height:0;padding:7pt 9pt}
   .weekly-print-sheet .weekly-offseason .weekly-recap-list{gap:6pt}
@@ -823,16 +834,37 @@ function weeklyRaceField(field, teams, h, weeksLeft) {
 function weeklyDraftBoard(board, h) {
   if (!Array.isArray(board?.rows) || !board.rows.length) return '';
   const locked = row => ['settled','official'].includes(row.status) && Number.isInteger(row.slot) && row.slot>0;
-  const rows = [...board.rows].sort((a,b)=>(locked(a)?a.slot:Infinity)-(locked(b)?b.slot:Infinity));
-  const count = rows.filter(locked).length;
-  const known = rows.reduce((n,row)=>n+row.owners.filter(Boolean).length,0);
-  const firstTrade = rows.find(row=>row.status!=='conflict'&&row.owners?.[0]&&row.owners[0]!==row.origin);
-  const desk = firstTrade ? `<p class="weekly-desk-note"><strong>Pick to watch.</strong> ${h(firstTrade.owners[0])} holds ${locked(firstTrade)?'1.'+String(firstTrade.slot).padStart(2,'0'):'the first-round pick from '+h(firstTrade.origin)+'; its slot is still open'}.</p>` : '';
-  const pending = count===0 ? ' Draft order is still pending; holders are shown separately.'
-    : count<rows.length ? ' Locked slots are listed first; open slots do not yet have a number.' : '';
-  const status = row => locked(row) ? (row.status==='official'?'Official Sleeper':'Locked by league rule')
-    : row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'Slot open';
-  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft · ${count} locked · ${rows.length-count} open</p><h3>The Draft Board</h3><p class="weekly-note">One slot across three rounds. ${known} of ${rows.length*3} holders verified.${pending}</p><table aria-label="Three-round draft pick ownership"><thead><tr><th scope="col">Original team</th><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead><tbody>${rows.map(row=>`<tr data-locked="${locked(row)}"><td><strong>${h(row.origin)}</strong><small>${status(row)}</small></td>${[0,1,2].map(i=>`<td>${locked(row)?`<small>${i+1}.${String(row.slot).padStart(2,'0')}</small>`:''}<strong class="${row.owners?.[i]&&row.owners[i]!==row.origin?'weekly-draft-acquired':''}">${h(row.owners?.[i]||'—')}</strong></td>`).join('')}</tr>`).join('')}</tbody></table>${desk}</section>`;
+  const lockedRows = board.rows.filter(locked).sort((a,b)=>a.slot-b.slot);
+  const openRows = board.rows.filter(row=>!locked(row)).sort((a,b)=>a.origin.localeCompare(b.origin));
+  const known = board.rows.reduce((n,row)=>n+row.owners.filter(Boolean).length,0);
+  const num = (row,round) => `${round}.${String(row.slot).padStart(2,'0')}`;
+  const status = row => row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'';
+  const table = (rows,isLocked) => `<table class="weekly-draft-grid" aria-label="${isLocked?'Locked picks by round':'Picks with open order by original team'}" data-locked="${isLocked}">
+    <thead><tr><th scope="col">Round</th>${rows.map(row=>`<th scope="col">${h(row.origin)}${status(row)?`<small class="weekly-draft-disputed">${h(status(row))}</small>`:''}</th>`).join('')}</tr></thead>
+    <tbody>${[1,2,3].map(round=>`<tr><th scope="row">Rd ${round}</th>${rows.map(row=>{
+      const owner=row.owners?.[round-1], traded=Boolean(owner&&owner!==row.origin);
+      return `<td data-traded="${traded}"${traded?' title="Traded pick"':''}>${isLocked?`<small data-pick-slot title="${row.status==='official'?'Official Sleeper slot':'Locked by league rule'}">${num(row,round)}</small>`:''}<strong>${h(owner||'—')}</strong></td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>`;
+  const split = (rows,n,isLocked) => {
+    const out=[];
+    for(let i=0;i<rows.length;i+=n)out.push(table(rows.slice(i,i+n),isLocked));
+    return out.join('');
+  };
+  const band = (rows,isLocked) => rows.length?`<div class="weekly-draft-band"><h4>${isLocked?'Locked in':'Order open'}</h4><span>${rows.length*3} picks</span></div>
+    <p class="weekly-note">${isLocked?'Read across each round in actual draft order.':'Columns show pick origin, not draft order.'}</p>
+    <div class="weekly-draft-wide">${split(rows,6,isLocked)}</div><div class="weekly-draft-mobile">${split(rows,3,isLocked)}</div>`:'';
+  const early = lockedRows.filter(row=>row.slot<=4);
+  const focus = new Map();
+  for(const row of early)if(row.owners[0])focus.set(row.owners[0],(focus.get(row.owners[0])||0)+1);
+  const lead = [...focus].sort((a,b)=>b[1]-a[1])[0];
+  const traded = early.find(row=>row.owners[0]&&row.owners[0]!==row.origin);
+  const story = early.length===4 && lead && lead[1]>=3 ? `${lead[1]} of the first four picks belong to ${h(lead[0])}.`
+    : traded ? `${h(traded.owners[0])} holds ${num(traded,1)}, originally from ${h(traded.origin)}.` : '';
+  const ruleLabel=lockedRows.some(row=>row.status==='settled')?'Exact slots use verified league rules when no matching Sleeper board is available.':'';
+  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft</p><h3>The Draft Board</h3>
+    <p class="weekly-note">${known} of ${board.rows.length*3} current holders verified.</p>
+    ${band(lockedRows,true)}${story?`<p class="weekly-desk-note"><strong>Board watch.</strong> ${story}</p>`:''}
+    ${band(openRows,false)}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. ${ruleLabel}</p></section>`;
 }
 
 function weeklyReportMarkup(issue, voiceBank = {}) {

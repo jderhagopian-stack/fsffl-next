@@ -15,3 +15,6 @@ Focused verification: 39 tests passed across the Weekly, postseason continuity, 
 
 ### Week 15 draft-board correction
 The State closing-publication resolver adds the rule-locked Max PF band only with a complete final regular-season slate, validated playoff field, synchronous Sleeper receipts, complete Max PF and verified cross-round carry. No exact number is inferred from a projection, a missing owner, or a tied Max PF band. Rules-backed slots and official Sleeper slots retain distinct labels; round owners are read independently. FSFFL’s confirmed carry applies to this league and the 2027 class only; other leagues need an explicit policy term. This is an opening-edition legacy-State path, not the durable cross-publication settlement service or a change to Trade Center or valuations.
+
+### Round-first draft grid
+The opening edition presents numbered locks in round-first grids and keeps the remaining rights in an unnumbered ownership grid. Trades are highlighted without replacing the independently sourced owner. Phone widths use three-position groups; the fixed PDF uses six-position groups on the same page. The retained Week 14 replay confirms six locks across three rounds and 36 current holders. The fixed PDF workflow exercises the generated playoff fixture in Chromium and iPhone-sized WebKit.
