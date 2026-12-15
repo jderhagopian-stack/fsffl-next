@@ -54,7 +54,11 @@ def league_material_fingerprint(league_state: LeagueState) -> str:
             for team in sorted(league_state.teams, key=lambda item: item.team_id)
         ],
         "team_states": [
-            state.model_dump(mode="json")
+            # Sleeper stamps the same ppts total with each acquisition time.
+            # Keep the total, provider identity and source revision material.
+            state.model_dump(mode="json", exclude={
+                "max_points_for_provenance": {"retrieved_at", "effective_at"},
+            })
             for state in sorted(league_state.team_states, key=lambda item: item.team_id)
         ],
         "players": [
@@ -80,6 +84,10 @@ def league_material_fingerprint(league_state: LeagueState) -> str:
             ownership.model_dump(mode="json")
             for ownership in sorted(league_state.pick_ownership, key=lambda item: item.pick_id)
         ],
+        **({"winners_bracket": [game.model_dump(mode="json") for game in league_state.winners_bracket]}
+           if league_state.winners_bracket else {}),
+        **({"rookie_pick_window": league_state.rookie_pick_window.model_dump(mode="json")}
+           if league_state.rookie_pick_window else {}),
         "completed_through_week": league_state.completed_through_week,
         "matchups": [
             {
@@ -420,6 +428,9 @@ class UserRuntimeContext:
 
     working_annual_forecast: object | None = None
     working_annual_dependencies: tuple[str, str, str] | None = None
+    # Only supplied to Career on a private copy after Current completes.
+    # Never installed in the store, checkpointed or visible to requests.
+    working_current_input: str | None = None
 
 
 @dataclass(frozen=True)

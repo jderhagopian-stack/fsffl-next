@@ -774,10 +774,13 @@ def test_shared_cutover_releases_waiters_current_record_before_career_wait():
     held = [record]
     weak = ref(record)
     del record
-    context = NS(user_id='owner', league_state=NS(state_id='s'), working_annual_forecast=object())
+    from dataclasses import replace
+    from fsffl.product.runtime import UserRuntimeContext
+    context = UserRuntimeContext(user_id='owner', league_state=NS(state_id='s'), working_annual_forecast=object())
     completed = []
     def career(ctx):
-        assert ctx is context
+        assert ctx == replace(context, working_current_input="current")
+        assert context.working_current_input is None
         assert weak() is None
         return NS(status=IntrinsicBuildStatus.COMPLETED, contract=object(),
                   intrinsic_input_fingerprint='career')
@@ -787,6 +790,7 @@ def test_shared_cutover_releases_waiters_current_record_before_career_wait():
         _prepare_working_annual_forecast=lambda ctx:ctx,
         _runtime_store=NS(working_generation_active=lambda _:True,
                           complete_working_annual_values=lambda *args:completed.append(args)),
+        replace=replace,
         _shapley_intrinsic_coordinator=NS(restore_compatible_staged=lambda _:held.pop()),
         _intrinsic_readiness_from_record=lambda row:{'status':'full'},
         _career_intrinsic_coordinator=NS(wait_for_terminal=career),
@@ -1039,3 +1043,54 @@ def test_exact_coverage_career_handoff_uses_fingerprint_not_object_identity(monk
         assert career.CareerIntrinsicLoader.__call__(loader, context) is rebased
         assert released == [(context, None)]
         assert persisted[0][1]["contract"] is rebased
+
+
+def test_career_consumes_only_the_admitted_current_completion():
+    from dataclasses import replace
+    from fsffl.product.intrinsic_background import (
+        IntrinsicBuildSuperseded, ShapleyIntrinsicBackgroundCoordinator,
+    )
+    from fsffl.product.runtime import PrivateBetaRuntimeStore, UserRuntimeContext
+
+    class Contract:
+        pass
+
+    def forbidden(*args):
+        pytest.fail("The admitted handoff must not reacquire Year 1 or resolve a different input")
+
+    state = NS(league=NS(league_id="league"), state_id="state")
+    ctx = UserRuntimeContext(
+        user_id="user", league_state=state, selected_team_id="team",
+        working_annual_forecast=object(), forecast_evidence=object(),
+    )
+    store = PrivateBetaRuntimeStore()
+    store._working_contexts["user"] = ctx
+    current = ShapleyIntrinsicBackgroundCoordinator(
+        forbidden, intrinsic_input_fingerprint_resolver=forbidden, forecast_coordinate_resolver=lambda _: "forecast",
+    )
+    contract = Contract()
+    assert current.register_restored_publication(replace(ctx, publication_generation_id="g"), "input", contract)
+    consume = function("src/fsffl/product/persistent_webapp.py", "_current_for_career", dict(
+        _runtime_store=store, _shapley_intrinsic_coordinator=current,
+        _shapley_intrinsic_loader=forbidden, IntrinsicBuildSuperseded=IntrinsicBuildSuperseded,
+    ))
+    admitted = replace(ctx, working_current_input="input")
+    assert consume(admitted) is contract
+    for other in (
+        replace(admitted, working_current_input="another"),
+        replace(admitted, selected_team_id="other"),
+        replace(admitted, user_id="other"),
+        replace(admitted, forecast_evidence=object()),
+        replace(admitted, working_annual_forecast=object()),
+        replace(admitted, league_state=NS(league=state.league, state_id="replacement")),
+    ):
+        with pytest.raises(IntrinsicBuildSuperseded):
+            consume(other)
+    assert not current.release_admitted_current(admitted, Contract())
+    assert not current.release_admitted_current(admitted, None)
+    assert not current.release_admitted_current(replace(admitted, working_current_input="other"), contract)
+    assert current.release_admitted_current(admitted, contract)
+    assert current.published_record_for_input(admitted, "input").contract is contract
+    del contract
+    with pytest.raises(IntrinsicBuildSuperseded):
+        consume(admitted)

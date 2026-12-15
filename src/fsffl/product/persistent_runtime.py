@@ -23,14 +23,14 @@ from fsffl.persistence.session import (
     restore_runtime_snapshot,
     restore_published_generation_identity,
     restore_published_state_bound_intelligence,
-    restore_state_bound_forecast,
-    restore_state_bound_intelligence,
+    restore_refresh_inputs,
     restore_state_bound_raw_forecast_evidence,
 )
 from fsffl.memory_attribution import log_object_graph, sample_rss_phase
 from fsffl.persistence.runtime_cache import (
     FORECAST_ARTIFACT_KIND,
     SIMULATION_ARTIFACT_KIND,
+    VALUE_ARTIFACT_KIND,
 )
 from fsffl.state.history import StateSnapshotStore
 
@@ -244,6 +244,51 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
             return
         self._state_history_executor.submit(self._persist_state_history, league_state)
 
+    @staticmethod
+    def _checkpoint_sources(context):
+        return {
+            FORECAST_ARTIFACT_KIND: context.forecast_evidence,
+            SIMULATION_ARTIFACT_KIND: context.simulation_analytics,
+            VALUE_ARTIFACT_KIND: context.value_evidence,
+        }
+
+    def _reusable_keys(self, user_id, context):
+        """The session writer rechecks State, Forecast dependency and RNG version."""
+        sources = self._checkpoint_sources(context)
+        reusable_keys = {}
+        with self._lock:
+            cached = self._checkpointed_artifact_keys.get(user_id)
+            if cached is not None:
+                self._checkpointed_artifact_keys.move_to_end(user_id)
+        if cached is not None and cached[0] == context.league_state.state_id:
+            for kind, source in sources.items():
+                entry = cached[1].get(kind)
+                if source is not None and entry is not None and entry[0]() is source:
+                    reusable_keys[kind] = entry[1]
+        return reusable_keys
+
+    def _remember_keys(self, user_id, context, persisted_keys):
+        sources = self._checkpoint_sources(context)
+        next_entries: dict[str, tuple[ReferenceType[object], object]] = {}
+        for kind, source in sources.items():
+            key = persisted_keys.get(kind)
+            if source is None or key is None:
+                continue
+            try:
+                next_entries[kind] = (ref(source), key)
+            except TypeError:
+                # Non-weak-referenceable payloads remain correct; they
+                # simply do not participate in this optimization.
+                continue
+        with self._lock:
+            self._checkpointed_artifact_keys[user_id] = (
+                context.league_state.state_id,
+                next_entries,
+            )
+            self._checkpointed_artifact_keys.move_to_end(user_id)
+            while len(self._checkpointed_artifact_keys) > MAX_CHECKPOINTED_ARTIFACT_KEY_USERS:
+                self._checkpointed_artifact_keys.popitem(last=False)
+
     def _persist_context(self, user_id: str, context: UserRuntimeContext) -> bool:
         if context.league_state is None:
             return True
@@ -251,20 +296,6 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
         durable = True
         if self._persistence is not None:
             try:
-                reusable_keys: dict[str, object] = {}
-                sources = {
-                    FORECAST_ARTIFACT_KIND: context.forecast_evidence,
-                    SIMULATION_ARTIFACT_KIND: context.simulation_analytics,
-                }
-                with self._lock:
-                    cached = self._checkpointed_artifact_keys.get(user_id)
-                    if cached is not None:
-                        self._checkpointed_artifact_keys.move_to_end(user_id)
-                if cached is not None and cached[0] == context.league_state.state_id:
-                    for kind, source in sources.items():
-                        entry = cached[1].get(kind)
-                        if source is not None and entry is not None and entry[0]() is source:
-                            reusable_keys[kind] = entry[1]
                 persisted_keys = persist_runtime_snapshot(
                     self._persistence,
                     user_id=user_id,
@@ -274,27 +305,9 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                     simulation_analytics=context.simulation_analytics,
                     value_evidence=context.value_evidence,
                     publication_generation_id=context.publication_generation_id,
-                    reusable_artifact_keys=reusable_keys,
+                    reusable_artifact_keys=self._reusable_keys(user_id, context),
                 )
-                next_entries: dict[str, tuple[ReferenceType[object], object]] = {}
-                for kind, source in sources.items():
-                    key = persisted_keys.get(kind)
-                    if source is None or key is None:
-                        continue
-                    try:
-                        next_entries[kind] = (ref(source), key)
-                    except TypeError:
-                        # Non-weak-referenceable payloads remain correct; they
-                        # simply do not participate in this optimization.
-                        continue
-                with self._lock:
-                    self._checkpointed_artifact_keys[user_id] = (
-                        context.league_state.state_id,
-                        next_entries,
-                    )
-                    self._checkpointed_artifact_keys.move_to_end(user_id)
-                    while len(self._checkpointed_artifact_keys) > MAX_CHECKPOINTED_ARTIFACT_KEY_USERS:
-                        self._checkpointed_artifact_keys.popitem(last=False)
+                self._remember_keys(user_id, context, persisted_keys)
             except Exception as exc:  # persistence must not break authoritative runtime
                 durable = False
                 _logger.warning("FSFFL persistence checkpoint failed user=%s error=%s", user_id, exc)
@@ -1043,6 +1056,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
         user_id: str,
         *,
         target_state,
+        exact_raw,
     ):
         """Find the newest *compatible* governed raw Forecast evidence for this league.
 
@@ -1081,10 +1095,6 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                 )
             return None
 
-        exact_raw = restore_state_bound_raw_forecast_evidence(
-            self._persistence,
-            league_state=target_state,
-        )
         if exact_raw is not None:
             return target_state, exact_raw, "exact_state_raw", []
         discovery_rejections.append("exact_state_raw_unavailable")
@@ -1095,7 +1105,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
             user_id=user_id,
             league_id=target_state.league.league_id,
         )
-        if last_good is not None:
+        if last_good is not None and last_good[0].state_id != target_state.state_id:
             prior_state, _selected = last_good
             seen_state_ids.add(prior_state.state_id)
             prior_raw = restore_state_bound_raw_forecast_evidence(
@@ -1110,7 +1120,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                 discovery_rejections.append(
                     "league_last_good_raw_forecast_unavailable"
                 )
-        else:
+        elif last_good is None:
             discovery_rejections.append("league_last_good_state_unavailable")
 
         if self._state_history is None:
@@ -1263,7 +1273,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
         target_state = current.league_state
 
         with sample_rss_phase("forecast.restore_exact_state_artifacts"):
-            forecast, simulation, values = restore_state_bound_intelligence(
+            forecast, simulation, values, exact_raw = restore_refresh_inputs(
                 self._persistence,
                 league_state=target_state,
             )
@@ -1309,6 +1319,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
             ) = self._discover_prior_raw_forecast(
                 user_id,
                 target_state=target_state,
+                exact_raw=exact_raw,
             )
         if prior_state is None or prior_forecast is None:
             self._record_forecast_replay_decision(
@@ -1626,7 +1637,23 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                         else f"bootstrap:{published.league_state.state_id}"
                     )
                 )
-                if not team_specific_generation_stale:
+                # A matching committed generation already has durable artifacts.
+                # Protect its fallback State before replacing the shared snapshot
+                # without republishing old Market, Simulation or presentation.
+                pointer = None
+                if (team_specific_generation_valid
+                        and durable_generation_id == published.publication_generation_id):
+                    pointer = self._persistence.get_user_runtime_context(user_id=user_id)
+                if (pointer is not None and pointer.user_id == user_id
+                        and pointer.league_id == published.league_state.league.league_id
+                        and pointer.season == published.league_state.league.season
+                        and pointer.state_hash == published.league_state.state_id
+                        and pointer.selected_team_id == published.selected_team_id):
+                    persist_league_last_good_identity(
+                        self._persistence, user_id=user_id, league_state=published.league_state,
+                        selected_team_id=published.selected_team_id,
+                    )
+                elif not team_specific_generation_stale:
                     persist_runtime_snapshot(
                         self._persistence,
                         user_id=user_id,
@@ -1649,7 +1676,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                         durable_team_id,
                         durable_generation_id,
                     )
-            persist_runtime_snapshot(
+            persisted_keys = persist_runtime_snapshot(
                 self._persistence,
                 user_id=user_id,
                 league_state=context.league_state,
@@ -1659,6 +1686,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                 value_evidence=context.value_evidence,
                 publish_context=False,
             )
+            self._remember_keys(user_id, context, persisted_keys)
             self._persist_state_history(context.league_state)
             _logger.info(
                 "FSFFL working generation artifacts checkpointed user=%s state=%s",
@@ -1697,6 +1725,7 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                 value_evidence=working.value_evidence,
                 publish_context=True,
                 publication_generation_id=publication_generation_id,
+                reusable_artifact_keys=self._reusable_keys(user_id, working),
             )
             self._persist_state_history(working.league_state)
 

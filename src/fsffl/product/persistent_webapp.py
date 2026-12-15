@@ -360,9 +360,29 @@ def _hosted_career_candidate_builder(
     )
 
 
+def _current_for_career(context):
+    """Consume the exact Current completion, without reacquiring its Year 1."""
+    fingerprint = context.working_current_input
+    if not fingerprint:
+        return _shapley_intrinsic_loader(context)
+    working = _runtime_store.working_context(context.user_id)
+    if (context.working_annual_forecast is None
+            or working.working_annual_forecast is not context.working_annual_forecast
+            or working.league_state is not context.league_state
+            or working.forecast_evidence is not context.forecast_evidence
+            or working.selected_team_id != context.selected_team_id):
+        raise IntrinsicBuildSuperseded("Career lost its admitted annual Forecast")
+    record = _shapley_intrinsic_coordinator.published_record_for_input(context, fingerprint)
+    if record is None or record.contract is None:
+        raise IntrinsicBuildSuperseded("Career lost its completed Current result")
+    return record.contract
+
+
 def _release_current_contract_for_career(context, contract) -> bool:
     """Release both runtime owners after Career has copied Current Y1–Y3."""
-    if contract is None:
+    if context.working_current_input:
+        released = _shapley_intrinsic_coordinator.release_admitted_current(context, contract)
+    elif contract is None:
         released = _shapley_intrinsic_coordinator.release_completed_contract_for_fingerprint(
             context,
             _shapley_intrinsic_loader.intrinsic_input_fingerprint(context),
@@ -452,10 +472,10 @@ _expanded_long_term_reuse = (LongTermIntrinsicReuse(_persistence_store)
                              if _persistence_store is not None else None)
 
 _career_intrinsic_loader = CareerIntrinsicLoader(
-    current_intrinsic_loader=_shapley_intrinsic_loader,
+    current_intrinsic_loader=_current_for_career,
     heavy_work_coordinator=_heavy_work_coordinator,
-    current_intrinsic_fingerprint_resolver=(
-        _shapley_intrinsic_loader.intrinsic_input_fingerprint
+    current_intrinsic_fingerprint_resolver=lambda context: (
+        context.working_current_input or _shapley_intrinsic_loader.intrinsic_input_fingerprint(context)
     ),
     persistence_store=_persistence_store,
     current_intrinsic_release_callback=_release_current_contract_for_career,
@@ -890,13 +910,16 @@ def _reconcile_hosted_intrinsic(context) -> dict[str, object]:
         # releases its owners before serialization. This initiating worker
         # must not keep a third strong reference across the Career wait.
         del record
-        career = _career_intrinsic_coordinator.wait_for_terminal(context)
+        # The completed Current key already binds frozen Year 1, native Y2/Y3,
+        # rules and model. Carry only that key across the owned Career wait.
+        career_context = replace(context, working_current_input=current_input)
+        career = _career_intrinsic_coordinator.wait_for_terminal(career_context)
         if (career.status != IntrinsicBuildStatus.COMPLETED or career.contract is None
                 or _career_intrinsic_loader.retryable_incomplete_contract(career.contract)):
             raise ValueError("Shared annual Forecast Career valuation did not complete")
         _runtime_store.complete_working_annual_values(
             context, current_input, career.intrinsic_input_fingerprint,
-            _career_intrinsic_loader.intrinsic_artifact_key_fingerprint(context),
+            _career_intrinsic_loader.intrinsic_artifact_key_fingerprint(career_context),
         )
     # Career is scheduled by the post-publication preparer. Starting it here
     # overlaps its fitting/restore graph with core presentation composition.
