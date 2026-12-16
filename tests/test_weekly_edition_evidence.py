@@ -49,6 +49,28 @@ def test_rank_archive_join_is_versioned_private_and_immutable():
     assert archive.writes == 4
 
 
+def test_rank_explanation_requires_real_crossing_and_explains_a_hold():
+    from fsffl.product.weekly_edition_evidence import _rank_explanation
+
+    def components(projection):
+        return dict(projection=projection, recent_form=10, season_form=10, record=5)
+
+    a, b, c = (
+        {"id": ident, "rank": rank, "power_components": components(score)}
+        for ident, rank, score in (("a", 1, 30), ("b", 2, 25), ("c", 3, 22))
+    )
+    fields = {"a": components(24), "b": components(28), "c": components(21)}
+    old = {"a": 2, "b": 1, "c": 3}
+    assert _rank_explanation(a, [a, b, c], old, fields) == {
+        "rival": "b", "before": -4, "after": 5, "component": "projection", "swing": 9,
+    }
+    assert _rank_explanation(b, [a, b, c], old, fields)["after"] == -5
+    assert _rank_explanation(c, [a, b, c], old, fields) == {"rival": "b", "before": -7, "after": -3}
+    assert _rank_explanation(a, [a, b, c], old, {}) is None
+    assert _rank_explanation(a, [a, b, c], old, dict(fields, a=components(28))) is None
+    assert _rank_explanation(a, [a, b, c], old, dict(fields, a=components(31))) is None
+
+
 def team(id_, wins, points, odds):
     return {"id": id_, "record": [wins, 1, 0], "history": [{"points": points}],
             "playoff_odds": odds, "points_per_game": 125}

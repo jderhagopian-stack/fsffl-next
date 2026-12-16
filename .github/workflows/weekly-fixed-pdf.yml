@@ -12,6 +12,10 @@ on:
       - "src/fsffl/product/year_in_review.py"
       - "src/fsffl/product/static/vendor/html2canvas*"
       - "tests/browser/check_weekly_pdf.mjs"
+      - "tests/browser/check_weekly_playoffs.mjs"
+      - "tests/browser/weekly_playoff_fixture.py"
+      - "src/fsffl/product/weekly_report.py"
+      - "src/fsffl/state/closing_draft_order.py"
       - ".github/workflows/weekly-fixed-pdf.yml"
 permissions:
   contents: read
@@ -53,6 +57,25 @@ jobs:
             pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
             test "$(pdfimages -list "$pdf" | awk 'NR > 2 {n++} END {print n+0}')" = "$pages"
           done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify the three-round Playoff Weekly grid and Save PDF
+        run: |
+          python -m pip install -e '.[dev,web]'
+          PYTHONPATH=src:. python tests/browser/weekly_playoff_fixture.py > /tmp/fsffl-weekly-playoffs.json
+          node tests/browser/check_weekly_playoffs.mjs /tmp/fsffl-weekly-playoffs.json playoff-weekly-pdf-artifacts
+          for pdf in playoff-weekly-pdf-artifacts/*.pdf; do
+            test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 9
+          done
+          for completed in 15 16 17; do
+            PYTHONPATH=src:. python tests/browser/weekly_playoff_fixture.py "$completed" > /tmp/fsffl-weekly-playoffs.json
+            out="playoff-weekly-pdf-artifacts/through-week-$completed"
+            node tests/browser/check_weekly_playoffs.mjs /tmp/fsffl-weekly-playoffs.json "$out"
+            for pdf in "$out"/*.pdf; do
+              test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 5
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-fixed-pdf-synthetic-reports
@@ -60,5 +83,6 @@ jobs:
             weekly-pdf-artifacts/*.pdf
             trade-annual-pdf-artifacts/*.pdf
             review-pdf-artifacts/
+            playoff-weekly-pdf-artifacts/
             review-magazine-artifacts/
           retention-days: 7

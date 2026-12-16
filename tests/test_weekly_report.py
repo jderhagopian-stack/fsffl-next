@@ -401,3 +401,176 @@ assert.match(style, /weekly-print-sheet \.weekly-page\{display:flow-root/);
 assert.match(style, /weekly-page:not\(:last-child\)\{page-break-after:always;break-after:page/);
 """
     subprocess.run([node, "-e", script], input=source, text=True, check=True)
+
+
+@pytest.mark.parametrize(("completed", "preview", "recap", "games", "byes"), [
+    (14, 15, 14, 2, 2), (15, 16, 15, 2, 0), (16, 17, 16, 1, 0), (17, None, 17, 0, 0),
+])
+def test_playoff_weekly_separates_the_bracket_from_regular_season_history(completed, preview, recap, games, byes):
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(completed, rounds())
+    issue = build_weekly_report(state, None)
+    assert issue["playoff"] is not None
+    assert issue["preview_week"] == preview and issue["recap_week"] == recap
+    assert len(issue["matchups"]) == games and len(issue["playoff"]["byes"]) == byes
+    assert len(issue["recap"]) == (6 if completed == 14 else 1 if completed == 17 else 2)
+    assert all(team["history"][-1]["week"] == 14 for team in issue["teams"])
+    assert issue["ranking_phase"] == ("final" if completed == 14 else "playoffs")
+    assert [team["rank"] for team in issue["teams"]] == (
+        list(range(1, 13)) if completed == 14 else [None] * 12
+    )
+    assert issue["ranking_mode"] == ("results" if completed == 14 else None)
+    assert not issue["ranking_scoring_basis"]
+    assert all(game["a_win_estimate"] is None for game in issue["matchups"])
+
+
+def test_playoff_weekly_uses_the_exact_full_panel_but_not_stale_or_missing_rows():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(14, rounds())
+    scores = tuple(WeeklyTeamScoringDistribution(week=15, team_id=t.team_id, mean_points=100+i,
+        stddev_points=10, model_version="known") for i,t in enumerate(state.teams))
+    prep = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=scores, lineups=())
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=state.state_id)),
+                          scenario_preparation=prep, simulation_result=SimpleNamespace(outcomes=()))
+    issue = build_weekly_report(state, sim)
+    assert issue["ranking_mode"] == "power" and issue["ranking_scoring_basis"] == ["known"]
+    assert all(game["a_win_estimate"] is not None for game in issue["matchups"])
+    prep.forward_weekly_scoring = scores[:-1]
+    assert build_weekly_report(state, sim)["ranking_mode"] == "results"
+    prep.forward_weekly_scoring = scores
+    prep.source_state_id = "unrelated"
+    assert build_weekly_report(state, sim)["ranking_mode"] == "results"
+    no_path = state.model_copy(update={"winners_bracket": ()})
+    assert build_weekly_report(no_path, sim)["playoff"] is None
+
+
+def test_semifinal_projections_preview_games_but_never_restart_the_ranking():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds())
+    panel = tuple(WeeklyTeamScoringDistribution(week=16, team_id=t.team_id,
+        mean_points=100 + i * 5, stddev_points=12, model_version="known")
+        for i, t in enumerate(state.teams))
+    prep = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=panel, lineups=())
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=state.state_id)),
+                          scenario_preparation=prep, simulation_result=SimpleNamespace(outcomes=()))
+    issue = build_weekly_report(state, sim)
+    assert issue["ranking_phase"] == "playoffs"
+    assert issue["preview_week"] == 16 and issue["recap_week"] == 15
+    assert not issue["ranking_scoring_basis"]
+    assert all(team["rank"] is None and "power_components" not in team for team in issue["teams"])
+    assert all(game["a_win_estimate"] is not None for game in issue["matchups"])
+
+
+def test_missing_bracket_does_not_bring_back_rankings_or_repeat_regular_season_recap():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds()).model_copy(update={"winners_bracket": ()})
+    issue = build_weekly_report(state, None)
+    assert issue["ranking_phase"] == "playoffs" and issue["playoff"] is None
+    assert issue["recap_week"] is None and not issue["recap"]
+    assert all(team["rank"] is None for team in issue["teams"])
+
+
+def test_weekly_draft_board_trusts_verified_slot_but_keeps_three_independent_holders():
+    from fsffl.state.models import DraftPick, PickOwnership
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(14, rounds())
+    names = {team.team_id: f"Club {i}" for i, team in enumerate(state.teams, 1)}
+    origin, other, *holders = names
+    picks = tuple(DraftPick(pick_id=f"{o}-{r}", league_id=state.league.league_id, season=2026, round=r,
+                            original_team_id=o, verified_slot=8 if o == origin else None)
+                  for o in (origin, other) for r in (1, 2, 3))
+    ownership = tuple(PickOwnership(pick_id=p.pick_id, owner_team_id=holders[i] if i<3 else other)
+                      for i,p in enumerate(picks))
+    state = state.model_copy(update={"league": state.league.model_copy(update={
+        "rules": state.league.rules.model_copy(update={"rookie_draft_rounds": 3})}),
+        "draft_picks": picks, "pick_ownership": ownership})
+    def first(s):
+        issue = build_weekly_report(s, None, franchise_names=names)
+        return next(row for row in issue["draft_board"]["rows"] if row["origin"] == names[origin])
+    assert first(state) == {"origin": names[origin], "owners": [names[h] for h in holders[:3]],
+                            "status": "official", "slot": 8}
+    changed = state.model_copy(update={"draft_picks": (picks[0].model_copy(update={"verified_slot": 7}), *picks[1:])})
+    assert first(changed)["status"] == "conflict" and first(changed)["slot"] is None
+    partial = state.model_copy(update={"draft_picks": (picks[0].model_copy(update={"verified_slot": None}), *picks[1:])})
+    assert first(partial)["slot"] is None
+
+
+def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds())
+    names = {t.team_id: f"Club {t.team_id.split(':')[-1]}" for t in state.teams}
+    issue = build_weekly_report(state, None, franchise_names=names)
+    assert [r["team"] for r in issue["offseason"][:2]] == ["Club 9", "Club 2"]
+    assert all(r["newly_out"] for r in issue["offseason"][:2])
+    assert "Club 5 by 2.00" in issue["offseason"][0]["note"]
+    assert "upcoming" not in issue["offseason"][0]["note"]
+    assert issue["playoff"]["editorial"]["headline"] == "Club 5 moves on"
+    assert len(issue["playoff"]["eliminated"]) == 8
+    assert len(issue["playoff"]["knocked_out"]) == 2
+    final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
+    assert final["playoff"]["editorial"]["headline"] == "Club 8 takes the title"
+    assert "50.75" in final["playoff"]["editorial"]["deck"]
+
+
+@pytest.mark.parametrize("boundary", (14, 15, 16, 17))
+def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundary):
+    from fsffl.state.closing_draft_order import closing_max_pf_slots
+    from fsffl.state.models import DraftOrderPolicyEvidence, DraftOrderPolicyParameter, DraftPick, PickOwnership, Provenance
+    from tests.test_postseason_continuity import saved_state, rounds
+
+    state = saved_state(boundary, rounds())
+    stamp = dict(effective_at=state.as_of, retrieved_at=state.as_of)
+    roster_read = Provenance(source="sleeper:roster_settings:ppts", source_version="ppts+ppts_decimal", **stamp)
+    provider = Provenance(source="sleeper", **stamp)
+    bracket_read = Provenance(source="sleeper:winners_bracket_and_weekly_scores", **stamp)
+    params = (
+        DraftOrderPolicyParameter(name="non_playoff_order", value="max_pf"),
+        DraftOrderPolicyParameter(name="origin_slot_carries_across_rounds", value=True),
+    )
+    policy = DraftOrderPolicyEvidence(
+        league_id=state.league.league_id, draft_season=state.league.season + 1,
+        effective_at=state.as_of, available_at=state.as_of, policy_id="test",
+        version="1", mechanism="account_custom_draft_order_v1", description="Test", provenance=provider,
+        parameters=params,
+    )
+    names = {row.team_id: f"Club {row.team_id.split(':')[-1]}" for row in state.teams}
+    ids = {int(k.split(':')[-1]): k for k in names}
+    teams = tuple(row.model_copy(update={
+        "max_points_for": 1000 + int(row.team_id.split(':')[-1]) / 100,
+        "max_points_for_provenance": roster_read,
+    }) for row in state.team_states)
+    trades = {(ids[3], 1): ids[1], (ids[3], 3): ids[12]}
+    if boundary >= 15:
+        trades[(ids[3], 2)] = ids[8]
+    picks = tuple(DraftPick(pick_id=f"{origin}-{rnd}", league_id=state.league.league_id,
+                            season=policy.draft_season, round=rnd, original_team_id=origin)
+                  for origin in names for rnd in (1, 2, 3))
+    owners = tuple(PickOwnership(pick_id=p.pick_id,
+                   owner_team_id=trades.get((p.original_team_id, p.round), p.original_team_id)) for p in picks)
+    league = state.league.model_copy(update={
+        "rules": state.league.rules.model_copy(update={"rookie_draft_rounds": 3})})
+    state = state.model_copy(update={"league": league, "draft_order_policies": (policy,), "team_states": teams,
+                                    "provenance": (provider, bracket_read), "draft_picks": picks,
+                                    "pick_ownership": owners})
+
+    def board(s):
+        return build_weekly_report(s, None, franchise_names=names)["draft_board"]["rows"]
+
+    locked = [r for r in board(state) if r["status"] == "settled"]
+    assert [(r["origin"], r["slot"]) for r in locked] == [
+        (names[ids[i]], j) for j, i in enumerate((3, 4, 6, 7, 10, 11), 1)
+    ]
+    assert locked[0]["owners"] == [names[ids[i]] for i in (1, 3 if boundary == 14 else 8, 12)]
+    assert len([r for r in board(state) if r["slot"] is None]) == 6
+    not_closed = state.model_copy(update={"completed_through_week": 13})
+    assert closing_max_pf_slots(not_closed, None) == {}
+    tied = state.model_copy(update={"team_states": tuple(
+        row.model_copy(update={"max_points_for": 1000.03}) if row.team_id == ids[4] else row
+        for row in teams
+    )})
+    assert not any(r["slot"] is not None for r in board(tied))
+    no_receipt = state.model_copy(update={"provenance": (provider,)})
+    assert not any(r["slot"] is not None for r in board(no_receipt))
+    no_carry = state.model_copy(update={"draft_order_policies": (policy.model_copy(update={
+        "parameters": params[:1]}),)})
+    assert not any(r["slot"] is not None for r in board(no_carry))

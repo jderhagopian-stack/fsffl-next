@@ -3,6 +3,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import product
+from math import isfinite
 import logging
 
 
@@ -16,6 +17,58 @@ def _valid_ranks(ranks, ids):
     return (isinstance(ranks, dict) and set(ranks) == ids
             and all(type(v) is int for v in ranks.values())
             and set(ranks.values()) == set(range(1, len(ids) + 1)))
+
+
+_POWER_COMPONENTS = ("projection", "season_form", "recent_form", "record")
+
+
+def _valid_components(parts):
+    return (isinstance(parts, dict) and set(parts) == set(_POWER_COMPONENTS)
+            and all(type(v) in (int, float) and isfinite(v) for v in parts.values()))
+
+
+def _rank_explanation(team, teams, prior_ranks, prior_parts, prior_means=None):
+    """Describe movement only against a verified comparison team and score gap."""
+    ident = team["id"]
+    current = team.get("power_components")
+    previous = prior_parts.get(ident)
+    if not _valid_components(current) or not _valid_components(previous):
+        return None
+
+    delta = prior_ranks[ident] - team["rank"]
+    for rival in sorted(teams, key=lambda r: (abs(team["rank"] - r["rank"]), r["rank"])):
+        if rival["id"] == ident:
+            continue
+        rival_current = rival.get("power_components")
+        rival_previous = prior_parts.get(rival["id"])
+        if not _valid_components(rival_current) or not _valid_components(rival_previous):
+            continue
+        before = sum(previous.values()) - sum(rival_previous.values())
+        after = sum(current.values()) - sum(rival_current.values())
+        old_ahead = prior_ranks[ident] < prior_ranks[rival["id"]]
+        now_ahead = team["rank"] < rival["rank"]
+        # Strict, visible margins only. Don't tell a score-gap story about a tiebreak.
+        if abs(before) < .05 or abs(after) < .05 or (before > 0) != old_ahead or (after > 0) != now_ahead:
+            continue
+        payload = {"rival": rival["id"], "before": round(before, 1), "after": round(after, 1)}
+        if not delta:
+            # For a hold, tell the story against the adjacent team, not an unrelated distant one.
+            if abs(team["rank"] - rival["rank"]) == 1 and old_ahead == now_ahead:
+                return payload
+            continue
+        if old_ahead == now_ahead or now_ahead != (delta > 0):
+            continue
+        swing = {k: (current[k] - rival_current[k]) - (previous[k] - rival_previous[k])
+                 for k in _POWER_COMPONENTS}
+        key = max(swing, key=lambda k: swing[k] * delta)
+        if swing[key] * delta > .05:
+            payload.update(component=key, swing=round(abs(swing[key]), 1))
+            if key == "projection" and isinstance(prior_means, dict):
+                a, b = prior_means.get(ident), prior_means.get(rival["id"])
+                if all(type(v) in (int, float) and isfinite(v) for v in (a, b)):
+                    payload["prior_projection_gap"] = a - b
+        return payload
+    return None
 
 
 def add_weekly_rank_movement(issue, state, persistence, user_id):
@@ -47,11 +100,23 @@ def add_weekly_rank_movement(issue, state, persistence, user_id):
             older = previous.payload.get("ranks")
             if _valid_ranks(older, ids):
                 issue["rank_comparison_week"] = week - 1
+                old_parts = previous.payload.get("power_components")
                 for row in issue["teams"]:
                     row["rank_delta"] = older[row["id"]] - row["rank"]
+                    if isinstance(old_parts, dict):
+                        explanation = _rank_explanation(row, issue["teams"], older, old_parts, previous.payload.get("preview_means"))
+                        if explanation:
+                            row["rank_explanation"] = explanation
         if persistence.get_reusable_artifact(key) is None:
-            persistence.put_immutable_artifact(ReusableArtifactRecord(
-                key, {"week": week, "state_id": state.state_id, "ranks": ranks}, datetime.now(UTC)))
+            parts = {row["id"]: row.get("power_components") for row in issue["teams"]}
+            payload = {"week": week, "state_id": state.state_id, "ranks": ranks}
+            if all(_valid_components(item) for item in parts.values()):
+                payload["power_components"] = parts
+                payload["preview_means"] = {
+                    row["id"]: mean for row in issue["teams"]
+                    if type(mean := row.get("preview_mean")) in (int, float) and isfinite(mean)
+                }
+            persistence.put_immutable_artifact(ReusableArtifactRecord(key, payload, datetime.now(UTC)))
     except Exception:  # An optional display/archive failure cannot hide the edition.
         _LOG.warning("Weekly rank archive unavailable", exc_info=True)
 
