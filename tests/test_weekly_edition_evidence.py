@@ -49,6 +49,17 @@ def test_rank_archive_join_is_versioned_private_and_immutable():
     assert archive.writes == 4
 
 
+def test_rank_reason_uses_measured_components_without_requiring_new_archive_shape():
+    from fsffl.product.weekly_edition_evidence import _rank_factor
+    old = dict(projection=12, recent_form=10, season_form=10, record=5)
+    new = dict(old, projection=18, recent_form=8)
+    assert _rank_factor(new, old, 2) == {"component": "projection", "direction": "up"}
+    assert _rank_factor(new, old, -1) == {"component": "recent_form", "direction": "down"}
+    assert _rank_factor(new, old, 0)["direction"] == "strength"
+    assert _rank_factor(new, None, 1) is None
+    assert _rank_factor(dict(new, projection=float("nan")), old, 1) is None
+
+
 def team(id_, wins, points, odds):
     return {"id": id_, "record": [wins, 1, 0], "history": [{"points": points}],
             "playoff_odds": odds, "points_per_game": 125}

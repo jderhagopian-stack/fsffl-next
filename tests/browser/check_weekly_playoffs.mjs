@@ -44,6 +44,15 @@ for(const [name,engine,profile] of [
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]:visible').count(),verifiedSlots*3);
       assert.equal(await page.locator('.weekly-draft-mobile table[data-locked=false] [data-pick-slot]').count(),0);
       assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),12);
+      if (issue.league === "Playoff Weekly | Sample league") {
+        assert.equal(await page.locator('.weekly-profile-rank .weekly-movement').count(),12);
+        assert.equal(await page.locator('.weekly-profile-rank .weekly-movement.up').count(),1);
+        assert.equal(await page.locator('.weekly-profile-rank .weekly-movement.down').count(),1);
+        assert.equal(await page.locator('.weekly-profile-rank .weekly-movement').filter({hasText:'No change'}).count(),10);
+        assert.equal(await page.locator('.weekly-profile-detail').count(),12);
+        assert.match(await page.locator('.weekly-profile-detail').first().innerText(),/climb to No\. 1\. Their biggest lift/);
+
+      }
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]').filter({hasText:'2.02'}).count(),
         Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);

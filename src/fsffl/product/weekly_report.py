@@ -71,12 +71,14 @@ def _rank_by_weekly_power(teams, weekly_scoring):
         projected_credit[b.team_id] += chances.away_win + .5 * chances.tie
     for team in teams:
         wins, losses, ties = team["record"]
-        team["power_rating"] = (
-            45 * projected_credit[team["id"]] / (len(teams) - 1)
-            + 25 * team["all_play"]
-            + 20 * team["recent_credit"] / team["recent_opportunities"]
-            + 10 * (wins + .5 * ties) / (wins + losses + ties)
-        )
+        parts = {
+            "projection": 45 * projected_credit[team["id"]] / (len(teams) - 1),
+            "season_form": 25 * team["all_play"],
+            "recent_form": 20 * team["recent_credit"] / team["recent_opportunities"],
+            "record": 10 * (wins + .5 * ties) / (wins + losses + ties),
+        }
+        team["power_rating"] = sum(parts.values())
+        team["power_components"] = parts
     teams.sort(key=lambda team: (-team["power_rating"], team["id"]))
     for rank, team in enumerate(teams, 1):
         team["rank"] = rank

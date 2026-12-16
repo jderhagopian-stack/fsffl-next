@@ -21,3 +21,6 @@ The opening edition presents numbered locks in round-first grids and keeps the r
 
 ### Keep the locked band through the playoffs
 The State resolver now accepts a qualified saved publication at or after the regular-season close, not just the opening edition. [Sleeper documents that Max PF excludes playoff games](https://support.sleeper.com/en/articles/4121810-do-pf-and-pa-track-the-whole-season). The final regular-season slate, original playoff entrants, precision, timestamps and policy checks still apply. Owners remain independent of the slot, so a subsequent transfer changes the cell's owner without changing its number. The report does not create a new persistence or valuation path.
+
+### Playoff ranking profiles
+Pages 2–3 put verified week-over-week movement beside the rank, with playoff status separate. Every complete profile states the rank and adds a measured ranking input or a verified scoring fact. Prior issues must pass the existing same-rules, same-scoring-model, complete-field comparison; an older rank-only record still gives an arrow but does not justify claiming which input drove a move. Future rank snapshots retain only four additional numbers per team, once per issue, in the existing archive. No new reads, refreshes, ranking weights, or draft grid changes.

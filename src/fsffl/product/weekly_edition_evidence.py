@@ -3,6 +3,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import product
+from math import isfinite
 import logging
 
 
@@ -16,6 +17,28 @@ def _valid_ranks(ranks, ids):
     return (isinstance(ranks, dict) and set(ranks) == ids
             and all(type(v) is int for v in ranks.values())
             and set(ranks.values()) == set(range(1, len(ids) + 1)))
+
+
+_POWER_COMPONENTS = ("projection", "season_form", "recent_form", "record")
+
+
+def _valid_components(parts):
+    return (isinstance(parts, dict) and set(parts) == set(_POWER_COMPONENTS)
+            and all(type(v) in (int, float) and isfinite(v) for v in parts.values()))
+
+
+def _rank_factor(current, previous, delta):
+    if not _valid_components(current) or not _valid_components(previous):
+        return None
+    changes = {k: current[k] - previous[k] for k in _POWER_COMPONENTS}
+    # Rank is relative to other teams; only describe measured score components,
+    # never imply that one component alone caused the rank change.
+    if delta:
+        key = max(changes, key=lambda k: changes[k] * delta)
+        if changes[key] * delta > .05:
+            return {"component": key, "direction": "up" if delta > 0 else "down"}
+    key = max(current, key=lambda k: current[k] / dict(zip(_POWER_COMPONENTS, (45, 25, 20, 10)))[k])
+    return {"component": key, "direction": "strength"}
 
 
 def add_weekly_rank_movement(issue, state, persistence, user_id):
@@ -47,11 +70,19 @@ def add_weekly_rank_movement(issue, state, persistence, user_id):
             older = previous.payload.get("ranks")
             if _valid_ranks(older, ids):
                 issue["rank_comparison_week"] = week - 1
+                old_parts = previous.payload.get("power_components")
                 for row in issue["teams"]:
                     row["rank_delta"] = older[row["id"]] - row["rank"]
+                    if isinstance(old_parts, dict):
+                        factor = _rank_factor(row.get("power_components"), old_parts.get(row["id"]), row["rank_delta"])
+                        if factor:
+                            row["rank_factor"] = factor
         if persistence.get_reusable_artifact(key) is None:
-            persistence.put_immutable_artifact(ReusableArtifactRecord(
-                key, {"week": week, "state_id": state.state_id, "ranks": ranks}, datetime.now(UTC)))
+            parts = {row["id"]: row.get("power_components") for row in issue["teams"]}
+            payload = {"week": week, "state_id": state.state_id, "ranks": ranks}
+            if all(_valid_components(item) for item in parts.values()):
+                payload["power_components"] = parts
+            persistence.put_immutable_artifact(ReusableArtifactRecord(key, payload, datetime.now(UTC)))
     except Exception:  # An optional display/archive failure cannot hide the edition.
         _LOG.warning("Weekly rank archive unavailable", exc_info=True)
 
