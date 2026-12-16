@@ -7,6 +7,7 @@ const {chromium,webkit,devices}=require(path.join(process.env.WEEKLY_PLAYWRIGHT_
 const root='src/fsffl/product/static/';
 const assets=await Promise.all(['reports.js','weekly_report.js','weekly_pdf.js','vendor/html2canvas-1.4.1.min.js'].map(name=>readFile(root+name,'utf8')));
 const issue=JSON.parse(await readFile(process.argv[2],'utf8'));
+const playoffOnly=issue.ranking_phase==='playoffs';
 const verifiedSlots=issue.draft_board.rows.filter(row=>Number.isInteger(row.slot)&&['official','settled'].includes(row.status)).length;
 const out=process.argv[3];
 await mkdir(out,{recursive:true});
@@ -35,16 +36,24 @@ for(const [name,engine,profile] of [
         };
         button.onclick=()=>window.fsfflSaveWeeklyPdf(article,button);
       },issue);
-      assert.equal(await page.locator('.weekly-bracket-cover span').count(),4);
-      assert.equal(await page.getByRole('heading',{name:'The rest of the field',exact:true}).count(),1);
+      assert.equal(await page.locator('.weekly-bracket-cover span').count(),issue.matchups.length+issue.playoff.byes.length);
+      assert.equal(await page.getByRole('heading',{name:'The rest of the field',exact:true}).count(),playoffOnly?0:1);
       assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
+      if (playoffOnly) {
+        const sections=await page.locator('.weekly-edition > section').evaluateAll(rows=>rows.map(row=>row.dataset.weeklySection));
+        assert.deepEqual(sections.slice(0,2),['The recap','The bracket']);
+        assert.equal(await page.locator('.weekly-order, .weekly-profile, .weekly-movement, .weekly-landscape').count(),0);
+        assert.doesNotMatch(await page.locator('.weekly-edition').innerText(),/power rankings|power points|Power \/ 100|#\d+ ·/i);
+      } else {
+        assert.equal(await page.getByText('Final power rankings',{exact:true}).count(),3);
+      }
       const grid=page.locator('.weekly-draft-mobile td:visible');
       assert.equal(await grid.count(),36);
       assert.equal(await page.locator('.weekly-draft-wide td:visible').count(),0);
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]:visible').count(),verifiedSlots*3);
       assert.equal(await page.locator('.weekly-draft-mobile table[data-locked=false] [data-pick-slot]').count(),0);
-      assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),12);
-      if (issue.league === "Playoff Weekly | Sample league") {
+      assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),playoffOnly?0:12);
+      if (!playoffOnly && issue.league === "Playoff Weekly | Sample league") {
         assert.equal(await page.locator('.weekly-profile-rank .weekly-movement').count(),12);
         assert.equal(await page.locator('.weekly-profile-rank .weekly-movement.up').count(),1);
         assert.equal(await page.locator('.weekly-profile-rank .weekly-movement.down').count(),1);

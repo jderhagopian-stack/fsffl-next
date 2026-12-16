@@ -415,8 +415,12 @@ def test_playoff_weekly_separates_the_bracket_from_regular_season_history(comple
     assert len(issue["matchups"]) == games and len(issue["playoff"]["byes"]) == byes
     assert len(issue["recap"]) == (6 if completed == 14 else 1 if completed == 17 else 2)
     assert all(team["history"][-1]["week"] == 14 for team in issue["teams"])
-    assert [team["rank"] for team in issue["teams"]] == list(range(1, 13))
-    assert issue["ranking_mode"] == "results" and not issue["ranking_scoring_basis"]
+    assert issue["ranking_phase"] == ("final" if completed == 14 else "playoffs")
+    assert [team["rank"] for team in issue["teams"]] == (
+        list(range(1, 13)) if completed == 14 else [None] * 12
+    )
+    assert issue["ranking_mode"] == ("results" if completed == 14 else None)
+    assert not issue["ranking_scoring_basis"]
     assert all(game["a_win_estimate"] is None for game in issue["matchups"])
 
 
@@ -438,6 +442,32 @@ def test_playoff_weekly_uses_the_exact_full_panel_but_not_stale_or_missing_rows(
     assert build_weekly_report(state, sim)["ranking_mode"] == "results"
     no_path = state.model_copy(update={"winners_bracket": ()})
     assert build_weekly_report(no_path, sim)["playoff"] is None
+
+
+def test_semifinal_projections_preview_games_but_never_restart_the_ranking():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds())
+    panel = tuple(WeeklyTeamScoringDistribution(week=16, team_id=t.team_id,
+        mean_points=100 + i * 5, stddev_points=12, model_version="known")
+        for i, t in enumerate(state.teams))
+    prep = SimpleNamespace(source_state_id=state.state_id, forward_weekly_scoring=panel, lineups=())
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=state.state_id)),
+                          scenario_preparation=prep, simulation_result=SimpleNamespace(outcomes=()))
+    issue = build_weekly_report(state, sim)
+    assert issue["ranking_phase"] == "playoffs"
+    assert issue["preview_week"] == 16 and issue["recap_week"] == 15
+    assert not issue["ranking_scoring_basis"]
+    assert all(team["rank"] is None and "power_components" not in team for team in issue["teams"])
+    assert all(game["a_win_estimate"] is not None for game in issue["matchups"])
+
+
+def test_missing_bracket_does_not_bring_back_rankings_or_repeat_regular_season_recap():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds()).model_copy(update={"winners_bracket": ()})
+    issue = build_weekly_report(state, None)
+    assert issue["ranking_phase"] == "playoffs" and issue["playoff"] is None
+    assert issue["recap_week"] is None and not issue["recap"]
+    assert all(team["rank"] is None for team in issue["teams"])
 
 
 def test_weekly_draft_board_trusts_verified_slot_but_keeps_three_independent_holders():

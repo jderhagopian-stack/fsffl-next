@@ -327,6 +327,13 @@ def build_weekly_report(
     season_end = rules.fantasy_regular_season_end_week
     completed = state.completed_through_week
     cutoff = min(completed, season_end) if completed is not None and season_end is not None else completed or 0
+    # The opening issue carries the final ranking. Once a playoff week has
+    # finished, the magazine is about the bracket, even if its feed is incomplete.
+    ranking_phase = (
+        "playoffs" if completed is not None and season_end is not None and completed > season_end
+        else "final" if completed is not None and completed == season_end
+        else "regular"
+    )
     slates = _complete_slates(state, team_ids, cutoff)
     missing = sorted(set(range(1, cutoff + 1)) - slates.keys())
     preview_week = completed + 1 if completed is not None and (season_end is None or completed < season_end) else None
@@ -382,11 +389,11 @@ def build_weekly_report(
         })
 
     ranking_mode = None
-    if not missing:
+    if ranking_phase != "playoffs" and not missing:
         _rank_by_weekly_power(teams, weekly_scoring)
         if teams and teams[0]["rank"] is not None:
             ranking_mode = "power"
-        elif playoff and _rank_by_results(teams):
+        elif ranking_phase == "final" and _rank_by_results(teams):
             ranking_mode = "results"
 
     recap = [{
@@ -408,9 +415,10 @@ def build_weekly_report(
     by_id = {team["id"]: team for team in teams}
     if teams and teams[0]["rank"] is not None and previews:
         previews.sort(key=lambda game: max(by_id[game["a"]]["rank"], by_id[game["b"]]["rank"]))
-    recap_week = playoff["last_week"] if postseason_recap else cutoff if recap else None
-    if postseason_recap:
+    recap_week = cutoff if recap else None
+    if ranking_phase == "playoffs":
         recap = list(postseason_recap)
+        recap_week = playoff["last_week"] if postseason_recap and playoff else None
     draft_board, firsts = _draft_board(state, names, playoff_rules) if playoff else (None, {})
     offseason = []
     if playoff:
@@ -509,13 +517,13 @@ def build_weekly_report(
     ) else None
     return {
         "league": state.league.name, "state_id": state_id, "as_of": state.as_of.isoformat(),
-        "season": state.league.season, "week": (playoff["week"] if playoff else preview_week or cutoff or None),
+        "season": state.league.season, "week": (playoff["week"] if playoff else completed if ranking_phase == "playoffs" else preview_week or cutoff or None),
         "recap_week": recap_week, "preview_week": preview_week,
-        "playoff": playoff, "draft_board": draft_board, "offseason": offseason, "ranking_mode": ranking_mode,
+        "playoff": playoff, "draft_board": draft_board, "offseason": offseason, "ranking_mode": ranking_mode, "ranking_phase": ranking_phase,
         "regular_season_left": left, "longest_shot": longest_shot, "late_race_story": late_story, "playoff_race_field": race_field,
         "playoff_routes": final_week_routes(teams, previews, rules.playoff_team_count, playoff_rules)
         if left == 1 and not missing else {},
-        "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}) if ranking_mode != "results" else [],
+        "ranking_scoring_basis": sorted({row.model_version.removesuffix(":explicit_unfilled_zero") for row in weekly_scoring}) if ranking_mode == "power" else [],
         "playoff_spots": rules.playoff_team_count, "missing_weeks": missing,
         "has_playoff_byes": bool(playoff_rules and playoff_rules.bye_seeds),
         "teams": teams, "features": features, "recap": recap, "matchups": previews,

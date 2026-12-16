@@ -68,6 +68,14 @@ jobs:
           for pdf in playoff-weekly-pdf-artifacts/*.pdf; do
             test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 9
           done
+          for completed in 15 16 17; do
+            PYTHONPATH=src:. python tests/browser/weekly_playoff_fixture.py "$completed" > /tmp/fsffl-weekly-playoffs.json
+            out="playoff-weekly-pdf-artifacts/through-week-$completed"
+            node tests/browser/check_weekly_playoffs.mjs /tmp/fsffl-weekly-playoffs.json "$out"
+            for pdf in "$out"/*.pdf; do
+              test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 5
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: weekly-fixed-pdf-synthetic-reports

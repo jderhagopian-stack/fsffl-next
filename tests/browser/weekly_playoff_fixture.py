@@ -2,10 +2,12 @@ from fsffl.product.weekly_report import build_weekly_report
 from fsffl.state.models import DraftPick, PickOwnership
 from tests.test_postseason_continuity import saved_state, rounds
 import json
+import sys
 from math import sin
 from types import SimpleNamespace
 from fsffl.team_utility.simulation import WeeklyTeamScoringDistribution
-s=saved_state(14,rounds())
+completed = int(sys.argv[1]) if len(sys.argv) > 1 else 14
+s=saved_state(completed,rounds())
 names={t.team_id:n for t,n in zip(s.teams,("Upper Deckers","Sunday Special","North Stars","Longshot Club","Twin Pines","Fifth Street","Glory Days","The Rainmakers","Red Foxes","Out of Office","Harbor Lights","No Huddle"))}
 ids=list(names)
 picks=tuple(DraftPick(pick_id=f'fixture-{i}-{r}',league_id=s.league.league_id,season=2026,round=r,
@@ -17,7 +19,7 @@ s=s.model_copy(update={"matchups":tuple(g.model_copy(update={
     "team_a_points":round(119+18*sin(g.week*1.26+i)+i%9,2),
     "team_b_points":round(122+16*sin(g.week*3.15-i)+i%7,2),
 }) for i,g in enumerate(s.matchups))})
-scoring=tuple(WeeklyTeamScoringDistribution(week=15,team_id=t,mean_points=112+2*i,
+scoring=tuple(WeeklyTeamScoringDistribution(week=min(17, completed + 1),team_id=t,mean_points=112+2*i,
     stddev_points=17+i%5,model_version="demo") for i,t in enumerate(ids))
 sim=SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=s.state_id)),
     scenario_preparation=SimpleNamespace(source_state_id=s.state_id,forward_weekly_scoring=scoring,lineups=()),
@@ -25,6 +27,9 @@ sim=SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_s
 issue = build_weekly_report(s,sim,franchise_names=names)
 from fsffl.product.weekly_edition_evidence import add_weekly_rank_movement
 from tests.test_weekly_edition_evidence import MemoryArchive
+if completed != 14:
+    print(json.dumps(issue))
+    sys.exit(0)
 archive = MemoryArchive()
 prior_rows = [dict(row) for row in issue["teams"]]
 prior_rows[0]["rank"], prior_rows[1]["rank"] = 2, 1
