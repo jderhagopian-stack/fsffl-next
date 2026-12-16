@@ -27,7 +27,7 @@ def _valid_components(parts):
             and all(type(v) in (int, float) and isfinite(v) for v in parts.values()))
 
 
-def _rank_explanation(team, teams, prior_ranks, prior_parts):
+def _rank_explanation(team, teams, prior_ranks, prior_parts, prior_means=None):
     """Describe movement only against a verified comparison team and score gap."""
     ident = team["id"]
     current = team.get("power_components")
@@ -63,6 +63,10 @@ def _rank_explanation(team, teams, prior_ranks, prior_parts):
         key = max(swing, key=lambda k: swing[k] * delta)
         if swing[key] * delta > .05:
             payload.update(component=key, swing=round(abs(swing[key]), 1))
+            if key == "projection" and isinstance(prior_means, dict):
+                a, b = prior_means.get(ident), prior_means.get(rival["id"])
+                if all(type(v) in (int, float) and isfinite(v) for v in (a, b)):
+                    payload["prior_projection_gap"] = a - b
         return payload
     return None
 
@@ -100,7 +104,7 @@ def add_weekly_rank_movement(issue, state, persistence, user_id):
                 for row in issue["teams"]:
                     row["rank_delta"] = older[row["id"]] - row["rank"]
                     if isinstance(old_parts, dict):
-                        explanation = _rank_explanation(row, issue["teams"], older, old_parts)
+                        explanation = _rank_explanation(row, issue["teams"], older, old_parts, previous.payload.get("preview_means"))
                         if explanation:
                             row["rank_explanation"] = explanation
         if persistence.get_reusable_artifact(key) is None:
@@ -108,6 +112,10 @@ def add_weekly_rank_movement(issue, state, persistence, user_id):
             payload = {"week": week, "state_id": state.state_id, "ranks": ranks}
             if all(_valid_components(item) for item in parts.values()):
                 payload["power_components"] = parts
+                payload["preview_means"] = {
+                    row["id"]: mean for row in issue["teams"]
+                    if type(mean := row.get("preview_mean")) in (int, float) and isfinite(mean)
+                }
             persistence.put_immutable_artifact(ReusableArtifactRecord(key, payload, datetime.now(UTC)))
     except Exception:  # An optional display/archive failure cannot hide the edition.
         _LOG.warning("Weekly rank archive unavailable", exc_info=True)

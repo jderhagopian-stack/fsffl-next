@@ -351,55 +351,63 @@ function weeklyPlayoffRankTake(team, issue) {
   const last = team.history.at(-1);
   if (!last || issue.missing_weeks.length) return '';
   const moved = Number.isInteger(issue.rank_comparison_week) && Number.isInteger(team.rank_delta);
+  const rival = moved && team.rank_explanation
+    ? issue.teams.find(t=>t.id===team.rank_explanation.rival) : null;
   const lead = !team.rank ? 'The rankings are not available this week.'
-    : moved && team.rank_delta > 0 ? `They climb to No. ${team.rank}.`
-    : moved && team.rank_delta < 0 ? `They slip to No. ${team.rank}.`
-    : moved ? `They hold at No. ${team.rank}.`
+    : moved && team.rank_delta > 0 ? rival ? `They pass ${rival.name} for No. ${team.rank}.` : `They climb to No. ${team.rank}.`
+    : moved && team.rank_delta < 0 ? rival ? `${rival.name} passes them, dropping them to No. ${team.rank}.` : `They slip to No. ${team.rank}.`
+    : moved ? rival && team.rank_explanation.after > 0 ? `Still No. ${team.rank}, ahead of ${rival.name}.` : `They hold at No. ${team.rank}.`
     : team.rank === 1 ? 'They set the pace at No. 1.' : `They check in at No. ${team.rank}.`;
-  const comparison = moved ? team.rank_explanation : null;
-  const rival = comparison && issue.teams.find(t=>t.id===comparison.rival);
-  if (rival) {
-    const gap = value => reportNum(Math.abs(value),1);
-    const part = {projection:'the projection',season_form:'season-long form',
-      recent_form:'recent form',record:'the head-to-head record'}[comparison.component];
-    if (part && team.rank_delta > 0) {
-      return `${lead} A swing of ${gap(comparison.swing)} power points from ${part} helped turn a ${gap(comparison.before)}-point deficit to ${rival.name} into a ${gap(comparison.after)}-point lead.`;
+  const factor = rival ? team.rank_explanation.component : null;
+  if (rival && team.rank_delta) {
+    const sign = Math.sign(team.rank_delta);
+    const directional = (a,b) => Number.isFinite(a) && Number.isFinite(b) && (a-b)*sign > .05;
+    const points = value => reportNum(value,1);
+    if (factor==='projection' && directional(team.preview_mean,rival.preview_mean)) {
+      const priorGap = team.rank_explanation.prior_projection_gap;
+      return Number.isFinite(priorGap) && priorGap*sign < -.05
+        ? `${lead} Last week’s projections ${sign>0?'favored '+rival.name:'favored them'}; this week it’s ${points(team.preview_mean)} to ${points(rival.preview_mean)} fantasy points ${sign>0?'in their favor':'in '+rival.name+'’s favor'}.`
+        : `${lead} The Week ${issue.preview_week} lineup projections put them at ${points(team.preview_mean)} fantasy points to ${rival.name}’s ${points(rival.preview_mean)}.`;
     }
-    if (part && team.rank_delta < 0) {
-      return `${lead} ${rival.name} gained ${gap(comparison.swing)} power points on them through ${part} and ended up ${gap(comparison.after)} ahead.`;
+    if (factor==='recent_form' && team.recent_opportunities && team.recent_opportunities===rival.recent_opportunities
+        && directional(team.recent_credit,rival.recent_credit)) {
+      return `${lead} Over the last three regular-season weeks, their scores beat ${reportPct(team.recent_credit/team.recent_opportunities,0)} of the field, compared with ${reportPct(rival.recent_credit/rival.recent_opportunities,0)} for ${rival.name}.`;
     }
-    if (team.rank_delta > 0) {
-      return `${lead} They turned a ${gap(comparison.before)}-point power-score deficit to ${rival.name} into a ${gap(comparison.after)}-point lead.`;
+    if (factor==='season_form' && directional(team.all_play,rival.all_play)) {
+      return `${lead} Their regular-season scores would have beaten ${reportPct(team.all_play,0)} of opposing lineups, compared with ${reportPct(rival.all_play,0)} for ${rival.name}.`;
     }
-    if (team.rank_delta < 0) {
-      return `${lead} ${rival.name} erased their ${gap(comparison.before)}-point power-score lead and moved ${gap(comparison.after)} points ahead.`;
+    if (factor==='record' && team.record && rival.record && directional(team.record[0],rival.record[0])) {
+      return `${lead} They finished the regular season with ${team.record[0]} wins to ${rival.name}’s ${rival.record[0]}.`;
     }
-    if (comparison.before === comparison.after) {
-      return comparison.after > 0
-        ? `${lead} Their ${gap(comparison.after)}-point cushion over ${rival.name} stayed intact.`
-        : `${lead} They’re still ${gap(comparison.after)} power points behind ${rival.name}.`;
-    }
-    if (comparison.after > 0) {
-      return `${lead} They stayed ahead of ${rival.name}, with the gap going from ${gap(comparison.before)} to ${gap(comparison.after)} power points.`;
-    }
-    return `${lead} The gap to ${rival.name} went from ${gap(comparison.before)} to ${gap(comparison.after)} power points.`;
   }
-  // Older issues retained order, not index components. Give a verified
-  // performance angle without claiming that a result caused the move.
+  // The prior issue may have ranks but no underlying scores. Describe the
+  // football evidence without passing off a game result as a proven cause.
+  const roundGame = issue.playoff.last_round_label ? issue.recap.find(g=>g.a===team.id||g.b===team.id) : null;
+  if (roundGame) {
+    const other=issue.teams.find(t=>t.id===(roundGame.a===team.id?roundGame.b:roundGame.a));
+    const own=roundGame.a===team.id?roundGame.a_points:roundGame.b_points;
+    const theirs=roundGame.a===team.id?roundGame.b_points:roundGame.a_points;
+    if (other && Number.isFinite(own) && Number.isFinite(theirs) && own!==theirs) {
+      return `${lead} They ${own>theirs?'beat':'lost to'} ${other.name} by ${reportNum(Math.abs(own-theirs),2)} in ${issue.playoff.last_round_label.toLowerCase()} play.`;
+    }
+  }
   const previous = team.history.at(-2);
   const pts = reportNum(last.points,2);
   const week = `Week ${last.week}`;
   const peers = issue.teams.map(t=>t.history.at(-1)).filter(t=>t?.week===last.week);
   const best = peers.every(t=>t.points<=last.points), worst = peers.every(t=>t.points>=last.points);
+  const rivalLast = rival?.history.at(-1);
+  const relative = !team.rank_delta && rivalLast?.week===last.week && Math.abs(last.points-rivalLast.points)>=10
+    ? `They ${last.points>rivalLast.points?'outscored':'trailed'} ${rival.name} by ${reportNum(Math.abs(last.points-rivalLast.points),1)} in ${week}.` : null;
   const detail = best && !worst ? `Their ${pts} led the league in ${week}.`
     : worst && !best ? `Their ${pts} was the league’s lowest score in ${week}.`
-    : previous && Math.abs(last.points-previous.points)>=20
+    : relative || (previous && Math.abs(last.points-previous.points)>=20
       ? `Their score went from ${reportNum(previous.points,2)} to ${pts} in ${week}.`
     : last.result==='W' && last.credit < (peers.length-1)/2
       ? `They won in ${week} despite scoring below the middle of the league.`
     : last.result==='L' && last.credit > (peers.length-1)/2
       ? `They lost in ${week} despite beating most of the league on points.`
-    : `They scored ${pts} in a ${week} ${last.result==='W'?'win':last.result==='L'?'loss':'tie'} against ${last.opponent}.`;
+    : `They scored ${pts} in a ${week} ${last.result==='W'?'win':last.result==='L'?'loss':'tie'} against ${last.opponent}.`);
   return `${lead} ${detail}`;
 }
 
@@ -968,7 +976,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     const playoffTake = playoff ? weeklyPlayoffRankTake(team,issue) : '';
     const profileMovement = weeklyMovement(team,resultsRanking ? null : issue.rank_comparison_week,Boolean(playoff));
     const initials = (team.name.replace(/^The\s+/i,'').match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(word=>[...word][0]).join('').toUpperCase();
-    return `<article class="weekly-profile"><div><div class="weekly-card-head"><h4 class="weekly-name"><span class="weekly-profile-rank"><span class="weekly-rank">${team.rank??'—'}</span>${playoff?profileMovement:''}</span> <span aria-hidden="true" class="weekly-monogram">${h(initials)}</span> ${h(team.name)}</h4><strong>${record(team)}</strong></div>${playoffTake?`<p class="weekly-profile-detail">${h(playoffTake)}</p>`:!playoff&&take?`<p class="weekly-profile-detail">${h(withLine(...take,team.id))}</p>`:''}<div class="weekly-stats"><span>${number(team.points_per_game)} PPG</span><span>${pct(team.all_play)} all-play</span><span>${recent} last 3</span>${playoff?`<span class="weekly-posture" data-out="${out.has(team.id)}">${h(posture(team.id))}</span>`:team.playoff_odds!=null?`<span>${pct(team.playoff_odds)} playoffs</span>`:''}${last?`<span>W${last.week} ${last.result} ${number(last.points,2)}</span>`:''}</div></div><div class="weekly-trend-side"><strong>${playoff?'':profileMovement}${number(team.power_rating)}</strong><small>${resultsRanking?"Results / 100":"Power / 100"}</small>${trend}</div></article>`;
+    return `<article class="weekly-profile"><div><div class="weekly-card-head"><h4 class="weekly-name"><span class="weekly-profile-rank"><span class="weekly-rank">${team.rank??'—'}</span>${playoff?profileMovement:''}</span> <span aria-hidden="true" class="weekly-monogram">${h(initials)}</span> ${h(team.name)}</h4><strong>${record(team)}</strong></div>${playoffTake?`<p class="weekly-profile-detail">${h(playoffTake)}</p>`:!playoff&&take?`<p class="weekly-profile-detail">${h(withLine(...take,team.id))}</p>`:''}<div class="weekly-stats"><span>${number(team.points_per_game)} PPG</span><span>${pct(team.all_play)} all-play</span><span>${recent} last 3</span>${playoff?`<span class="weekly-posture" data-out="${out.has(team.id)}">${h(posture(team.id))}</span>`:team.playoff_odds!=null?`<span>${pct(team.playoff_odds)} playoffs</span>`:''}${last?`<span>W${last.week} ${last.result} ${number(last.points,2)}</span>`:''}</div></div><div class="weekly-trend-side">${playoff?'<small>Weekly scoring</small>':`<strong>${profileMovement}${number(team.power_rating)}</strong><small>${resultsRanking?'Results / 100':'Power / 100'}</small>`}${trend}</div></article>`;
   });
   const profilePages = weeklyPageGroups(cards,6).map((group,index) =>
     `<section class="weekly-section"><p class="weekly-kicker">Power rankings</p><h3>${!ranked.length?'Team by team':index===0&&group.length===6?'The front six':index===0?'Team by team':playoff?'The rest of the field':'The chase'}</h3>
