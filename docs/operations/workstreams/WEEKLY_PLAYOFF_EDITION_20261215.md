@@ -18,3 +18,6 @@ The State closing-publication resolver adds the rule-locked Max PF band only wit
 
 ### Round-first draft grid
 The opening edition presents numbered locks in round-first grids and keeps the remaining rights in an unnumbered ownership grid. Trades are highlighted without replacing the independently sourced owner. Phone widths use three-position groups; the fixed PDF uses six-position groups on the same page. The retained Week 14 replay confirms six locks across three rounds and 36 current holders. The fixed PDF workflow exercises the generated playoff fixture in Chromium and iPhone-sized WebKit.
+
+### Keep the locked band through the playoffs
+The State resolver now accepts a qualified saved publication at or after the regular-season close, not just the opening edition. [Sleeper documents that Max PF excludes playoff games](https://support.sleeper.com/en/articles/4121810-do-pf-and-pa-track-the-whole-season). The final regular-season slate, original playoff entrants, precision, timestamps and policy checks still apply. Owners remain independent of the slot, so a subsequent transfer changes the cell's owner without changing its number. The report does not create a new persistence or valuation path.

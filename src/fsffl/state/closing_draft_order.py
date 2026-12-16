@@ -1,4 +1,4 @@
-"""Draft order evidence for a saved regular-season closing publication."""
+"""Draft order evidence for saved publications at or after the regular-season close."""
 
 from collections import Counter
 from math import isfinite
@@ -12,7 +12,9 @@ def closing_max_pf_slots(state, playoff_rules):
     league = state.league
     year = league.season + 1
     cutoff = league.rules.fantasy_regular_season_end_week
-    if cutoff is None or state.completed_through_week != cutoff:
+    # Sleeper Max PF is regular-season-only; later playoff scoring cannot
+    # move the settled band. Keep all other evidence checks on the saved State.
+    if cutoff is None or (state.completed_through_week or 0) < cutoff:
         return {}
     policy = resolve_draft_order_policy(
         state.draft_order_policies, league_id=league.league_id, draft_season=year, as_of=state.as_of

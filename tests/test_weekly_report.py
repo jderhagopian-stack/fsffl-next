@@ -482,11 +482,13 @@ def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final()
     assert "50.75" in final["playoff"]["editorial"]["deck"]
 
 
-def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade():
+@pytest.mark.parametrize("boundary", (14, 15, 16, 17))
+def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundary):
+    from fsffl.state.closing_draft_order import closing_max_pf_slots
     from fsffl.state.models import DraftOrderPolicyEvidence, DraftOrderPolicyParameter, DraftPick, PickOwnership, Provenance
     from tests.test_postseason_continuity import saved_state, rounds
 
-    state = saved_state(14, rounds())
+    state = saved_state(boundary, rounds())
     stamp = dict(effective_at=state.as_of, retrieved_at=state.as_of)
     roster_read = Provenance(source="sleeper:roster_settings:ppts", source_version="ppts+ppts_decimal", **stamp)
     provider = Provenance(source="sleeper", **stamp)
@@ -508,6 +510,8 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade():
         "max_points_for_provenance": roster_read,
     }) for row in state.team_states)
     trades = {(ids[3], 1): ids[1], (ids[3], 3): ids[12]}
+    if boundary >= 15:
+        trades[(ids[3], 2)] = ids[8]
     picks = tuple(DraftPick(pick_id=f"{origin}-{rnd}", league_id=state.league.league_id,
                             season=policy.draft_season, round=rnd, original_team_id=origin)
                   for origin in names for rnd in (1, 2, 3))
@@ -526,7 +530,15 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade():
     assert [(r["origin"], r["slot"]) for r in locked] == [
         (names[ids[i]], j) for j, i in enumerate((3, 4, 6, 7, 10, 11), 1)
     ]
-    assert locked[0]["owners"] == [names[ids[i]] for i in (1, 3, 12)]
+    assert locked[0]["owners"] == [names[ids[i]] for i in (1, 3 if boundary == 14 else 8, 12)]
+    assert len([r for r in board(state) if r["slot"] is None]) == 6
+    not_closed = state.model_copy(update={"completed_through_week": 13})
+    assert closing_max_pf_slots(not_closed, None) == {}
+    tied = state.model_copy(update={"team_states": tuple(
+        row.model_copy(update={"max_points_for": 1000.03}) if row.team_id == ids[4] else row
+        for row in teams
+    )})
+    assert not any(r["slot"] is not None for r in board(tied))
     no_receipt = state.model_copy(update={"provenance": (provider,)})
     assert not any(r["slot"] is not None for r in board(no_receipt))
     no_carry = state.model_copy(update={"draft_order_policies": (policy.model_copy(update={
