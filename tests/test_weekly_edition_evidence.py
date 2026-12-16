@@ -49,15 +49,26 @@ def test_rank_archive_join_is_versioned_private_and_immutable():
     assert archive.writes == 4
 
 
-def test_rank_reason_uses_measured_components_without_requiring_new_archive_shape():
-    from fsffl.product.weekly_edition_evidence import _rank_factor
-    old = dict(projection=12, recent_form=10, season_form=10, record=5)
-    new = dict(old, projection=18, recent_form=8)
-    assert _rank_factor(new, old, 2) == {"component": "projection", "direction": "up"}
-    assert _rank_factor(new, old, -1) == {"component": "recent_form", "direction": "down"}
-    assert _rank_factor(new, old, 0)["direction"] == "strength"
-    assert _rank_factor(new, None, 1) is None
-    assert _rank_factor(dict(new, projection=float("nan")), old, 1) is None
+def test_rank_explanation_requires_real_crossing_and_explains_a_hold():
+    from fsffl.product.weekly_edition_evidence import _rank_explanation
+
+    def components(projection):
+        return dict(projection=projection, recent_form=10, season_form=10, record=5)
+
+    a, b, c = (
+        {"id": ident, "rank": rank, "power_components": components(score)}
+        for ident, rank, score in (("a", 1, 30), ("b", 2, 25), ("c", 3, 22))
+    )
+    fields = {"a": components(24), "b": components(28), "c": components(21)}
+    old = {"a": 2, "b": 1, "c": 3}
+    assert _rank_explanation(a, [a, b, c], old, fields) == {
+        "rival": "b", "before": -4, "after": 5, "component": "projection", "swing": 9,
+    }
+    assert _rank_explanation(b, [a, b, c], old, fields)["after"] == -5
+    assert _rank_explanation(c, [a, b, c], old, fields) == {"rival": "b", "before": -7, "after": -3}
+    assert _rank_explanation(a, [a, b, c], old, {}) is None
+    assert _rank_explanation(a, [a, b, c], old, dict(fields, a=components(28))) is None
+    assert _rank_explanation(a, [a, b, c], old, dict(fields, a=components(31))) is None
 
 
 def team(id_, wins, points, odds):

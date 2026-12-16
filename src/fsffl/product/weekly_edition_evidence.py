@@ -27,18 +27,44 @@ def _valid_components(parts):
             and all(type(v) in (int, float) and isfinite(v) for v in parts.values()))
 
 
-def _rank_factor(current, previous, delta):
+def _rank_explanation(team, teams, prior_ranks, prior_parts):
+    """Describe movement only against a verified comparison team and score gap."""
+    ident = team["id"]
+    current = team.get("power_components")
+    previous = prior_parts.get(ident)
     if not _valid_components(current) or not _valid_components(previous):
         return None
-    changes = {k: current[k] - previous[k] for k in _POWER_COMPONENTS}
-    # Rank is relative to other teams; only describe measured score components,
-    # never imply that one component alone caused the rank change.
-    if delta:
-        key = max(changes, key=lambda k: changes[k] * delta)
-        if changes[key] * delta > .05:
-            return {"component": key, "direction": "up" if delta > 0 else "down"}
-    key = max(current, key=lambda k: current[k] / dict(zip(_POWER_COMPONENTS, (45, 25, 20, 10)))[k])
-    return {"component": key, "direction": "strength"}
+
+    delta = prior_ranks[ident] - team["rank"]
+    for rival in sorted(teams, key=lambda r: (abs(team["rank"] - r["rank"]), r["rank"])):
+        if rival["id"] == ident:
+            continue
+        rival_current = rival.get("power_components")
+        rival_previous = prior_parts.get(rival["id"])
+        if not _valid_components(rival_current) or not _valid_components(rival_previous):
+            continue
+        before = sum(previous.values()) - sum(rival_previous.values())
+        after = sum(current.values()) - sum(rival_current.values())
+        old_ahead = prior_ranks[ident] < prior_ranks[rival["id"]]
+        now_ahead = team["rank"] < rival["rank"]
+        # Strict, visible margins only. Don't tell a score-gap story about a tiebreak.
+        if abs(before) < .05 or abs(after) < .05 or (before > 0) != old_ahead or (after > 0) != now_ahead:
+            continue
+        payload = {"rival": rival["id"], "before": round(before, 1), "after": round(after, 1)}
+        if not delta:
+            # For a hold, tell the story against the adjacent team, not an unrelated distant one.
+            if abs(team["rank"] - rival["rank"]) == 1 and old_ahead == now_ahead:
+                return payload
+            continue
+        if old_ahead == now_ahead or now_ahead != (delta > 0):
+            continue
+        swing = {k: (current[k] - rival_current[k]) - (previous[k] - rival_previous[k])
+                 for k in _POWER_COMPONENTS}
+        key = max(swing, key=lambda k: swing[k] * delta)
+        if swing[key] * delta > .05:
+            payload.update(component=key, swing=round(abs(swing[key]), 1))
+        return payload
+    return None
 
 
 def add_weekly_rank_movement(issue, state, persistence, user_id):
@@ -74,9 +100,9 @@ def add_weekly_rank_movement(issue, state, persistence, user_id):
                 for row in issue["teams"]:
                     row["rank_delta"] = older[row["id"]] - row["rank"]
                     if isinstance(old_parts, dict):
-                        factor = _rank_factor(row.get("power_components"), old_parts.get(row["id"]), row["rank_delta"])
-                        if factor:
-                            row["rank_factor"] = factor
+                        explanation = _rank_explanation(row, issue["teams"], older, old_parts)
+                        if explanation:
+                            row["rank_explanation"] = explanation
         if persistence.get_reusable_artifact(key) is None:
             parts = {row["id"]: row.get("power_components") for row in issue["teams"]}
             payload = {"week": week, "state_id": state.state_id, "ranks": ranks}

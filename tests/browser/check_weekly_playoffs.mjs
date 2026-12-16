@@ -50,7 +50,7 @@ for(const [name,engine,profile] of [
         assert.equal(await page.locator('.weekly-profile-rank .weekly-movement.down').count(),1);
         assert.equal(await page.locator('.weekly-profile-rank .weekly-movement').filter({hasText:'No change'}).count(),10);
         assert.equal(await page.locator('.weekly-profile-detail').count(),12);
-        assert.match(await page.locator('.weekly-profile-detail').first().innerText(),/climb to No\. 1\. Their biggest lift/);
+        assert.match(await page.locator('.weekly-profile-detail').first().innerText(),/climb to No\. 1\. A swing of .* power points from the projection.*Out of Office/);
 
       }
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]').filter({hasText:'2.02'}).count(),

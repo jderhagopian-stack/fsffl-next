@@ -28,8 +28,11 @@ from tests.test_weekly_edition_evidence import MemoryArchive
 archive = MemoryArchive()
 prior_rows = [dict(row) for row in issue["teams"]]
 prior_rows[0]["rank"], prior_rows[1]["rank"] = 2, 1
-prior_rows[0]["power_components"] = dict(prior_rows[0]["power_components"], projection=0)
-prior_rows[1]["power_components"] = dict(prior_rows[1]["power_components"], projection=45)
+gap = prior_rows[0]["power_rating"] - prior_rows[1]["power_rating"]
+prior_rows[0]["power_components"] = dict(prior_rows[0]["power_components"],
+    projection=prior_rows[0]["power_components"]["projection"] - gap)
+prior_rows[1]["power_components"] = dict(prior_rows[1]["power_components"],
+    projection=prior_rows[1]["power_components"]["projection"] + gap)
 add_weekly_rank_movement(dict(issue, preview_week=14, teams=prior_rows), s, archive, "fixture")
 add_weekly_rank_movement(issue, s, archive, "fixture")
 print(json.dumps(issue))

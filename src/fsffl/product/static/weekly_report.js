@@ -356,21 +356,33 @@ function weeklyPlayoffRankTake(team, issue) {
     : moved && team.rank_delta < 0 ? `They slip to No. ${team.rank}.`
     : moved ? `They hold at No. ${team.rank}.`
     : team.rank === 1 ? 'They set the pace at No. 1.' : `They check in at No. ${team.rank}.`;
-  const factor = moved ? team.rank_factor : null;
-  const parts = {projection:'the weekly projection',season_form:'season-long scoring against the field',
-    recent_form:'scoring against the field over the last three weeks',record:'the head-to-head record'};
-  if (factor && parts[factor.component]) {
-    const detail = factor.direction==='up' ? `Their biggest lift came from ${parts[factor.component]}.`
-      : factor.direction==='down' ? `Their biggest drag came from ${parts[factor.component]}.`
-      : `Their strongest ranking input was ${parts[factor.component]}.`;
-    const evidence = factor.component==='projection' && Number.isFinite(team.preview_mean)
-      ? `${reportNum(team.preview_mean)} points projected`
-      : factor.component==='recent_form' && team.recent_opportunities
-        ? `${team.recent_credit} of ${team.recent_opportunities} all-play wins`
-      : factor.component==='season_form' && Number.isFinite(team.all_play)
-        ? `${reportPct(team.all_play,0)} all-play`
-      : factor.component==='record' && team.record ? team.record.join('-') : '';
-    return `${lead} ${evidence ? detail.slice(0,-1)+': '+evidence+'.' : detail}`;
+  const comparison = moved ? team.rank_explanation : null;
+  const rival = comparison && issue.teams.find(t=>t.id===comparison.rival);
+  if (rival) {
+    const gap = value => reportNum(Math.abs(value),1);
+    const part = {projection:'the projection',season_form:'season-long form',
+      recent_form:'recent form',record:'the head-to-head record'}[comparison.component];
+    if (part && team.rank_delta > 0) {
+      return `${lead} A swing of ${gap(comparison.swing)} power points from ${part} helped turn a ${gap(comparison.before)}-point deficit to ${rival.name} into a ${gap(comparison.after)}-point lead.`;
+    }
+    if (part && team.rank_delta < 0) {
+      return `${lead} ${rival.name} gained ${gap(comparison.swing)} power points on them through ${part} and ended up ${gap(comparison.after)} ahead.`;
+    }
+    if (team.rank_delta > 0) {
+      return `${lead} They turned a ${gap(comparison.before)}-point power-score deficit to ${rival.name} into a ${gap(comparison.after)}-point lead.`;
+    }
+    if (team.rank_delta < 0) {
+      return `${lead} ${rival.name} erased their ${gap(comparison.before)}-point power-score lead and moved ${gap(comparison.after)} points ahead.`;
+    }
+    if (comparison.before === comparison.after) {
+      return comparison.after > 0
+        ? `${lead} Their ${gap(comparison.after)}-point cushion over ${rival.name} stayed intact.`
+        : `${lead} They’re still ${gap(comparison.after)} power points behind ${rival.name}.`;
+    }
+    if (comparison.after > 0) {
+      return `${lead} They stayed ahead of ${rival.name}, with the gap going from ${gap(comparison.before)} to ${gap(comparison.after)} power points.`;
+    }
+    return `${lead} The gap to ${rival.name} went from ${gap(comparison.before)} to ${gap(comparison.after)} power points.`;
   }
   // Older issues retained order, not index components. Give a verified
   // performance angle without claiming that a result caused the move.
