@@ -28,6 +28,23 @@ for(const [name,engine,profile] of [
         document.body.innerHTML=weeklyReportMarkup(issue);
         const article=document.querySelector('.weekly-edition'), button=article.querySelector('[data-print-weekly]');
         window.exportedWeekly=[];
+        // Real playoff copy includes longer cover and recap lines plus lineup watch.
+        // Exercise layout pressure without committing a private league publication.
+        if (issue.ranking_phase==='final') {
+          const deck=article.querySelector('.weekly-cover-deck');
+          deck.textContent+=' The top two seeds are watching to see who earns the trip.';
+          for (const copy of article.querySelectorAll('.weekly-game-recap .weekly-recap-take')) {
+            copy.textContent+=' The final score mattered for seeding as well as the standings.';
+          }
+          for (const row of article.querySelectorAll('.weekly-postseason-matchups .weekly-game-list .weekly-card')) {
+            if (!row.querySelector('.weekly-matchup-note')) {
+              const watch=document.createElement('p');
+              watch.className='weekly-matchup-note';
+              watch.textContent='Lineup watch · The starting quarterback and lead receiver vs. the projected starters on the other side.';
+              row.querySelector('.weekly-matchup-detail').before(watch);
+            }
+          }
+        }
         const draw=window.html2canvas;
         window.html2canvas=(section,options)=>{
           window.exportedWeekly.push({heading:section.querySelector('section')?.dataset.weeklySection,
@@ -46,6 +63,9 @@ for(const [name,engine,profile] of [
         assert.doesNotMatch(await page.locator('.weekly-edition').innerText(),/power rankings|power points|Power \/ 100|#\d+ ·/i);
       } else {
         assert.equal(await page.getByText('Final power rankings',{exact:true}).count(),3);
+        assert.equal(await page.locator('.weekly-game-recap .weekly-card').count(),6);
+        assert.equal(await page.locator('.weekly-offseason .weekly-card').count(),issue.playoff.eliminated.length);
+        assert.equal(await page.locator('.weekly-postseason-matchups .weekly-distribution img').count(),2);
       }
       const grid=page.locator('.weekly-draft-mobile td:visible');
       assert.equal(await grid.count(),36);
@@ -83,6 +103,8 @@ for(const [name,engine,profile] of [
         const pdf=Buffer.from(await page.evaluate(async href=>[...new Uint8Array(await (await fetch(href)).arrayBuffer())],await link.getAttribute('href')));
         assert.equal(pdf.subarray(0,8).toString(),'%PDF-1.4');
         assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,blocks);
+        assert.equal((pdf.toString('latin1').match(/\/Width 1280 \/Height 1920 \/Filter \/DCTDecode/g)||[]).length,blocks,
+          'every embedded page is rendered at the same native aspect ratio');
         assert.equal(await page.locator('iframe[title="Weekly PDF layout"]').count(),0);
         await writeFile(out+'/'+name+'-playoff-weekly.pdf',pdf);
         console.log(name+': '+blocks+' fixed pages with one draft board and no mobile overflow');

@@ -192,6 +192,33 @@ const weeklyPrintLayoutStyle = `
   .weekly-print-sheet .weekly-draft .weekly-desk-note{margin-top:8pt;padding:6pt 8pt}
   .weekly-print-sheet .weekly-offseason .weekly-card{min-height:0;padding:7pt 9pt}
   .weekly-print-sheet .weekly-offseason .weekly-recap-list{gap:6pt}
+  /* The opener carries more live copy than the regular template. Keep its print
+     type and rails fixed; make room with columns and spacing instead of zoom. */
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-cover{padding-block:15pt 9pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-cover h2{font-size:42pt;margin-block:7pt 9pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-cover h3{font-size:26pt;padding-top:7pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-bracket-cover{margin-block:6pt;gap:4px}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-bracket-cover span{padding:2px 6px}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-lead{padding-top:10pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-stories{margin-block:4pt 7pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-story{padding-block:4pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-order-row{padding-block:3pt}
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-game-recap > .weekly-recap-list,
+  .weekly-print-sheet .weekly-offseason > .weekly-recap-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;align-items:stretch
+  }
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-game-recap .weekly-card{
+    min-height:119pt;padding:9pt 10pt;overflow-wrap:anywhere
+  }
+  .weekly-print-sheet .weekly-offseason .weekly-card{
+    min-height:102pt;padding:10pt 11pt;border-top:2px solid #67917e;overflow-wrap:anywhere
+  }
+  .weekly-print-sheet [data-weekly-ranking-phase="final"] .weekly-offseason .weekly-card{
+    min-height:146pt;padding:13pt 12pt;font-size:10.5pt;line-height:1.4
+  }
+  .weekly-print-sheet .weekly-offseason .weekly-card h4{font:700 15pt/1.15 Georgia,serif}
+  .weekly-print-sheet .weekly-offseason .weekly-card .weekly-kicker{font-size:7.4pt;margin:5pt 0 6pt;color:var(--dim)}
+
   .weekly-kicker{font-size:8.2pt;letter-spacing:.09em}
   .weekly-print{display:none}.weekly-card,.weekly-story,.weekly-pulse-row,.weekly-schedule-row{break-inside:avoid}
   .weekly-cover{padding:19pt 26pt 14pt;break-inside:avoid}
@@ -234,6 +261,16 @@ const weeklyPrintLayoutStyle = `
   .weekly-postseason-matchups .weekly-distribution img{height:60pt}
   .weekly-postseason-matchups .weekly-bracket-path article{font-size:8.7pt;line-height:1.15}
   .weekly-postseason-matchups .weekly-bracket-path .weekly-bracket-pair{padding-top:3px;margin-top:4px}
+  .weekly-print-sheet .weekly-postseason-matchups{padding-block:8pt 10pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-bracket-path{margin-bottom:6pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-game-list{gap:5pt;margin-top:5pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-game-list .weekly-card{padding:5pt 8pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-distribution{margin:4pt 0 1pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-distribution img{height:48pt}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-curve-key{margin:2pt 0}
+  .weekly-print-sheet .weekly-postseason-matchups .weekly-game{margin:2pt 0}
+  .weekly-print-sheet .weekly-postseason-matchups :is(.weekly-matchup-note,.weekly-matchup-detail){margin-top:2pt}
+
   .weekly-game{margin:4pt 0}.weekly-game .weekly-score{font-size:14pt}
   .weekly-distribution{margin-top:6pt}.weekly-distribution img{height:82pt;max-height:none;object-fit:fill}
   .weekly-curve-key{margin:3pt 0}.weekly-edition .weekly-matchup-note,.weekly-edition .weekly-matchup-detail{margin-top:4pt;font-size:8.5pt}
@@ -1104,8 +1141,8 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const bracketCover = playoff ? `<div class="weekly-bracket-cover" aria-label="The playoff bracket">${issue.matchups.map(game=>`<span>${name(game.a)} vs ${name(game.b)}</span>`).join('')}${byes.map(id=>`<span>Bye · ${name(id)}</span>`).join('')}</div>` : '';
   const draft = playoff ? weeklyDraftBoard(issue.draft_board,h) : '';
   const offseason = playoff && issue.offseason?.length ? `<section class="weekly-section weekly-offseason" data-weekly-section="Next on the clock"><p class="weekly-kicker">For the teams out of the bracket</p><h3>Next on the clock</h3><div class="weekly-recap-list">${issue.offseason.map(row=>`<article class="weekly-card"><h4>${h(row.team)}${row.newly_out?' <span class="weekly-posture" data-out="true">Just eliminated</span>':''}</h4><p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p></article>`).join('')}</div></section>` : '';
-  const cover = `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff||playoffOnly?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${playoff?.editorial?.deck?`<p class="weekly-cover-deck">${h(playoff.editorial.deck)}</p>`:''}${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>`;
-  const recapSection = `<section class="weekly-section" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':playoffOnly?'Playoff recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||(playoffOnly?'<p>Verified playoff results are unavailable.</p>':'<p>A complete final-score slate is unavailable.</p>')}</div></section>`;
+  const cover = `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}" data-weekly-ranking-phase="${h(issue.ranking_phase || "")}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff||playoffOnly?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${playoff?.editorial?.deck?`<p class="weekly-cover-deck">${h(playoff.editorial.deck)}</p>`:''}${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>`;
+  const recapSection = `<section class="weekly-section weekly-game-recap" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':playoffOnly?'Playoff recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||(playoffOnly?'<p>Verified playoff results are unavailable.</p>':'<p>A complete final-score slate is unavailable.</p>')}</div></section>`;
   const hardwareSection = hardware?`<section class="weekly-section" data-weekly-section="The Weekly Hardware"><p class="weekly-kicker">From the scorebook</p><h3>The Weekly Hardware</h3><div class="weekly-recap-list weekly-hardware">${hardware}</div></section>`:'';
   const bracketSection = matchups || (playoff || playoffOnly
     ? `<section class="weekly-section" data-weekly-section="The bracket"><h3>The bracket</h3>${path || '<p>Verified playoff matchups are unavailable.</p>'}</section>`

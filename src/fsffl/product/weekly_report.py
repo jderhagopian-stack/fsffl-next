@@ -422,6 +422,7 @@ def build_weekly_report(
     draft_board, firsts = _draft_board(state, names, playoff_rules) if playoff else (None, {})
     offseason = []
     if playoff:
+        opening_edition = ranking_phase == "final" and playoff["last_week"] is None
         newest_losses = {g.loser: g for g in state.winners_bracket
                          if g.week == playoff["last_week"] and g.loser in eliminated}
         newest = sorted(newest_losses,
@@ -438,7 +439,7 @@ def build_weekly_report(
         later = Counter(owner for row in (draft_board or {}).get("rows", [])
                         for owner in row["owners"][1:] if owner) if known_board else {}
         for team_id in newest + older:
-            if len(offseason) == (6 if playoff["last_week"] is None else 4):
+            if not opening_edition and len(offseason) == 4:
                 break
             team = by_id[team_id]
             name = names[team_id]
@@ -471,15 +472,21 @@ def build_weekly_report(
             if team["listed_players"] and team["preview_mean"] is not None:
                 anchor = team["listed_players"][0]["name"]
                 options.append(("lineup", f"The saved lineup still gives {anchor} a prominent role. Where does {name} find the next starter around him?"))
-            if not options:
-                continue
             choice = next((candidate for candidate in options if candidate[0] not in seen_angles), None)
             if choice is None:
-                # A freshly eliminated club earns a line even if it lost in much
-                # the same way; the opponent and margin are still distinct evidence.
-                if not loss:
+                if loss:
+                    # Match the opponent and margin even when two exits share an angle.
+                    choice = ("another_loss", f"After facing {names[loss.winner]}, where can {name} close that {margin:.2f}-point gap first?")
+                elif opening_edition and team_id in scoring_order:
+                    rank = scoring_order[team_id]
+                    fix = ("Where can the lineup add points without giving up a future starter?"
+                           if rank > len(scorers) / 2
+                           else "Which position needs the depth to turn that scoring into a playoff spot?")
+                    choice = ("scoring_" + team_id, f"{name} finished {rank} of {len(scorers)} in scoring. {fix}")
+                elif opening_edition:
+                    choice = ("reset_" + team_id, f"Which lineup spot should {name} address first before next season?")
+                else:
                     continue
-                choice = ("another_loss", f"After facing {names[loss.winner]}, where can {name} close that {margin:.2f}-point gap first?")
             angle, question = choice
             seen_angles.add(angle)
             offseason.append({"team": name, "note": " · ".join(notes), "question": question, "newly_out": bool(loss)})

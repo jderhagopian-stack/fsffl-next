@@ -574,3 +574,17 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     no_carry = state.model_copy(update={"draft_order_policies": (policy.model_copy(update={
         "parameters": params[:1]}),)})
     assert not any(r["slot"] is not None for r in board(no_carry))
+
+
+def test_opening_offseason_keeps_all_non_playoff_clubs_when_angles_repeat():
+    from tests.test_postseason_continuity import saved_state, rounds
+
+    state = saved_state(14, rounds())
+    names = {t.team_id: f"Club {t.team_id.split(':')[-1]}" for t in state.teams}
+    issue = build_weekly_report(state, None, franchise_names=names)
+    expected = {"Club 3", "Club 4", "Club 6", "Club 7", "Club 10", "Club 11"}
+    rows = issue["offseason"]
+    assert len(rows) == len(expected)
+    assert {row["team"] for row in rows} == expected
+    assert len({row["question"] for row in rows}) == len(expected)
+    assert all("regular-season PPG" in row["note"] for row in rows)
