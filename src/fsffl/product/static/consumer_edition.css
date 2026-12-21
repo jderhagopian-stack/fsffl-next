@@ -1071,6 +1071,16 @@ html.fsffl-experience{
   .pi-split {color:var(--pi-green);}
   .pi-split span+span {color:#174f91;}
   .pi-lead p {margin:6px 0 0;}
+  .pi-lead-score + .pi-split {margin-top:7px;}
+  .pi-season-preview {border-top:1px solid #c5dcd7;margin-top:10px;padding-top:9px;display:grid;grid-template-columns:1fr auto;align-items:center;}
+  .pi-season-preview h4 {margin:0;color:var(--pi-ink);font:700 16px/1.3 Georgia,serif;}
+  .pi-season-preview small {color:#39596a;font:500 12px system-ui;}
+  .pi-season-preview :is(svg,.pi-season-legend) {grid-column:1/-1;}
+  .pi-season-preview svg {margin-top:4px;}
+  .fsffl-experience #player-intelligence-root .pi-season-preview svg text {font-size:21px;}
+  .fsffl-experience #player-intelligence-root .pi-season-preview .pi-season-legend {margin:5px 0 0;justify-content:space-between;gap:4px 6px;font-size:12px;}
+  .pi-season-preview .pi-season-legend span::before {width:13px;margin-right:4px;}
+  .pi-earned-dot {fill:var(--experience-action,#2cbe95);}
   .fsffl-experience .ed-dossier-values {padding:0;color:var(--pi-ink);}
   .fsffl-experience #player-intelligence-root :is(.ed-dossier-values,.pi-trajectory-section) h3 {margin:0;font:700 21px/1.15 Georgia,serif;letter-spacing:-.028em;}
   .ed-dossier-values dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0 4px;}

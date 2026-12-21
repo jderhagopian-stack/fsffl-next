@@ -61,7 +61,8 @@ try {
     await page.evaluate(()=>{
       const profile=window.profile={player:{full_name:'Sample Receiver',position:'WR'},
         season_comparison:{status:'ready',season:2026,completed_through_week:14,preseason_points:214.1,
-          actual_points:244.8,ros_points:63.6,outlook_points:308.4,change_from_preseason:94.3},
+          actual_points:244.8,ros_points:63.6,outlook_points:308.4,change_from_preseason:94.3,
+          weekly_actuals:[{week:1,points:20},{week:2,points:35},{week:14,points:244.8}]},
         value:{intrinsic_value_index:8100,intrinsic_percentile:.85,broad_market_value_index:5000,broad_market_percentile:.5},
         forecast:{rows:[{target_season:2026,year_index:1,fantasy_points:308.4},
           {target_season:2027,year_index:2,fantasy_points:260,uncertainty:{p25:191,p75:284}}],
@@ -75,7 +76,23 @@ try {
     assert.match(await lead.innerText(),/308\.4/);
     assert.match(await page.locator('.preview .ed-season-readout').innerText(),/2026 outlook/);
     assert.match(await page.locator('.ed-dossier-values h3').innerText(),/3-Year Intrinsic ranks higher/);
+    const preview=lead.locator('.pi-season-chart');
+    assert.equal(await preview.locator('.pi-earned-dot').count(),3);
+    const actualPath=await preview.locator('.pi-season-earned-line').getAttribute('d');
+    assert.equal(actualPath.match(/M/g).length,2,'Gap between week 2 and week 14 stays open');
+    assert.equal(await preview.locator('.pi-season-ros-line,.pi-season-prior-line').count(),2);
     await lead.locator('button').click();
+    // The overview has a shorter plotting area. Compare observations on each chart's axis.
+    const observations=chart=>chart.evaluate(svg=>{
+      const grid=svg.querySelectorAll('.pi-grid-line');
+      const bottom=grid[0].y1.baseVal.value,top=grid[grid.length-1].y1.baseVal.value;
+      return [...svg.querySelectorAll('.pi-earned-dot')].map(dot=>[
+        dot.querySelector('title').textContent,dot.cx.baseVal.value,
+        ((bottom-dot.cy.baseVal.value)/(bottom-top)).toFixed(5)
+      ]);
+    });
+    assert.deepEqual(await observations(page.locator('.pi-season-outlook .pi-season-chart')),await observations(preview));
+
     await page.evaluate(()=>window.done({status:'ready',seasons:[{season:2025,games_played:15,
       stats:{rec_tgt:132,rec:92,rec_yd:1111,rec_td:8},fantasy_points:220}]}));
     await page.waitForSelector('.pi-career-hero [data-pi-point="2"]');
@@ -104,15 +121,24 @@ try {
     ]){
       await page.evaluate(({status,week,points,basis})=>{
         window.profile.season_comparison={season:2026,status,completed_through_week:week,
-          actual_points:81.08,ros_points:points===null?null:0,outlook_points:points,ros_basis:basis};
+          actual_points:81.08,ros_points:points===null?null:0,outlook_points:points,ros_basis:basis,
+          weekly_actuals:[{week,points:81.08}]};
         window.profile.forecast.rows=points===null?[]:[{target_season:2026,year_index:1,fantasy_points:points}];
         window.fsfflPlayerIntelligence.open('wr');
       },{status,week,points,basis});
       assert.match(await lead.innerText(),text);
+      assert.equal(await preview.locator('.pi-season-ros-line').count(),week===18||points===null?0:1);
+      assert.ok(await preview.locator('.pi-earned-dot').count()>=1);
       if(points==null)assert.doesNotMatch(await lead.innerText(),/0\.0/);
       if(week===18)assert.match(await page.locator('.preview .ed-season-readout').innerText(),/2026 actual/);
       await page.keyboard.press('Escape');
     }
+    await page.evaluate(()=>{
+      window.profile.season_comparison={status:'partial',preseason_points:200,completed_through_week:14};
+      window.fsfflPlayerIntelligence.open('wr');
+    });
+    assert.match(await lead.innerText(),/Outlook unavailable/);
+    assert.equal(await preview.count(),0,'A preseason total alone cannot make a progress chart');
     assert.deepEqual(errors,[]);
     await page.close();
     console.log(width+'px passed');

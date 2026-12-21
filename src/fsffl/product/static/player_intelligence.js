@@ -255,8 +255,9 @@
       (ready&&finite(change)?'<strong class="'+(change<0?'down':'')+'">'+(change>0?'+':'')+num(change)+' pts</strong>':'')+'</div>':'';
     const label=[c.season,final?'Final points':'Outlook',week&&!final?'Through W'+week:''].filter(Boolean).join(' · ');
     const heading='<div class="pi-lead-top"><h3>'+esc(label)+'</h3><button type="button" data-pi-jump="career">Details ›</button></div>';
+    const progress=seasonProgressChart(c,true);
     if(!ready)return '<section class="pi-lead">'+heading+'<div class="pi-lead-score"><b>'+
-      (c.status==='preparing'?'Preparing…':'Outlook unavailable')+'</b>'+comparison+'</div></section>';
+      (c.status==='preparing'?'Preparing…':'Outlook unavailable')+'</b>'+comparison+'</div>'+progress+'</section>';
     const earned=c.actual_points, remaining=c.ros_points, basis=String(c.ros_basis||'').toLowerCase();
     const priorBased=basis.includes('prior');
     const note=final?'':c.participation_reason||(c.participation_assumption||basis.includes('no-nfl-team')?
@@ -268,7 +269,7 @@
     const parts=!final&&(finite(earned)||finite(remaining))?
       '<div class="pi-split"><span>Scored <b>'+num(earned)+'</b></span><span>'+(priorBased?'Prior estimate':'Remaining')+' <b>'+num(remaining)+'</b></span></div>':'';
     return '<section class="pi-lead">'+heading+'<div class="pi-lead-score"><div><strong>'+num(c.outlook_points)+
-      '</strong> fantasy pts</div>'+comparison+'</div>'+bar+parts+(note?'<p>'+esc(note)+'</p>':'')+'</section>';
+      '</strong> fantasy pts</div>'+comparison+'</div>'+(progress?'':bar)+parts+(note?'<p>'+esc(note)+'</p>':'')+progress+'</section>';
   }
 
   function valuationBoard(v) {
@@ -333,17 +334,50 @@
     return `<section class="pi-season-outlook"><div class="pi-season-heading"><div><h3>Season outlook</h3><p>${esc(c.season)} · Your league scoring</p></div><small>As of ${esc(date(c.as_of))}</small></div><article class="pi-season-panel pi-season-total"><small>UPDATED SEASON OUTLOOK</small><div class="pi-season-big"><strong>${num(total)}</strong><span>fantasy points${finite(delta)?`<em class="${delta<0?'down':'up'}">${delta>0?'+':''}${num(delta)} vs preseason</em>`:''}</span></div>${bar}<p>${week===18?'Final season actuals':priorFallback?'Actuals plus a prior-based remaining estimate':'Actuals through Week '+(week??'—')+' + projection for remaining games'}</p>${qualification?`<p class="pi-season-qualification">${esc(qualification)}</p>`:''}${!finite(total)?`<p>${esc(c.reason||'Complete season-outlook evidence is unavailable.')}</p>`:''}</article><article class="pi-season-panel"><h3>How the outlook adds up</h3><dl class="pi-season-breakdown">${rows.map(([label,value,note,kind])=>`<div class="${kind}"><dt><i></i><span><strong>${label}</strong><small>${esc(note)}</small></span></dt><dd>${num(value)}</dd></div>`).join('')}</dl></article>${seasonProgressChart(c)}<p class="pi-season-foot">Same scoring rules. Preseason snapshot remains unchanged.</p></section>`;
   }
 
-  function seasonProgressChart(c){
-    const actual=(c.weekly_actuals||[]).filter(row=>finite(row.week)&&finite(row.points)),prior=c.preseason_points,total=c.outlook_points,earned=c.actual_points,w=c.completed_through_week;
-    if(!actual.length&&!finite(prior))return '';
-    const values=[0,prior,total,...actual.map(row=>row.points),finite(earned)&&finite(c.ros_p10)?earned+c.ros_p10:null,finite(earned)&&finite(c.ros_p90)?earned+c.ros_p90:null].filter(finite),lower=Math.min(0,...values),upper=Math.max(1,...values),range=upper-lower;
-    const width=600,height=260,p={l:44,r:30,t:30,b:36},x=week=>p.l+(week/18)*(width-p.l-p.r),y=points=>height-p.b-((points-lower)/range)*(height-p.t-p.b);
-    const grid=[0,.5,1].map(f=>{const value=lower+f*range;return `<line x1="${p.l}" x2="${width-p.r}" y1="${y(value)}" y2="${y(value)}" class="pi-grid-line"/><text x="${p.l-8}" y="${y(value)+4}" text-anchor="end" class="pi-axis-label">${num(value,0)}</text>`}).join('');
+  function seasonProgressChart(c,compact=false){
+    const w=c.completed_through_week,prior=c.preseason_points,earned=c.actual_points;
+    const total=c.status==='ready'?c.outlook_points:null,final=w===18;
+    const actual=(c.weekly_actuals||[]).filter(r=>Number.isInteger(r.week)&&r.week>0&&r.week<=w&&finite(r.points));
+    // A frozen preseason total alone cannot describe a player's progress.
+    if(!actual.length&&(compact||!finite(prior)))return '';
+    const project=!final&&finite(w)&&finite(earned)&&finite(total)&&finite(c.ros_points);
+    const hasRange=project&&finite(c.ros_p10)&&finite(c.ros_p90)&&c.ros_p10<=c.ros_p90;
+    const values=[0,prior,total,earned,...actual.map(row=>row.points)].filter(finite);
+    if(hasRange)values.push(earned+c.ros_p10,earned+c.ros_p90);
+    const lower=Math.min(...values),upper=Math.max(1,...values),range=upper-lower;
+    const width=600,height=compact?224:260,p={l:52,r:30,t:30,b:38};
+    const x=week=>p.l+(week/18)*(width-p.l-p.r),y=points=>height-p.b-((points-lower)/range)*(height-p.t-p.b);
+    const grid=[0,.5,1].map(f=>{
+      const value=lower+f*range;
+      return `<line x1="${p.l}" x2="${width-p.r}" y1="${y(value)}" y2="${y(value)}" class="pi-grid-line"/>
+        <text x="${p.l-8}" y="${y(value)+5}" text-anchor="end" class="pi-axis-label">${num(value,0)}</text>`;
+    }).join('');
     const baseline=finite(prior)?`<path class="pi-season-prior-line" d="M ${x(0)} ${y(0)} L ${x(18)} ${y(prior)}"/>`:'';
-    const actualLine=actual.length?`<polyline class="pi-season-earned-line" points="${[[0,0],...actual.map(row=>[row.week,row.points])].map(([week,points])=>`${x(week)},${y(points)}`).join(' ')}"/>`:'';
-    const future=finite(earned)&&finite(total)&&finite(w)&&w<18?`<path class="pi-season-ros-line" d="M ${x(w)} ${y(earned)} L ${x(18)} ${y(total)}"/>`:'';
-    const band=finite(earned)&&finite(c.ros_p10)&&finite(c.ros_p90)&&finite(w)&&w<18?`<polygon class="pi-outer-band" points="${x(w)},${y(earned)} ${x(18)},${y(earned+c.ros_p90)} ${x(18)},${y(earned+c.ros_p10)}"/>`:'';
-    return `<article class="pi-season-panel"><h3>Season progress</h3><small class="pi-plot-unit">Cumulative fantasy points</small><svg class="pi-season-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Season progress: preseason reference pace, earned actuals, and remaining outlook">${grid}${baseline}${band}${actualLine}${future}${finite(w)&&w<18?`<line class="pi-boundary" x1="${x(w)}" x2="${x(w)}" y1="${p.t}" y2="${height-p.b}"/><text x="${Math.min(x(w),width-160)}" y="17" text-anchor="middle" class="pi-season-today">Through W${w}</text>`:''}${finite(total)?`<circle class="pi-season-end" cx="${x(18)}" cy="${y(total)}" r="4"/><text x="${x(18)}" y="${y(total)-12}" text-anchor="end" class="pi-season-today">${num(total)}</text>`:''}${[0,5,9,13,18].map(week=>`<text class="pi-season-label" text-anchor="middle" x="${x(week)}" y="${height-10}">${week}</text>`).join('')}</svg><small class="pi-plot-period">NFL week</small><div class="pi-season-legend">${baseline?'<span class="prior">Preseason pace</span>':''}${actualLine?'<span class="earned">Scored</span>':''}${future?'<span class="remaining">'+(String(c.ros_basis||'').includes('prior')?'Prior estimate':'Remaining')+'</span>':''}</div><p class="pi-season-foot">${baseline?'The preseason line shows an even scoring pace. ':''}${band?'Shading marks the published range for remaining points.':future?'The dashed blue line connects today’s score to the season outlook.':''}</p></article>`;
+    const band=hasRange?`<polygon class="pi-outer-band" points="${x(w)},${y(earned)} ${x(18)},${y(earned+c.ros_p90)} ${x(18)},${y(earned+c.ros_p10)}"/>`:'';
+    const future=project?`<path class="pi-season-ros-line" d="M ${x(w)} ${y(earned)} L ${x(18)} ${y(total)}"/>`:'';
+    // Each observation is already cumulative. Leave gaps in incomplete weekly evidence.
+    const lines=actual.map(({week,points},i)=>{
+      const prev=actual[i-1];
+      const start=week===1?'M '+x(0)+' '+y(0)+' L ':prev?.week===week-1?'L ':'M ';
+      return start+x(week)+' '+y(points);
+    }).join(' ');
+    const marks=actual.map(({week,points})=>
+      `<circle cx="${x(week)}" cy="${y(points)}" r="${week===w?6:3}" class="pi-earned-dot"><title>Week ${week} · ${num(points)} pts</title></circle>`
+    ).join('');
+    const cutoff=finite(w)&&w>0&&!final?`<line class="pi-boundary" x1="${x(w)}" x2="${x(w)}" y1="${p.t}" y2="${height-p.b}"/>
+      <text x="${Math.max(115,Math.min(x(w),width-170))}" y="18" text-anchor="middle" class="pi-season-today">${compact?'W':'Through W'}${w}</text>`:'';
+    const end=finite(total)?`<circle class="${final?'pi-earned-dot':'pi-season-end'}" cx="${x(18)}" cy="${y(total)}" r="5"/>
+      <text x="${x(18)}" y="${y(total)-12}" text-anchor="end" class="pi-season-today">${num(total)}</text>`:'';
+    const ticks=[0,5,9,13,18].map(week=>`<text class="pi-season-label" text-anchor="middle" x="${x(week)}" y="${height-9}">${compact?(week?'W'+week:'Start'):week}</text>`).join('');
+    const remaining=String(c.ros_basis||'').includes('prior')?'Prior estimate':'Remaining';
+    const legend=`<div class="pi-season-legend">${baseline?'<span class="prior">Preseason pace</span>':''}${lines?'<span class="earned">Scored</span>':''}${future?'<span class="remaining">'+remaining+'</span>':''}</div>`;
+    const note=(baseline?'The preseason line shows an even scoring pace. ':'')+
+      (band?'Shading marks the published range for remaining points.':future?'The dashed blue line connects the last score to the season outlook.':'');
+    const chart=`<svg class="pi-season-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Season progress in cumulative fantasy points by NFL week">
+      ${grid}${baseline}${band}${cutoff}<path class="pi-season-earned-line" d="${lines}"/>${marks}${future}${end}${ticks}</svg>`;
+    if(compact)return `<div class="pi-season-preview"><h4>Season progress</h4><small>Cumulative points</small>${chart}${legend}</div>`;
+    return `<article class="pi-season-panel"><h3>Season progress</h3><small class="pi-plot-unit">Cumulative fantasy points</small>
+      ${chart}<small class="pi-plot-period">NFL week</small>${legend}${note?'<p class="pi-season-foot">'+note+'</p>':''}</article>`;
   }
   function overviewCards(){const v=overview?.value||{};return `<div class="pi-summary-grid">${projectionCard()}${valueCard('Broad Market',v.broad_market_value_index,v.broad_market_percentile)}${valueCard('3-Year Intrinsic',v.intrinsic_value_index,v.intrinsic_percentile)}${valueCard('Career Intrinsic',v.career_intrinsic_index,null)}${v.career_input_assumption?`<p class="pi-muted">${esc(v.career_input_assumption)}</p>`:''}</div>`}
   function forecastProvenance(){
@@ -399,7 +433,7 @@
     const p=overview.player,v=overview.value||{},projected=overview.forecast?.current_projected_stats||{};
     const seasons=trajectoryRows(),actualCount=seasons.filter(r=>r.kind==='actual'&&finite(r.expected)).length;
     const forecastCount=seasons.filter(r=>r.kind==='forecast'&&(finite(r.expected)||finite(r.median))).length;
-    const coverage=studio?`<p class="ed-trajectory-coverage">${history?.status==='ready'?actualCount+' completed season'+(actualCount===1?'':''):'Historical coverage '+(history?.status==='unavailable'?'unavailable':'loading')} · ${forecastCount} forecast season${forecastCount===1?'':'s'}</p>`:'';
+    const coverage=studio?`<p class="ed-trajectory-coverage">${history?.status==='ready'?actualCount+' completed season'+(actualCount===1?'':'s'):'Historical coverage '+(history?.status==='unavailable'?'unavailable':'loading')} · ${forecastCount} forecast season${forecastCount===1?'':'s'}</p>`:'';
     const preview=`<section class="pi-section pi-trajectory-section"><div class="pi-section-head"><div>${studio?"":"<small>Season fantasy points</small>"}<h3>${window.fsfflStudioEnabled?'Career trajectory':'Recent actuals → Forecast'}</h3></div><button type="button" class="pi-drill-button" data-pi-jump="career">Open detail</button></div>${coverage}${chart(true)}</section>`;
     const closeControl='<button type="button" class="pi-close" data-pi-close aria-label="Close Player Intelligence">×</button>';
     sheet().innerHTML=`${studio?'':closeControl}
