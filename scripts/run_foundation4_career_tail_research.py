@@ -123,6 +123,8 @@ def _annual_shapley(
 def _build_rows(
     player_seasons: pd.DataFrame,
     annual_phi: dict[tuple[int, str], float],
+    *,
+    right_censor_boundary: int = RIGHT_CENSOR_BOUNDARY,
 ) -> pd.DataFrame:
     source = player_seasons.copy()
     source["player_id"] = source["player_id"].astype(str)
@@ -153,7 +155,7 @@ def _build_rows(
             annual_phi.get((season, str(row.player_id)), 0.0)
             for season in range(base + 7, max_season + 1)
         )
-        censored = int(last_observed[str(row.player_id)]) >= RIGHT_CENSOR_BOUNDARY
+        censored = int(last_observed[str(row.player_id)]) >= right_censor_boundary
         rows.append(
             {
                 "base_season": base,

@@ -1,0 +1,49 @@
+name: Historical paired trade research (frozen 2026 case)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/research/bo_nix_historical_counterfactual.py"
+      - "tests/test_historical_trade_paired_pilot.py"
+      - "tests/fixtures/historical_trade/bo_nix_20261001_frozen_scoring.json"
+      - ".github/workflows/historical-paired-trade-research.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: historical-paired-trade-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-parity-and-paired-50k:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Install exact repository model dependencies
+        run: python -m pip install -e '.[dev]'
+      - name: Check environment matches archived replay protocol
+        run: |
+          python - <<'PY'
+          import platform, numpy
+          assert platform.python_version() == '3.12.10', platform.python_version()
+          assert numpy.__version__ == '2.5.3', numpy.__version__
+          PY
+      - name: Source admission, lineup parity and paired smoke tests
+        run: pytest -q tests/test_historical_trade_paired_pilot.py
+      - name: Run real NEXT-4 paired simulation (50,000 trials per world)
+        run: |
+          mkdir -p /tmp/historical_paired_trade
+          python scripts/research/bo_nix_historical_counterfactual.py \
+            --trials 50000 \
+            --output /tmp/historical_paired_trade/bo_nix_20261001_50k_results.json
+      - name: Preserve derived research outcomes (no private source payload)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fsffl-20261001-50k-paired-frozen-research
+          path: /tmp/historical_paired_trade/bo_nix_20261001_50k_results.json
+          retention-days: 30
