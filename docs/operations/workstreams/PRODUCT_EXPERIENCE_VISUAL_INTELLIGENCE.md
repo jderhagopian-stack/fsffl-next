@@ -9,6 +9,12 @@ In `jderhagopian-stack/fsffl-next`, local branch `feature/player-read-and-playof
 - 197 focused tests passed for Player Intelligence, Atlas, postseason continuity, current-season reads, Season Comparison, Studio and asset fingerprints. The synthetic Playwright test in `tests/browser/check_player_and_playoffs.mjs` passed Chromium at 320, 390, 430 and 1280 px. It includes delayed history, chart inspection, Compare, final actuals, prior estimates, unavailable and zero remaining points, team selection and unverified games. Run with Playwright on NODE_PATH and CHROMIUM_BIN set to the available executable if needed.
 - A separate private local browser replay used the retained Week 14 Atlas with matched State and franchise labels, saved value lenses, matching Season Comparison revision, selected annual forecasts and archived player history. The comparison covers reader content only. The private PDF and league inputs stay outside Git. No physical iPhone, signed-in hosted candidate, second real league or release suite was tested. The next step is design review, then the normal draft PR and review gates before any proposed release.
 
+### Season progression follow-up
+
+On the same local branch, `c839753f93509626f286a2aef3779ef36e0e0c8b` restores weekly scoring to the first screen. Overview and Forecast use the same chart reader, with the compact chart replacing the split bar only when published weekly observations exist. A preseason total alone never supplies a progression curve. The detailed Forecast view, career trajectory and Evidence tab remain available. No navigation removal or release was authorized.
+
+The 197 focused tests passed. Browser checks and the retained local replay covered 320, 390, 430 and 1280 px in Chromium. Checks include matching chart observations after scaling, missing weeks, final points, a zero remaining forecast and missing outlooks. Physical phone and hosted verification remain open. Main and Render remained on #694 at review time. Next step is product review.
+
 ## December 14 · Adaptive Year in Review magazine (draft, no release)
 
 Starts at main `b821d41d22c2e0d8772adbb83de97bb3c4aeeab4` after #688. The approved magazine is a visual benchmark, not a template for the story. Choose the cover, league feature, and team-level calls from each completed archive. A two-hundredths league, a schedule-gap league, a scoring runaway, and tied scoring leaders have different covers. Missing player or move evidence drops only the affected block. No outside narrative service, forecast, valuation, or preseason logic changed.
