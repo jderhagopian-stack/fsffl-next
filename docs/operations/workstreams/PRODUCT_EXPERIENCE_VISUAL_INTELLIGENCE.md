@@ -1,5 +1,14 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 21 · Player Intelligence and playoff bracket review
+
+In `jderhagopian-stack/fsffl-next`, local branch `feature/player-read-and-playoff-path` starts from #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. GitHub main and existing Render beta deploy `dep-dckhnv4s728c73bev710` agreed at review start. Executable review commit `4eca178262ab65f81baed4e9685b8a85de030773` remains local. No PR, merge, refresh or deployment for this review.
+
+- Player Intelligence now opens with the published season comparison. The old chart selected the first season with an interquartile range, often the next year. It now selects the current season when available. The value comparison uses percentiles and preserves the independent indexes. Selecting a chart year carries into Forecast. Fantasy and position stats use the available fields, with no fabricated games, stat lines or quantiles.
+- League Atlas traces selected franchises through the supplied championship bracket. The response checks the existing State playoff verifier and exact saved games before showing advancement, byes or winners. Incomplete, mismatched or conflicting records retain reported matchups and scores. The saved publication stays unchanged.
+- 197 focused tests passed for Player Intelligence, Atlas, postseason continuity, current-season reads, Season Comparison, Studio and asset fingerprints. The synthetic Playwright test in `tests/browser/check_player_and_playoffs.mjs` passed Chromium at 320, 390, 430 and 1280 px. It includes delayed history, chart inspection, Compare, final actuals, prior estimates, unavailable and zero remaining points, team selection and unverified games. Run with Playwright on NODE_PATH and CHROMIUM_BIN set to the available executable if needed.
+- A separate private local browser replay used the retained Week 14 Atlas with matched State and franchise labels, saved value lenses, matching Season Comparison revision, selected annual forecasts and archived player history. The comparison covers reader content only. The private PDF and league inputs stay outside Git. No physical iPhone, signed-in hosted candidate, second real league or release suite was tested. The next step is design review, then the normal draft PR and review gates before any proposed release.
+
 ## December 14 · Adaptive Year in Review magazine (draft, no release)
 
 Starts at main `b821d41d22c2e0d8772adbb83de97bb3c4aeeab4` after #688. The approved magazine is a visual benchmark, not a template for the story. Choose the cover, league feature, and team-level calls from each completed archive. A two-hundredths league, a schedule-gap league, a scoring runaway, and tied scoring leaders have different covers. Missing player or move evidence drops only the affected block. No outside narrative service, forecast, valuation, or preseason logic changed.
