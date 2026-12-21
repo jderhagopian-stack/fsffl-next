@@ -281,9 +281,9 @@ def test_final_ia_uses_four_jobs_to_be_done_tabs_without_value_tab() -> None:
     assert 'data-pi-tab="methods"' in nav
     assert 'data-pi-tab="value"' not in nav
     assert ">Overview<" in nav
-    assert ">Career & Forecast<" in nav
+    assert "'Forecast':'Career & Forecast'" in nav
     assert ">Stats<" in nav
-    assert ">Methods / Evidence<" in nav
+    assert "'Evidence':'Methods / Evidence'" in nav
 
 
 def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() -> None:
@@ -298,8 +298,10 @@ def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() 
     assert "chart(true)" in preview
     assert "Open detail" in preview
     assert "valuationBoard(v)" in overview
-    assert "fsfflStudioEnabled?preview" in overview
-    assert 'fsfflStudioEnabled?"":preview' in overview
+    assert overview.index("seasonLead()") < overview.index("valuationBoard(v)") < overview.index("preview")
+    assert "studio?preview:" in overview
+    assert "data-pi-compare" in overview
+    assert "pi-plays" in overview
 
 
 def test_career_forecast_is_trajectory_only_and_connects_actual_to_y1() -> None:

@@ -7,6 +7,8 @@ from fsffl.analytics.team import TeamAnalyticsView
 from fsffl.analytics.dynasty_position_room import build_dynasty_position_rooms
 from fsffl.state.matchups import completed_matchups, completed_through_week
 from fsffl.state.models import LeagueState
+from fsffl.state.postseason import verified_path
+from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
 from .league_atlas_preseason import LeagueAtlasPreseasonBaseline
 from .pick_location_runtime import build_next_season_pick_projections
@@ -472,6 +474,20 @@ def _pick_map(
             "slot economics while current owner determines portfolio attachment"
         ),
     }
+
+
+def with_playoff_path(payload: dict, state: LeagueState) -> dict:
+    """Annotate the response only. Saved Atlas editions may predate the path flag."""
+    games = payload.get("winners_bracket")
+    if not games:
+        return payload
+    matches = (
+        payload.get("league_state_id") == state.state_id
+        and payload.get("league_id") == state.league.league_id
+        and games == [g.model_dump(mode="json") for g in state.winners_bracket]
+    )
+    verified = matches and bool(verified_path(state, resolved_playoff_rules_from_league_state(state)))
+    return {**payload, "playoff_path_verified": verified}
 
 
 def build_league_atlas_payload(
