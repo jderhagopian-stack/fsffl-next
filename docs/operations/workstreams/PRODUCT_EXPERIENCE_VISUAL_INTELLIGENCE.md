@@ -1,5 +1,14 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 22 · Private beta release of 695
+
+In `jderhagopian-stack/fsffl-next`, [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) on `feature/player-read-and-playoff-path` passed at `c83b2d836a61682bdf08151a5849718ba8cee24a`. Main merged at `d7b6d4dbfe67aa8f6ee1940b5ab3b5982bba1b32` with the same tree `3051c7043092d15efcbb5ec732caabb0abc6250b`.
+
+- [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/50955720318), five focused workflows and the [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/50955767059) passed. The ready-head run verified the SHA before and after the full suite. The skipped draft attempt was excluded. Codex code review completed on this head with no findings or open threads. Branch protection enforcement was not inspected.
+- Local rerun on this head passed 322 tests and the four-width Chromium regression. Supplemental Chromium checks covered 320, 375, 390, 430, 768 and 1280 px including tab changes, select and switch interactions, evidence disclosures, ownership actions, role-specific stats and context invalidation. The retained private replay used the saved edition. Unavailable WebKit downloads and lack of a physical iPhone limit device coverage.
+- Render [dep-dckubpafngtc739dh8ug](https://dashboard.render.com/web/srv-dae6k7vqj5pc73af7bt0/deploys/dep-dckubpafngtc739dh8ug) went live at 2026-12-22T02:53:35Z on the merge. Startup reported complete Forecast, Simulation and Value, full product readiness and full Intrinsic on the December 15 publication. Health returned 200. The deployed player and league scripts, consumer stylesheet and product shell matched the merged files byte for byte. The versioned player, stylesheet, Studio and shell URLs resolved to matching content fingerprints. The protected Experience 2 page, player and history routes and League Atlas returned 401 to unauthenticated checks. The signed-in hosted UI remains unverified.
+- Rollback is #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`, Render `dep-dckhnv4s728c73bev710`. No refresh, data changes or additional service requested. Next device check is to inspect a future year's outcome range and trace a playoff team in League → Race using the signed-in Experience 2 entry. Keep the Weekly semifinal publication decision separate.
+
 ## December 22 · Player Intelligence and title path release candidate
 
 Owner approved integrating the three-tab preview, merging after passing checks and deploying to the existing private beta only. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) on `feature/player-read-and-playoff-path` builds on main and Render #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f` (rollback deploy `dep-dckhnv4s728c73bev710`). Application and regression changes through `131dbad8b0ad025a401b9dd343b2e294010b993a`.

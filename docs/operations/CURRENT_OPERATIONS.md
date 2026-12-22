@@ -1,3 +1,7 @@
+## December 22 · Player Intelligence and playoff bracket live
+
+The [Experience 2 private beta](https://fsffl-next-private-beta.onrender.com/?experience=2) serves [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) at `d7b6d4dbfe67aa8f6ee1940b5ab3b5982bba1b32`. The deployment restored the December 15 publication. [Test, deployment and rollback evidence](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-22--private-beta-release-of-695)
+
 ## December 22 · Player Intelligence and playoff release candidate
 
 Main and the existing Render private beta are on #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) integrates the three-tab player reader, forecast distributions and verified playoff path. Owner authorized release after review and passing checks. [Evidence and release gates](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-22--player-intelligence-and-title-path-release-candidate)
