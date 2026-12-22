@@ -1,5 +1,14 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 22 · Player Intelligence and title path release candidate
+
+Owner approved integrating the three-tab preview, merging after passing checks and deploying to the existing private beta only. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) on `feature/player-read-and-playoff-path` builds on main and Render #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f` (rollback deploy `dep-dckhnv4s728c73bev710`). Application and regression changes through `131dbad8b0ad025a401b9dd343b2e294010b993a`.
+
+- Experience 2 keeps progress, outlook breakdown and independent valuation percentiles on Overview. Forecast selects the first current future year and coordinates the year buttons, career chart, published quantiles and table. No extrapolation of missing quantiles or games. Stats displays weekly changes only between adjacent cumulative observations and separates completed season history from current projections. Evidence is available in context. Legacy navigation is preserved.
+- Atlas uses the original saved championship games with the existing State verifier. Mismatches keep reported matchups without a verified path. No new provider reads, refresh, model, persistence or hosting changes.
+- 322 focused checks passed locally across the player reader, season evidence, league surfaces, presentation continuity, postseason, Studio and static assets. Chromium browser regression passed at 320, 390, 430 and 1280 CSS pixels including delayed history, partial, malformed and outdated ranges, negative and missing observations, legacy navigation, elimination and title scenarios. A separate private Week 14 replay verified the integrated screens with populated history, future ranges and league scoring on mobile and desktop. The earlier retained Atlas review used the same bracket implementation. No private data or screenshots included.
+- The draft suite skip does not meet the release gate. Require code review, CI and a successful ready-head Stable full suite on the exact candidate before merging. Verify the merge tree, Render deployment and hosted responses. Physical iPhone and signed-in hosted acceptance remain unverified.
+
 ## December 21 · Player Intelligence and playoff bracket review
 
 In `jderhagopian-stack/fsffl-next`, local branch `feature/player-read-and-playoff-path` starts from #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. GitHub main and existing Render beta deploy `dep-dckhnv4s728c73bev710` agreed at review start. Executable review commit `4eca178262ab65f81baed4e9685b8a85de030773` remains local. No PR, merge, refresh or deployment for this review.
