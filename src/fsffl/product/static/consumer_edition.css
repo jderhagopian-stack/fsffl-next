@@ -96,10 +96,6 @@
   .fsffl-experience .ed-free-row {display:grid;grid-template-columns:minmax(0,1fr);background:white;color:#123;padding:8px 12px;border:1px solid #cedce4;}
   .ed-free-row .ed-scout-row strong small {display:block;}
   .ed-free-row>button:last-child {justify-self:end;}
-  .fsffl-experience #player-intelligence-root .pi-player-head {background:#0c2947;color:#fff;border-bottom:4px solid #268e79;padding:20px 48px 20px 16px;}
-  .fsffl-experience #player-intelligence-root .pi-player-head h2 {color:white;font:700 clamp(2rem,4vw,3.5rem)/1 var(--sport-display);}
-  .fsffl-experience #player-intelligence-root .pi-player-identity :is(p,span) {color:#d5eee6;}
-  .fsffl-experience #player-intelligence-root .pi-avatar {background:#b6ead4;color:#143d37;}
   @media(min-width:880px) {
     .ed-spread {grid-template-columns:minmax(0,1.55fr) minmax(255px,1fr);gap:20px;}
     .ed-main,.ed-rail {gap:18px;}
@@ -138,23 +134,6 @@
   .ed-contribution>small {font:500 12px system-ui;color:#42576c;}
   .ed-rooms button:hover,.ed-share-key button:hover {background:#e0ecf2;}
   .ed-trace {display:block;min-height:44px;border:0;background:transparent;color:#096149;text-align:left;font-weight:700;}
-  .fsffl-experience #player-intelligence-root .pi-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;}
-  .fsffl-experience #player-intelligence-root .pi-tabs button {font:650 13px/1.2 system-ui;min-height:44px;padding:8px 2px;}
-  .fsffl-experience #player-intelligence-root .pi-player-head .eyebrow {font-size:12px;}
-  .fsffl-experience #player-intelligence-root .pi-player-identity span {font-size:14px;}
-  .fsffl-experience #player-intelligence-root .pi-player-head {border-radius:8px 8px 0 0;margin:0;}
-  .fsffl-experience .ed-dossier-values {padding:16px 0;color:#16324c;}
-  .ed-dossier-values h3 {margin:0;font:700 1.6rem/1.1 var(--sport-display);}
-  .ed-dossier-values dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0;}
-  .ed-dossier-values dl>div {padding:9px 6px;border-top:3px solid #2563ad;background:#edf3fa;}
-  .ed-dossier-values dl>div:nth-child(2) {background:#eeeef7;border-color:#6f64aa;}
-  .ed-dossier-values dl>div:last-child {background:#e8f3ef;border-color:#087956;}
-  .ed-dossier-values dt {font:600 12px/1.4 system-ui;}
-  .ed-dossier-values dd {margin:4px 0 0;font:700 clamp(1.55rem,3vw,2.2rem)/1 var(--sport-display);}
-  .ed-dossier-values>small,.ed-season-readout {font:500 12px/1.5 system-ui;color:#3f5367;}
-  .ed-season-readout:not(:empty) {display:block;background:#edf5f1;padding:10px;}
-  .fsffl-experience #player-intelligence-root .pi-tab.active .pi-section-head h3 {font-size:1.4rem;}
-  .fsffl-experience #player-intelligence-root :is(.pi-close,.pi-drill-button,.pi-inspect-season select) {min-height:44px;}
   @media(max-width:620px) {
     .fsffl-experience #player-intelligence-root .pi-sheet {inset:0;width:100%;max-width:none;border-radius:0;padding:calc(9px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));}
     .fsffl-experience .franchise-ns-shell:has(.ed-mast) {padding:0;}
@@ -185,7 +164,6 @@
   }
 }
 @media screen {
-  .fsffl-experience #player-intelligence-root .pi-tabs button {white-space:normal;min-width:0;overflow-wrap:normal;line-height:1.22;}
   .fsffl-experience #player-intelligence-root .pi-chart-key {display:flex;flex-wrap:wrap;gap:6px 12px;}
   .fsffl-experience #player-intelligence-root .pi-chart-key span {font:500 12px/1.4 system-ui;}
   .fsffl-experience #player-intelligence-root .pi-trajectory-svg :is(.pi-axis-label,.pi-season-label) {font-size:14px;}
@@ -253,9 +231,6 @@
     .fsffl-experience #market-ns-body:has(.mf-compare) {display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start;gap:12px;}
     #market-ns-body:has(.mf-compare)>.ed-searchbar {grid-column:1/-1;margin:0;}
     .fsffl-experience #market-ns-body:has(.mf-compare)>.mf-section {margin:0;min-width:0;}
-    .fsffl-experience #player-intelligence-root .pi-sheet {width:min(960px,94vw);max-width:960px;}
-    .fsffl-experience #player-intelligence-root [data-pi-panel="overview"].active {display:grid;grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);gap:10px 18px;align-items:start;}
-    .fsffl-experience #player-intelligence-root [data-pi-panel="overview"] .pi-trajectory-section {grid-row:span 3;}
   }
 }
 @media screen and (min-width:880px) {
@@ -273,7 +248,6 @@
   .fsffl-experience #market-ns-body .ed-annual td:last-child i {background:#9a471f;}
   .ed-trajectory-coverage {margin:3px 0 12px;color:#415b68;font:600 13px/1.4 system-ui;}
   .fsffl-experience #player-intelligence-root .ed-season-readout {border-left:3px solid #187753;color:#153d32;}
-  .fsffl-experience #player-intelligence-root .ed-dossier-values small {color:#405869;}
 }
 @media screen {
   .fsffl-experience .ed-reserve {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;width:100%;min-height:44px;text-align:left;margin-top:10px;padding:10px 0 0;background:transparent;border:0;border-top:1px solid #bcd1c6;color:#193a36;}
@@ -294,7 +268,6 @@
 }
 @media screen {
   .fsffl-experience #player-intelligence-root [data-pi-panel="career"].active {display:flex;flex-direction:column;gap:14px;}
-  .fsffl-experience #player-intelligence-root .pi-career-continuation {order:-1;}
   .fsffl-experience #player-intelligence-root .ed-fit .pi-career-plot {display:block;}
   .fsffl-experience #player-intelligence-root .ed-fit .pi-trajectory-scroll {width:100%;overflow:visible;}
   .fsffl-experience #player-intelligence-root .ed-fit .pi-trajectory-svg {width:100%!important;min-width:0!important;height:auto;display:block;}
@@ -1009,4 +982,232 @@ html.fsffl-experience{
 
 .fsffl-experience .ed-mast + nav.mf-tabs[data-trade-workspace-nav] > button:disabled {
   color:#657c8c;background:#f5f8f9;cursor:not-allowed;
+}
+
+/* League Atlas • the title path */
+@media screen {
+  .fsffl-experience .bracket-board {
+    --ink:#102d4a;--green:#00654f;--wire:#91a7bb;
+    background:#f4f8fb;color:var(--ink);border:1px solid #c3d2de;border-radius:13px;
+    margin:0 0 14px;overflow:hidden;container-type:inline-size;
+  }
+  .bracket-board > header {display:flex;justify-content:space-between;align-items:center;gap:10px;background:#102e4c;padding:12px 14px;}
+  .bracket-board > header small {display:block;font:800 11px system-ui;color:#97e5c8;letter-spacing:.13em;text-transform:uppercase;}
+  .fsffl-experience .bracket-board h2 {margin:2px 0 0;color:white;font:700 clamp(23px,5cqw,31px)/1.05 var(--sport-display);overflow-wrap:anywhere;}
+  .bracket-board > header > span {flex:none;text-align:right;color:#e2eef9;font:500 12px/1.32 system-ui;}
+  .bracket-board .path-read {background:#e0f2ec;color:#194b43;border-left:4px solid #148465;font:500 14px/1.42 system-ui;padding:9px 12px;overflow-wrap:anywhere;}
+  .bracket-board .path-tree {display:grid;gap:10px;padding:10px 9px 13px;isolation:isolate;position:relative;}
+  .bracket-board .path-tree > svg {width:100%;height:100%;position:absolute;inset:0;pointer-events:none;z-index:-1;fill:none;stroke:var(--wire);stroke-width:1.6;}
+  .bracket-board .path-tree path.lit {stroke:#008263;stroke-width:2.8;}
+  .bracket-board .path-label {display:flex;gap:7px;align-items:baseline;justify-content:center;width:fit-content;margin:0 auto 5px;padding:0 6px;background:#f4f8fb;font:650 12px/1.5 system-ui;color:#49637b;}
+  .bracket-board .path-label b {color:#213e58;font-size:13px;}
+  .bracket-board .path-games {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .bracket-board .path-game {min-width:0;border-radius:9px;border:1px solid #b7c9d7;background:white;display:grid;grid-template-rows:auto 1fr 1fr;box-shadow:0 2px 4px #15385b0a;}
+  .bracket-board .path-game:only-child {grid-column:1/-1;width:78%;justify-self:center;}
+  .bracket-board .on-route {border-color:#19846a;box-shadow:0 0 0 1px #19846a;}
+  .bracket-board .path-title {padding:4px 8px;font:800 10px/1.25 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#455c72;background:#e5edf4;border-radius:8px 8px 0 0;}
+  .bracket-board .on-route .path-title {background:#00654f;color:#fff;}
+  .bracket-board .path-round:last-child .path-title {background:#ffe4a7;color:#614014;}
+  .fsffl-experience .bracket-board .path-side {
+    display:flex;align-items:center;justify-content:space-between;gap:3px 5px;flex-wrap:wrap;
+    text-align:left;white-space:normal;min-height:42px;margin:0;padding:6px 8px;
+    background:white;color:var(--ink);font:680 13px/1.22 system-ui;border:0;border-radius:0;box-shadow:none;width:100%;
+  }
+  .bracket-board .path-side span {flex:1 1 83px;overflow-wrap:anywhere;}
+  .bracket-board .path-side b {font-size:11px;color:var(--green);text-transform:uppercase;}
+  .bracket-board .path-side strong {font-variant-numeric:tabular-nums;margin-left:auto;}
+  .fsffl-experience .bracket-board .path-side+.path-side {border-top:1px solid #dce6ec;border-radius:0 0 8px 8px;}
+  .fsffl-experience .bracket-board .pending {font-weight:500;color:#52677a;}
+  .fsffl-experience .bracket-board .won {color:var(--green);}
+  .fsffl-experience .bracket-board [aria-pressed=true] {background:#d5f5e9;color:#004d40;box-shadow:inset 4px 0 #008264;}
+  .bracket-board button:focus-visible {outline:3px solid #2072b5;outline-offset:-3px;}
+  .bracket-board:not(.linked) .path-game {grid-template-rows:1fr 1fr;}
+  @container (min-width:720px) {
+    .bracket-board.linked .path-tree {grid-auto-flow:column;grid-template-columns:repeat(var(--rounds),minmax(0,1fr));gap:26px;padding:12px 16px 18px;}
+    .bracket-board.linked .path-round {display:flex;flex-direction:column;}
+    .bracket-board.linked .path-games {display:flex;flex-direction:column;justify-content:space-around;gap:14px;flex:1;}
+    .bracket-board.linked .path-game {width:100%;}
+    .fsffl-experience .bracket-board .path-side {font-size:15px;min-height:44px;padding:8px 12px;}
+    .bracket-board .path-label b {font-size:16px;}
+    .bracket-board .path-read {font-size:16px;}
+  }
+}
+/* The player reader keeps the season and the three value scales in the first view. */
+@media screen {
+  .fsffl-experience #player-intelligence-root .pi-sheet {
+    --pi-green:#00634f;--pi-blue:#215eaa;--pi-ink:#102b48;
+    padding:0 14px calc(18px + env(safe-area-inset-bottom));color:var(--pi-ink);outline:none;
+    background:#fff;scroll-padding-top:52px;
+  }
+  .fsffl-experience #player-intelligence-root .pi-player-head {
+    display:flex;gap:12px;align-items:center;padding:calc(15px + env(safe-area-inset-top)) 15px 14px;
+    margin:0 -14px;background:repeating-linear-gradient(119deg,transparent 0 11px,#ffffff0a 11px 12px) right top / 32% 100% no-repeat,linear-gradient(112deg,#0b2343 45%,#154264);border:0;border-radius:0;
+  }
+  .fsffl-experience #player-intelligence-root .pi-avatar {
+    background:#a0ead1;color:#0d3a3a;border:0;border-radius:9px;
+    font:900 15px system-ui;transform:skew(-6deg);width:42px;height:46px;flex:0 0 42px;
+  }
+  .fsffl-experience #player-intelligence-root .pi-player-head h2 {color:#fff;font:700 clamp(27px,5vw,39px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:2px 0;overflow-wrap:anywhere;}
+  .fsffl-experience #player-intelligence-root .pi-player-identity .eyebrow {color:#9bead0;font:800 10px/1.3 system-ui;letter-spacing:.15em;}
+  .fsffl-experience #player-intelligence-root .pi-player-identity span {display:block;overflow-wrap:anywhere;font:500 13px/1.4 system-ui;color:#e2eef7;}
+  .fsffl-experience #player-intelligence-root .pi-tabs {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 42px;align-items:center;
+    margin:0 -14px;padding:0 5px;gap:0;background:#fff;top:0;
+  }
+  .fsffl-experience #player-intelligence-root .pi-tabs button {font:650 clamp(12px,3.3vw,14px)/1 system-ui;min-height:44px;padding:8px 1px;letter-spacing:-.02em;}
+  .fsffl-experience #player-intelligence-root .pi-tabs .pi-close {position:static;width:40px;min-width:40px;font:500 24px/1 system-ui;color:#0b2a4a;box-shadow:none;border:0;border-left:1px solid #ccd9e2;border-radius:0;}
+  .fsffl-experience #player-intelligence-root .pi-tabs button.active {color:var(--pi-green);box-shadow:inset 0 -3px var(--pi-green);background:linear-gradient(transparent,#effaf6);}
+  .fsffl-experience #player-intelligence-root .pi-tabs button.active::after {display:none;}
+  .fsffl-experience #player-intelligence-root [data-pi-panel="overview"].active {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:0;}
+  .fsffl-experience #player-intelligence-root .pi-lead {background:linear-gradient(#eaf7f3,#fff);padding:16px 14px 9px;margin:0 -14px;font:500 13px/1.4 system-ui;border-bottom:1px solid #d6e1e9;}
+  .pi-reader-line,.pi-reader-score,.pi-split,.pi-lead-score,.pi-week-control,.pi-quantiles {display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;}
+  .fsffl-experience #player-intelligence-root :is(.pi-lead-top h3,.pi-reader-line strong) {margin:0;color:var(--pi-green);font:800 11px/1.35 system-ui;text-transform:uppercase;letter-spacing:.1em;}
+  .fsffl-experience #player-intelligence-root .pi-drill-button {border:0;background:transparent;color:#175c9c;font:700 14px system-ui;min-height:40px;padding:0;text-align:left;}
+  .pi-reader-score,.pi-lead-score {color:#476078;font-size:14px;}
+  .pi-reader-score>div>strong,.pi-lead-score>div>strong {color:var(--pi-ink);font:800 clamp(35px,10vw,44px)/1.25 system-ui;letter-spacing:-.055em;}
+  .pi-lead-score .pi-prior,.pi-reader-score>span {display:flex;flex-direction:column;text-align:right;font-size:13px;color:#45596b;}
+  .pi-lead-score .pi-prior {flex-direction:column-reverse;}
+  .pi-lead-score .pi-prior strong,.pi-reader-score>span b {color:var(--pi-green);font:750 17px/1.3 system-ui;letter-spacing:normal;}
+  .pi-lead-score .pi-prior .down {color:#9a4032;}
+  .pi-progress {display:flex;gap:2px;margin:11px 0 5px;border-radius:5px;overflow:hidden;height:9px;}
+  .pi-progress i {background:var(--pi-green);}
+  .pi-progress i+i {background:repeating-linear-gradient(120deg,#215eaa 0 5px,#578bc8 5px 8px);}
+  .pi-split {color:#476078;border-top:1px solid #c5dcd7;padding:7px 0 2px;margin-top:8px;gap:5px;}
+  .pi-split span {flex:1;font-size:12px;}
+  .pi-split span+span {border-left:1px solid #c5dcd7;padding-left:11px;}
+  .pi-split b {display:block;font-size:18px;color:var(--pi-ink);}
+  .pi-split span:first-child b {color:var(--pi-green);}
+  .pi-split span:nth-child(2) b {color:var(--pi-blue);}
+  .pi-lead p {margin:6px 0 0;}
+  .pi-season-preview {margin-top:12px;display:grid;grid-template-columns:1fr auto;align-items:center;}
+  .pi-season-preview h4 {margin:0;color:var(--pi-ink);font:700 21px/1.3 Georgia,serif;}
+  .pi-season-preview small {color:#39596a;font:500 12px system-ui;}
+  .pi-season-preview :is(svg,.pi-season-legend) {grid-column:1/-1;}
+  .pi-season-preview svg {margin-top:4px;}
+  .fsffl-experience #player-intelligence-root .pi-season-preview svg text {font-size:21px;}
+  .fsffl-experience #player-intelligence-root .pi-season-preview .pi-season-legend {margin:5px 0 0;justify-content:space-between;gap:4px 6px;font-size:12px;}
+  .pi-season-preview .pi-season-legend span::before {width:13px;margin-right:4px;}
+  .pi-earned-dot {fill:var(--experience-action,#2cbe95);}
+  .fsffl-experience .ed-dossier-values {padding:0;color:var(--pi-ink);}
+  .fsffl-experience #player-intelligence-root :is(.ed-dossier-values,.pi-outcomes,.pi-weekly) h3 {margin:0;font:700 22px/1.15 Georgia,serif;letter-spacing:-.028em;}
+  .fsffl-experience #player-intelligence-root .ed-dossier-values table {border-collapse:collapse;width:100%;min-width:0;margin:8px 0 0;}
+  .ed-dossier-values :is(th,td) {border-bottom:1px solid #d6e1e9;text-align:right;padding:9px 0;font:650 14px/1.3 system-ui;}
+  .ed-dossier-values thead th {font:750 11px/1.3 system-ui;color:#476078;letter-spacing:.06em;text-transform:uppercase;}
+  .ed-dossier-values th:first-child {text-align:left;}
+  .ed-dossier-values td:first-of-type {font-size:17px;}
+  .ed-dossier-values td small {font-size:12px;font-weight:500;}
+  .ed-dossier-values td i,.pi-stat-meter {display:block;height:5px;background:#e3ecf5;border-radius:5px;margin-top:3px;}
+  .ed-dossier-values td i i,.pi-stat-meter i {display:block;height:100%;background:#257bb1;border-radius:inherit;}
+  .ed-dossier-values tr:nth-child(2) td i i {background:#6655b6;}
+  .fsffl-experience #player-intelligence-root :is(.ed-dossier-values,.pi-weekly,.pi-stats-hero,.pi-outcomes,.pi-lead details,.pi-forecast-read) p {font:500 14px/1.4 system-ui;color:#435b74;margin:7px 0;}
+  .fsffl-experience #player-intelligence-root details {font:500 14px/1.45 system-ui;min-width:0;overflow-wrap:anywhere;}
+  .fsffl-experience #player-intelligence-root details summary {padding:10px 0;color:#18558a;font:650 13px system-ui;cursor:pointer;}
+  .fsffl-experience #player-intelligence-root .pi-trajectory-frame {padding:8px;border-color:#cfdae3;border-radius:8px;}
+  .fsffl-experience #player-intelligence-root .pi-plot-unit {font:600 12px system-ui;color:#486071;}
+  .fsffl-experience #player-intelligence-root .pi-trajectory-frame.preview .pi-plot-period {display:none;}
+  .fsffl-experience #player-intelligence-root .pi-inspect-season {display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:600 13px system-ui;}
+  .fsffl-experience #player-intelligence-root .pi-inspect-season select {flex:1;min-width:0;min-height:42px;font-size:14px;}
+  .fsffl-experience #player-intelligence-root .pi-plays {display:flex;gap:8px;flex-wrap:wrap;}
+  .fsffl-experience #player-intelligence-root .pi-plays :is(section,div) {display:contents;}
+  .pi-plays small {display:none;}
+  .fsffl-experience #player-intelligence-root .pi-plays button {flex:1;min-height:44px;font:700 14px system-ui;padding:6px;}
+  @media(min-width:900px) {
+    .fsffl-experience #player-intelligence-root .pi-sheet {inset:4vh 0;width:min(960px,94vw);max-width:960px;}
+    .fsffl-experience #player-intelligence-root [data-pi-panel="overview"].active {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:8px 22px;align-items:start;padding:18px 6px;}
+    .fsffl-experience #player-intelligence-root .pi-lead {grid-row:1/span 3;margin:0;border-radius:12px;}
+    .fsffl-experience #player-intelligence-root .pi-plays {grid-column:2;}
+  }
+}
+@media screen {
+  .fsffl-experience #player-intelligence-root {font-variant-numeric:tabular-nums;}
+  .fsffl-experience #player-intelligence-root .pi-inspect-season select {font-size:16px;min-height:44px;flex:1 0 150px;}
+  .fsffl-experience #player-intelligence-root :is(.pi-method-grid,.pi-method-grid article,.pi-season-panel,.pi-career-continuation,.pi-trajectory-frame) {min-width:0;overflow-wrap:anywhere;}
+  .fsffl-experience #player-intelligence-root :is(.pi-method-grid article,.pi-provenance) :is(strong,span,small) {font:500 13px/1.5 system-ui;overflow-wrap:anywhere;}
+  .fsffl-experience #player-intelligence-root :is(.pi-foot,.pi-season-panel p,.pi-season-foot,.pi-season-breakdown dt small,.pi-history-segments button) {font:500 13px/1.4 system-ui;}
+  .fsffl-experience #player-intelligence-root .pi-season-breakdown dt strong {font-size:15px;}
+  .fsffl-experience #player-intelligence-root .pi-history-segments button {min-height:40px;padding:6px;}
+  .fsffl-experience #player-intelligence-root .pi-history-table {display:table;min-width:0;width:100%;table-layout:auto;}
+  .fsffl-experience #player-intelligence-root .pi-history-table :is(th,td) {text-align:right;padding:12px 4px;white-space:normal;letter-spacing:normal;font:600 13px/1.25 system-ui;min-width:0;}
+  .fsffl-experience #player-intelligence-root .pi-history-table :is(th,td):first-child {text-align:left;padding-left:7px;}
+  .fsffl-experience #player-intelligence-root .pi-history-table :is(th,td):last-child {padding-right:7px;}
+  .fsffl-experience #player-intelligence-root .pi-history-table thead th {font:700 12px/1.25 system-ui;background:#ecf2f7;text-transform:none;}
+  .fsffl-experience #player-intelligence-root .pi-history-table td strong {font-size:13px;}
+  .fsffl-experience #player-intelligence-root .pi-history-table .pi-highlight :is(th,td) {background:var(--pi-tint);color:var(--pi-accent);font-weight:750;}
+  .fsffl-experience #player-intelligence-root [data-pi-panel="career"] {--pi-accent:#5446ab;--pi-tint:#f2f1fc;}
+  .fsffl-experience #player-intelligence-root [data-pi-panel="stats"] {--pi-accent:#185aa1;--pi-tint:#eef6fd;}
+  .fsffl-experience #player-intelligence-root .pi-career-continuation {margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;}
+  .fsffl-experience #player-intelligence-root :is(.pi-career-hero,.pi-weekly) {padding:14px 14px 8px;margin:0 -14px;background:linear-gradient(var(--pi-tint),white);border:0;border-bottom:1px solid #d6e1e9;border-radius:0;min-width:0;}
+  .fsffl-experience #player-intelligence-root .pi-weekly:empty {display:none;}
+  .fsffl-experience #player-intelligence-root :is(.pi-reader-line strong,.pi-reader-score>span b) {color:var(--pi-accent);}
+  .fsffl-experience #player-intelligence-root .pi-years {display:flex;padding:3px;background:#edf2f7;border:1px solid #cdd8e4;border-radius:10px;}
+  .fsffl-experience #player-intelligence-root .pi-years button {background:transparent;min-height:36px;padding:5px 11px;font:700 14px system-ui;color:#496079;box-shadow:none;border:0;}
+  .fsffl-experience #player-intelligence-root .pi-years [aria-pressed=true] {background:white;color:var(--pi-accent);box-shadow:0 1px 4px #10294929;border-radius:7px;}
+  .fsffl-experience #player-intelligence-root :is(.pi-career-hero,.pi-weekly) .pi-section-head {display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-trajectory-frame {background:transparent;border:0;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-expected-line {stroke:var(--pi-accent);}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-chart-point.forecast {fill:var(--pi-accent);}
+  .fsffl-experience #player-intelligence-root .pi-career-hero polygon.pi-outer-band {fill:#dcd6f8;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero polygon.pi-iqr-band {fill:#b9aeef;}
+  .fsffl-experience #player-intelligence-root .pi-chart-key i.expected-line {background:repeating-linear-gradient(90deg,var(--pi-accent) 0 5px,transparent 5px 9px);}
+  .fsffl-experience #player-intelligence-root .pi-weekly .pi-section-head small {font-size:12px;color:#465e78;}
+  .fsffl-experience #player-intelligence-root .ed-dossier-values tbody th {letter-spacing:0;text-transform:none;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-chart-key {margin-top:8px;padding-top:7px;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-plot-period {display:none;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-inspect-season {margin-top:5px;}
+  @media(max-width:899px){
+    .fsffl-experience #player-intelligence-root .pi-tab.active {margin-inline:-14px;padding-inline:14px;}
+    .fsffl-experience #player-intelligence-root .pi-career-continuation {margin-inline:-14px;padding-inline:14px;}
+  }
+  .fsffl-experience #player-intelligence-root .pi-chart-key i.iqr {background:#b9aeef;}
+  .fsffl-experience #player-intelligence-root .pi-chart-key i.outer {background:#dcd6f8;}
+  .fsffl-experience #player-intelligence-root .pi-outcomes {padding:14px 0 9px;border-bottom:1px solid #d6e1e9;}
+  .fsffl-experience #player-intelligence-root :is(.pi-outcomes,.pi-weekly) svg {display:block;width:100%;height:auto;margin:6px 0;}
+  .pi-quantiles {font:500 12px system-ui;color:#445d74;text-align:center;gap:3px;}
+  .pi-quantiles b {display:block;font:700 clamp(14px,4vw,17px) system-ui;color:var(--pi-ink);}
+  .fsffl-experience #player-intelligence-root .pi-outcomes p {padding:8px 10px;background:var(--pi-tint);border-left:3px solid var(--pi-accent);font-size:13px;}
+  .fsffl-experience #player-intelligence-root .pi-weekly svg text {font:500 11px system-ui;fill:#44607b;}
+  .pi-weekly g[data-pi-week] {fill:#81b8e3;cursor:pointer;}
+  .pi-weekly g.chosen {fill:var(--pi-accent);}
+  .fsffl-experience #player-intelligence-root .pi-weekly svg .chosen text {fill:var(--pi-ink);font-weight:750;}
+  .pi-week-control output {font:700 14px system-ui;}
+  .fsffl-experience #player-intelligence-root .pi-week-control button {width:40px;height:40px;padding:0;border:1px solid #bfd3e7;border-radius:8px;background:white;font:700 22px/1 system-ui;color:var(--pi-accent);}
+  .pi-week-control button:disabled {opacity:.4;}
+  .fsffl-experience #player-intelligence-root .pi-stats-hero,.fsffl-experience #player-intelligence-root .pi-career-details {padding:10px 0;margin:0;min-width:0;border:0;background:transparent;}
+  .pi-stat-meter {display:inline-block;vertical-align:middle;margin:0 10px 0 0;width:clamp(26px,11vw,88px);height:7px;}
+  .pi-stat-meter i {background:#7db5e0;}
+  .pi-highlight .pi-stat-meter i {background:var(--pi-accent);}
+  .fsffl-experience #player-intelligence-root .pi-stats-hero .pi-stat-high {font-size:13px;}
+  .fsffl-experience #player-intelligence-root .pi-season-panel h3,.fsffl-experience #player-intelligence-root .pi-stats-hero h3 {font:700 21px/1.2 Georgia,serif;margin:5px 0 10px;}
+  .fsffl-experience #player-intelligence-root .pi-season-outlook {margin:0;}
+  .fsffl-experience #player-intelligence-root .pi-season-heading {margin:4px 0;}
+  .fsffl-experience #player-intelligence-root .pi-career-hero .pi-trajectory-frame {padding:0;}
+  .fsffl-experience #player-intelligence-root .pi-career-details summary {display:list-item;color:#15548a;padding:12px 0 0;font-size:14px;cursor:pointer;}
+  @media(min-width:900px) {
+    .fsffl-experience #player-intelligence-root .pi-sheet {height:fit-content;max-height:92dvh;}
+    .fsffl-experience #player-intelligence-root .pi-career-continuation,
+    .fsffl-experience #player-intelligence-root [data-pi-panel="stats"].active:has(.pi-weekly:not(:empty)) {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:6px 22px;align-items:start;padding:15px 5px;}
+    .fsffl-experience #player-intelligence-root :is(.pi-career-hero,.pi-weekly) {margin:0;grid-row:1/span 2;border-radius:12px;}
+    .fsffl-experience #player-intelligence-root .pi-history-table :is(th,td) {font-size:15px;}
+  }
+  @media(max-width:360px) {
+    .fsffl-experience #player-intelligence-root .pi-history-table :is(th,td) {font-size:12px;padding:10px 2px;}
+    .fsffl-experience #player-intelligence-root .pi-bands :is(th,td) {font-size:11px;}
+    .fsffl-experience #player-intelligence-root .pi-week-control output {font-size:12px;}
+    .pi-stat-meter {display:none;}
+    .ed-dossier-values :is(td,th) {font-size:12px;}
+    .pi-reader-score {font-size:12px;}
+  }
+}
+@media screen {
+  .fsffl-experience #player-intelligence-root .pi-trajectory-frame .pi-hit {fill:transparent;stroke:none;cursor:pointer;}
+  .fsffl-experience #player-intelligence-root .pi-season-earned-line {stroke:var(--pi-green);}
+  .fsffl-experience #player-intelligence-root .pi-season-ros-line {stroke:var(--pi-blue);}
+  .fsffl-experience #player-intelligence-root .pi-season-legend {font-size:12px;gap:7px;}
+  .fsffl-experience #player-intelligence-root .pi-season-legend .prior::before {border-color:#526a80;}
+  .fsffl-experience #player-intelligence-root .pi-season-legend .earned::before {border-color:var(--pi-green);}
+  .fsffl-experience #player-intelligence-root .pi-season-legend .remaining::before {border-color:var(--pi-blue);}
+  .fsffl-experience #player-intelligence-root .pi-tabs {top:env(safe-area-inset-top);}
+  .fsffl-experience #player-intelligence-root .pi-tab.active {min-width:0;}
+  .fsffl-experience #player-intelligence-root [data-pi-panel="methods"] summary {padding:12px 0;border-bottom:1px solid #ccdce8;color:#184979;cursor:pointer;font-weight:650;}
+  .fsffl-experience #player-intelligence-root .pi-value-details .pi-value-card :is(small,span,em) {font-size:13px;}
 }

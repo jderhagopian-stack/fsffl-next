@@ -1,3 +1,7 @@
+## December 22 · Player Intelligence and playoff release candidate
+
+Main and the existing Render private beta are on #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) integrates the three-tab player reader, forecast distributions and verified playoff path. Owner authorized release after review and passing checks. [Evidence and release gates](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-22--player-intelligence-and-title-path-release-candidate)
+
 ## December 15 · Refresh Intelligence under review
 
 GitHub main and the private beta serve #691 at `4f52d977dc8e1c99e651c1f7c927db36e1f8d392`. The last trial stopped at Career serialization and retained the earlier publication. [PR #692](https://github.com/jderhagopian-stack/fsffl-next/pull/692) continues on `fix/refresh-career-preflight-20261215` with executable changes through `110e39403654116b0291880b9aa9569a3014dbb1`. Hold deployment until a full-scale memory check is authorized and passes. [Execution trace, capped comparisons and acceptance limits](workstreams/REFRESH_MEMORY_20261215.md#december-15-follow-up--refresh-through-restart)

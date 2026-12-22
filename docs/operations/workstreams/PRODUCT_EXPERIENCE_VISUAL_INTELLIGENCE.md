@@ -1,5 +1,29 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 22 · Player Intelligence and title path release candidate
+
+Owner approved integrating the three-tab preview, merging after passing checks and deploying to the existing private beta only. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) on `feature/player-read-and-playoff-path` builds on main and Render #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f` (rollback deploy `dep-dckhnv4s728c73bev710`). Application and regression changes through `131dbad8b0ad025a401b9dd343b2e294010b993a`.
+
+- Experience 2 keeps progress, outlook breakdown and independent valuation percentiles on Overview. Forecast selects the first current future year and coordinates the year buttons, career chart, published quantiles and table. No extrapolation of missing quantiles or games. Stats displays weekly changes only between adjacent cumulative observations and separates completed season history from current projections. Evidence is available in context. Legacy navigation is preserved.
+- Atlas uses the original saved championship games with the existing State verifier. Mismatches keep reported matchups without a verified path. No new provider reads, refresh, model, persistence or hosting changes.
+- 322 focused checks passed locally across the player reader, season evidence, league surfaces, presentation continuity, postseason, Studio and static assets. Chromium browser regression passed at 320, 390, 430 and 1280 CSS pixels including delayed history, partial, malformed and outdated ranges, negative and missing observations, legacy navigation, elimination and title scenarios. A separate private Week 14 replay verified the integrated screens with populated history, future ranges and league scoring on mobile and desktop. The earlier retained Atlas review used the same bracket implementation. No private data or screenshots included.
+- The draft suite skip does not meet the release gate. Require code review, CI and a successful ready-head Stable full suite on the exact candidate before merging. Verify the merge tree, Render deployment and hosted responses. Physical iPhone and signed-in hosted acceptance remain unverified.
+
+## December 21 · Player Intelligence and playoff bracket review
+
+In `jderhagopian-stack/fsffl-next`, local branch `feature/player-read-and-playoff-path` starts from #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. GitHub main and existing Render beta deploy `dep-dckhnv4s728c73bev710` agreed at review start. Executable review commit `4eca178262ab65f81baed4e9685b8a85de030773` remains local. No PR, merge, refresh or deployment for this review.
+
+- Player Intelligence now opens with the published season comparison. The old chart selected the first season with an interquartile range, often the next year. It now selects the current season when available. The value comparison uses percentiles and preserves the independent indexes. Selecting a chart year carries into Forecast. Fantasy and position stats use the available fields, with no fabricated games, stat lines or quantiles.
+- League Atlas traces selected franchises through the supplied championship bracket. The response checks the existing State playoff verifier and exact saved games before showing advancement, byes or winners. Incomplete, mismatched or conflicting records retain reported matchups and scores. The saved publication stays unchanged.
+- 197 focused tests passed for Player Intelligence, Atlas, postseason continuity, current-season reads, Season Comparison, Studio and asset fingerprints. The synthetic Playwright test in `tests/browser/check_player_and_playoffs.mjs` passed Chromium at 320, 390, 430 and 1280 px. It includes delayed history, chart inspection, Compare, final actuals, prior estimates, unavailable and zero remaining points, team selection and unverified games. Run with Playwright on NODE_PATH and CHROMIUM_BIN set to the available executable if needed.
+- A separate private local browser replay used the retained Week 14 Atlas with matched State and franchise labels, saved value lenses, matching Season Comparison revision, selected annual forecasts and archived player history. The comparison covers reader content only. The private PDF and league inputs stay outside Git. No physical iPhone, signed-in hosted candidate, second real league or release suite was tested. The next step is design review, then the normal draft PR and review gates before any proposed release.
+
+### Season progression follow-up
+
+On the same local branch, `c839753f93509626f286a2aef3779ef36e0e0c8b` restores weekly scoring to the first screen. Overview and Forecast use the same chart reader, with the compact chart replacing the split bar only when published weekly observations exist. A preseason total alone never supplies a progression curve. The detailed Forecast view, career trajectory and Evidence tab remain available. No navigation removal or release was authorized.
+
+The 197 focused tests passed. Browser checks and the retained local replay covered 320, 390, 430 and 1280 px in Chromium. Checks include matching chart observations after scaling, missing weeks, final points, a zero remaining forecast and missing outlooks. Physical phone and hosted verification remain open. Main and Render remained on #694 at review time. Next step is product review.
+
 ## December 14 · Adaptive Year in Review magazine (draft, no release)
 
 Starts at main `b821d41d22c2e0d8772adbb83de97bb3c4aeeab4` after #688. The approved magazine is a visual benchmark, not a template for the story. Choose the cover, league feature, and team-level calls from each completed archive. A two-hundredths league, a schedule-gap league, a scoring runaway, and tied scoring leaders have different covers. Missing player or move evidence drops only the affected block. No outside narrative service, forecast, valuation, or preseason logic changed.

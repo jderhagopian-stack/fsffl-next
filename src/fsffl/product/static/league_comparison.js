@@ -787,9 +787,142 @@ function bindLeagueActions(){
   }));
   bindLeagueRaceHeaderScroll();
 }
+// Advancement is supplied by State. Never pair teams by seed, array order or score.
+function laPlayoffBoard(atlas) {
+  const games=atlas.winners_bracket, verified=atlas.playoff_path_verified===true;
+  const weeks=[...new Set(games.map(g=>g.week))].sort((a,b)=>a-b);
+  const rounds=weeks.map(week=>games.filter(g=>g.week===week));
+  const teams=atlas.bracket_team_names||{};
+  const name=id=>teams[id]||laStanding(id)?.team_name||'Team unlisted';
+  const byId=new Map(games.map(g=>[g.game,g]));
+  const labels=new Map();
+  const title=i=>!verified?'Week '+weeks[i]:i===weeks.length-1?'Championship':
+    i===weeks.length-2?'Semifinals':i===0?'Opening round':'Round '+(i+1);
+  // Keep the actual branches adjacent even when the provider interleaves games.
+  if(verified){
+    for(let i=rounds.length-1;i>0;i--){
+      const parents=rounds[i].flatMap(g=>[g.left_from,g.right_from]).filter(id=>id!=null);
+      rounds[i-1].sort((a,b)=>parents.indexOf(a.game)-parents.indexOf(b.game));
+    }
+  }
+  rounds.forEach((round,i)=>round.forEach((g,j)=>labels.set(g.game,
+    (i===weeks.length-2?'Semi ':i===0?'Game ':'R'+(i+1)+' · ')+(j+1))));
+  const participants=games.flatMap(g=>[g.left,g.right]).filter(Boolean);
+  const managed=fsfflLeagueStructureState.managedTeamId||atlas.managed_team_id;
+  const selected=participants.includes(managed)?managed:participants[0];
+  function side(game,key,i){
+    const id=game[key],from=game[key+'_from'],points=game[key+'_points'];
+    const feeder=verified&&from!=null&&byId.has(from);
+    const winner=verified&&game.winner===id&&id;
+    const bye=verified&&i===1&&from==null;
+    const next=feeder?'Winner of '+labels.get(from):'Opponent pending';
+    const number=Number.isFinite(points)?'<strong>'+laNum(points,2)+'</strong>':'';
+    if(!id)return '<div class="path-side pending"><span>'+laEsc(next)+'</span>'+number+'</div>';
+    const mark=winner?'<b aria-label="Winner">✓</b>':bye?'<b>Bye</b>':'';
+    const content='<span>'+laEsc(name(id))+'</span>'+mark+number;
+    if(!verified)return '<div class="path-side">'+content+'</div>';
+    return '<button type="button" class="path-side'+(winner?' won':'')+'" data-path-team="'+laEsc(id)+'" aria-pressed="'+(selected===id)+'">'+content+'</button>';
+  }
+  function matchup(game,i){
+    const last=i===weeks.length-1;
+    const parents=verified?[game.left_from,game.right_from].filter(n=>n!=null):[];
+    return '<div class="path-game" data-path-game="'+laEsc(game.game)+'" data-from="'+parents.join(' ')+'">'+
+      (!verified?'':last?'<div class="path-title">Title game</div>':
+        '<div class="path-title">'+labels.get(game.game)+(game.winner?' · Final':'')+'</div>')+
+      side(game,'left',i)+side(game,'right',i)+'</div>';
+  }
+  const body=rounds.map((round,i)=>'<div class="path-round"><div class="path-label">'+
+    '<b>'+laEsc(title(i))+'</b>'+(verified?'<span>Week '+laEsc(weeks[i])+'</span>':'')+'</div>'+
+    '<div class="path-games">'+round.map(g=>matchup(g,i)).join('')+'</div></div>').join('');
+  const champion=verified&&rounds.at(-1)[0].winner;
+  const lead=champion?name(champion)+' wins the title':verified?'Road to the title':'Playoff matchups';
+  const read=verified?'<div class="path-read" aria-live="polite"></div>':
+    '<div class="path-read">Showing reported matchups. The full playoff path is unconfirmed.</div>';
+  return '<section aria-label="Playoff bracket" class="bracket-board'+(verified?' linked':'')+
+    (rounds.some(r=>r.length>2)?' wide-field':'')+'"><header><div><small>Playoff bracket</small><h2>'+laEsc(lead)+'</h2></div>'+
+    (verified?'<span>Tap a team to<br>follow its path</span>':'')+'</header>'+read+
+    '<div class="path-tree" style="--rounds:'+weeks.length+'"><svg aria-hidden="true"></svg>'+body+'</div></section>';
+}
+
+function laTracePlayoffs(board,id){
+  const atlas=laAtlas(),games=atlas.winners_bracket;
+  const name=t=>atlas.bracket_team_names?.[t]||laStanding(t)?.team_name||'Team unlisted';
+  const match=games.filter(g=>g.left===id||g.right===id).sort((a,b)=>b.week-a.week)[0];
+  if(!match)return;
+  const opponent=match.left===id?match.right:match.left;
+  const next=games.find(g=>g.left_from===match.game||g.right_from===match.game);
+  const waiting=next&&(next.left_from===match.game?next.right:next.left);
+  let read;
+  if(match.winner)read=match.winner===id?' won the championship.':' lost to '+name(match.winner)+' in Week '+match.week+'.';
+  else if(!opponent){
+    const feeder=games.find(g=>g.game===(match.left===id?match.right_from:match.left_from));
+    read=feeder?.left&&feeder.right?' faces the winner of '+name(feeder.left)+' vs '+name(feeder.right)+' in Week '+match.week+'.':
+      ' awaits an opponent in Week '+match.week+'.';
+  }else read=' faces '+name(opponent)+' in Week '+match.week+'. '+(!next?'The winner takes the title.':
+    'The winner '+(waiting?'faces '+name(waiting):'advances')+' in Week '+next.week+'.');
+  const reader=board.querySelector('.path-read');
+  reader.innerHTML='<strong>'+laEsc(name(id))+'</strong>'+laEsc(read);
+  for(const side of board.querySelectorAll('[data-path-team]'))side.setAttribute('aria-pressed',String(side.dataset.pathTeam===id));
+  const route=new Set();
+  for(const g of [...games].sort((a,b)=>a.week-b.week)){
+    if(g.left===id||g.right===id||route.has(g.left_from)||route.has(g.right_from)){
+      route.add(g.game);
+      if(g.loser===id)break;
+    }
+  }
+  for(const card of board.querySelectorAll('[data-path-game]'))card.classList.toggle('on-route',route.has(Number(card.dataset.pathGame)));
+  laConnectGames(board);
+}
+
+function laConnectGames(board){
+  const tree=board.querySelector('.path-tree'),svg=tree.querySelector('svg');
+  const box=tree.getBoundingClientRect();
+  const across=getComputedStyle(tree).gridAutoFlow==='column';
+  const cards=new Map([...tree.querySelectorAll('[data-path-game]')].map(node=>[node.dataset.pathGame,node]));
+  const paths=[];
+  if(across||!board.classList.contains('wide-field')){
+    for(const card of cards.values()){
+      if(!card.dataset.from)continue;
+      const b=card.getBoundingClientRect();
+      for(const from of card.dataset.from.split(' ')){
+        const parent=cards.get(from);
+        if(!parent)continue;
+        const a=parent.getBoundingClientRect();
+        const x=(across?a.right:a.left+a.width/2)-box.left,y=(across?a.top+a.height/2:a.bottom)-box.top;
+        const tx=(across?b.left:b.left+b.width/2)-box.left,ty=(across?b.top+b.height/2:b.top)-box.top;
+        const d=across?'H'+((x+tx)/2)+'V'+ty+'H'+tx:'V'+(ty-3)+'H'+tx+'V'+ty;
+        const lit=parent.classList.contains('on-route')&&card.classList.contains('on-route');
+        paths.push('<path class="'+(lit?'lit':'')+'" d="M'+x+' '+y+d+'"/>');
+      }
+    }
+  }
+  svg.innerHTML=paths.join('');
+  for(const line of svg.querySelectorAll('.lit'))svg.append(line);
+}
+
+let laBracketObserver;
+function laBindBracket(panel){
+  laBracketObserver?.disconnect();
+  const board=panel?.querySelector('.bracket-board.linked');
+  if(!board)return;
+  const selected=board.querySelector('[data-path-team][aria-pressed=true]');
+  if(!selected)return;
+  laTracePlayoffs(board,selected.dataset.pathTeam);
+  board.onclick=e=>{
+    const side=e.target.closest('[data-path-team]');
+    if(side)laTracePlayoffs(board,side.dataset.pathTeam);
+  };
+  laBracketObserver=new ResizeObserver((_,observer)=>{
+    if(!board.isConnected)observer.disconnect();
+    else laConnectGames(board);
+  });
+  laBracketObserver.observe(board.querySelector('.path-tree'));
+}
+
 function laWinnersBracket(){
   const atlas=laAtlas(), games=atlas.winners_bracket||[];
   if(!games.length)return '';
+  if(window.fsfflStudioEnabled)return laPlayoffBoard(atlas);
   const names=atlas.bracket_team_names||{};
   const side=(id,points)=>laEsc(names[id]||'To be decided')+(Number.isFinite(points)?' '+points.toFixed(2):'');
   return '<section class="league-section"><h3>Playoff bracket</h3>'+games.map(g=>
@@ -799,13 +932,13 @@ function laWinnersBracket(){
 function renderLeagueComparison(){
   const panel=leagueComparisonPanel();if(!panel)return;const views=fsfflLeagueStructureState.views;
   laConsumeDeepLinkIntent();
-  if(!views.length||!fsfflLeagueStructureState.atlas){panel.innerHTML=laWinnersBracket()||'<p class="eyebrow">League Atlas</p><h2>No governed league structure is available yet.</h2><p class="lead">Load current league evidence from Home, then return here.</p>';return}
+  if(!views.length||!fsfflLeagueStructureState.atlas){panel.innerHTML=laWinnersBracket()||'<p class="eyebrow">League Atlas</p><h2>No governed league structure is available yet.</h2><p class="lead">Load current league evidence from Home, then return here.</p>';laBindBracket(panel);return}
   panel.classList.add('league-structure-panel','league-atlas-north-star');
   const freshness=fsfflLeagueStructureState.atlas?.intelligence_freshness||{};
   const staleBanner=freshness.stale?'<aside class="league-last-good-status" role="status"><strong>State current · last-good intelligence</strong><span>Derived fields as of '+laEsc(freshness.served_as_of||'last-good snapshot')+'.</span></aside>':'';
   const bracket=(!window.fsfflStudioEnabled||fsfflLeagueStructureState.activeTab==='overview')?laWinnersBracket():'';
   panel.innerHTML=staleBanner+laAtlasHeader()+'<main class="league-atlas-content">'+bracket+laActiveTab()+laEvidenceDetail()+'</main>'+laRoomDrawer()+(window.fsfflStudioEnabled&&fsfflLeagueStructureState.activeTab==='picks'?'':laPickDrawer());
-  bindLeagueActions();setTimeout(laApplyDeepLinkFocus,0);laRecordDynastyUsefulRender();
+  laBindBracket(panel);bindLeagueActions();setTimeout(laApplyDeepLinkFocus,0);laRecordDynastyUsefulRender();
 }
 function laRecordDynastyUsefulRender(){
   if(window.fsfflJourneyUsefulRenderRecorded)return;

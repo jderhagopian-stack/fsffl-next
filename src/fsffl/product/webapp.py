@@ -47,7 +47,7 @@ from .current_position_depth import (
     unavailable_current_position_depth,
 )
 from .frontier_runtime import build_negotiation_frontier
-from .league_atlas import build_league_atlas_payload
+from .league_atlas import build_league_atlas_payload, with_playoff_path
 from .league_atlas_preseason import (
     capture_preseason_baseline_if_eligible,
     load_preseason_baseline,
@@ -2954,7 +2954,7 @@ def create_app(
         if presentation_payload_loader is not None:
             stale = presentation_payload_loader(user_id, runtime, "league_atlas")
             if stale is not None:
-                return stale
+                return with_playoff_path(stale, league_state)
 
         preseason_views = None
         preseason_as_of = None
@@ -3054,7 +3054,7 @@ def create_app(
             runtime.simulation_analytics is not None,
             atlas_payload.get("preseason_status"),
         )
-        return tag_publication_generation(runtime, atlas_payload)
+        return with_playoff_path(tag_publication_generation(runtime, atlas_payload), presentation_runtime.league_state)
 
     @application.get("/api/opportunities/workspace")
     def opportunity_workspace(user_id: str = Depends(require_beta_user)) -> dict[str, object]:

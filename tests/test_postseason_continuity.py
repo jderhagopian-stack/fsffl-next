@@ -148,3 +148,35 @@ def test_missing_feeder_keeps_visible_games_and_withholds_odds():
     assert len(state.winners_bracket) == 4
     with pytest.raises(ValueError, match="factual completed-bracket"):
         run(state)
+
+
+@pytest.mark.parametrize("boundary", [14, 15, 16, 17])
+def test_atlas_path_uses_exact_saved_games_without_changing_publication(boundary):
+    from fsffl.product.league_atlas import build_league_atlas_payload, with_playoff_path
+    from fsffl.product.runtime import UserRuntimeContext
+
+    state = saved_state(boundary, rounds())
+    saved = build_league_atlas_payload(UserRuntimeContext(user_id="fixture", league_state=state))
+    result = with_playoff_path(saved, state)
+    assert result["playoff_path_verified"] is True
+    assert "playoff_path_verified" not in saved
+    assert result["winners_bracket"] == saved["winners_bracket"]
+    for mismatch in ({"league_id": "other"}, {"league_state_id": "older"},
+                     {"winners_bracket": saved["winners_bracket"][1:]}):
+        rejected = with_playoff_path({**saved, **mismatch}, state)
+        assert rejected["playoff_path_verified"] is False
+
+
+def test_atlas_keeps_observed_scores_without_claiming_disputed_or_missing_paths():
+    from fsffl.product.league_atlas import build_league_atlas_payload, with_playoff_path
+    from fsffl.product.runtime import UserRuntimeContext
+
+    conflict = rounds()
+    conflict[0].update(w=9, l=5)
+    for games in [conflict, rounds()[1:]]:
+        state = saved_state(15, games)
+        saved = build_league_atlas_payload(UserRuntimeContext(user_id="fixture", league_state=state))
+        result = with_playoff_path(saved, state)
+        assert result["playoff_path_verified"] is False
+        assert result["winners_bracket"] == saved["winners_bracket"]
+    assert with_playoff_path({}, state) == {}

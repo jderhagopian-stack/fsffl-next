@@ -272,7 +272,7 @@ def test_north_star_value_comparison_only_presents_descriptive_governed_lenses()
     assert "Value comparison unavailable" in source
 
 
-def test_final_ia_uses_four_jobs_to_be_done_tabs_without_value_tab() -> None:
+def test_experience_uses_three_tabs_and_legacy_keeps_methods() -> None:
     source = _text("player_intelligence.js")
     nav = source.split('<nav class="pi-tabs"', 1)[1].split("</nav>", 1)[0]
     assert 'data-pi-tab="overview"' in nav
@@ -281,12 +281,15 @@ def test_final_ia_uses_four_jobs_to_be_done_tabs_without_value_tab() -> None:
     assert 'data-pi-tab="methods"' in nav
     assert 'data-pi-tab="value"' not in nav
     assert ">Overview<" in nav
-    assert ">Career & Forecast<" in nav
+    assert "'Forecast':'Career & Forecast'" in nav
     assert ">Stats<" in nav
+    assert 'studio?closeControl:' in nav
     assert ">Methods / Evidence<" in nav
+    assert "Forecast sources and scoring" in source
+    assert "How is this calculated?" in source
 
 
-def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() -> None:
+def test_overview_keeps_season_progress_and_links_to_full_forecast() -> None:
     source = _text("player_intelligence.js")
     overview = source.split('data-pi-panel="overview"', 1)[1].split(
         'data-pi-panel="career"', 1
@@ -294,12 +297,16 @@ def test_overview_absorbs_value_job_and_keeps_only_compact_trajectory_preview() 
     assert "overviewCards()" in overview
     assert "valueComparison()" in overview
     assert "Why this value?" in overview
-    preview = source.split("const preview=`", 1)[1].split("</section>`", 1)[0]
+    preview = source.split("const preview=studio?", 1)[1].split("</section>`", 1)[0]
+    assert "Explore the career forecast" in preview
+    assert "seasonProgressChart(c,true)" in source
     assert "chart(true)" in preview
     assert "Open detail" in preview
     assert "valuationBoard(v)" in overview
-    assert "fsfflStudioEnabled?preview" in overview
-    assert 'fsfflStudioEnabled?"":preview' in overview
+    assert overview.index("seasonLead()") < overview.index("valuationBoard(v)") < overview.index("preview")
+    assert "studio?preview:" in overview
+    assert "data-pi-compare" in overview
+    assert "pi-plays" in overview
 
 
 def test_career_forecast_is_trajectory_only_and_connects_actual_to_y1() -> None:
@@ -315,12 +322,14 @@ def test_career_forecast_is_trajectory_only_and_connects_actual_to_y1() -> None:
     assert "Historical stats" not in career
 
 
-def test_stats_tab_starts_with_governed_current_season_projected_row() -> None:
+def test_weekly_actuals_are_separate_from_the_published_projection() -> None:
     source = _text("player_intelligence.js")
     stats = source.split('data-pi-panel="stats"', 1)[1].split(
         'data-pi-panel="methods"', 1
     )[0]
-    assert "statsTable()" in stats
+    assert stats.index("weeklyScoring()") < stats.index("statsTable()")
+    assert "previous=totals.get(i)" in source
+    assert "finite(total)&&finite(previous)" in source
     assert "esc(row.label||'Season outlook')" in source
     assert "current_projected_stats" in source
     assert "Unsupported projected fields remain unavailable" in source
@@ -349,7 +358,9 @@ def test_stats_tab_position_sections_keep_supported_real_fields_only() -> None:
 
 def test_methods_evidence_owns_deep_projected_stat_provenance() -> None:
     source = _text("player_intelligence.js")
-    methods = source.split('data-pi-panel="methods"', 1)[1].split("`;", 1)[0]
+    methods = source.split("const evidence=`", 1)[1].split("`;", 1)[0]
+    assert 'class="pi-forecast-sources"' in source
+    assert 'Forecast sources and scoring</summary>${evidence}' in source
     assert "Projected stat evidence" in methods
     assert "model_versions" in methods
     assert "source_ids" in methods
