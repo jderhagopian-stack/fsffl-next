@@ -63,6 +63,7 @@ def test_title_threat_uses_title_not_first_place_and_elimination_requires_proof(
     assert current_label(0,0,[0],12,"eliminated_by_record")=="Eliminated"
     assert current_label(1,.03,[.3],12,"qualified_by_record")=="Playoff Challenger"
     assert current_label(None,None,[],12,None)=="Playoff outlook unavailable"
+    assert current_label(None,None,[],12,"qualified_by_record")=="Playoff berth clinched"
     assert current_label(.9,.26,[.26,.20]+[.054]*10,12,None)=="Championship Favorite"
     assert probability(SimpleNamespace(bye_probability=.2,bye_unavailability_reason="unknown"),"bye_probability") is None
 
@@ -182,3 +183,51 @@ def test_separate_sidecar_does_not_mutate_core_publish_inputs(monkeypatch,runtim
     key=next(iter(cache.records))
     assert key.artifact_kind=="runtime_franchise_profile"
     assert runtime.league_state.model_dump_json()==original
+
+
+@pytest.mark.parametrize(("week", "expected"), [
+    (14, {5: "Week 15 playoff game", 8: "Week 16 semifinal"}),
+    (15, {5: "Week 15 win 135.00–133.00 · Week 16 semifinal", 9: "Week 15 loss 133.00–135.00",
+          8: "Week 16 semifinal"}),
+    (16, {5: "Week 16 loss 121.00–160.00", 8: "Week 16 win 160.00–121.00 · Week 17 championship"}),
+    (17, {8: "Week 17 championship win 154.75–104.00", 12: "Week 17 championship loss 104.00–154.75"}),
+])
+def test_profile_reads_verified_round_without_simulation_or_republication(monkeypatch, week, expected):
+    from tests.test_postseason_continuity import rounds, saved_state
+
+    monkeypatch.setenv("FSFFL_BETA_USERNAME", "owner")
+    monkeypatch.setenv("FSFFL_FRANCHISE_PROFILE_BETA", "1")
+    state = saved_state(week, rounds())
+    runtime = UserRuntimeContext("owner", state, state.teams[0].team_id, publication_generation_id="one")
+    cache = Cache()
+    save_profile(cache, "owner", runtime, None)
+    saved = cache.records[_key("owner", runtime)].payload
+    profile = load_profile(cache, "owner", runtime)
+    reads = {int(t["team_id"].split(":")[-1]): t["current"] for t in profile["teams"]}
+    for team, story in expected.items():
+        assert reads[team]["postseason"] == story
+        assert reads[team]["berth"] is reads[team]["title"] is reads[team]["trials"] is None
+    assert "postseason" not in reads[3]
+    assert all("postseason" not in row["current"] for row in saved["teams"])
+    assert cache.writes == 1
+    assert load_profile(cache, "owner", replace(runtime, publication_generation_id="two")) is None
+
+
+def test_bad_bracket_never_promotes_a_clinch_to_a_win(monkeypatch):
+    from tests.test_postseason_continuity import rounds, saved_state
+
+    monkeypatch.setenv("FSFFL_BETA_USERNAME", "owner")
+    monkeypatch.setenv("FSFFL_FRANCHISE_PROFILE_BETA", "1")
+    bracket = rounds()
+    bracket[0].update(w=9, l=5)
+    state = saved_state(15, bracket)
+    runtime = UserRuntimeContext("owner", state, state.teams[0].team_id, publication_generation_id="one")
+    cache = Cache()
+    save_profile(cache, "owner", runtime, None)
+    old = cache.records[_key("owner", runtime)].payload["teams"][0]["current"]
+    old.update(clinched=True, eliminated=False, label="Playoff outlook unavailable")
+    profile = load_profile(cache, "owner", runtime)
+    assert all("postseason" not in row["current"] for row in profile["teams"])
+    assert profile["teams"][0]["current"]["label"] == "Playoff berth clinched"
+    assert old["label"] == "Playoff outlook unavailable"
+    assert cache.writes == 1
