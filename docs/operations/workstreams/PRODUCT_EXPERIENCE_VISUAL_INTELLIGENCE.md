@@ -1,4 +1,22 @@
 # Product Experience 2.0 and Visual Intelligence
+
+## December 23 · Postseason odds and Franchise HQ release
+
+### Approved display correction deployed
+
+In `jderhagopian-stack/fsffl-next`, [#696](https://github.com/jderhagopian-stack/fsffl-next/pull/696) on `fix/franchise-postseason-read` passed [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51454426000), all three focused workflows, code review without findings and the [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51454463659) at `d8b20e2a50ca4564810ed30941bd3a2555607f7a`. Both workflow head checks passed. The skipped draft run was excluded. Branch protection enforcement was not inspected. Local checks repeated 40 tests and the five-width Chromium preview.
+
+- Main merge `c8610a55d9b3a4ebc42724f6ad27e9fd22e04179` has the same tree `2aba9ad14bad882159a4f67fd61f337f23b7145d`. [Render deploy dep-dcm4u3jrjlhs73a4dvn0](https://dashboard.render.com/web/srv-dae6k7vqj5pc73af7bt0/deploys/dep-dcm4u3jrjlhs73a4dvn0) went live on the existing private beta at 2026-12-23T22:47:14Z. Rollback is #695 at `d7b6d4dbfe67aa8f6ee1940b5ab3b5982bba1b32`, deploy `dep-dckubpafngtc739dh8ug`.
+- After live promotion, health returned 200. The versioned profile script redirected to its expected content fingerprint and matched the merge byte for byte. Startup restored the existing publication with Forecast, Value and full Intrinsic, still without Simulation. Protected Experience 2 and profile routes returned 401 unauthenticated. Signed-in and physical iPhone acceptance remain unverified. No Refresh Intelligence or infrastructure change.
+
+### Independent simulation correction in review
+
+[#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) on `fix/postseason-simulation-coverage` starts from #696. Implementation `102e03c76fb2ca5bbc549704bcb32657669bcd72` narrows baseline coverage to exclude bench gaps only where completed regular-season facts and the verified title path prove that no remaining game can consume them. Existing injury, roster status, low-production, source completion and QB omission rules remain intact. No new estimate or change to draws, scoring, values or decision rules.
+
+- Keep the actual missing identities and player projections unavailable. Withhold affected lineup and resilience outputs, league-relative lineup comparisons, dispersion diagnostics and scenario preparation. Every team still in the running including bye teams requires complete coverage. Conflicting, unverified or mixed evidence cannot qualify. Existing exact saved inputs may recover odds during owned reconciliation, with the same uncertainty gate, no extra reads or writes at startup and no new acquisition path.
+- 330 focused tests passed including interrupted recovery, repeat reuse, incomplete brackets, byes, extreme bench substitution, saved result decoding, decisions and Atlas / profile parity. Masked local replay of rostered inputs, scoring parameters, bracket, byes and results reproduced the previous rejection and completed 50,000 trials with all probability on the verified field. It is a component replay. Private inputs and scores remain outside the repository and CI.
+- Require reviewed exact-head CI, Stable full suite and separate owner authorization before release. A later owned refresh and signed-in verification are required for hosted odds acceptance.
+
 ## December 23 · Franchise HQ postseason status
 
 Local investigation in `jderhagopian-stack/fsffl-next` on `fix/franchise-postseason-read`, executable commit `abee761e015b9efc1523c05efd6055248f7fe924`. GitHub main and the existing private beta still agree at [#695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) merge `d7b6d4dbfe67aa8f6ee1940b5ab3b5982bba1b32`, Render `dep-dckubpafngtc739dh8ug`. The separate release record is `dec0cabce3d1a3b144625e31d908746121c59254`.
