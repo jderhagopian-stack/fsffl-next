@@ -34,7 +34,7 @@ from fsffl.persistence.runtime_cache import (
 )
 from fsffl.state.models import LeagueState
 
-from .runtime import LiveForecastEvidence, default_live_forecast_loader
+from .runtime import LiveForecastEvidence, default_live_forecast_loader, full_season_uncertainty_ready
 
 
 _logger = logging.getLogger("fsffl.product.forecast")
@@ -232,14 +232,7 @@ def _evidence_from_baseline(
         updates["fumbles_lost_supplement_failure"] = supplement_failure
     if updates:
         result = result.model_copy(update=updates)
-    uncertainty_ready = (
-        bool(result.fantasy_point_forecasts)
-        and not result.simulation_authority_blockers
-        and all(
-            observation.distribution.stddev > 0
-            for observation in result.fantasy_point_forecasts
-        )
-    )
+    uncertainty_ready = full_season_uncertainty_ready(result)
     return LiveForecastEvidence(
         raw_forecasts=result.raw_ensemble,
         league_scored_forecasts=(

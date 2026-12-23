@@ -1,3 +1,7 @@
+## December 23 · Franchise HQ and playoff odds
+
+Main and the private beta serve [#696](https://github.com/jderhagopian-stack/fsffl-next/pull/696) at `c8610a55d9b3a4ebc42724f6ad27e9fd22e04179`, Render `dep-dcm4u3jrjlhs73a4dvn0`. Verified results now lead the postseason summary. The saved publication still lacks odds. [#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) addresses missing bench projections outside the remaining bracket separately. [Release evidence and scope](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-23--postseason-odds-and-franchise-hq-release).
+
 ## December 22 · Player Intelligence and playoff release candidate
 
 Main and the existing Render private beta are on #694 at `83b3d6b3b9e42c931cbe78c0798dabfd4c438b8f`. [PR #695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) integrates the three-tab player reader, forecast distributions and verified playoff path. Owner authorized release after review and passing checks. [Evidence and release gates](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-22--player-intelligence-and-title-path-release-candidate)

@@ -257,6 +257,11 @@ def _runtime_capability_readiness(runtime) -> dict[str, object]:
     if runtime.simulation_analytics is not None:
         simulation_status = "full"
         simulation_reason = "Governed current Simulation is available."
+        if getattr(evidence, "simulation_missing_player_ids", ()):
+            simulation_reason = (
+                "Playoff odds cover every remaining matchup. Some bench projections are missing "
+                "on teams out of contention. Their lineup and depth estimates are unavailable."
+            )
     else:
         simulation_status = "unavailable"
         simulation_reason = (
@@ -814,7 +819,10 @@ def _build_default_simulation(
 ) -> LiveSimulationAnalyticsResult:
     from fsffl.forecast.models import ForecastHorizon
     from .simulation_forecasts import simulation_forecasts, require_forward_simulation_evidence
-    require_forward_simulation_evidence(league_state, evidence, changed_state=True)
+    require_forward_simulation_evidence(
+        league_state, evidence, changed_state=True,
+        league_odds=scenario_reuse is None and affected_team_ids is None and reuse_simulation_result is None,
+    )
     rng_protocol, rng_batch_size = configured_simulation_rng()
     return build_live_simulation_analytics(
         league_state,
@@ -825,6 +833,7 @@ def _build_default_simulation(
         display_forecasts=(evidence.league_scored_forecasts
             if getattr(evidence, "simulation_forward_forecasts", None) is not None else ()),
         forecast_model_version=evidence.model_version,
+        postseason_bench_gaps=getattr(evidence, "simulation_missing_player_ids", ()),
         simulation_count=simulation_count,
         rng_protocol=rng_protocol,
         rng_batch_size=rng_batch_size,
@@ -2220,12 +2229,19 @@ def create_app(
             evidence = context.forecast_evidence
             simulation = context.simulation_analytics
             values = context.value_evidence
-            from .simulation_forecasts import forward_evidence_needs_preparation
+            from .simulation_forecasts import forward_evidence_needs_preparation, saved_postseason_ready
             stale_forward = (evidence is not None and simulation_forecast_preparer is not None
                 and forward_evidence_needs_preparation(working_state, evidence))
             # Prior missing-ROS readiness must not become sticky in a new State.
             if stale_forward and not evidence.uncertainty_ready:
                 evidence = None
+            # Older publications withheld odds even for gaps outside the championship
+            # field. Reuse the exact rows and market values in the working generation.
+            recover_odds = (not shared_annual_cutover and simulation is None
+                            and saved_postseason_ready(working_state, evidence))
+            if recover_odds:
+                from dataclasses import replace
+                evidence = replace(evidence, uncertainty_ready=True)
             terminal_reuse = bool(
                 not stale_forward
                 and
@@ -2356,11 +2372,18 @@ def create_app(
                     log_reconciliation_memory(user_id, "simulation_build_complete")
                     with store.lifecycle_operation(user_id):
                         require_active_league_identity()
-                        store.set_simulation_analytics(
-                            user_id,
-                            simulation,
-                            require_working_generation=True,
-                        )
+                        if recover_odds:
+                            store.set_intelligence_bundle(
+                                user_id, league_state=working_state, forecast_evidence=evidence,
+                                simulation_analytics=simulation, value_evidence=values,
+                                require_working_generation=True,
+                            )
+                        else:
+                            store.set_simulation_analytics(
+                                user_id,
+                                simulation,
+                                require_working_generation=True,
+                            )
                     reclaim_phase_memory(
                         f"{user_id}:{working_state.state_id}:after_simulation"
                     )

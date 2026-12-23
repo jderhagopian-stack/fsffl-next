@@ -310,6 +310,17 @@ def default_sleeper_state_loader(league_external_id: str, *, prior_pick_window=N
     return state
 
 
+def full_season_uncertainty_ready(result: LiveForecastRuntimeResult) -> bool:
+    return (
+        bool(result.fantasy_point_forecasts)
+        and not result.simulation_authority_blockers
+        and all(
+            observation.distribution.stddev > 0
+            for observation in result.fantasy_point_forecasts
+        )
+    )
+
+
 def default_live_forecast_loader(
     league_state: LeagueState,
     *,
@@ -339,14 +350,7 @@ def default_live_forecast_loader(
         result.fumbles_lost_supplement_player_count,
         result.fumbles_lost_supplement_failure,
     )
-    uncertainty_ready = (
-        bool(result.fantasy_point_forecasts)
-        and not result.simulation_authority_blockers
-        and all(
-            observation.distribution.stddev > 0
-            for observation in result.fantasy_point_forecasts
-        )
-    )
+    uncertainty_ready = full_season_uncertainty_ready(result)
     return LiveForecastEvidence(
         raw_forecasts=result.raw_ensemble,
         league_scored_forecasts=(
@@ -370,14 +374,7 @@ def replay_live_forecast_evidence_for_state(
         league_state,
         evidence.runtime_result,
     )
-    uncertainty_ready = (
-        bool(result.fantasy_point_forecasts)
-        and not result.simulation_authority_blockers
-        and all(
-            observation.distribution.stddev > 0
-            for observation in result.fantasy_point_forecasts
-        )
-    )
+    uncertainty_ready = full_season_uncertainty_ready(result)
     return LiveForecastEvidence(
         raw_forecasts=result.raw_ensemble,
         league_scored_forecasts=(
