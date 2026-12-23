@@ -13,6 +13,7 @@ from fastapi import Depends, HTTPException, Response
 from fsffl.forecast.future_contract import CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE, FutureForecastContract
 from fsffl.forecast.models import ForecastHorizon
 from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint, utc_now
+from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
 from .franchise_profile_lineup import optimize_roster_expectations
@@ -92,6 +93,8 @@ def current_label(berth, title, titles, size, proven):
     if proven == "eliminated_by_record":
         return "Eliminated"
     if berth is None:
+        if proven == "qualified_by_record":
+            return "Playoff berth clinched"
         return "Playoff outlook unavailable"
     if title is not None and size > 1 and len(titles) == size:
         if title == titles[0] and title >= 2 / size and title - titles[1] >= .05:
@@ -103,6 +106,50 @@ def current_label(berth, title, titles, size, proven):
     if berth == 0:
         return "No qualifying simulations"
     return "Long Shot"
+
+
+def _playoff_results(state):
+    """Summarize only the same verified championship path used by League Atlas."""
+    if not state.winners_bracket:
+        return {}
+    rules = resolved_playoff_rules_from_league_state(state)
+    games = verified_path(state, rules)
+    if not games:
+        return {}
+    results = {}
+    for game in sorted(games, key=lambda g: g.week):
+        rounds_left = len(rules.round_weeks) - rules.round_weeks.index(game.week)
+        round_name = {1: "championship", 2: "semifinal"}.get(rounds_left, "playoff game")
+        for team, points, against in (
+            (game.left, game.left_points, game.right_points),
+            (game.right, game.right_points, game.left_points),
+        ):
+            if team is None:
+                continue
+            if game.winner is None:
+                upcoming = f"Week {game.week} {round_name}"
+                results[team] = f"{results[team]} · {upcoming}" if team in results else upcoming
+            else:
+                result = "win" if game.winner == team else "loss"
+                if rounds_left == 1:
+                    result = f"championship {result}"
+                results[team] = f"Week {game.week} {result} {points:.2f}–{against:.2f}"
+    return results
+
+
+def _present_current_season(payload, state):
+    """Read through pre-existing profiles without rewriting the saved publication."""
+    results = _playoff_results(state)
+    teams = []
+    for team in payload["teams"]:
+        current = team["current"]
+        result = results.get(team["team_id"])
+        if result:
+            current = {**current, "postseason": result}
+        elif current.get("clinched") and current.get("berth") is None:
+            current = {**current, "label": "Playoff berth clinched"}
+        teams.append({**team, "current": current})
+    return {**payload, "teams": teams}
 
 
 def dynasty_label(rank1, rank2, size):
@@ -277,7 +324,7 @@ def load_profile(persistence,user_id,runtime):
             and payload.get("league_state_id")==runtime.league_state.state_id
             and payload.get("publication_generation_id")==runtime.publication_generation_id
             and payload.get("managed_team_id")==runtime.selected_team_id):
-        return payload
+        return _present_current_season(payload, runtime.league_state)
     return None
 
 

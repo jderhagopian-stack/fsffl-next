@@ -72,6 +72,23 @@ const render=async()=>{
   current.clinched=true;
   await hq.connectedCallback();
   assert.match(heading.textContent,/Playoff berth clinched/);
+  Object.assign(current,{label:'Playoff outlook unavailable',berth:null,title:null,trials:null});
+  payload.future_source={status:'qualified',completed_week:13};
+  await hq.connectedCallback();
+  assert.equal(heading.textContent,'This season: Playoff berth clinched');
+  assert.match(hq.innerHTML,/Roster as of 2026-12-07/);
+  assert.match(hq.innerHTML,/Projections use data through NFL Week 13/);
+  current.postseason='Week 15 win 135.00–133.00 · Week 16 semifinal';
+  await hq.connectedCallback();
+  await atlas.connectedCallback();
+  assert.equal(heading.textContent,current.postseason);
+  assert.deepEqual(stats.map(n=>n.textContent),['Unavailable','Unavailable','Unavailable']);
+  assert.ok(atlas.innerHTML.includes(current.postseason));
+  assert.doesNotMatch(atlas.innerHTML,/Playoff outlook unavailable|Playoff berth clinched/);
+  assert.match(atlas.innerHTML,/Simulation unavailable/);
+  payload.future_source={status:'previous_forecast',label:'Previous Years 2–3 forecast'};
+  await hq.connectedCallback();
+  assert.match(hq.innerHTML,/Previous Years 2–3 forecast/);
 };
 render().catch(error=>{console.error(error);process.exitCode=1});
 """, str(STATIC)],
