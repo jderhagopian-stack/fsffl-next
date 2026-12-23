@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from enum import StrEnum
 from math import sqrt
@@ -162,6 +163,7 @@ def build_bye_aware_weekly_team_scoring_panel(
     weeks: tuple[int, ...],
     as_of: datetime,
     baseline_lineups: dict[str, OptimizedTeamLineup] | None = None,
+    inspect_lineup: Callable[[int, OptimizedTeamLineup], None] | None = None,
     model_version: str = "next4-weekly-team-scoring-v4",
     horizon: ForecastHorizon = ForecastHorizon.SEASON,
 ) -> tuple[WeeklyTeamScoringDistribution, ...]:
@@ -307,6 +309,8 @@ def build_bye_aware_weekly_team_scoring_panel(
                     model_version="next4-lineup-v3:bye-aware",
                 )
                 cache[key] = lineup
+            if inspect_lineup is not None:
+                inspect_lineup(week, lineup)
             team_week_has_availability_fact = bool(
                 roster_ids & availability_fact_player_ids_by_week[week]
             )

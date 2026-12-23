@@ -452,6 +452,7 @@ class GovernedInSeasonResult:
         self.current_failure = current_failure
         self.season_outlook_failures = dict(season_outlook_failures or {})
         self.completed_actuals = completed_actuals
+        self.omission_paces = ()
 
 
 def build_governed_in_season_outlook(

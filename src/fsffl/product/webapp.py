@@ -257,7 +257,12 @@ def _runtime_capability_readiness(runtime) -> dict[str, object]:
     if runtime.simulation_analytics is not None:
         simulation_status = "full"
         simulation_reason = "Governed current Simulation is available."
-        if getattr(evidence, "simulation_missing_player_ids", ()):
+        if getattr(evidence, "simulation_bench_checks", ()):
+            simulation_reason = (
+                "Provisional odds. Missing bench projections would not change weekly starters "
+                "at twice their observed scoring pace. Roster scenarios remain unavailable."
+            )
+        elif getattr(evidence, "simulation_missing_player_ids", ()):
             simulation_reason = (
                 "Playoff odds cover every remaining matchup. Some bench projections are missing "
                 "on teams out of contention. Their lineup and depth estimates are unavailable."
@@ -482,6 +487,7 @@ def _runtime_context_payload(
             else None
         )
     )
+    checked = {p.player_id for p in getattr(evidence, "simulation_bench_checks", ())} if simulation is not None else set()
     return {
         "user_id": user_id,
         "league_id": league_state.league.league_id if league_state is not None else None,
@@ -522,6 +528,9 @@ def _runtime_context_payload(
         ),
         "simulation_forecast_basis": getattr(evidence, "simulation_basis", None) if evidence is not None else None,
         "simulation_missing_player_ids": list(getattr(evidence, "simulation_missing_player_ids", ())) if evidence is not None else [],
+        "simulation_provisional_bench": bool(checked),
+        "simulation_checked_reserves": ([p.full_name for p in league_state.players if p.player_id in checked]
+                                        if checked and league_state is not None else []),
         "simulation_ready": simulation is not None,
         "simulation_count": simulation.simulation_result.simulation_count if simulation is not None else None,
         "value_ready": value_evidence is not None and bool(value_evidence.estimates),
@@ -834,6 +843,7 @@ def _build_default_simulation(
             if getattr(evidence, "simulation_forward_forecasts", None) is not None else ()),
         forecast_model_version=evidence.model_version,
         postseason_bench_gaps=getattr(evidence, "simulation_missing_player_ids", ()),
+        bench_checks=getattr(evidence, "simulation_bench_checks", ()),
         simulation_count=simulation_count,
         rng_protocol=rng_protocol,
         rng_batch_size=rng_batch_size,

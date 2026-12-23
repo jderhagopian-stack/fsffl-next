@@ -16,6 +16,7 @@ from fsffl.analytics.models import (
     ModelLineageEntry,
 )
 from fsffl.analytics.team import TeamAnalyticsView, build_team_analytics_view
+from fsffl.forecast.omission import OmissionPace
 from fsffl.forecast import (
     PROVISIONAL_POSITION_FLOOR_SOURCE,
     attach_provisional_position_floor_forecasts,
@@ -271,6 +272,28 @@ def simulation_structure_dependency_fingerprint(league_state: LeagueState) -> st
     )
 
 
+def scoring_weeks(league_state: LeagueState):
+    """One schedule for the weekly panel and its bench sensitivity check."""
+    _completed_matchups, remaining_matchups = current_season_matchups_from_league_state(
+        league_state
+    )
+    fantasy_weeks = tuple(sorted({matchup.week for matchup in remaining_matchups}))
+    playoff_rules = resolved_playoff_rules_from_league_state(league_state)
+    playoff_weeks = (
+        playoff_rules.round_weeks
+        if (
+            playoff_rules is not None
+            and playoff_rules.simulation_unavailability_reason() is None
+        )
+        else ()
+    )
+    from fsffl.state.postseason import verified_path
+    factual_path = verified_path(league_state, playoff_rules)
+    if factual_path:
+        playoff_weeks = tuple(w for w in playoff_weeks if w > (league_state.completed_through_week or 0))
+    return fantasy_weeks, playoff_weeks, factual_path
+
+
 def build_live_simulation_analytics(
     league_state: LeagueState,
     *,
@@ -280,6 +303,7 @@ def build_live_simulation_analytics(
     forecast_as_of: datetime | None = None,
     display_forecasts: tuple[ForecastObservation, ...] = (),
     postseason_bench_gaps: tuple[str, ...] = (),
+    bench_checks: tuple[OmissionPace, ...] = (),
     simulation_count: int = 50_000,
     seed: int = 20260905,
     rng_protocol: Literal[
@@ -314,6 +338,8 @@ def build_live_simulation_analytics(
     if forecast_horizon not in (ForecastHorizon.SEASON, ForecastHorizon.REST_OF_SEASON):
         raise ValueError("unsupported Simulation forecast horizon")
     incomplete_teams = frozenset()
+    if bench_checks and forecast_horizon != ForecastHorizon.REST_OF_SEASON:
+        raise ValueError("Bench coverage checks require exact current ROS")
     if forecast_horizon == ForecastHorizon.REST_OF_SEASON:
         if league_state.completed_through_week is None or not 0 <= league_state.completed_through_week < 18:
             raise ValueError("ROS Simulation requires a known, incomplete NFL season boundary")
@@ -323,8 +349,11 @@ def build_live_simulation_analytics(
         end = canonical_week_window(league_state.league.season, 18)[1]
         from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams
         missing = missing_active_ids(league_state, {f.player_id for f in forecasts})
-        if missing or postseason_bench_gaps:
-            incomplete_teams = postseason_bench_gap_teams(league_state, missing)
+        if missing or postseason_bench_gaps or bench_checks:
+            from .bench_coverage import checked_bench_teams
+            incomplete_teams = (checked_bench_teams(
+                league_state, missing, bench_checks, forecasts, evaluation_as_of,
+            ) if bench_checks else postseason_bench_gap_teams(league_state, missing))
             if (not incomplete_teams or missing != set(postseason_bench_gaps)
                     or scenario_reuse is not None or reuse_simulation_result is not None
                     or affected_team_ids is not None):
@@ -352,23 +381,7 @@ def build_live_simulation_analytics(
         if item.source == PROVISIONAL_POSITION_FLOOR_SOURCE
     }
 
-    _completed_matchups, remaining_matchups = current_season_matchups_from_league_state(
-        league_state
-    )
-    fantasy_weeks = tuple(sorted({matchup.week for matchup in remaining_matchups}))
-    playoff_rules = resolved_playoff_rules_from_league_state(league_state)
-    playoff_weeks = (
-        playoff_rules.round_weeks
-        if (
-            playoff_rules is not None
-            and playoff_rules.simulation_unavailability_reason() is None
-        )
-        else ()
-    )
-    from fsffl.state.postseason import verified_path
-    factual_path = verified_path(league_state, playoff_rules)
-    if factual_path:
-        playoff_weeks = tuple(w for w in playoff_weeks if w > (league_state.completed_through_week or 0))
+    fantasy_weeks, playoff_weeks, factual_path = scoring_weeks(league_state)
     scoring_panel_weeks = tuple(sorted(set(fantasy_weeks) | set(playoff_weeks)))
     if not scoring_panel_weeks and not factual_path:
         raise ValueError(
@@ -419,9 +432,9 @@ def build_live_simulation_analytics(
                 )
                 incomplete_team_names.append(f"{team.display_name} ({slots})")
 
-    # The kernel accepts a rectangular weekly panel, but on an official path
-    # only the participants of open games can draw scores. Never publish a
-    # partial lineup as complete or use it as a league ranking denominator.
+    # The kernel accepts a rectangular panel. Every gap is outside the remaining
+    # bracket or cleared every weekly lineup. Never publish a partial lineup as
+    # complete or use it as a league ranking denominator.
     position_strength_rows = () if incomplete_teams else build_league_relative_position_strengths(
         tuple(lineups[team.team_id] for team in ordered_teams)
     )
@@ -513,8 +526,9 @@ def build_live_simulation_analytics(
             league_state,
             weekly_scoring=weekly_scoring,
             playoff_weekly_scoring=playoff_weekly_scoring,
-            future_pick_draft_season=next_draft_season,
-            future_pick_draft_order_policy=explicit_draft_order_policy,
+            # A provisional season outlook cannot supply slot probabilities to Value.
+            future_pick_draft_season=None if bench_checks else next_draft_season,
+            future_pick_draft_order_policy=None if bench_checks else explicit_draft_order_policy,
             simulation_count=simulation_count,
             seed=seed,
             model_version="next4-live-current-season-v13:progressive-selective-scenarios-v1:replayable-multiverse-v1:governed-standard-draft-order-fallback:team-origin-pick-slots:common-world-counterfactual-coordinate:finish-seed-bye-outputs:factual-completed-weeks:playoff-week-scoring:empirical-weekly-volatility:league-configured-postseason",
@@ -553,6 +567,10 @@ def build_live_simulation_analytics(
             simulation = reuse_simulation_result
         else:
             simulation = simulate_regular_season(request, cooperative_yield=cooperative_yield)
+    if bench_checks:
+        simulation = simulation.model_copy(update={
+            "future_pick_unavailability_reason": "provisional_bench_coverage",
+        })
     with sample_rss_phase("simulation.post_kernel_analytics_aggregation"):
         scoring_dispersion_diagnostic = build_scoring_dispersion_diagnostic(
             weekly_scoring or playoff_weekly_scoring,
@@ -629,7 +647,16 @@ def build_live_simulation_analytics(
                 source_component="state",
             )
         )
-    if incomplete_teams:
+    if bench_checks:
+        warnings.append(AnalyticsWarning(
+            kind=AnalyticsWarningKind.PROVISIONAL,
+            code="provisional_bench_coverage",
+            message=("Provisional odds. Missing bench projections did not change any weekly "
+                     "starters at twice the higher of season and recent scoring pace. "
+                     "Only projected starters contribute points. Roster scenarios are withheld."),
+            source_component="forecast",
+        ))
+    elif incomplete_teams:
         warnings.append(AnalyticsWarning(
             kind=AnalyticsWarningKind.MISSING_EVIDENCE,
             code="postseason_bench_coverage",

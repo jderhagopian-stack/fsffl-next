@@ -35,6 +35,14 @@ for(const file of ['mobile_first.js','consumer_edition.js','visual_comparisons.j
 }
 const run=s=>vm.runInContext(s,globals);
 const f=globals.window.fsfflMobile;
+assert.equal(f.oddsCoverage(scope),'');
+assert.equal(f.oddsCoverage({...scope,simulation_provisional_bench:true,simulation_ready:false}),'');
+const provisional=f.oddsCoverage({...scope,simulation_provisional_bench:true,simulation_ready:true,
+  simulation_checked_reserves:['A <reserve>']});
+assert.match(provisional,/A &lt;reserve&gt;/);
+assert.match(provisional,/Provisional odds/);
+assert.match(provisional,/twice/);
+assert.match(provisional,/last four recorded weeks/);
 for(const [input,label] of [[0,'0%'],[.0002,'<0.1%'],[.001,'0.1%'],[.18,'18%'],
   [.999,'99.9%'],[.9998,'>99.9%'],[1,'100%'],[null,'—'],[1.01,'—'],[-.01,'—'],[NaN,'—']]){
   assert.equal(f.formatOdds(input),label);

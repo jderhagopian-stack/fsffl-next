@@ -7,7 +7,7 @@ def simulation_forecasts(evidence):
     return forward if forward is not None else evidence.league_scored_forecasts
 
 
-def postseason_bench_gap_teams(state, missing) -> frozenset[str]:
+def postseason_bench_exemptions(state, missing) -> dict[str, str]:
     """The official path cannot draw a player whose team has no games left.
 
     A bench designation alone says nothing about weekly lineup eligibility.
@@ -19,17 +19,17 @@ def postseason_bench_gap_teams(state, missing) -> frozenset[str]:
     from fsffl.team_utility import resolved_playoff_rules_from_league_state
 
     if not missing or not getattr(state, "winners_bracket", ()):
-        return frozenset()
+        return {}
     week = state.completed_through_week or 0
     end = state.league.rules.fantasy_regular_season_end_week
     if (not end or not end <= week < 18 or not state.matchups
             or any(m.week > week or m.team_a_points is None or m.team_b_points is None
                    for m in state.matchups)):
-        return frozenset()
+        return {}
     rules = resolved_playoff_rules_from_league_state(state)
     path = verified_path(state, rules)
     if not path or rules.round_weeks[0] != end + 1:
-        return frozenset()
+        return {}
     contenders = {tid for game in path if game.winner is None
                   for tid in (game.left, game.right) if tid is not None}
     owners = {}
@@ -38,11 +38,15 @@ def postseason_bench_gap_teams(state, missing) -> frozenset[str]:
         for entry in team.roster:
             if entry.player_id not in gaps:
                 continue
-            if (entry.slot != RosterSlot.BENCH or team.team_id in contenders
-                    or entry.player_id in owners):
-                return frozenset()
+            if entry.player_id in owners or entry.slot != RosterSlot.BENCH:
+                return {}
             owners[entry.player_id] = team.team_id
-    return frozenset(owners.values()) if owners.keys() == gaps else frozenset()
+    return {pid: tid for pid, tid in owners.items() if tid not in contenders}
+
+
+def postseason_bench_gap_teams(state, missing) -> frozenset[str]:
+    exemptions = postseason_bench_exemptions(state, missing)
+    return frozenset(exemptions.values()) if exemptions.keys() == set(missing) else frozenset()
 
 
 def saved_postseason_ready(state, evidence) -> bool:
@@ -83,7 +87,8 @@ def require_forward_simulation_evidence(state, evidence, baseline=None, *, chang
     if missing and not (league_odds and baseline is None and evidence.uncertainty_ready
                         and evidence.simulation_basis == "current_rest_of_season"
                         and evidence.simulation_source_state_id == state.state_id
-                        and postseason_bench_gap_teams(state, missing)):
+                        and (postseason_bench_gap_teams(state, missing)
+                             or getattr(evidence, "simulation_bench_checks", ()))):
         raise ValueError("Current ROS coverage is incomplete; no confirmed competitive outcomes are available")
     if getattr(evidence, "simulation_forward_forecasts", None) is not None and (
         getattr(evidence, "simulation_evaluation_as_of", None) is None

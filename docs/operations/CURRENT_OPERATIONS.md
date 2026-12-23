@@ -1,3 +1,7 @@
+## December 23 · Playoff odds recovery live
+
+Main and the private beta serve [#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) at `892c8a70226878ecfe88a0385b1494cbadc48e47`, Render `dep-dcm59s9ksfps73cpnum0`. The saved edition predates the deploy. An owner refresh and signed-in confirmation remain outstanding. [Draft #698](https://github.com/jderhagopian-stack/fsffl-next/pull/698) adds a separate weekly lineup check for missing reserve projections. The new threshold awaits review. [Release receipt, evidence and gates](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-23--playoff-release-and-regular-season-reserve-coverage).
+
 ## December 23 · Franchise HQ and playoff odds
 
 Main and the private beta serve [#696](https://github.com/jderhagopian-stack/fsffl-next/pull/696) at `c8610a55d9b3a4ebc42724f6ad27e9fd22e04179`, Render `dep-dcm4u3jrjlhs73a4dvn0`. Verified results now lead the postseason summary. The saved publication still lacks odds. [#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) addresses missing bench projections outside the remaining bracket separately. [Release evidence and scope](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-23--postseason-odds-and-franchise-hq-release).

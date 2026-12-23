@@ -49,6 +49,8 @@ def encode_forecast_evidence(evidence: LiveForecastEvidence) -> dict[str, object
             payload.pop(key, None)
     if not payload.get("simulation_missing_player_ids"):
         payload.pop("simulation_missing_player_ids", None)
+    if not payload.get("simulation_bench_checks"):
+        payload.pop("simulation_bench_checks", None)
     return payload
 
 
@@ -60,6 +62,15 @@ def decode_forecast_evidence(payload: dict[str, object]) -> LiveForecastEvidence
         or not evidence.simulation_source_state_id or not evidence.simulation_basis
     ):
         raise ValueError("stored Simulation forward evidence lacks its exact source coordinates")
+    if evidence.simulation_bench_checks and (
+        not evidence.uncertainty_ready or evidence.simulation_basis != "current_rest_of_season"
+        or not evidence.simulation_forward_forecasts
+        or any(check.state_id != evidence.simulation_source_state_id
+               or check.as_of != evidence.simulation_evaluation_as_of
+               or check.player_id not in evidence.simulation_missing_player_ids
+               for check in evidence.simulation_bench_checks)
+    ):
+        raise ValueError("stored bench check does not match its forward evidence")
     if evidence.model_version != FORECAST_MODEL_VERSION:
         raise ValueError("stored forecast evidence model version is stale")
     if not isinstance(evidence.runtime_result, LiveForecastRuntimeResult):

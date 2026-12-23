@@ -281,7 +281,7 @@ def apply_participation_exceptions(state, result, *, as_of, verified_roles=None,
 def build_participation_adjusted_outlook(state, *, preseason_forecasts,
                                         stats_source=None, history_store=None,
                                         clock=None, fallback_forecasts=None,
-                                        refresh_sources=False):
+                                        refresh_sources=False, include_omission_evidence=False):
     """One Forecast preparation path for cards and Current lineup consumers.
 
     Return typed governed observations, explanatory participation metadata and
@@ -353,6 +353,11 @@ def build_participation_adjusted_outlook(state, *, preseason_forecasts,
                     state, result, as_of=participation_cutoff, verified_roles=verified_roles,
                     sparse_production=stats.sparse_production,
                 )
+        if include_omission_evidence:
+            from .omission import omission_paces
+            result.omission_paces = omission_paces(
+                state, result, stats=stats.sparse_production, as_of=participation_cutoff,
+            )
         result.season_outlook, result.season_outlook_failures = compose_completed_actuals_with_ros_per_player(
             completed_actuals=result.completed_actuals, ros_forecasts=result.forward_forecasts,
             season_start=canonical_week_window(state.league.season, 1)[0],
@@ -382,7 +387,7 @@ def build_season_comparison(state, *, preseason_forecasts, preseason_as_of=None,
     result, participation, now = build_participation_adjusted_outlook(
         state, preseason_forecasts=preseason_forecasts, stats_source=stats_source,
         history_store=history_store, clock=clock, fallback_forecasts=fallback_forecasts,
-        refresh_sources=refresh_sources,
+        refresh_sources=refresh_sources, include_omission_evidence=True,
     )
     baseline = {row.player_id: row for row in preseason_forecasts
                 if row.horizon == ForecastHorizon.SEASON and row.metric == ForecastMetric.FANTASY_POINTS}
@@ -426,7 +431,11 @@ def build_season_comparison(state, *, preseason_forecasts, preseason_as_of=None,
         }
     measured_as_of = max([now] + [row.finalized_at for row in result.completed_actuals]
                           + [row.as_of for row in result.forward_forecasts])
+    paces = getattr(result, "omission_paces", ())
+    if paces:
+        measured_as_of = max(measured_as_of, paces[0].as_of)
     return {"version": SEASON_COMPARISON_VERSION, "league_state_id": state.state_id,
+            **({"omission_paces": [p.model_dump(mode="json") for p in paces]} if paces else {}),
             "season": state.league.season, "as_of": measured_as_of.isoformat(),
             "completed_through_week": result.completed_through_week, "players": players,
             "forward_forecasts": [row.model_dump(mode="json") for row in result.forward_forecasts],

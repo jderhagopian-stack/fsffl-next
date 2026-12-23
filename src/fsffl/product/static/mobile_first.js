@@ -9,6 +9,14 @@ window.fsfflMobile = (() => {
     if (value<1 && value>.999) return '>99.9%';
     return (value*100).toFixed(1).replace(/\.0$/,'')+'%';
   }
+  function oddsCoverage(context) {
+    if (!context?.simulation_provisional_bench || !context.simulation_ready) return '';
+    const names=(context.simulation_checked_reserves||[]).map(esc).join(', ');
+    return '<details class="fp-atlas-evidence"><summary>Provisional odds · Why?</summary>'+
+      '<p>Missing projections for '+(names||'some reserves')+'. We tested twice each player’s scoring pace, '+
+      'using the higher average from the season or the last four recorded weeks. '+
+      'No starters changed. A bigger role could change these odds.</p></details>';
+  }
   function formatProbabilityDelta(value, digits=1) {
     if (!Number.isFinite(value) || Math.abs(value)>1) return '—';
     const rounded=Number((100*value).toFixed(digits));
@@ -111,5 +119,5 @@ window.fsfflMobile = (() => {
       return '<div><span>'+esc(label)+'</span><div class="mf-duel"><b>'+reading(a,key)+'</b>'+fill(av)+fill(bv)+'<b>'+reading(b,key)+'</b></div></div>';
     }).join('')+'</div><p>Each row has its own unit. A dash marks a missing observation.</p><div class="mf-match">'+profile(a)+profile(b)+'</div>', 'Same league snapshot');
   }
-  return {esc,fmt,formatOdds,formatProbabilityDelta,restorePickerFocus,cover,section,stats,link,playerPlot,comparePlayers};
+  return {esc,fmt,formatOdds,oddsCoverage,formatProbabilityDelta,restorePickerFocus,cover,section,stats,link,playerPlot,comparePlayers};
 })();

@@ -521,9 +521,12 @@ function laRaceBoard(standings){
         laEsc(laRaceOdds(laRaceProbability(outcome,'championship_probability')))+'</td></tr>';
     }).join('')+'</tbody></table>':'<p>No standings are available for this league snapshot.</p>';
   const week=laAtlas().last_completed_week;
+  const coverage=laAtlas().league_state_id===state.context?.state_id &&
+    laAtlas().publication_generation_id===state.context?.publication_generation_id
+    ? m.oddsCoverage?.(state.context)||'' : '';
   const measure=laRaceLenses.find(([id])=>id===key)?.[1]||'Scoring';
   return '<section class="ed-paper ed-race-board"><small>Current season'+(week?' · through Week '+laEsc(week):'')+
-    '</small><h2>The league race</h2>'+detail+'<label class="atlas-compact-control"><span>View</span><select data-race-view>'+laRaceLenses.map(([id,label])=>'<option value="'+id+'" '+(id===key?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+    '</small><h2>The league race</h2>'+coverage+detail+'<label class="atlas-compact-control"><span>View</span><select data-race-view>'+laRaceLenses.map(([id,label])=>'<option value="'+id+'" '+(id===key?'selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
     (key==='standings'?''+compact:
       '<p class="atlas-race-unit">'+laEsc(measure)+' · '+(prob?'simulated odds':key==='expected_wins'?'projected regular-season wins':'actual fantasy points')+'</p>'+
       (lines||'<p>This measure is unavailable for the selected league snapshot.</p>')+

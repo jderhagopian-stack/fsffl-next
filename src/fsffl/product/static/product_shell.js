@@ -27,9 +27,9 @@ const fsfflProductSurfaceCopy={
 };
 
 const fsfflStaticVersion='20260927-dualstate1';
-const leagueAtlasStaticVersion='20261005-atlas-3ce3f61caab2';
+const leagueAtlasStaticVersion='20261005-atlas-6b6f8319e43c';
 const mobileTouchStaticVersion='20260923-mobile-safearea2';
-const franchiseNorthStarStaticVersion='20261007-franchise-e6fc7c44bcb4';
+const franchiseNorthStarStaticVersion='20261007-franchise-5c0967460c83';
 const ownerHistoryStaticVersion='20261205-partner-receipts';
 const opportunityHomeIntentStaticVersion='20260924-live-usability-hotfix1';
 let leagueComparisonScriptPromise=null;

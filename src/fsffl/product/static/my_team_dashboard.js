@@ -717,7 +717,8 @@ function mobileFranchiseHeader(view,stateLabel){
   const title=tab==='overview'?view.display_name:titles[tab];
   const context=tab==='overview'?['This season: '+stateLabel,outlook.label].filter(Boolean).join(' · '):view.display_name;
   return window.fsfflEdition.masthead({section:'Franchise HQ · '+(state.context?.season||'Current season'),
-    title,context,metrics,team:tab==='overview'})+nav;
+    title,context,metrics,team:tab==='overview'})+nav+
+    (tab==='overview' && outlook.status==='current' ? m.oddsCoverage?.(state.context)||'' : '');
 }
 function renderFranchiseNorthStar(){
   if(state?.route!=='my_team')return;
