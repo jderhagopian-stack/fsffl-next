@@ -1,5 +1,13 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 23 · Simulation release gate
+
+In `jderhagopian-stack/fsffl-next`, [#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) on `fix/postseason-simulation-coverage` is open and ready for owner review at `40ca942b7df731cba53e18d874676f0eea75b960`. Main and the live beta remain at #696, `c8610a55d9b3a4ebc42724f6ad27e9fd22e04179`, Render `dep-dcm4u3jrjlhs73a4dvn0`.
+
+- 330 local focused tests, [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51456848103), five focused workflows, [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51456944768) with both exact-head checks and Codex review passed. No outstanding review threads. Draft suite skip excluded. Branch protection enforcement unverified.
+- The masked replay checked the bracket and simulation with rostered ROS evidence. Its minimized inputs omit full annual scoring receipts, so they cannot establish hosted snapshot restoration. A separate synthetic nine-starter case verified 50,000-trial persistence, exact dependency reuse and cold restoration using production serialization and an in-memory store. Small QB-only stress fixtures encountered the existing official-seed requirement for simulated playoff ties. The single-QB control reproduced it with complete forecasts as well. No tie policy changed.
+- Recommend release upon explicit approval. Recheck main, head and exact gate results, then confirm Render's revision and health. No production refresh was run. Signed-in confirmation of renewed odds awaits the next owned reconciliation. A real projection and a confirmed judgment on simulation eligibility remain distinct.
+
 ## December 23 · Postseason odds and Franchise HQ release
 
 ### Approved display correction deployed
