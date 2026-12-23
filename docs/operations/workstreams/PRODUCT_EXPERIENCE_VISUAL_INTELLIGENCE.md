@@ -1,4 +1,12 @@
 # Product Experience 2.0 and Visual Intelligence
+## December 23 · Franchise HQ postseason status
+
+Local investigation in `jderhagopian-stack/fsffl-next` on `fix/franchise-postseason-read`, executable commit `abee761e015b9efc1523c05efd6055248f7fe924`. GitHub main and the existing private beta still agree at [#695](https://github.com/jderhagopian-stack/fsffl-next/pull/695) merge `d7b6d4dbfe67aa8f6ee1940b5ab3b5982bba1b32`, Render `dep-dckubpafngtc739dh8ug`. The separate release record is `dec0cabce3d1a3b144625e31d908746121c59254`.
+
+- Read-only evidence showed confirmed bracket advancement and a publication without simulation. Incomplete rest-of-season coverage blocks simulation readiness. The roster date and the forecast observation week describe different inputs. Private evidence remains outside Git.
+- HQ and Atlas read the existing State championship path only after the saved profile matches the user, team, league, State and publication. Verified scores and rounds lead. With no verified game, a proven berth remains visible without odds. Dynasty distinguishes the roster date from the forecast week. No additional queries, writes, refresh, provider or model changes.
+- 40 focused tests passed across franchise profiles, odds presentation, chart interactions, postseason continuity, future forecast continuity and static fingerprints. Offline Chromium checked the actual header and profile components at 320, 375, 390, 430 and 1280 CSS pixels using local inputs. This was a component preview. Signed-in hosted and physical iPhone checks of the change remain unverified.
+- No PR, push, merge or deploy for this follow-up. Retain the local correction for review. If approved for release, use the normal draft, review, exact-head CI and Stable full-suite gates. Investigate forecast coverage separately before considering any eligibility changes.
 
 ## December 22 · Player Intelligence and title path release candidate
 
