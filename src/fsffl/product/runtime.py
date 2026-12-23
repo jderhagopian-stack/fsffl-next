@@ -9,6 +9,7 @@ from datetime import datetime
 from threading import RLock, local
 from typing import Callable
 
+from fsffl.forecast.omission import OmissionPace
 from fsffl.forecast.current_runtime import (
     LiveForecastRuntimeResult,
     build_current_live_forecasts,
@@ -275,6 +276,7 @@ class LiveForecastEvidence:
     simulation_source_state_id: str | None = None
     simulation_basis: str | None = None
     simulation_missing_player_ids: tuple[str, ...] = ()
+    simulation_bench_checks: tuple[OmissionPace, ...] = ()
 
 
 LiveForecastLoader = Callable[[LeagueState], LiveForecastEvidence]

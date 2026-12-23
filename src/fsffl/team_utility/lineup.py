@@ -268,3 +268,25 @@ def marginal_lineup_impact(
         replacement_player_ids=replacements,
         model_version=model_version,
     )
+
+
+def could_displace_starter(lineup: OptimizedTeamLineup, position: Position, points: float) -> bool:
+    """Could a new candidate enter this optimal lineup, including on a tie?
+
+    Follow every legal chain of slot moves. For example a TE can take FLEX,
+    move its WR to WR and displace a different player there. For any such
+    path only the incoming and outgoing scores change. Multiple additions
+    decompose into disjoint paths, so each must independently lose strictly.
+    """
+    if lineup.unfilled_slots:
+        return True
+    reachable = {position}
+    while True:
+        before = len(reachable)
+        for starter in lineup.assignments:
+            if reachable & _STARTER_ELIGIBILITY[starter.slot]:
+                if starter.expected_points <= points + 1e-9:
+                    return True
+                reachable.add(starter.position)
+        if len(reachable) == before:
+            return False

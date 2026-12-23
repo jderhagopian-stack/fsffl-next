@@ -74,7 +74,7 @@ class SeasonComparisonService:
         self._remember(key, payload)
         return self._cache[key]
 
-    def prepare(self, context, *, force=False, already_admitted=False):
+    def prepare(self, context, *, force=False, already_admitted=False, previous_publication=None):
         """Called only by the existing owned refresh, never a player GET/startup."""
         state = context.league_state
         if state is None or (self.owned is not None and not self.owned(context)):
@@ -119,6 +119,17 @@ class SeasonComparisonService:
                     return
                 if payload.get("league_state_id") != state.state_id:
                     raise ValueError("comparison producer returned a different State")
+                # Abort before either cache changes. The owned reconciliation will
+                # discard its working generation and keep the prior publication dated.
+                previous = getattr(previous_publication, "forecast_evidence", None)
+                previous_basis = getattr(previous, "simulation_basis", None) or ""
+                if (previous_basis.startswith("current_rest_of_season")
+                        and previous_publication.simulation_analytics is not None
+                        and previous_publication.league_state is not None
+                        and previous_publication.league_state.league.league_id == state.league.league_id
+                        and previous_publication.league_state.league.season == state.league.season
+                        and payload.get("evidence_basis") == "preseason_remaining_prior"):
+                    raise ValueError("Current projection feeds unavailable. Last published intelligence retained.")
                 computed_at = datetime.now(UTC)
                 payload = {**payload, "prepared_at": computed_at.isoformat()}
                 if self.store is not None:
@@ -250,7 +261,8 @@ class SeasonComparisonService:
             if state.completed_through_week == 18:
                 return replace(evidence, uncertainty_ready=False,
                     simulation_forward_forecasts=(), simulation_evaluation_as_of=cutoff,
-                    simulation_source_state_id=state.state_id, simulation_basis="completed_actuals_only")
+                    simulation_source_state_id=state.state_id, simulation_basis="completed_actuals_only",
+                    simulation_missing_player_ids=(), simulation_bench_checks=())
             from fsffl.team_utility import resolved_playoff_rules_from_league_state
             playoff_rules = resolved_playoff_rules_from_league_state(state)
             from fsffl.state.postseason import verified_path
@@ -262,18 +274,34 @@ class SeasonComparisonService:
                 return replace(evidence, uncertainty_ready=False,
                     simulation_forward_forecasts=rows, simulation_evaluation_as_of=cutoff,
                     simulation_source_state_id=state.state_id,
-                    simulation_basis="completed_postseason_requires_factual_bracket")
+                    simulation_basis="completed_postseason_requires_factual_bracket",
+                    simulation_missing_player_ids=(), simulation_bench_checks=())
             if cutoff.tzinfo is None or cutoff < state.as_of:
                 raise ValueError("Current participation-adjusted ROS evidence is unavailable")
             if any(row.horizon != ForecastHorizon.REST_OF_SEASON
                    or row.metric != ForecastMetric.FANTASY_POINTS or row.as_of > cutoff for row in rows):
                 raise ValueError("Invalid Simulation forward evidence coordinates")
-            from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams
+            from .simulation_forecasts import missing_active_ids, postseason_bench_exemptions
             missing = tuple(sorted(missing_active_ids(state, {r.player_id for r in rows})))
             basis = payload.get("evidence_basis", "governed_ros")
-            covered = not missing or (basis == "current_rest_of_season"
-                                      and bool(postseason_bench_gap_teams(state, missing)))
+            remaining = set(missing)
+            if remaining and basis == "current_rest_of_season":
+                remaining.difference_update(postseason_bench_exemptions(state, missing))
+            covered = not remaining
+            checks = ()
+            if (remaining and basis == "current_rest_of_season"
+                    and evidence.uncertainty_ready and payload.get("omission_paces")):
+                from fsffl.forecast.omission import OmissionPace
+                from .bench_coverage import checked_bench_teams
+                try:
+                    candidates = tuple(OmissionPace.model_validate(p) for p in payload["omission_paces"]
+                                       if isinstance(p, dict) and p.get("player_id") in remaining)
+                except (TypeError, ValueError):
+                    candidates = ()  # Unusable diagnostics never suppress other forecasts.
+                if checked_bench_teams(state, missing, candidates, rows, cutoff):
+                    checks, covered = candidates, True
             return replace(evidence,
+                           simulation_bench_checks=checks,
                            uncertainty_ready=(evidence.uncertainty_ready and covered
                                               and basis != "preseason_remaining_prior"),
                            simulation_missing_player_ids=missing,
