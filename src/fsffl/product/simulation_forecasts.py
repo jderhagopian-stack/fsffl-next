@@ -7,7 +7,71 @@ def simulation_forecasts(evidence):
     return forward if forward is not None else evidence.league_scored_forecasts
 
 
-def require_forward_simulation_evidence(state, evidence, baseline=None, *, changed_state=False):
+def postseason_bench_gap_teams(state, missing) -> frozenset[str]:
+    """The official path cannot draw a player whose team has no games left.
+
+    A bench designation alone says nothing about weekly lineup eligibility.
+    Require completed regular-season facts and a verified championship path.
+    Count every participant in an unresolved game, including first-round byes.
+    """
+    from fsffl.state.models import RosterSlot
+    from fsffl.state.postseason import verified_path
+    from fsffl.team_utility import resolved_playoff_rules_from_league_state
+
+    if not missing or not getattr(state, "winners_bracket", ()):
+        return frozenset()
+    week = state.completed_through_week or 0
+    end = state.league.rules.fantasy_regular_season_end_week
+    if (not end or not end <= week < 18 or not state.matchups
+            or any(m.week > week or m.team_a_points is None or m.team_b_points is None
+                   for m in state.matchups)):
+        return frozenset()
+    rules = resolved_playoff_rules_from_league_state(state)
+    path = verified_path(state, rules)
+    if not path or rules.round_weeks[0] != end + 1:
+        return frozenset()
+    contenders = {tid for game in path if game.winner is None
+                  for tid in (game.left, game.right) if tid is not None}
+    owners = {}
+    gaps = set(missing)
+    for team in state.team_states:
+        for entry in team.roster:
+            if entry.player_id not in gaps:
+                continue
+            if (entry.slot != RosterSlot.BENCH or team.team_id in contenders
+                    or entry.player_id in owners):
+                return frozenset()
+            owners[entry.player_id] = team.team_id
+    return frozenset(owners.values()) if owners.keys() == gaps else frozenset()
+
+
+def saved_postseason_ready(state, evidence) -> bool:
+    """Recheck an older exact publication at refresh, never on a page read."""
+    missing = getattr(evidence, "simulation_missing_player_ids", ())
+    if not missing or evidence.uncertainty_ready:
+        return False
+    from .runtime import full_season_uncertainty_ready
+
+    if (not evidence.runtime_result
+            or evidence.simulation_basis != "current_rest_of_season"
+            or evidence.simulation_source_state_id != state.state_id
+            or not evidence.simulation_forward_forecasts
+            or not evidence.simulation_evaluation_as_of
+            or evidence.simulation_evaluation_as_of < state.as_of
+            or not full_season_uncertainty_ready(evidence.runtime_result)):
+        return False
+    covered = {row.player_id for row in evidence.simulation_forward_forecasts}
+    return (set(missing) == missing_active_ids(state, covered)
+            and bool(postseason_bench_gap_teams(state, missing)))
+
+
+def missing_active_ids(state, covered) -> set[str]:
+    from fsffl.state.models import RosterSlot
+    return {r.player_id for t in state.team_states for r in t.roster
+            if r.slot not in (RosterSlot.IR, RosterSlot.TAXI)} - covered
+
+
+def require_forward_simulation_evidence(state, evidence, baseline=None, *, changed_state=False, league_odds=False):
     from fsffl.team_utility import resolved_playoff_rules_from_league_state
     from fsffl.state.postseason import verified_path
     rules = resolved_playoff_rules_from_league_state(state) if getattr(state, "league", None) else None
@@ -15,7 +79,11 @@ def require_forward_simulation_evidence(state, evidence, baseline=None, *, chang
             or (rules and rules.round_weeks and (state.completed_through_week or 0) >= rules.round_weeks[0]
                 and not verified_path(state, rules))):
         raise ValueError("Current postseason Simulation requires factual completed-bracket evidence")
-    if getattr(evidence, "simulation_missing_player_ids", ()):
+    missing = getattr(evidence, "simulation_missing_player_ids", ())
+    if missing and not (league_odds and baseline is None and evidence.uncertainty_ready
+                        and evidence.simulation_basis == "current_rest_of_season"
+                        and evidence.simulation_source_state_id == state.state_id
+                        and postseason_bench_gap_teams(state, missing)):
         raise ValueError("Current ROS coverage is incomplete; no confirmed competitive outcomes are available")
     if getattr(evidence, "simulation_forward_forecasts", None) is not None and (
         getattr(evidence, "simulation_evaluation_as_of", None) is None

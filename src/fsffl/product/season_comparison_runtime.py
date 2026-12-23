@@ -268,17 +268,19 @@ class SeasonComparisonService:
             if any(row.horizon != ForecastHorizon.REST_OF_SEASON
                    or row.metric != ForecastMetric.FANTASY_POINTS or row.as_of > cutoff for row in rows):
                 raise ValueError("Invalid Simulation forward evidence coordinates")
-            active = {r.player_id for team in state.team_states for r in team.roster
-                      if r.slot.value not in ("IR", "TAXI")}
-            missing = tuple(sorted(active - {r.player_id for r in rows}))
+            from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams
+            missing = tuple(sorted(missing_active_ids(state, {r.player_id for r in rows})))
+            basis = payload.get("evidence_basis", "governed_ros")
+            covered = not missing or (basis == "current_rest_of_season"
+                                      and bool(postseason_bench_gap_teams(state, missing)))
             return replace(evidence,
-                           uncertainty_ready=(evidence.uncertainty_ready and not missing
-                               and payload.get("evidence_basis") != "preseason_remaining_prior"),
+                           uncertainty_ready=(evidence.uncertainty_ready and covered
+                                              and basis != "preseason_remaining_prior"),
                            simulation_missing_player_ids=missing,
                            simulation_forward_forecasts=rows,
                            simulation_evaluation_as_of=cutoff,
                            simulation_source_state_id=state.state_id,
-                           simulation_basis=payload.get("evidence_basis", "governed_ros"))
+                           simulation_basis=basis)
 
     def player(self, context, player_id):
         state = context.league_state

@@ -279,6 +279,7 @@ def build_live_simulation_analytics(
     forecast_horizon: ForecastHorizon = ForecastHorizon.SEASON,
     forecast_as_of: datetime | None = None,
     display_forecasts: tuple[ForecastObservation, ...] = (),
+    postseason_bench_gaps: tuple[str, ...] = (),
     simulation_count: int = 50_000,
     seed: int = 20260905,
     rng_protocol: Literal[
@@ -312,6 +313,7 @@ def build_live_simulation_analytics(
         raise ValueError("Simulation evaluation cutoff cannot precede canonical State")
     if forecast_horizon not in (ForecastHorizon.SEASON, ForecastHorizon.REST_OF_SEASON):
         raise ValueError("unsupported Simulation forecast horizon")
+    incomplete_teams = frozenset()
     if forecast_horizon == ForecastHorizon.REST_OF_SEASON:
         if league_state.completed_through_week is None or not 0 <= league_state.completed_through_week < 18:
             raise ValueError("ROS Simulation requires a known, incomplete NFL season boundary")
@@ -319,11 +321,14 @@ def build_live_simulation_analytics(
         from fsffl.forecast.models import ForecastMetric
         start = canonical_week_window(league_state.league.season, league_state.completed_through_week + 1)[0]
         end = canonical_week_window(league_state.league.season, 18)[1]
-        rostered = {r.player_id for t in league_state.team_states for r in t.roster
-                    if r.slot.value not in ("IR", "TAXI")}
-        covered = {f.player_id for f in forecasts}
-        if rostered - covered:
-            raise ValueError(f"ROS Simulation coverage missing for {len(rostered - covered)} rostered players")
+        from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams
+        missing = missing_active_ids(league_state, {f.player_id for f in forecasts})
+        if missing or postseason_bench_gaps:
+            incomplete_teams = postseason_bench_gap_teams(league_state, missing)
+            if (not incomplete_teams or missing != set(postseason_bench_gaps)
+                    or scenario_reuse is not None or reuse_simulation_result is not None
+                    or affected_team_ids is not None):
+                raise ValueError(f"ROS Simulation coverage missing for {len(missing)} rostered players")
         if any(f.horizon != forecast_horizon or f.metric != ForecastMetric.FANTASY_POINTS
                or f.period_start != start or f.period_end != end for f in forecasts):
             raise ValueError("ROS Simulation requires exact completed-week forward coordinates")
@@ -414,7 +419,10 @@ def build_live_simulation_analytics(
                 )
                 incomplete_team_names.append(f"{team.display_name} ({slots})")
 
-    position_strength_rows = build_league_relative_position_strengths(
+    # The kernel accepts a rectangular weekly panel, but on an official path
+    # only the participants of open games can draw scores. Never publish a
+    # partial lineup as complete or use it as a league ranking denominator.
+    position_strength_rows = () if incomplete_teams else build_league_relative_position_strengths(
         tuple(lineups[team.team_id] for team in ordered_teams)
     )
     position_strengths_by_team = {
@@ -551,7 +559,7 @@ def build_live_simulation_analytics(
             simulation,
             baseline_lineups=lineups,
             fallback_player_ids=fallback_ids,
-        ) if forward_weekly_scoring else None
+        ) if forward_weekly_scoring and not incomplete_teams else None
         outcomes = {item.team_id: item for item in simulation.outcomes}
         competitive_state_policy = (
             derive_league_relative_competitive_state_policy(
@@ -621,6 +629,15 @@ def build_live_simulation_analytics(
                 source_component="state",
             )
         )
+    if incomplete_teams:
+        warnings.append(AnalyticsWarning(
+            kind=AnalyticsWarningKind.MISSING_EVIDENCE,
+            code="postseason_bench_coverage",
+            message=("Bench projections are missing only on teams with no remaining games. "
+                     "Playoff odds are available. Incomplete lineups and league-wide "
+                     "lineup comparisons are withheld."),
+            source_component="forecast",
+        ))
     if fallback_ids:
         warnings.append(
             AnalyticsWarning(
@@ -687,6 +704,7 @@ def build_live_simulation_analytics(
             ModelLineageEntry(
                 component="scoring_dispersion_diagnostic",
                 model_version=(scoring_dispersion_diagnostic.model_version if scoring_dispersion_diagnostic
+                               else "unavailable:incomplete-ros" if incomplete_teams
                                else "unavailable:no-unplayed-games"),
             ),
             ModelLineageEntry(
@@ -705,20 +723,23 @@ def build_live_simulation_analytics(
     with sample_rss_phase("simulation.team_utility_and_analytics_views"):
         team_views: list[TeamAnalyticsView] = []
         for team in ordered_teams:
-            try:
-                utility = assemble_team_utility_vector(
-                    league_state,
-                    effective_forecasts,
-                    team_id=team.team_id,
-                    as_of=evaluation_as_of,
-                    horizon=forecast_horizon,
-                    competitive_outcome=outcomes[team.team_id],
-                    competitive_state_policy=competitive_state_policy,
-                    model_version="next4-live-team-utility-v5:resilience-driver-identity",
-                )
-            except ValueError:
-                if not lineups[team.team_id].unfilled_slots:
-                    raise
+            utility = None
+            if team.team_id not in incomplete_teams:
+                try:
+                    utility = assemble_team_utility_vector(
+                        league_state,
+                        effective_forecasts,
+                        team_id=team.team_id,
+                        as_of=evaluation_as_of,
+                        horizon=forecast_horizon,
+                        competitive_outcome=outcomes[team.team_id],
+                        competitive_state_policy=competitive_state_policy,
+                        model_version="next4-live-team-utility-v5:resilience-driver-identity",
+                    )
+                except ValueError:
+                    if not lineups[team.team_id].unfilled_slots:
+                        raise
+            if utility is None:
                 utility = TeamUtilityVector(
                     team_id=team.team_id,
                     as_of=league_state.as_of,
@@ -740,7 +761,7 @@ def build_live_simulation_analytics(
                     context=context,
                     team_id=team.team_id,
                     forecasts=display_forecasts + forecasts,
-                    optimized_lineup=lineups[team.team_id],
+                    optimized_lineup=None if team.team_id in incomplete_teams else lineups[team.team_id],
                     position_strengths=position_strengths_by_team[team.team_id],
                     utility=utility,
                 )
@@ -751,7 +772,7 @@ def build_live_simulation_analytics(
             context=context,
             team_views=views,
         )
-    preparation = ScenarioSimulationPreparation(
+    preparation = None if incomplete_teams else ScenarioSimulationPreparation(
         source_state_id=league_state.state_id,
         structure_fingerprint=structure_fingerprint,
         forecast_fingerprint=forecast_fingerprint,
