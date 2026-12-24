@@ -595,7 +595,7 @@ def test_playoff_draft_stories_follow_live_rights_across_the_bracket():
     trades = {"8-1": 4, "12-1": 4, "5-1": 2, "1-1": 9}
     across = issue(trades)
     assert "already out" in across["playoff"]["draft_story"]
-    assert len(across["offseason"]) == 4
+    assert len(across["offseason"]) == 8
     assert [row["team"] for row in across["offseason"][:2]] == ["Club 9", "Club 2"]
     assert any("both finalists" in row["question"] for row in across["offseason"])
     same = issue({**trades, "5-1": 4, "12-1": 2})
@@ -724,7 +724,10 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     assert len([r for r in board(state) if r["slot"] is None]) == 6
     if boundary > 14:
         stories = build_weekly_report(state, None, franchise_names=names)["offseason"]
-        assert 1 <= len(stories) <= 4
+        if boundary == 15:
+            assert len(stories) == 8
+        else:
+            assert 1 <= len(stories) <= 4
         for story in stories:
             assert story["picks"] == [
                 {"round": number, "slot": row["slot"]}
@@ -838,3 +841,58 @@ def test_opening_offseason_keeps_all_non_playoff_clubs_when_angles_repeat():
     assert {row["team"] for row in rows} == expected
     assert len({row["question"] for row in rows}) == len(expected)
     assert all("regular-season PPG" in row["note"] for row in rows)
+
+
+def test_semifinal_offseason_keeps_each_eliminated_team_once_and_matches_newly_locked_rights():
+    state, names, ids = _weekly_draft_state(15, playoff_order="elimination", tiebreak="record_h2h_points_for")
+    issue = build_weekly_report(state, None, franchise_names=names)
+    rows = issue["offseason"]
+    assert sorted(r["team_id"] for r in rows) == sorted(issue["playoff"]["eliminated"])
+    assert [r["team_id"] for r in rows if r["newly_out"]] == [ids[9], ids[2]]
+    assert all(r["analysis"] and r["question"] for r in rows[:2])
+    assert all("analysis" not in r and r["question"] for r in rows[2:])
+    assert "1.08" in next(r["question"] for r in rows if r["team_id"] == ids[3])
+    assert "3.07" in next(r["question"] for r in rows if r["team_id"] == ids[4])
+    assert all(t["rank"] is None for t in issue["teams"])
+
+
+def test_semifinal_splits_use_regular_season_only_and_survive_duplicate_display_names():
+    state, names, ids = _weekly_draft_state(15)
+    names[ids[10]] = names[ids[8]]
+    # Replace two pairings in Week 1. Club 9 now ties a semifinalist once.
+    def revised(game):
+        if game.week != 1:
+            return game
+        pair = {game.team_a_id, game.team_b_id}
+        if ids[9] in pair:
+            return game.model_copy(update=dict(team_a_id=ids[9], team_b_id=ids[8],
+                                               team_a_points=100, team_b_points=100))
+        if ids[8] in pair:
+            return game.model_copy(update=dict(team_a_id=ids[7], team_b_id=ids[10]))
+        return game
+
+    state = state.model_copy(update={"matchups": tuple(map(revised, state.matchups))})
+    issue = build_weekly_report(state, None, franchise_names=names)
+    assert issue["offseason"][0]["records"] == ["0–13–1", "0–0–1", "0–13"]
+    partial = state.model_copy(update={"matchups": tuple(g for g in state.matchups if g.week != 2),
+                                       "pick_ownership": ()})
+    rows = build_weekly_report(partial, None, franchise_names=names)["offseason"]
+    assert len(rows) == 8
+    assert all("records" not in r and "PPG" not in r["note"] and "picks" not in r for r in rows)
+    assert all("unavailable" in r["question"] for r in rows)
+
+
+def test_exit_story_counts_closer_losses_and_uses_the_same_opponent_in_a_rematch():
+    from fsffl.product.weekly_offseason import _exit_story
+
+    names = {"a": "Home", "b": "Away", "c": "Away"}
+    loss = SimpleNamespace(winner="b", loser="a", left="b", left_points=121, right_points=119)
+    games = [
+        dict(week=3, opponent="Away", opponent_id="b", result="L", points=98, opposingPoints=134),
+        dict(week=5, opponent="Away", opponent_id="c", result="W", points=92, opposingPoints=91),
+    ]
+    story = _exit_story(loss, games, {"b", "c"}, names)
+    assert "21.00-point improvement over Week 3" in story and "134.00 then and 121.00" in story
+    narrow = dict(week=7, opponent="Other", opponent_id="d", result="L", points=106.92, opposingPoints=107)
+    assert "0.08 points" in _exit_story(loss, [*games, narrow], {"b", "c"}, names)
+    assert "Only one loss" not in _exit_story(loss, [*games, narrow, dict(narrow, week=10)], {"b", "c"}, names)

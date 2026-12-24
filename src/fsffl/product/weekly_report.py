@@ -20,6 +20,7 @@ from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins
 from .trade_edition_boxes import verified_lineups
 from .weekly_edition_evidence import final_week_evidence, final_week_routes
+from .weekly_offseason import semifinal_story
 from .weekly_story_expansion import late_race_story, player_recap_pitches, playoff_race_field
 from .simulation_runtime import LiveSimulationAnalyticsResult
 
@@ -282,7 +283,7 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
     season = state.league.season + 1
     rounds = state.league.rules.rookie_draft_rounds
     if rounds != 3:
-        return None, {}, {}
+        return None, {}, {}, {}
     pick_owners = {x.pick_id: x.owner_team_id for x in state.pick_ownership}
     unconfirmed = state.unconfirmed_pick_ids()
     groups = defaultdict(list)
@@ -290,7 +291,7 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
         if pick.season == season and pick.round <= rounds and pick.original_team_id in names:
             groups[(pick.original_team_id, pick.round)].append(pick)
     if not groups:
-        return None, {}, {}
+        return None, {}, {}, {}
     settled = observed_draft_slots(state, playoff_rules)
     rows = []
     by_origin = {}
@@ -340,7 +341,7 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
                 descriptions.append(f"{names[team]} ({record}) landed at {pick}.")
         basis = "Regular-season records" if records[0] != records[1] else "League tiebreakers"
         board["settlement_note"] = " ".join([f"{basis} set the order.", *descriptions])
-    return board, holdings, first_owners
+    return board, holdings, first_owners, by_origin
 
 
 def _playoff_pick_watch(playoff, previews, first_owners):
@@ -361,6 +362,11 @@ def _playoff_pick_watch(playoff, previews, first_owners):
             f"Every first-round pick from the {field} belongs to a team already out of the title race."
         )
     return watch
+
+
+def _picks_in_hand(picks):
+    return [{"round": number, "slot": row["slot"]}
+            for number, row in sorted(picks, key=lambda p: (p[0], p[1]["slot"] is None, p[1]["slot"]))]
 
 
 def _pick_story(team_id, origins, previews, names, picks, complete_board, semifinal):
@@ -516,14 +522,14 @@ def build_weekly_report(
     if ranking_phase == "playoffs":
         recap = list(postseason_recap)
         recap_week = playoff["last_week"] if postseason_recap and playoff else None
-    draft_board, holdings, first_owners = (
-        _draft_board(state, names, playoff_rules, by_id, playoff["last_week"]) if playoff else (None, {}, {})
+    draft_board, holdings, first_owners, by_origin = (
+        _draft_board(state, names, playoff_rules, by_id, playoff["last_week"]) if playoff else (None, {}, {}, {})
     )
     offseason = []
     if playoff:
         opening_edition = ranking_phase == "final" and playoff["last_week"] is None
+        contenders = {game[side] for game in previews for side in ("a", "b")}
         if not opening_edition and previews:
-            contenders = {game[side] for game in previews for side in ("a", "b")}
             playoff["title_race"] = _title_race(simulation, outcomes, contenders)
             if not missing:
                 for game in previews:
@@ -544,8 +550,15 @@ def build_weekly_report(
         seen_angles = set()
         known_board = draft_board and all(all(row["owners"]) for row in draft_board["rows"])
         known_firsts = len(first_owners) == len(team_ids)
+        expanded = bool(newest) and playoff["round_label"] == "Semifinals"
+        opponents = {}
+        if expanded and not missing:
+            for week, games in slates.items():
+                for game in games:
+                    opponents[game.team_a_id, week] = game.team_b_id
+                    opponents[game.team_b_id, week] = game.team_a_id
         for team_id in newest + older:
-            if not opening_edition and len(offseason) == 4:
+            if not opening_edition and not expanded and len(offseason) == 4:
                 break
             team = by_id[team_id]
             name = names[team_id]
@@ -557,6 +570,14 @@ def build_weekly_report(
             options = []
             interest = _pick_story(team_id, watch.get(team_id), previews, names, picks, known_board,
                                    playoff["round_label"] == "Semifinals")
+            if expanded:
+                row = semifinal_story(team, names=names, opponents=opponents, field=contenders,
+                                      exits=newest_losses, picks=picks, by_origin=by_origin if known_board else {},
+                                      first_owners=first_owners, interest=interest)
+                if known_board:
+                    row["picks"] = _picks_in_hand(picks)
+                offseason.append(row)
+                continue
             if interest:
                 options.append(("watch_" + team_id, interest))
             if loss:
@@ -607,10 +628,7 @@ def build_weekly_report(
             seen_angles.add(angle)
             offseason.append({"team": name, "note": " · ".join(notes), "question": question, "newly_out": bool(loss)})
             if known_board and not opening_edition:
-                offseason[-1]["picks"] = [
-                    {"round": number, "slot": row["slot"]}
-                    for number, row in sorted(picks, key=lambda p: (p[0], p[1]["slot"] is None, p[1]["slot"]))
-                ]
+                offseason[-1]["picks"] = _picks_in_hand(picks)
         # Give both paths to the championship equal billing.
         closest = min((g for g in previews if g["a_win_estimate"] is not None and g["b_win_estimate"] is not None),
                       key=lambda g: (abs(g["a_win_estimate"]-g["b_win_estimate"]), g["a"], g["b"]), default=None)

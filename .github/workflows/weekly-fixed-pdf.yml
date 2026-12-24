@@ -15,6 +15,7 @@ on:
       - "tests/browser/check_weekly_playoffs.mjs"
       - "tests/browser/weekly_playoff_fixture.py"
       - "src/fsffl/product/weekly_report.py"
+      - "src/fsffl/product/weekly_offseason.py"
       - "src/fsffl/state/closing_draft_order.py"
       - ".github/workflows/weekly-fixed-pdf.yml"
 permissions:
@@ -72,8 +73,10 @@ jobs:
             PYTHONPATH=src:. python tests/browser/weekly_playoff_fixture.py "$completed" > /tmp/fsffl-weekly-playoffs.json
             out="playoff-weekly-pdf-artifacts/through-week-$completed"
             node tests/browser/check_weekly_playoffs.mjs /tmp/fsffl-weekly-playoffs.json "$out"
+            expected=5
+            if [ "$completed" = 15 ]; then expected=6; fi
             for pdf in "$out"/*.pdf; do
-              test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = 5
+              test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = "$expected"
             done
           done
       - uses: actions/upload-artifact@v4

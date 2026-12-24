@@ -10,6 +10,26 @@ const weeklyReportStyle = `
 .weekly-draft-hand div{display:flex;justify-content:space-between;gap:6px;font-size:.92em;line-height:1.6}
 .weekly-draft-hand span{text-align:right;font-variant-numeric:tabular-nums}
 .weekly-draft-hand b{flex:none}
+.weekly-edition :is(.weekly-exits,.weekly-briefs) .weekly-card{border-top:3px solid #28624e;overflow-wrap:anywhere;padding:14px}
+.weekly-edition :is(.weekly-exits,.weekly-briefs) h4{font:700 1.45em/1.12 Georgia,serif}
+.weekly-edition :is(.weekly-exits,.weekly-briefs) .weekly-card .weekly-kicker{margin:5px 0 10px;color:var(--dim)}
+.weekly-edition .weekly-splits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:10px 0 12px}
+.weekly-splits div{padding:7px 3px;text-align:center;background:#e7ede4}
+.weekly-splits div:nth-child(2){background:#183e34;color:#f9f6ec}
+.weekly-splits b,.weekly-splits span{display:block}
+.weekly-splits b{font:700 1.45em/1.12 Georgia,serif;font-variant-numeric:tabular-nums}
+.weekly-splits span{font-size:.79em;margin-top:3px}
+.weekly-exit-plan{margin-top:11px}
+.weekly-exit-plan>p{font-weight:600;color:#1c5143}
+.weekly-briefs .weekly-card{display:flex;flex-direction:column}
+.weekly-briefs .weekly-card>p:last-of-type{margin-bottom:10px}
+.weekly-briefs .weekly-draft-hand{margin-top:auto}
+.weekly-edition :is(.weekly-exits,.weekly-briefs) .weekly-draft-hand .weekly-kicker{margin:0 0 4px}
+@media(min-width:680px){
+  .weekly-exit-plan{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:15px;align-items:center}
+  .weekly-exit-plan .weekly-draft-hand{margin-top:0}
+  .weekly-briefs .weekly-recap-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .weekly-comparison>div{display:flex;align-items:center;justify-content:space-between;text-align:center;font-size:.86em;font-weight:700}
 .weekly-comparison b{font-size:1.4em;color:#166c5b}
 .weekly-comparison b:last-child{color:#9d3719}
@@ -271,6 +291,15 @@ const weeklyPrintLayoutStyle = `
   .weekly-print-sheet .weekly-offseason .weekly-card h4{font:700 15pt/1.15 Georgia,serif}
   .weekly-print-sheet .weekly-offseason .weekly-card .weekly-kicker{font-size:7.4pt;margin:5pt 0 6pt;color:var(--dim)}
 
+  .weekly-print-sheet .weekly-exits > .weekly-recap-list{grid-template-columns:minmax(0,1fr);gap:12pt}
+  .weekly-print-sheet .weekly-exits .weekly-card{padding:12pt 14pt;font-size:10.5pt;line-height:1.38}
+  .weekly-print-sheet .weekly-exits .weekly-card h4{font-size:19pt}
+  .weekly-print-sheet .weekly-exit-plan{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:12pt}
+  .weekly-print-sheet .weekly-exit-plan .weekly-draft-hand{margin-top:0}
+  .weekly-print-sheet .weekly-briefs .weekly-card{font-size:9.6pt;line-height:1.32;padding:9pt 10pt}
+  .weekly-print-sheet .weekly-briefs .weekly-draft-hand{padding:5pt 7pt}
+  .weekly-print-sheet .weekly-briefs .weekly-draft-hand div{line-height:1.4}
+  .weekly-print-sheet .weekly-briefs .weekly-card h4{font-size:14pt}
   .weekly-kicker{font-size:8.2pt;letter-spacing:.09em}
   .weekly-print{display:none}.weekly-card,.weekly-story,.weekly-pulse-row,.weekly-schedule-row{break-inside:avoid}
   .weekly-cover{padding:19pt 26pt 14pt;break-inside:avoid}
@@ -1238,6 +1267,36 @@ function weeklyDraftHand(row, season) {
   return `<div class="weekly-draft-hand"><p class="weekly-kicker">${season} picks in hand</p>${lines}</div>`;
 }
 
+function weeklyOffseason(issue, h) {
+  const rows = issue.offseason || [];
+  if (!rows.length) return '';
+  const season = issue.draft_board?.season;
+  const section = (kind, label, headline, content) =>
+    `<section class="weekly-section weekly-offseason ${kind}" data-weekly-section="${headline}"><p class="weekly-kicker">${label}</p><h3>${headline}</h3><div class="weekly-recap-list">${content}</div></section>`;
+  if (!rows.some(row=>row.analysis)) {
+    return section('', 'For the teams out of the bracket','Next on the clock', rows.map(row=>
+      `<article class="weekly-card"><h4>${h(row.team)}${row.newly_out?' <span class="weekly-posture" data-out="true">Just eliminated</span>':''}</h4><p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${weeklyDraftHand(row,season)}</article>`
+    ).join(''));
+  }
+  const parts = [];
+  const features = rows.filter(r=>r.newly_out), briefs = rows.filter(r=>!r.newly_out);
+  for(let i=0;i<features.length;i+=2){
+    const cards=features.slice(i,i+2).map(row=>{
+      const splits = row.records ? `<div class="weekly-splits">${['Regular season','vs. semifinalists','vs. rest of league'].map((label,j)=>
+        `<div><b>${h(row.records[j])}</b><span>${label}</span></div>`).join('')}</div>` : '';
+      return `<article class="weekly-card"><h4>${h(row.team)}</h4><p class="weekly-kicker">${h(row.note)}</p>
+        ${splits}<p>${h(row.analysis)}</p><div class="weekly-exit-plan"><p>${h(row.question)}</p>${weeklyDraftHand(row,season)}</div></article>`;
+    }).join('');
+    parts.push(section('weekly-exits',`Eliminated in Week ${issue.recap_week}`,'Next on the clock',cards));
+  }
+  for(let i=0;i<briefs.length;i+=6){
+    const cards=briefs.slice(i,i+6).map(row=>`<article class="weekly-card"><h4>${h(row.team)}</h4>
+      <p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${weeklyDraftHand(row,season)}</article>`).join('');
+    parts.push(section('weekly-briefs','Next on the clock · Around the league','Offseason notebook',cards));
+  }
+  return parts.join('');
+}
+
 function weeklyPlayoffSide(issue, team) {
   const game = issue.recap.find(g=>g.a===team.id || g.b===team.id);
   const previous = game ? `Won by ${reportNum(Math.abs(game.a_points-game.b_points),2)}` : 'Bye';
@@ -1460,7 +1519,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const byes = (playoff?.byes || []).filter(id=>teams.has(id));
   const bracketCover = playoff ? `<div class="weekly-bracket-cover" aria-label="The playoff bracket">${issue.matchups.map(game=>`<span>${name(game.a)} vs ${name(game.b)}</span>`).join('')}${byes.map(id=>`<span>Bye · ${name(id)}</span>`).join('')}</div>` : '';
   const draft = playoff ? weeklyDraftBoard(issue.draft_board,h,playoff.draft_story) : '';
-  const offseason = playoff && issue.offseason?.length ? `<section class="weekly-section weekly-offseason" data-weekly-section="Next on the clock"><p class="weekly-kicker">For the teams out of the bracket</p><h3>Next on the clock</h3><div class="weekly-recap-list">${issue.offseason.map(row=>`<article class="weekly-card"><h4>${h(row.team)}${row.newly_out?' <span class="weekly-posture" data-out="true">Just eliminated</span>':''}</h4><p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${weeklyDraftHand(row,issue.draft_board?.season)}</article>`).join('')}</div></section>` : '';
+  const offseason = playoff ? weeklyOffseason(issue,h) : '';
   const cover = `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}" data-weekly-ranking-phase="${h(issue.ranking_phase || "")}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff||playoffOnly?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${playoff?.editorial?.deck?`<p class="weekly-cover-deck">${h(playoff.editorial.deck)}</p>`:''}${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>`;
   const recapSection = `<section class="weekly-section weekly-game-recap" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':playoffOnly?'Playoff recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||(playoffOnly?'<p>Verified playoff results are unavailable.</p>':'<p>A complete final-score slate is unavailable.</p>')}</div>${afterRound?weeklyTitleRace(issue,teams):''}</section>`;
   const hardwareSection = hardware?`<section class="weekly-section" data-weekly-section="The Weekly Hardware"><p class="weekly-kicker">From the scorebook</p><h3>The Weekly Hardware</h3><div class="weekly-recap-list weekly-hardware">${hardware}</div></section>`:'';

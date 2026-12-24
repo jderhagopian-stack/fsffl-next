@@ -74,7 +74,16 @@ for(const [name,engine,profile] of [
         assert.equal(await page.locator('.weekly-path-scores .weekly-bracket-winner').count(),
           issue.playoff.rounds.flatMap(round=>round.games).filter(g=>g.winner).length);
         assert.equal(await page.locator('.weekly-offseason .weekly-card').count(),issue.offseason.length);
-        assert.ok(issue.offseason.length<=4);
+        if (issue.playoff.round_label==='Semifinals') {
+          assert.deepEqual(issue.offseason.map(r=>r.team_id).sort(),[...issue.playoff.eliminated].sort());
+          const names=async selector=>page.locator(selector+' .weekly-card h4').allTextContents();
+          assert.deepEqual(await names('.weekly-exits'),issue.offseason.filter(r=>r.newly_out).map(r=>r.team));
+          assert.deepEqual(await names('.weekly-briefs'),issue.offseason.filter(r=>!r.newly_out).map(r=>r.team));
+          assert.equal(await page.locator('.weekly-exits .weekly-splits').count(),issue.offseason.filter(r=>r.records).length);
+          assert.deepEqual(sections.slice(-2),['Next on the clock','Offseason notebook']);
+        } else {
+          assert.ok(issue.offseason.length<=4);
+        }
         const unprojected=issue.matchups.filter(g=>!g.a_scoring||!g.b_scoring);
         assert.equal(await page.locator('.weekly-form-card').count(),unprojected.length);
         assert.equal(await page.locator('.weekly-title-key b').count(),
@@ -131,6 +140,11 @@ for(const [name,engine,profile] of [
         Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390){
+        if (issue.playoff.round_label==='Semifinals' && playoffOnly) {
+          for(const kind of ['exits','briefs']) {
+            await page.locator('.weekly-'+kind).screenshot({path:out+'/'+name+'-'+kind+'.png'});
+          }
+        }
         if (playoffOnly) {
           await page.locator('[data-weekly-section="The bracket"]').screenshot({path:out+'/'+name+'-bracket.png'});
         }
