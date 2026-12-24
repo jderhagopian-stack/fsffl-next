@@ -1,5 +1,14 @@
 # Playoff Weekly | Dec 15 implementation
 
+## December 24 · Elimination and the road to the title
+
+Owner feedback on the first semifinal proof called for playoff-specific analysis in both the recap and preview. [Draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) continues on `jderhagopian-stack/fsffl-next` branch `fix/weekly-playoff-desk`, implementation `bf62b76b2687900d4c7023534983b82f56c4c026`. Main and the private beta remain on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`.
+
+- Compare the two verified knockout games, including a losing score that beat the other winner. Use the actual path to the final, the previous meeting, and how often a team off a bye topped its opponent’s playoff score. A comparison across regular-season weeks is descriptive. It supplies no probability for the next matchup.
+- When the qualified championship field has two opening-round winners and two bye teams, sum the two mutually exclusive championship outcomes for the advancing pair. Require a unique, nonprovisional leader for the favorite headline. Keep the league forecast and simulation unchanged.
+- Connect the teams already out to the live bracket through verified first-round ownership. Distinguish one pick on each side of the bracket from both picks in the same game. Keep unassigned positions open.
+- 93 focused tests passed. Replayed the retained private semifinal publication locally and verified identical teams, scores, matchups, bracket, championship odds and three-round draft board. Chromium at 320, 390 and 430 CSS pixels passed. Inspected the five-page export at native dimensions. Private files remain outside GitHub. No refresh or deployment. Owner review precedes the stable-head release gate.
+
 ## December 24 · Semifinal issue
 
 `jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `63f36c3c0545c7ff8c3a9434ceac93bc25c6c6be`. Base and verified live release are #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`.
