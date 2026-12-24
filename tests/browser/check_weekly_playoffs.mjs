@@ -59,6 +59,26 @@ for(const [name,engine,profile] of [
       if (playoffOnly) {
         const sections=await page.locator('.weekly-edition > section').evaluateAll(rows=>rows.map(row=>row.dataset.weeklySection));
         assert.deepEqual(sections.slice(0,2),['The recap','The bracket']);
+        assert.equal(await page.locator('.weekly-hardware .weekly-run').count(),issue.recap.length);
+        assert.equal(await page.locator('.weekly-path-scores .weekly-bracket-winner').count(),
+          issue.playoff.rounds.flatMap(round=>round.games).filter(g=>g.winner).length);
+        assert.equal(await page.locator('.weekly-offseason .weekly-card').count(),issue.offseason.length);
+        assert.ok(issue.offseason.length<=4);
+        const unprojected=issue.matchups.filter(g=>!g.a_scoring||!g.b_scoring);
+        assert.equal(await page.locator('.weekly-form-card').count(),unprojected.length);
+        assert.equal(await page.locator('.weekly-title-key b').count(),
+          issue.playoff.title_race ? issue.matchups.length*2 : 0);
+        if (unprojected.length) {
+          assert.doesNotMatch(await page.locator('.weekly-form-card').first().innerText(), /On the schedule|chip away|—/i);
+          assert.equal(await page.locator('.weekly-form-card .weekly-week-strip').count(),
+            issue.missing_weeks.length?0:unprojected.length);
+        }
+        if (issue.league === 'Playoff Weekly | Sample league' && issue.preview_week) {
+          assert.equal(await page.locator('.weekly-title-key b').count(),issue.matchups.length*2);
+          assert.equal(await page.locator('.weekly-draft-hand').count(),issue.offseason.length);
+          assert.equal(await page.locator('.weekly-postseason-matchups .weekly-distribution img').count(),
+            issue.matchups.length-unprojected.length);
+        }
         assert.equal(await page.locator('.weekly-order, .weekly-profile, .weekly-movement, .weekly-landscape').count(),0);
         assert.doesNotMatch(await page.locator('.weekly-edition').innerText(),/power rankings|power points|Power \/ 100|#\d+ ·/i);
       } else {
@@ -89,6 +109,9 @@ for(const [name,engine,profile] of [
         Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390){
+        if (playoffOnly) {
+          await page.locator('[data-weekly-section="The bracket"]').screenshot({path:out+'/'+name+'-bracket.png'});
+        }
         await page.locator('.weekly-draft').screenshot({path:out+'/'+name+'-draft-board.png'});
         await page.getByRole('button',{name:'Save PDF'}).click();
         const link=page.getByRole('link',{name:'Open PDF'});

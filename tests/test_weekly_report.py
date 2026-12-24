@@ -495,6 +495,63 @@ def test_weekly_draft_board_trusts_verified_slot_but_keeps_three_independent_hol
     assert first(partial)["slot"] is None
 
 
+def test_playoff_title_odds_are_independent_of_weekly_lineup_scenarios():
+    from tests.test_postseason_continuity import saved_state, rounds, run
+    state = saved_state(15, rounds())
+    result = run(state)
+    context = SimpleNamespace(league_state_id=state.state_id,
+                              warnings=[SimpleNamespace(code="postseason_bench_coverage")])
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=context), scenario_preparation=None,
+                          simulation_result=result)
+    issue = build_weekly_report(state, sim)
+    assert issue["playoff"]["title_race"] == {"simulations": 128, "provisional": False}
+    assert {t["id"]: t["title_odds"] for t in issue["teams"]} == {
+        row.team_id: row.championship_probability for row in result.outcomes}
+    assert all(g["a_win_estimate"] is None and g["a_scoring"] is None for g in issue["matchups"])
+    assert all(t["rank"] is None for t in issue["teams"])
+    context.warnings = [SimpleNamespace(code="provisional_bench_coverage")]
+    assert build_weekly_report(state, sim)["playoff"]["title_race"]["provisional"]
+    context.league_state_id = "stale"
+    assert build_weekly_report(state, sim)["playoff"]["title_race"] is None
+    context.league_state_id = state.state_id
+    rows = result.outcomes
+    bad_sets = [rows[:-1], rows + rows[:1]]
+    for change in (
+        {"championship_probability": None}, {"championship_probability": .876},
+        {"championship_unavailability_reason": "missing"}, {"simulation_count": 127},
+    ):
+        bad_sets.append((rows[0].model_copy(update=change), *rows[1:]))
+    for bad in bad_sets:
+        sim.simulation_result = result.model_copy(update={"outcomes": bad})
+        assert build_weekly_report(state, sim)["playoff"]["title_race"] is None
+    # An eliminated team must never be included, even if the probabilities add up.
+    eliminated = issue["playoff"]["eliminated"][0]
+    bad = tuple(row.model_copy(update={"championship_probability": float(row.team_id == eliminated)})
+                for row in rows)
+    sim.simulation_result = result.model_copy(update={"outcomes": bad})
+    assert build_weekly_report(state, sim)["playoff"]["title_race"] is None
+
+
+def test_playoff_meetings_follow_team_ids_and_only_complete_regular_season_history():
+    from tests.test_postseason_continuity import saved_state, rounds
+    state = saved_state(15, rounds())
+    ids = {int(t.team_id.split(":")[-1]): t.team_id for t in state.teams}
+    # Swap opponents in one regular-season week so the 5 vs 8 meeting is
+    # stored in the reverse order from its semifinal.
+    changes = {ids[6]: ids[8], ids[8]: ids[6]}
+    games = tuple(g.model_copy(update={"team_b_id": changes.get(g.team_b_id, g.team_b_id)})
+                  if g.week == 6 else g for g in state.matchups)
+    state = state.model_copy(update={"matchups": games})
+    issue = build_weekly_report(state, None, franchise_names={k: "Same name" for k in ids.values()})
+    first = next(g for g in issue["matchups"] if g["a"] == ids[8])
+    assert first["last_meeting"] == {"week": 6, "a_points": 106, "b_points": 105}
+    assert next(g for g in issue["matchups"] if g["a"] == ids[12])["last_meeting"] is None
+    assert issue["playoff"]["rounds"][0]["games"][0]["left_points"] == 135
+    assert issue["playoff"]["rounds"][1]["games"][0]["left_points"] is None
+    missing = state.model_copy(update={"matchups": tuple(g for g in games if g.week != 14)})
+    assert all("last_meeting" not in g for g in build_weekly_report(missing, None)["matchups"])
+
+
 def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final():
     from tests.test_postseason_continuity import saved_state, rounds
     state = saved_state(15, rounds())
@@ -504,7 +561,8 @@ def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final()
     assert all(r["newly_out"] for r in issue["offseason"][:2])
     assert "Club 5 by 2.00" in issue["offseason"][0]["note"]
     assert "upcoming" not in issue["offseason"][0]["note"]
-    assert issue["playoff"]["editorial"]["headline"] == "Club 5 moves on"
+    assert issue["playoff"]["editorial"]["headline"] == "Through by 2.00"
+    assert "Club 8 in the semifinals" in issue["playoff"]["editorial"]["deck"]
     assert len(issue["playoff"]["eliminated"]) == 8
     assert len(issue["playoff"]["knocked_out"]) == 2
     final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
@@ -562,6 +620,16 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     ]
     assert locked[0]["owners"] == [names[ids[i]] for i in (1, 3 if boundary == 14 else 8, 12)]
     assert len([r for r in board(state) if r["slot"] is None]) == 6
+    if boundary > 14:
+        stories = build_weekly_report(state, None, franchise_names=names)["offseason"]
+        assert 1 <= len(stories) <= 4
+        for story in stories:
+            assert story["picks"] == [
+                {"round": number, "slot": row["slot"]}
+                for number in (1, 2, 3) for row in board(state) if row["owners"][number-1] == story["team"]
+            ]
+        partial = state.model_copy(update={"pick_ownership": owners[:-1]})
+        assert all("picks" not in row for row in build_weekly_report(partial, None)["offseason"])
     not_closed = state.model_copy(update={"completed_through_week": 13})
     assert closing_max_pf_slots(not_closed, None) == {}
     tied = state.model_copy(update={"team_states": tuple(

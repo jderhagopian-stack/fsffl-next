@@ -1,6 +1,6 @@
 from fsffl.product.weekly_report import build_weekly_report
 from fsffl.state.models import DraftPick, PickOwnership
-from tests.test_postseason_continuity import saved_state, rounds
+from tests.test_postseason_continuity import saved_state, rounds, run
 import json
 import sys
 from math import sin
@@ -24,6 +24,11 @@ scoring=tuple(WeeklyTeamScoringDistribution(week=min(17, completed + 1),team_id=
 sim=SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=s.state_id)),
     scenario_preparation=SimpleNamespace(source_state_id=s.state_id,forward_weekly_scoring=scoring,lineups=()),
     simulation_result=SimpleNamespace(outcomes=()))
+if completed in (15, 16):
+    sim.simulation_result = run(s)
+    if completed == 15:
+        # Saved championship odds survive even when lineup scenarios are withheld.
+        sim.scenario_preparation = None
 issue = build_weekly_report(s,sim,franchise_names=names)
 from fsffl.product.weekly_edition_evidence import add_weekly_rank_movement
 from tests.test_weekly_edition_evidence import MemoryArchive
