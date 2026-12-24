@@ -1,3 +1,11 @@
+## December 24 · Approved Playoff Weekly standard
+
+The owner approved the six-page semifinal issue in [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) as the editorial standard. The [format and championship probability guidance](workstreams/WEEKLY_PLAYOFF_EDITION_20261215.md#approved-semifinal-standard) apply automatically at the verified semifinal stage. Approval covers the report. The private beta remains on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` pending release authorization.
+
+## December 24 · Playoff Weekly semifinal issue in draft
+
+Main and the existing private beta are on [#698](https://github.com/jderhagopian-stack/fsffl-next/pull/698) at `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`. A subsequent read-only publication check found matching simulation results. The championship odds are available independently of withheld lineup scenarios. [Draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) updates The Weekly. The private preview was exported locally. No refresh, merge or deployment. [Evidence and remaining checks](workstreams/WEEKLY_PLAYOFF_EDITION_20261215.md#december-24--semifinal-issue).
+
 ## December 23 · Playoff odds recovery live
 
 Main and the private beta serve [#697](https://github.com/jderhagopian-stack/fsffl-next/pull/697) at `892c8a70226878ecfe88a0385b1494cbadc48e47`, Render `dep-dcm59s9ksfps73cpnum0`. The saved edition predates the deploy. An owner refresh and signed-in confirmation remain outstanding. [Draft #698](https://github.com/jderhagopian-stack/fsffl-next/pull/698) adds a separate weekly lineup check for missing reserve projections. The new threshold awaits review. [Release receipt, evidence and gates](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-23--playoff-release-and-regular-season-reserve-coverage).

@@ -8,6 +8,11 @@ const root='src/fsffl/product/static/';
 const assets=await Promise.all(['reports.js','weekly_report.js','weekly_pdf.js','vendor/html2canvas-1.4.1.min.js'].map(name=>readFile(root+name,'utf8')));
 const issue=JSON.parse(await readFile(process.argv[2],'utf8'));
 const playoffOnly=issue.ranking_phase==='playoffs';
+// Capture the approved complete semifinal issue without keying it to a year or league.
+const fullSemifinal=playoffOnly && issue.playoff.round_label==='Semifinals'
+  && issue.teams.length===12 && issue.recap.length===2 && issue.draft_board?.rows.length===12;
+const semifinalPages=['The recap','The bracket','The Weekly Hardware','The draft board',
+  'Next on the clock','Offseason notebook'];
 const verifiedSlots=issue.draft_board.rows.filter(row=>Number.isInteger(row.slot)&&['official','settled'].includes(row.status)).length;
 const out=process.argv[3];
 await mkdir(out,{recursive:true});
@@ -58,7 +63,54 @@ for(const [name,engine,profile] of [
       assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
       if (playoffOnly) {
         const sections=await page.locator('.weekly-edition > section').evaluateAll(rows=>rows.map(row=>row.dataset.weeklySection));
+        if (fullSemifinal) {
+          assert.deepEqual(sections,semifinalPages);
+          assert.equal(await page.locator('.weekly-exits .weekly-card').count(),2);
+          assert.equal(await page.locator('.weekly-briefs .weekly-card').count(),6);
+          const losers=issue.recap.map(g=>g.a_points>g.b_points?g.b:g.a);
+          assert.deepEqual(issue.offseason.filter(r=>r.newly_out).map(r=>r.team_id).sort(),losers.sort());
+        }
         assert.deepEqual(sections.slice(0,2),['The recap','The bracket']);
+        assert.equal(await page.locator('.weekly-hardware .weekly-run').count(),issue.recap.length);
+        const recap=await page.locator('.weekly-game-recap').innerText();
+        assert.doesNotMatch(recap,/points (above|below) its regular-season average|chip away/i);
+        if (issue.playoff.champion) {
+          assert.match(recap,/wins the \d+ championship/);
+          assert.equal(await page.locator('.weekly-title-race').count(),0);
+        }
+        if (issue.playoff.round_label==='Semifinals') {
+          assert.match(await page.locator('.weekly-stakes').innerText(),/meet in Week \d+ for the championship/);
+        }
+        assert.equal(await page.locator('.weekly-last-meeting').count(),
+          issue.matchups.filter(g=>g.last_meeting).length);
+        assert.equal(await page.locator('.weekly-path-scores .weekly-bracket-winner').count(),
+          issue.playoff.rounds.flatMap(round=>round.games).filter(g=>g.winner).length);
+        assert.equal(await page.locator('.weekly-offseason .weekly-card').count(),issue.offseason.length);
+        if (issue.playoff.round_label==='Semifinals') {
+          assert.deepEqual(issue.offseason.map(r=>r.team_id).sort(),[...issue.playoff.eliminated].sort());
+          const names=async selector=>page.locator(selector+' .weekly-card h4').allTextContents();
+          assert.deepEqual(await names('.weekly-exits'),issue.offseason.filter(r=>r.newly_out).map(r=>r.team));
+          assert.deepEqual(await names('.weekly-briefs'),issue.offseason.filter(r=>!r.newly_out).map(r=>r.team));
+          assert.equal(await page.locator('.weekly-exits .weekly-splits').count(),issue.offseason.filter(r=>r.records).length);
+          assert.deepEqual(sections.slice(-2),['Next on the clock','Offseason notebook']);
+        } else {
+          assert.ok(issue.offseason.length<=4);
+        }
+        const unprojected=issue.matchups.filter(g=>!g.a_scoring||!g.b_scoring);
+        assert.equal(await page.locator('.weekly-form-card').count(),unprojected.length);
+        assert.equal(await page.locator('.weekly-title-key b').count(),
+          issue.playoff.title_race ? issue.matchups.length*2 : 0);
+        if (unprojected.length) {
+          assert.doesNotMatch(await page.locator('.weekly-form-card').first().innerText(), /On the schedule|chip away|—/i);
+          assert.equal(await page.locator('.weekly-form-card .weekly-week-strip').count(),
+            issue.missing_weeks.length?0:unprojected.length);
+        }
+        if (issue.league === 'Playoff Weekly | Sample league' && issue.preview_week) {
+          assert.equal(await page.locator('.weekly-title-key b').count(),issue.matchups.length*2);
+          assert.equal(await page.locator('.weekly-draft-hand').count(),issue.offseason.length);
+          assert.equal(await page.locator('.weekly-postseason-matchups .weekly-distribution img').count(),
+            issue.matchups.length-unprojected.length);
+        }
         assert.equal(await page.locator('.weekly-order, .weekly-profile, .weekly-movement, .weekly-landscape').count(),0);
         assert.doesNotMatch(await page.locator('.weekly-edition').innerText(),/power rankings|power points|Power \/ 100|#\d+ ·/i);
       } else {
@@ -71,6 +123,17 @@ for(const [name,engine,profile] of [
       assert.equal(await grid.count(),36);
       assert.equal(await page.locator('.weekly-draft-wide td:visible').count(),0);
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]:visible').count(),verifiedSlots*3);
+      if (issue.league === 'Playoff Weekly | Sample league') {
+        assert.equal(verifiedSlots,({14:6,15:8,16:10,17:12})[issue.recap_week]);
+      }
+      for (const row of issue.draft_board.rows.filter(r=>[7,8].includes(r.slot))) {
+        for (const [round,owner] of row.owners.entries()) {
+          const mark=(round+1)+'.0'+row.slot;
+          const cell=page.locator('.weekly-draft-mobile td:visible').filter({hasText:mark});
+          assert.equal(await cell.count(),1);
+          assert.equal(await cell.locator('strong').textContent(),owner);
+        }
+      }
       assert.equal(await page.locator('.weekly-draft-mobile table[data-locked=false] [data-pick-slot]').count(),0);
       assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),playoffOnly?0:12);
       if (!playoffOnly && issue.league === "Playoff Weekly | Sample league") {
@@ -89,11 +152,22 @@ for(const [name,engine,profile] of [
         Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(width===390){
+        if (issue.playoff.round_label==='Semifinals' && playoffOnly) {
+          for(const kind of ['exits','briefs']) {
+            await page.locator('.weekly-'+kind).screenshot({path:out+'/'+name+'-'+kind+'.png'});
+          }
+        }
+        if (playoffOnly) {
+          await page.locator('[data-weekly-section="The bracket"]').screenshot({path:out+'/'+name+'-bracket.png'});
+        }
         await page.locator('.weekly-draft').screenshot({path:out+'/'+name+'-draft-board.png'});
         await page.getByRole('button',{name:'Save PDF'}).click();
         const link=page.getByRole('link',{name:'Open PDF'});
         await link.waitFor({timeout:90000});
         const blocks=await page.locator('.weekly-edition > section').count(); // cover shares page one
+        if (fullSemifinal) {
+          assert.deepEqual(await page.evaluate(()=>window.exportedWeekly.map(x=>x.heading)),semifinalPages);
+        }
         const draft=(await page.evaluate(()=>window.exportedWeekly)).filter(row=>row.heading==='The draft board');
         assert.deepEqual(draft.map(row=>row.draftCells),[36]);
         assert.ok(draft[0].height<=961,'three-round draft board fits at native print size: '+draft[0].height);

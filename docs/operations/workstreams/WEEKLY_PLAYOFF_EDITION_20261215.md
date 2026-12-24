@@ -1,4 +1,75 @@
 # Playoff Weekly | Dec 15 implementation
+
+## Approved semifinal standard
+
+On December 24 the owner accepted the expanded semifinal edition of [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699), `jderhagopian-stack/fsffl-next` branch `fix/weekly-playoff-desk`, reviewed head `1e7915a1450139df4acf0412a03b9a2b66f3b862`. This supersedes earlier semifinal layout experiments and the four-story limit for this round. Use the verified championship path to select the edition, independent of league name, season and week number. Preserve the other round formats.
+
+The complete 12-team issue with two opening games and three draft rounds follows this order on screen and in the fixed-page PDF.
+
+1. Lead with what the two winners earned. Give each game its own recap and show championship probabilities for the entire surviving field when verified.
+2. Show completed scores, the bracket and what the semifinalists face next. Keep prior meetings and descriptive scoring comparisons distinct from forecasts.
+3. Award Weekly Hardware with scoring context for both games. Power rankings end with the playoff opener.
+4. Carry the verified draft order through all three rounds. Identify the original team and each current holder. Leave unresolved picks unnumbered.
+5. Give each newly eliminated team a full feature in Next on the Clock. Connect the result to the season, record against the remaining field and draft decisions where supported.
+6. Cover every other eliminated franchise once in the Offseason Notebook, with a short timely observation and its verified draft holdings.
+
+Use the actual field size and available evidence. Never invent a matchup, projection, record or pick to fill space. Keep the approved private issue outside the repository. Use the controlled fixture for regression checks.
+
+### Explaining championship probability
+
+The Weekly reads the championship share and trial count from the matching published simulation. Completed games stay final. To estimate each remaining team's score, NEXT spreads player projections across the games they can still play and selects the highest projected legal lineup each week. Historical scoring swings by position let each team's score vary from one simulated game to the next. Winners advance along the actual bracket. Divide the number of times a team wins the final by the total number of simulated brackets. A title requires winning every remaining round.
+
+Use the edition's trial count and unrounded results in examples. Never infer exact win counts from rounded display percentages. Preserve any provisional warning. An unavailable weekly matchup chart does not invalidate a separately verified title distribution. The report reader never reruns the simulation.
+
+Trace through `team_utility/scoring.py` (weekly lineup), `forecast/weekly_volatility.py` (scoring swings), `team_utility/simulation.py` (official path, champion count and share) and `product/weekly_report.py` (publication and field checks). The owner approved the format. Merge and private-beta deployment remain separate release steps.
+
+The standard adds documentation and a browser regression for the section order on screen and in the exported pages, plus the two exits and six briefs. All 144 focused tests passed. Local Chromium passed the controlled and retained semifinal issues at 320, 390 and 430 CSS pixels. The private re-export matched the approved six-page PDF byte for byte. Verified that the unrounded published championship shares reconcile to one winner per trial. The league explainer is a separate private handout. No league identities, odds or private artifacts belong in the repository.
+
+## December 24 · Full semifinal offseason coverage
+
+Owner direction supersedes the four-story cap for the semifinal issue. Feature both opening-round exits and give each of the six teams outside the original playoff field a shorter update. Retain the opener and championship editions' existing coverage. Use the same retained league publication for a revised private PDF. No release authorization.
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `7a999f7636509eb3d21cbf446bf25dde7be2610b`. The main and live #698 release remains `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`.
+
+- Page 5 features both exits, including regular-season records against the semifinal field and other opponents. Compare rematches by team ID, suppress season claims on incomplete schedules and keep pick numbers bound to verified positions. Page 6 covers each other eliminated team, including transferred picks, draft ties to the field and each round’s holdings when complete.
+- 144 focused tests passed. Local Chromium exercised 320, 390 and 430 CSS pixels and exported 9 / 6 / 5 / 5 native pages across the four fixtures. The retained private replay changed only the offseason payload. Pages 1–4 matched the prior renders pixel for pixel. Verified all eight franchises once, matched their three-round holdings to the board, and inspected the PDF at six 480 × 720 pt pages with one 1280 × 1920 image per page.
+- Updated the private Cloud reader on the configured port. The mobile jump to page 5 and the matching PDF worked locally. No physical iPhone, owner sign-in or hosted beta check of this draft. All private inputs and exports remain outside GitHub. Hold for owner review before promotion. No refresh or deployment.
+
+Exact [draft head](https://github.com/jderhagopian-stack/fsffl-next/commit/1e7915a1450139df4acf0412a03b9a2b66f3b862) `1e7915a1450139df4acf0412a03b9a2b66f3b862` passed [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880312), [pagination](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880313), [fixed export](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880405), [Live Forecast trace](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880600) and [PR164 regressions](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880356). The controlled issues passed Chromium and iPhone-sized WebKit export. [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51500880285) skipped on the draft. Next action is owner review of the expanded issue.
+
+## December 24 · Two semifinal paths and the next two draft slots
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `e8eeb118d719e1292077b1afd52fb2c994adced0`. Base and verified live release remain #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` on Render deploy `dep-dcm5pngm7kps73cocbmg`.
+
+- The cover names the semifinal stakes. Recaps lead with a win over a better regular-season record when supported. Each recap names only the two teams in that game. A margin stays in the context of its result.
+- The Weekly board previously stopped at the non-playoff Max PF group. A saved elimination policy, confirmed round carry, verified results and a complete regular season now let the observed-order reader apply the existing record, head-to-head and points-for ordering within each completed round. Unresolved ties, conflicting slots and unsupported rules cannot supply a numbered lock. Each round keeps the holder of that specific pick. The offseason cards use the same positions. No change to simulation, valuation, Trade Center, persistence or provider reads.
+- 141 focused tests passed. Controlled issues advance from six to eight to ten to twelve positions. Local replay of the retained semifinal publication confirmed the six previous slots, two new locks across all three rounds and 36 unchanged holders. Verified unchanged scores, bracket, championship odds and matchups. Chromium passed at 320, 390 and 430 CSS pixels. Inspected all five 480 × 720 pt PDF pages with one 1280 × 1920 image each. Private evidence stays outside GitHub.
+- Hold for owner review before the stable-head gate. No hosted preview, physical iPhone test, refresh, merge or deployment.
+
+Exact [draft head](https://github.com/jderhagopian-stack/fsffl-next/commit/87626edac2e490ae95ccdc4fec432454e37605d9) `87626edac2e490ae95ccdc4fec432454e37605d9` passed [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344595), [pagination](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344519), [fixed export](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344507), [Live Forecast trace](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344553) and [PR164 regressions](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344537). Chromium and iPhone-sized WebKit exported the four controlled playoff issues. The retained private replay used Chromium only. [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51497344623) skipped on the draft. Review remains pending.
+
+## December 24 · Elimination and the road to the title
+
+Owner feedback on the first semifinal proof called for playoff-specific analysis in both the recap and preview. [Draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) continues on `jderhagopian-stack/fsffl-next` branch `fix/weekly-playoff-desk`, implementation `bf62b76b2687900d4c7023534983b82f56c4c026`. Main and the private beta remain on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`.
+
+- Compare the two verified knockout games, including a losing score that beat the other winner. Use the actual path to the final, the previous meeting, and how often a team off a bye topped its opponent’s playoff score. A comparison across regular-season weeks is descriptive. It supplies no probability for the next matchup.
+- When the qualified championship field has two opening-round winners and two bye teams, sum the two mutually exclusive championship outcomes for the advancing pair. Require a unique, nonprovisional leader for the favorite headline. Keep the league forecast and simulation unchanged.
+- Connect the teams already out to the live bracket through verified first-round ownership. Distinguish one pick on each side of the bracket from both picks in the same game. Keep unassigned positions open.
+- 93 focused tests passed. Replayed the retained private semifinal publication locally and verified identical teams, scores, matchups, bracket, championship odds and three-round draft board. Chromium at 320, 390 and 430 CSS pixels passed. Inspected the five-page export at native dimensions. Private files remain outside GitHub. No refresh or deployment. Owner review precedes the stable-head release gate.
+
+Draft head `0a68d602d7df3252e50037405118304f79947055` passed [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490748870), [native pagination](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490749036), [fixed PDF export](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490748877), Live Forecast corrective trace and PR164 focused corrective regression. Chromium and iPhone-sized WebKit exercised synthetic playoff issues. The retained private proof used Chromium. No physical iPhone or signed-in hosted test. Stable full suite skipped on the draft. Hold for owner review.
+
+## December 24 · Semifinal issue
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `63f36c3c0545c7ff8c3a9434ceac93bc25c6c6be`. Base and verified live release are #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`.
+
+- Read-only replay matched the current saved publication, State and simulation. The weekly lineup comparisons were withheld while championship probabilities remained available. The previous issue still labeled empty previews as forecasts. Use the existing championship probabilities for the complete surviving field only, separately from the single-game scoring distributions. Suppress inconsistent or stale evidence. Retain the bench warning for provisional odds.
+- Lead with the closest verified result. Include the scored path, last regular-season meeting by team ID, same-week scoring comparisons, playoff scoring charts and picks in hand for the offseason stories. The opener retains the final power ranking. Later issues retain the four-story cap. No changes to scoring, draft order, rankings, simulation, provider reads or persistence.
+- 91 focused Weekly, bracket and bench coverage tests passed. Synthetic opener through final review exported 9 / 5 / 5 / 5 native pages in Chromium. Regular-season native print pagination passed at both heights with Playwright loading synthetic HTML in memory because local file navigation was blocked.
+- The private saved semifinal issue passed mobile widths 320, 390 and 430 in Chromium. Inspected all five exported pages, each 480 × 720 pt with one 1280 × 1920 image. Verified retained team labels against the opener, each round's holder against State and all locked positions against the prior board. No private data or files in GitHub.
+- Next step is owner review. Signed-in hosted verification, physical iPhone and the stable-head gate remain open. No live refresh, merge or deployment for this change.
+
+## Original implementation
 Base: da400677e22d3d700bfda938375180b0623821da (main when work started). User approved building the postseason issue, not promoting it. The confirmed FSFFL-only rule is that an original franchise’s settled slot applies across all three rounds, even if each pick has a different owner. This change reads the existing published State, verified bracket, and exact-State Simulation; it does not refresh, alter forecasts, or change valuation or infrastructure.
 
 - Playoff recap and preview use the validated championship path; the all-team ranking history still uses complete regular-season slates. When the saved exact-State playoff scoring panel is comparable across all teams, use the existing power index and compatible rank movement. Otherwise a labeled results index normalizes the three observed components for all teams and does not claim movement versus a different basis.
