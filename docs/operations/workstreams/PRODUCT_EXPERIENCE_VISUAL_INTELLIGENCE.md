@@ -1,5 +1,14 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 24 · Dated trade details live
+
+The owner approved [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) for release after checks. In `jderhagopian-stack/fsffl-next`, branch `ux/trade-pair-receipts` was tested at `8d76d2cdcd05303bf3251e7dbf10cf9a40f69ea2`. The merged main commit `a41893a42c9c2e189be1ac221d2c468946c2f3eb` has the same tree as the tested head, `2861ca012ed1c19ea9e9efc76470ceb7b2ab0553`.
+
+- The [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51617636149/job/159545269321) verified the PR head before and after testing. 3,945 passed, 20 skipped, 1 warning in 526.93 seconds. The skipped draft run was excluded. [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51608139371), Home North Star, PR164 and Live Forecast workflows succeeded. Live database diagnostics were skipped. No unresolved review threads remained.
+- Render [deployment](https://dashboard.render.com/web/srv-dae6k7vqj5pc73af7bt0/deploys/dep-dcmk0mavcj2c739offgg) of the merge went live on `fsffl-next-private-beta` at 2026-12-24 15:56:24 UTC. Rollback is #700 at `d994917fe3a46615f5f79ed543e300a7a1847aa0`, deployment `dep-dcmige0ae00c73dgu7g0`.
+- Health returned 200 and startup restored Forecast, Simulation and Value without a refresh. Both previous and current URLs served the release bytes for the three changed scripts and styles. Local Chromium replay with the deployed assets matched all 16 approved captures across League Atlas and Analytics Studio, both owner perspectives and 320, 390, 430 and 1280 px. Dated asset details remained visible without overflow.
+- The hosted app required sign-in (401). Authenticated hosted navigation and physical iPhone Safari remain unverified. Release is complete. No further production action is pending.
+
 ## December 24 · Dated trade details by partner
 
 The owner requested the exchange itself as soon as a pair opens. The follow-up branch `ux/trade-pair-receipts` in `jderhagopian-stack/fsffl-next` starts from [#700](https://github.com/jderhagopian-stack/fsffl-next/pull/700), verified main and private beta `d994917fe3a46615f5f79ed543e300a7a1847aa0` on Render `dep-dcmige0ae00c73dgu7g0`. Implementation `b483c648f4df0133f7bcfd895877ddfa50eb02dc` is for review only.

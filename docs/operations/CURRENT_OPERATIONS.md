@@ -1,3 +1,7 @@
+## December 24 · Dated trade details live
+
+[#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) is live on the existing private beta at `a41893a42c9c2e189be1ac221d2c468946c2f3eb` via Render `dep-dcmk0mavcj2c739offgg`. Opening a partner in League Atlas or Analytics Studio shows dated trades from the selected owner's perspective. See [checks and rollback](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-24--dated-trade-details-live).
+
 ## December 24 · Trading Ecosystem release candidate
 
 The owner approved the [new trade map](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-24--trading-ecosystem-release-candidate) and authorized release to the existing private beta after checks. Verified main and Render both serve [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) at `8cfac464f364694217dadbf1db28b1fda1246b5e`, deploy `dep-dcmaiegae00c73co55qg`. This supersedes the earlier Weekly release hold. Keep the current publication and the existing infrastructure.
