@@ -1,4 +1,16 @@
 # Playoff Weekly | Dec 15 implementation
+
+## December 24 · Semifinal issue
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `63f36c3c0545c7ff8c3a9434ceac93bc25c6c6be`. Base and verified live release are #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`.
+
+- Read-only replay matched the current saved publication, State and simulation. The weekly lineup comparisons were withheld while championship probabilities remained available. The previous issue still labeled empty previews as forecasts. Use the existing championship probabilities for the complete surviving field only, separately from the single-game scoring distributions. Suppress inconsistent or stale evidence. Retain the bench warning for provisional odds.
+- Lead with the closest verified result. Include the scored path, last regular-season meeting by team ID, same-week scoring comparisons, playoff scoring charts and picks in hand for the offseason stories. The opener retains the final power ranking. Later issues retain the four-story cap. No changes to scoring, draft order, rankings, simulation, provider reads or persistence.
+- 91 focused Weekly, bracket and bench coverage tests passed. Synthetic opener through final review exported 9 / 5 / 5 / 5 native pages in Chromium. Regular-season native print pagination passed at both heights with Playwright loading synthetic HTML in memory because local file navigation was blocked.
+- The private saved semifinal issue passed mobile widths 320, 390 and 430 in Chromium. Inspected all five exported pages, each 480 × 720 pt with one 1280 × 1920 image. Verified retained team labels against the opener, each round's holder against State and all locked positions against the prior board. No private data or files in GitHub.
+- Next step is owner review. Signed-in hosted verification, physical iPhone and the stable-head gate remain open. No live refresh, merge or deployment for this change.
+
+## Original implementation
 Base: da400677e22d3d700bfda938375180b0623821da (main when work started). User approved building the postseason issue, not promoting it. The confirmed FSFFL-only rule is that an original franchise’s settled slot applies across all three rounds, even if each pick has a different owner. This change reads the existing published State, verified bracket, and exact-State Simulation; it does not refresh, alter forecasts, or change valuation or infrastructure.
 
 - Playoff recap and preview use the validated championship path; the all-team ranking history still uses complete regular-season slates. When the saved exact-State playoff scoring panel is comparable across all teams, use the existing power index and compatible rank movement. Otherwise a labeled results index normalizes the three observed components for all teams and does not claim movement versus a different basis.
