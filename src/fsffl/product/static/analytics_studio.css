@@ -79,7 +79,7 @@
 .studio-power .studio-selected th[scope=row]{border-inline-start:4px solid #087459}
 .studio-power details[open]{min-width:8rem}
 .studio-network a{cursor:pointer}
-.studio-network a:focus-visible :is(line,circle){stroke:#bb5300;stroke-width:4px}
+.studio-network a:focus-visible :is(.trade-connection,circle){stroke:#bb5300;stroke-width:4px}
 .studio .studio-timeline{display:flex;align-items:stretch;gap:8px;overflow-x:auto;padding:8px 0;border:0}
 .studio-timeline a{display:grid;min-width:7.5rem;padding:10px;color:#153e75;background:#e7eef7;border-inline-start:3px solid #087459;text-decoration:none}
 .studio-timeline time{font-weight:700}
@@ -121,14 +121,30 @@
 .studio .trade-atlas,.studio .champion-profile,.studio .rank-race,.studio .lineage-exhibit {margin:1rem 0;color:#15314c}
 .atlas-heading h3,.champion-profile h3,.lineage-exhibit h3,.rank-race h3 {margin:.2rem 0 .65rem;font:800 clamp(1.5rem,4vw,2.8rem)/1 var(--sport-display)}
 .atlas-controls {display:flex;gap:.5rem;flex-wrap:wrap}.atlas-controls label {min-width:0;max-width:100%}
-.atlas-spread {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.8rem;align-items:center;background:#ecf3f7;padding:.8rem;border-radius:8px}
-.partner-routes button {display:flex;text-align:left;align-items:center;justify-content:space-between;width:100%;gap:5px;margin:.3rem 0}.partner-routes b {white-space:nowrap;color:#08634c}
+.trade-atlas {container-type:inline-size;overflow-wrap:anywhere}
+.atlas-spread {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+@container (min-width:680px) {
+  .atlas-spread {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+}
+.trade-field {min-width:0;border:1px solid #ccdce4;background:#eef5f8;border-radius:14px;overflow:hidden}
+.trade-map-key,.trade-map-action {display:flex;align-items:center;justify-content:center;gap:.35rem .75rem;flex-wrap:wrap;padding:9px 5px;background:white;font:650 clamp(.68rem,3.65cqi,.8rem)/1.3 system-ui;color:#284765}
+.trade-atlas>h4 {margin:1.25rem 0 .5rem}
+.trade-map-key span {display:flex;align-items:center;gap:6px}
+.trade-map-key span:first-child:before {content:"";width:13px;height:13px;border-radius:50%;background:#112f52;box-shadow:-10px 3px 0 -3px #112f52;margin-left:8px}
+.trade-map-key span+span:before {content:"";width:21px;height:8px;background:linear-gradient(#7794ac 0 2px,transparent 2px 4px,#137d80 4px)}
+.trade-map-action {min-height:48px;padding:3px 8px;flex-wrap:nowrap}
+.studio .trade-map-action button {flex:none;min-height:40px;font-weight:750;border:0;color:#056750;padding:0 6px}
+.studio .partner-routes h4 {margin:.2rem 0 .5rem;font-size:1.25rem}
+.studio .partner-routes p {font-size:.9rem;line-height:1.4}
+.studio .partner-routes button {display:flex;text-align:left;align-items:center;justify-content:space-between;width:100%;gap:8px;margin:0;border:0;border-bottom:1px solid #d4e0e9;border-radius:0;font-size:.9rem;padding:10px 8px;line-height:1.35}
+.studio .partner-routes button b {white-space:nowrap;color:#056754}
+.studio .partner-routes button b:after {content:" \203A"}
 .lineage-scroll {overflow:auto;background:#eef5f4;border:1px solid #b6d1c7;border-radius:8px;scrollbar-color:#86a29b #e0eeea}.lineage-scroll svg {display:block;width:100%;min-width:525px;max-width:780px;height:auto;margin:auto}.lineage-scroll + .lineage-scroll {margin-top:.5rem}
 .flow-edges path {fill:none;stroke:#67988b;stroke-width:2}.flow-node rect {fill:white;stroke:#a3bdba}.flow-node text {fill:#506b73;font-size:10px}.flow-node .asset-name {font-weight:700;fill:#142f43;font-size:12px}.flow-node.deal rect {fill:#173754}.flow-node.tracked rect {fill:#086a51}.flow-node:is(.deal,.tracked) text {fill:white}.flow-node:hover rect,.flow-node:focus rect {stroke:#cc6908;stroke-width:3}
 .cohort-strips {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.cohort-strips article {display:grid;gap:.45rem;padding:.8rem;background:#102c48;color:white;border-radius:6px}.cohort-strips strong {font:750 1.7rem var(--sport-display)}.cohort-strips article>span {font-size:.72rem}
 .cohort-axis {position:relative;height:2px;background:#688095;margin:8px 5px}.cohort-axis i {position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#bbcede;border-radius:50%}.cohort-axis i.champion {z-index:1;background:#55e8ac;outline:2px solid #163c45;width:10px;height:10px}
 .rank-race svg {display:block;width:100%;max-width:620px;background:#f4f7fa}.rank-race text {font:10px system-ui;fill:#264157}
-@media(max-width:700px){.chart-workbench,.atlas-spread {grid-template-columns:1fr}.chart-workbench .studio-filter-grid {grid-template-columns:1fr 1fr}.archive-gallery {grid-template-columns:1fr 1fr}.studio .archive-cover {min-height:130px}.partner-routes {display:grid;grid-template-columns:1fr 1fr;gap:.25rem}.partner-routes h4 {grid-column:1/-1;margin:.2rem}.partner-routes button {display:grid;font-size:.8rem}}
+@media(max-width:700px){.chart-workbench {grid-template-columns:1fr}.chart-workbench .studio-filter-grid {grid-template-columns:1fr 1fr}.archive-gallery {grid-template-columns:1fr 1fr}.studio .archive-cover {min-height:130px}}
 .lineage-mobile {display:none}
 @media(max-width:620px){
  .lineage-scroll {display:none}.lineage-mobile {display:grid;gap:0;padding:.8rem .45rem;background:#edf5f2;border-radius:8px;text-align:center}
@@ -148,8 +164,11 @@
 .studio .builder-reset {min-height:30px;font-size:.8rem}
 .anatomy-canvas {display:grid;gap:.4rem}.anatomy-canvas label {justify-self:start;font-size:.75rem}.anatomy-canvas .studio-treemap>div[hidden] {display:none}.anatomy-canvas .studio-treemap>div.solo {width:100%!important}
 .fsffl-experience .studio .archive-cover strong,.fsffl-experience .studio .cohort-strips article strong,.fsffl-experience .studio .lineage-hub strong {color:white}
-.studio-network .franchise-map-name {font:700 10px system-ui;fill:#103854;paint-order:stroke;stroke:#ecf3f7;stroke-width:2px}
-.studio .trade-atlas .studio-network {width:100%;max-width:640px}
+.studio-network .franchise-map-name {font:750 12.5px system-ui;fill:#102f4c;paint-order:stroke;stroke:#eef5f8;stroke-width:4px;stroke-linejoin:round}
+.studio-network .trade-volume {font:800 14px system-ui;font-variant-numeric:tabular-nums}
+.studio-network a[aria-current=true] .franchise-map-name {fill:#006548}
+.studio-network a:hover .trade-connection {opacity:1;stroke:#007359}
+.studio .trade-atlas .studio-network {width:100%;height:auto;max-width:490px}
 .builder-palette {display:flex;align-items:end;gap:.65rem;padding:.55rem 0;margin:.5rem 0;border-block:1px solid var(--line)}
 .builder-palette label {flex:1;min-width:0;font-size:.75rem;margin:0}.builder-palette select {width:100%;min-height:36px}
 .studio .discovery-leads {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem;margin:.8rem 0 1.2rem}
