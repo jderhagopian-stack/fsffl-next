@@ -61,6 +61,37 @@ window.fsfflStudioHistory = (() => {
 
   const dealCount=n=>n+' '+(n===1?'deal':'deals');
 
+  const tradeDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+
+  function tradeAssets(items,esc){
+    if(!items.length)return '<li>None recorded</li>';
+    return items.map(item=>{
+      // The archive supplies the original franchise, year and round in this label.
+      const pick=/^(.+) · (\d{4}) Round (\d+)$/.exec(item);
+      if(!pick)return `<li>${esc(item)}</li>`;
+      const [,origin,year,round]=pick;
+      return `<li class="pair-pick" aria-label="${esc(item)}"><b>${year} R${round}</b> ${esc(origin)}</li>`;
+    }).join('');
+  }
+
+  // The open owner is the viewpoint even if the receipt lists that side second.
+  // Only collapse reciprocal terms. Multi-team deals have no implicit pairwise flow.
+  function pairReceipt(trade,owner,identity,esc){
+    const day=trade.completed.slice(0,10);
+    const date=new Date(day+'T00:00:00Z');
+    const sides=trade.sides;
+    const [a,b]=sides;
+    const same=(left,right)=>left.length===right.length&&
+      JSON.stringify([...left].sort())===JSON.stringify([...right].sort());
+    const reciprocal=sides.length===2&&same(a.outgoing,b.incoming)&&same(a.incoming,b.outgoing);
+    const terms=side=>`<dl><dt>Sent</dt><dd><ul>${tradeAssets(side.outgoing,esc)}</ul></dd>
+      <dt>Received</dt><dd><ul>${tradeAssets(side.incoming,esc)}</ul></dd></dl>`;
+    const exchange=reciprocal?terms(identity(a)===owner?a:b):
+      sides.map(side=>`<strong>${esc(side.franchise)}</strong>${terms(side)}`).join('');
+    return `<li class="pair-receipt"><time datetime="${esc(day)}">${Number.isFinite(date.getTime())?tradeDate.format(date):esc(day)}</time>
+      ${sides.length>2?`<small>${sides.length}-team trade</small>`:''}${exchange}</li>`;
+  }
+
   // Use two short lines before abbreviating. The accessible name is always complete.
   function mapCaption(name,esc){
     const plain=name.trim().replace(/^the\s+/i,'').replace(/[^\p{Letter}\p{Number}]+$/u,'')||name;
@@ -115,7 +146,7 @@ window.fsfflStudioHistory = (() => {
       const active=link=>link.a===highlighted||link.b===highlighted;
       const partners=selected?links.filter(active):links;
       links.forEach((l,i)=>{l.index=i+1;});
-      const target=l=>'studio-deals-'+nodes.get(l.a).index+'-'+l.index;
+      const target=(l,owner=active(l)?highlighted:l.a)=>'studio-deals-'+nodes.get(owner).index+'-'+l.index;
       // Paint the strongest and selected relationships last so they remain tappable.
       const lines=links.slice().reverse().sort((a,b)=>Number(active(a))-Number(active(b))).map(link=>{
         const a=nodes.get(link.a),b=nodes.get(link.b);
@@ -169,8 +200,16 @@ window.fsfflStudioHistory = (() => {
         <p>${visible.size} of ${new Set(payload.trades.map(t=>t.id)).size} completed trades · Select a pair for its receipts.</p></div>`+
         [...nodes].map(([owner,n])=>{
           const adjacent=links.filter(l=>l.a===owner||l.b===owner);
-          return '<details id="studio-partner-'+n.index+'"><summary>'+esc(n.name)+' · '+dealCount(n.deals.size)+' · '+adjacent.length+(adjacent.length===1?' partner':' partners')+'</summary>'+
-            (adjacent.map(l=>'<details id="studio-deals-'+n.index+'-'+l.index+'"><summary>'+esc(l.label)+' · '+dealCount(l.trades.size)+'</summary>'+[...l.trades.values()].map(receipt).join('')+'</details>').join('')||'<p>No verified pair.</p>')+'</details>';
+          const pairs=adjacent.map(link=>{
+            const partner=nodes.get(link.a===owner?link.b:link.a);
+            const receipts=[...link.trades.values()].map(t=>pairReceipt(t,owner,identity,esc)).join('');
+            return `<details class="trade-pair" id="${target(link,owner)}">
+              <summary><span>With ${esc(partner.name)}</span><small>${dealCount(link.trades.size)}</small></summary>
+              <ol>${receipts}</ol></details>`;
+          }).join('');
+          return `<details class="trade-owner" id="studio-partner-${n.index}">
+            <summary><span>${esc(n.name)}</span><small>${dealCount(n.deals.size)} · ${adjacent.length} ${adjacent.length===1?'partner':'partners'}</small></summary>
+            ${pairs||'<p>No verified pair.</p>'}</details>`;
         }).join('')+(payload.participants?'':'<p>This archive lists owners appearing on verified receipts.</p>');
     }
     if(id==='genealogy') {

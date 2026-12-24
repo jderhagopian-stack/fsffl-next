@@ -1,5 +1,13 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 24 · Dated trade details by partner
+
+The owner requested the exchange itself as soon as a pair opens. The follow-up branch `ux/trade-pair-receipts` in `jderhagopian-stack/fsffl-next` starts from [#700](https://github.com/jderhagopian-stack/fsffl-next/pull/700), verified main and private beta `d994917fe3a46615f5f79ed543e300a7a1847aa0` on Render `dep-dcmige0ae00c73dgu7g0`. Implementation `b483c648f4df0133f7bcfd895877ddfa50eb02dc` is for review only.
+
+- In League Atlas and Analytics Studio, opening the partner shows each date and the selected owner's sent and received assets without another disclosure. Both map links and partner buttons honor the selected perspective. Pick badges preserve the recorded origin, year and round. The reader retains every side of multi-team and nonreciprocal receipts. The separate Asset Genealogy reader keeps its existing disclosure.
+- 187 focused tests and both script syntax checks passed. Private Chromium replay checked each recorded date and asset from both perspectives, map and list access, monthly filtering, franchise grouping and a multi-team receipt. Both readers passed 320, 390, 430 and 1280 CSS pixels without horizontal overflow or clipping in the observed views. Saved evidence and previews remain outside git.
+- No additional API calls, data writes, model changes or live refresh. Signed-in hosted verification and physical Safari remain untested. Release requires separate authorization and the normal stable gate.
+
 ## December 24 · Trading Ecosystem release candidate
 
 Owner feedback called for visibly different trade frequencies and better use of the phone screen. The local preview on `jderhagopian-stack/fsffl-next` branch `ux/trading-ecosystem-map`, implementation `6934d050f33357237cfde810382172a2d689b531`, starts at verified main and live #699 `8cfac464f364694217dadbf1db28b1fda1246b5e` (Render `dep-dcmaiegae00c73co55qg`).

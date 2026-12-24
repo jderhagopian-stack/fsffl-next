@@ -193,7 +193,7 @@ def test_trade_map_counts_distinct_receipts_and_anchors_filtered_views():
       assert.deepEqual(picked.nodes,all.nodes);
       assert.match(picked.html,/2 of 4 deals \(50%\)/);
       assert.match(picked.html,/Show all/);
-      assert.match(picked.html,/Sent: Player/);
+      assert.match(picked.html,/<dt>Sent<\/dt><dd><ul><li>Player<\/li>/);
       const month=draw({month:'2026-08'});
       assert.deepEqual(month.points,all.points);
       assert.deepEqual(month.nodes.slice(0,4).map(n=>n.count),[1,1,1,0]);
@@ -212,5 +212,57 @@ def test_trade_map_counts_distinct_receipts_and_anchors_filtered_views():
       assert.equal(idle.weights.length,0);
       assert.ok(idle.nodes.every(n=>n.count===0));
       assert.doesNotMatch(idle.html,/NaN|Infinity/);
+    """
+    subprocess.run([node, "-e", script], check=True)
+
+
+def test_partner_drilldown_opens_the_dated_exchange_from_either_side():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required to exercise the browser reader")
+    script = r"""
+      global.window = {};
+      require('./src/fsffl/product/static/studio_history.js');
+      const assert=require('node:assert/strict');
+      const participants=['North','South','West'].map((franchise,i)=>({franchise,owner:'o'+i,roster:i+1}));
+      const side=(i,outgoing,incoming)=>({...participants[i],outgoing,incoming});
+      const pick='West · 2028 Round 2';
+      const deal={id:'a',completed:'2026-11-01T00:20:00Z',sides:[
+        side(1,['Receiver'],[pick,'$8 FAAB']),side(0,['$8 FAAB',pick],['Receiver'])
+      ]};
+      const multi={id:'b',completed:'2026-10-01',sides:[
+        side(0,['End'],['Back']),side(1,['Back'],['Pick']),side(2,['Pick'],['End'])
+      ]};
+      function pair(owner,trades,networkMode='owner'){
+        const html=window.fsfflStudioHistory.render('trading',{season:2026,participants,trades},{
+          esc:String,networkMode,focus:{partner:owner}
+        });
+        const target=html.match(/class="partner-routes"[\s\S]*?data-studio-evidence="([^"]+)"/)[1];
+        assert.ok(html.includes('href="#'+target+'"'));
+        const result=html.split('id="'+target+'">')[1].split('</details>')[0];
+        assert.doesNotMatch(result,/<details/);
+        assert.equal(result.match(/<summary>/g).length,1);
+        return result;
+      }
+      const north=pair('o0',[deal,deal]);
+      assert.match(north,/With South/);
+      assert.doesNotMatch(north,/North/);
+      assert.equal(north.match(/South/g).length,1);
+      assert.equal(north.match(/<time /g).length,1);
+      assert.match(north,/<time datetime="2026-11-01">Nov 1, 2026<\/time>/);
+      assert.match(north,/<dt>Sent<\/dt>.*\$8 FAAB.*2028 R2<\/b> West/);
+      assert.match(north,/<dt>Received<\/dt>.*Receiver/);
+      const south=pair('2',[deal],'franchise');
+      assert.match(south,/With North/);
+      assert.match(south,/<dt>Sent<\/dt>.*Receiver/);
+      assert.match(south,/<dt>Received<\/dt>.*2028 R2.*\$8 FAAB/);
+      const three=pair('o0',[deal,multi]);
+      assert.equal(three.match(/<time /g).length,2);
+      assert.match(three,/3-team trade/);
+      assert.match(three,/<strong>West<\/strong>.*Sent.*Pick[\s\S]*Received.*End/);
+      const partial=pair('o0',[{...deal,sides:[side(1,['Other'],[]),side(0,[],['Unknown'])]}]);
+      assert.match(partial,/Other/);
+      assert.match(partial,/None recorded/);
+      assert.match(partial,/Unknown/);
     """
     subprocess.run([node, "-e", script], check=True)

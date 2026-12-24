@@ -613,7 +613,13 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     if(target){
       let detail=target;
       while(detail){detail.open=true;detail=detail.parentElement?.closest('details');}
-      target.querySelector('summary')?.focus();
+      const owner=target.closest('.trade-owner');
+      if(owner && target.matches('.trade-pair')){
+        // A map jump needs both headings in view for Sent and Received to be clear.
+        owner.querySelector('summary').after(target);
+        target.querySelector('summary').focus({preventScroll:true});
+        owner.scrollIntoView({block:'start'});
+      }else target.querySelector('summary')?.focus();
     }
     return true;
   }
