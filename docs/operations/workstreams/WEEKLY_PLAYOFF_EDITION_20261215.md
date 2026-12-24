@@ -1,5 +1,15 @@
 # Playoff Weekly | Dec 15 implementation
 
+## December 24 · Full semifinal offseason coverage
+
+Owner direction supersedes the four-story cap for the semifinal issue. Feature both opening-round exits and give each of the six teams outside the original playoff field a shorter update. Retain the opener and championship editions' existing coverage. Use the same retained league publication for a revised private PDF. No release authorization.
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `7a999f7636509eb3d21cbf446bf25dde7be2610b`. The main and live #698 release remains `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`.
+
+- Page 5 features both exits, including regular-season records against the semifinal field and other opponents. Compare rematches by team ID, suppress season claims on incomplete schedules and keep pick numbers bound to verified positions. Page 6 covers each other eliminated team, including transferred picks, draft ties to the field and each round’s holdings when complete.
+- 144 focused tests passed. Local Chromium exercised 320, 390 and 430 CSS pixels and exported 9 / 6 / 5 / 5 native pages across the four fixtures. The retained private replay changed only the offseason payload. Pages 1–4 matched the prior renders pixel for pixel. Verified all eight franchises once, matched their three-round holdings to the board, and inspected the PDF at six 480 × 720 pt pages with one 1280 × 1920 image per page.
+- Updated the private Cloud reader on the configured port. The mobile jump to page 5 and the matching PDF worked locally. No physical iPhone, owner sign-in or hosted beta check of this draft. All private inputs and exports remain outside GitHub. Hold for owner review before promotion. No refresh or deployment.
+
 ## December 24 · Two semifinal paths and the next two draft slots
 
 `jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `e8eeb118d719e1292077b1afd52fb2c994adced0`. Base and verified live release remain #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` on Render deploy `dep-dcm5pngm7kps73cocbmg`.
