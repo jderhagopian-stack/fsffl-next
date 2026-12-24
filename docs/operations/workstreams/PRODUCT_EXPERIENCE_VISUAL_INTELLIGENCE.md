@@ -1,5 +1,14 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 24 · Trading Ecosystem local preview
+
+Owner feedback called for visibly different trade frequencies and better use of the phone screen. The local preview on `jderhagopian-stack/fsffl-next` branch `ux/trading-ecosystem-map`, implementation `6934d050f33357237cfde810382172a2d689b531`, starts at verified main and live #699 `8cfac464f364694217dadbf1db28b1fda1246b5e` (Render `dep-dcmaiegae00c73co55qg`).
+
+- The shared historical reader scales circle area to distinct completed receipts with a legibility floor and prints the count. Line width tracks shared receipts. A multi-party trade counts once per participant and once per distinct pair. A hollow zero identifies a listed participant with no matching deals.
+- The season fixes placement and scale across filters. Frequent partners tend to sit closer together. Distance has no numerical meaning. Tapping a circle highlights connections and lists all partners. Tapping it again or using Show all restores the field. Pair links retain the existing receipts.
+- 44 focused tests passed across Studio, Atlas and owner trade results. Private Chromium replay with a read-only projection of a retained season passed at 320, 390, 430 and 1280 CSS pixels, including selection, reset, keyboard activation, opening a pair, month, package and grouping changes. No clipped or overlapping labels or horizontal overflow in the measured views. Private test data and images remain outside git. No new data calls, model or persistence changes.
+- Local design preview only. Signed-in beta and physical iPhone behavior are unverified. No PR, stable run, merge or deployment. Next gate is owner feedback on the layout before promotion.
+
 ## December 23 · Playoff release and regular-season reserve coverage
 
 ### Release receipt
