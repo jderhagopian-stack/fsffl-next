@@ -562,12 +562,101 @@ def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final()
     assert "Club 5 by 2.00" in issue["offseason"][0]["note"]
     assert "upcoming" not in issue["offseason"][0]["note"]
     assert issue["playoff"]["editorial"]["headline"] == "Through by 2.00"
-    assert "Club 8 in the semifinals" in issue["playoff"]["editorial"]["deck"]
+    assert "Club 8" in issue["playoff"]["editorial"]["deck"]
+    assert "title game" in issue["playoff"]["editorial"]["deck"]
     assert len(issue["playoff"]["eliminated"]) == 8
     assert len(issue["playoff"]["knocked_out"]) == 2
     final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
     assert final["playoff"]["editorial"]["headline"] == "Club 8 takes the title"
     assert "50.75" in final["playoff"]["editorial"]["deck"]
+
+
+def test_playoff_draft_stories_follow_live_rights_across_the_bracket():
+    from fsffl.state.models import DraftPick, PickOwnership
+    from tests.test_postseason_continuity import saved_state, rounds
+
+    state = saved_state(15, rounds())
+    ids = {int(t.team_id.split(":")[-1]): t.team_id for t in state.teams}
+    names = {v: f"Club {k}" for k, v in ids.items()}
+    picks = tuple(DraftPick(pick_id=f"{i}-{rnd}", league_id=state.league.league_id,
+                            season=state.league.season + 1, round=rnd, original_team_id=ids[i])
+                  for i in ids for rnd in (1, 2, 3))
+    state = state.model_copy(update={"draft_picks": picks, "league": state.league.model_copy(update={
+        "rules": state.league.rules.model_copy(update={"rookie_draft_rounds": 3})})})
+
+    def issue(owners):
+        rights = tuple(PickOwnership(pick_id=p.pick_id, owner_team_id=ids[owners[p.pick_id]])
+                       if p.pick_id in owners else PickOwnership(pick_id=p.pick_id, owner_team_id=p.original_team_id)
+                       for p in picks if owners.get(p.pick_id) != -1)
+        return build_weekly_report(state.model_copy(update={"pick_ownership": rights}), None, franchise_names=names)
+
+    # Matchups are 8 vs 5 and 12 vs 1. The same holder can own a first in
+    # both games or both in one game, with very different implications.
+    trades = {"8-1": 4, "12-1": 4, "5-1": 2, "1-1": 9}
+    across = issue(trades)
+    assert "already out" in across["playoff"]["draft_story"]
+    assert len(across["offseason"]) == 4
+    assert [row["team"] for row in across["offseason"][:2]] == ["Club 9", "Club 2"]
+    assert any("both finalists" in row["question"] for row in across["offseason"])
+    same = issue({**trades, "5-1": 4, "12-1": 2})
+    assert any("Whichever team advances" in row["question"] for row in same["offseason"])
+    assert all(row["slot"] is None for row in same["draft_board"]["rows"])
+    unknown = issue({**trades, "8-1": -1})
+    assert "draft_story" not in unknown["playoff"]
+    assert not any("both finalists" in row["question"] for row in unknown["offseason"])
+    assert "draft_story" not in issue({**trades, "8-1": 8})["playoff"]
+
+
+def test_playoff_columns_respond_to_the_draw_and_the_bye_teams_scores():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node unavailable")
+    source = Path("src/fsffl/product/static/weekly_report.js")
+    script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const context = vm.createContext({window:{},document:{createElement:()=>({}),head:{append(){}}},
+  reportEsc:String, reportNum:(n,d)=>n.toFixed(d),reportPct:(p,d)=>(p*100).toFixed(d)+'%'});
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context);
+const {weeklyPlayoffRecaps,weeklyPlayoffPreview,weeklyTitleRace,weeklySemifinalStakes}=context;
+function team(id, record, odds, scores) {
+  const history = scores.map((points,i)=>({week:i+1,points}));
+  return {id,name:id,record,history,title_odds:odds,points_per_game:scores.reduce((x,y)=>x+y,0)/scores.length};
+}
+const field = [team('A',[8,4,0],.21,[142,145,140]),team('B',[7,5,0],0,[95,110,88]),
+  team('C',[6,6,0],.39,[118,131,150]),team('D',[10,2,0],0,[111,126,135]),
+  team('E',[11,1,0],.25,[101,138,103]),team('F',[10,1,1],.15,[111,120,172])];
+const teams = new Map(field.map(t=>[t.id,t]));
+const recap = [{a:'B',b:'A',a_points:100,b_points:102},{a:'C',b:'D',a_points:148,b_points:124}];
+const matchups = [{a:'A',b:'E'},{a:'F',b:'C'}];
+const rounds = [
+  {week:13,games:recap.map(g=>({left:g.a,right:g.b,winner:g.a_points>g.b_points?g.a:g.b,
+    left_points:g.a_points,right_points:g.b_points}))},
+  {week:14,games:matchups.map(g=>({left:g.a,right:g.b}))},{week:15,games:[]}];
+const issue = {playoff:{last_week:13,last_round_label:'Opening round',round_label:'Semifinals',rounds,
+  title_race:{simulations:1000}},recap,matchups,preview_week:14,teams:field,missing_weeks:[]};
+const [close,other] = weeklyPlayoffRecaps(issue,teams);
+assert.match(close.take,/lost to either team/);
+assert.match(other.take,/outscored A by 22.00/);
+assert.match(other.take,/39.0% to win it all/);
+assert.match(other.award.take,/13.00 points short/);
+assert.match(weeklyTitleRace(issue,teams),/60.0% of 1,000 simulations/);
+assert.match(weeklySemifinalStakes(issue,teams),/Both teams coming off byes/);
+assert.equal(weeklyPlayoffPreview(issue,teams,matchups[0]).title,'Best record vs. scoring leader');
+assert.match(weeklyPlayoffPreview(issue,teams,matchups[0]).detail,/2 of 3/);
+assert.match(weeklyPlayoffPreview(issue,teams,matchups[1]).detail,/172.00 in Week 3/);
+issue.playoff.title_race.provisional=true;
+assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[1].title,/favorite/);
+assert.match(weeklyTitleRace(issue,teams),/Provisional/);
+issue.playoff.title_race=null;
+assert.equal(weeklyTitleRace(issue,teams),'');
+recap[1].b_points=102;
+assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[1].take,/outscored A/);
+issue.missing_weeks=[4];
+assert.doesNotMatch(weeklySemifinalStakes(issue,teams),/Both teams/);
+assert.doesNotMatch(weeklyPlayoffPreview(issue,teams,matchups[0]).detail,/2 of 3/);
+assert.doesNotMatch(weeklyPlayoffPreview(issue,teams,matchups[1]).detail,/172.00/);
+"""
+    subprocess.run([node, "-e", script, str(source)], check=True)
 
 
 @pytest.mark.parametrize("boundary", (14, 15, 16, 17))

@@ -573,7 +573,7 @@ async function loadWeeklyEdition() {
       api('/api/reports/weekly', {method:'POST'}),
       loadReportVoice(),
       lazyProductScript('fsfflWeeklyReportMarkup', '/static/weekly_report.js', 'Unable to open The Weekly',
-        () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value, 'weekly-playoffs-20261224')
+        () => weeklyEditionScriptPromise, value => weeklyEditionScriptPromise = value, 'weekly-playoffs-20261224-v2')
         .catch(error => {weeklyEditionScriptPromise = null; throw error}),
     ]);
     if (!active()) return;

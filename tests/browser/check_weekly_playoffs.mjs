@@ -60,6 +60,17 @@ for(const [name,engine,profile] of [
         const sections=await page.locator('.weekly-edition > section').evaluateAll(rows=>rows.map(row=>row.dataset.weeklySection));
         assert.deepEqual(sections.slice(0,2),['The recap','The bracket']);
         assert.equal(await page.locator('.weekly-hardware .weekly-run').count(),issue.recap.length);
+        const recap=await page.locator('.weekly-game-recap').innerText();
+        assert.doesNotMatch(recap,/points (above|below) its regular-season average|chip away/i);
+        if (issue.playoff.champion) {
+          assert.match(recap,/wins the \d+ championship/);
+          assert.equal(await page.locator('.weekly-title-race').count(),0);
+        }
+        if (issue.playoff.round_label==='Semifinals') {
+          assert.match(await page.locator('.weekly-stakes').innerText(),/meet in Week \d+ for the championship/);
+        }
+        assert.equal(await page.locator('.weekly-last-meeting').count(),
+          issue.matchups.filter(g=>g.last_meeting).length);
         assert.equal(await page.locator('.weekly-path-scores .weekly-bracket-winner').count(),
           issue.playoff.rounds.flatMap(round=>round.games).filter(g=>g.winner).length);
         assert.equal(await page.locator('.weekly-offseason .weekly-card').count(),issue.offseason.length);

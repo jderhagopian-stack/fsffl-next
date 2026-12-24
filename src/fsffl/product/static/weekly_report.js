@@ -37,6 +37,8 @@ const weeklyReportStyle = `
 .weekly-bars i{position:absolute;left:0;width:100%;background:#28624e}
 .weekly-bars .post i{background:#ce8820}
 .weekly-bars small{position:absolute;top:calc(100% + 4px);left:0;width:100%;font-size:1em}
+.weekly-edition .weekly-last-meeting{font-size:.82em;margin-top:6px;color:var(--dim);font-weight:640}
+.weekly-edition .weekly-stakes{margin:0 0 10px;color:var(--dim);font-weight:620;font-size:.92em}
 .weekly-path-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,153px),1fr));gap:7px;overflow-wrap:anywhere}
 .weekly-path-scores article{padding:8px;background:#e5ebe2;border-top:3px solid #28624e;min-width:0;font-size:.86em}
 .weekly-path-scores .upcoming{background:#143430;color:#fffefa;border-color:#d3952d}
@@ -952,7 +954,7 @@ function weeklyRaceField(field, teams, h, weeksLeft) {
     <p class="weekly-race-note">The clinch and win-out paths shown work without a points tiebreaker. Other routes can depend on points or more help.</p></div>`;
 }
 
-function weeklyDraftBoard(board, h) {
+function weeklyDraftBoard(board, h, draftStory) {
   if (!Array.isArray(board?.rows) || !board.rows.length) return '';
   const locked = row => ['settled','official'].includes(row.status) && Number.isInteger(row.slot) && row.slot>0;
   const lockedRows = board.rows.filter(locked).sort((a,b)=>a.slot-b.slot);
@@ -985,7 +987,7 @@ function weeklyDraftBoard(board, h) {
   return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft</p><h3>The Draft Board</h3>
     <p class="weekly-note">${known} of ${board.rows.length*3} current holders verified.</p>
     ${band(lockedRows,true)}${story?`<p class="weekly-desk-note"><strong>Board watch.</strong> ${story}</p>`:''}
-    ${band(openRows,false)}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. ${ruleLabel}</p></section>`;
+    ${band(openRows,false)}${draftStory?`<p class="weekly-desk-note"><strong>Still in play.</strong> ${h(draftStory)}</p>`:''}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. ${ruleLabel}</p></section>`;
 }
 
 // A saved title simulation can be available without single-game scoring distributions.
@@ -995,49 +997,93 @@ function weeklyTitleRace(issue, teams) {
   const field = issue.matchups.flatMap(game=>[teams.get(game.a),teams.get(game.b)]);
   if (!field.length || !field.every(t=>Number.isFinite(t?.title_odds))) return '';
   field.sort((a,b)=>b.title_odds-a.title_odds);
+  let caption = `${race.simulations.toLocaleString('en-US')} championship simulations`;
+  if (issue.playoff.last_round_label==='Opening round' && issue.playoff.round_label==='Semifinals') {
+    const through = new Set(issue.recap.map(g=>g.a_points>g.b_points?g.a:g.b));
+    const survivors = field.filter(team=>through.has(team.id));
+    if (survivors.length===2 && field.length===4) {
+      // Each run has a single champion. The two title events are mutually exclusive.
+      const share = survivors.reduce((sum,t)=>sum+t.title_odds,0);
+      caption = `An opening-round winner takes the title in ${reportPct(share,1)} of ${race.simulations.toLocaleString('en-US')} simulations.`;
+    }
+  }
   return `<aside class="weekly-title-race"><p class="weekly-kicker">${race.provisional?'Provisional · ':''}Chance to win the championship</p>
     <div class="weekly-title-band" aria-hidden="true">${field.map(t=>`<i style="width:${100*t.title_odds}%"></i>`).join('')}</div>
     <div class="weekly-title-key">${field.map(t=>`<div><span>${reportEsc(t.name)}</span><b>${reportPct(t.title_odds,1)}</b></div>`).join('')}</div>
-    <p class="weekly-chart-source">${race.simulations.toLocaleString('en-US')} simulations · Each team must win every remaining round.${race.provisional?' Some bench projections are missing.':''}</p></aside>`;
+    <p class="weekly-chart-source">${caption}${race.provisional?' Some bench projections are missing.':''}</p></aside>`;
+}
+
+function weeklyRecord(team) {
+  const [wins,losses,ties] = team.record;
+  return ties?`${wins}–${losses}–${ties}`:`${wins}–${losses}`;
 }
 
 function weeklyPlayoffRecaps(issue, teams) {
   const scores = issue.recap.flatMap(g=>[g.a_points,g.b_points]);
+  const field = issue.matchups.flatMap(g=>[teams.get(g.a), teams.get(g.b)]);
+  const points = n=>reportNum(n,2);
   return issue.recap.map(game=>{
-    const aWon = game.a_points > game.b_points;
+    const aWon = game.a_points>game.b_points;
     const winner = teams.get(aWon?game.a:game.b), loser = teams.get(aWon?game.b:game.a);
-    const points = Math.max(game.a_points, game.b_points), margin = points - Math.min(game.a_points,game.b_points);
-    const champion = winner.id === issue.playoff.champion;
-    const next = issue.matchups.find(g=>g.a===winner.id || g.b===winner.id);
-    const opponent = next && teams.get(next.a===winner.id?next.b:next.a);
-    const high = scores.length>2 && points === Math.max(...scores);
-    const close = margin < 6;
-    const title = champion?'The title game':close?'Survive and advance':high?'Top score of the round':'Moving on';
-    const delta = points - winner.points_per_game;
-    let take = champion ? `${winner.name} wins the ${issue.season} championship.`
-      : opponent ? `${winner.name} will face ${opponent.name} in Week ${issue.preview_week}.` : `${winner.name} advances.`;
-    const complete = !issue.missing_weeks.length && winner.history.length && Number.isFinite(winner.points_per_game);
-    if (complete && Math.abs(delta)>=.01) {
-      const nextLine = champion?`That seals the ${issue.season} title.`:opponent?`${winner.name} faces ${opponent.name} in Week ${issue.preview_week}.`:`${loser.name} is out.`;
-      const otherPoints = Math.min(game.a_points,game.b_points);
-      if (high && otherPoints>loser.points_per_game && Number.isFinite(loser.points_per_game)) {
-        take = `${loser.name} beat its own scoring average by ${reportNum(otherPoints-loser.points_per_game,2)} and still lost by ${reportNum(margin,2)}. ${nextLine}`;
+    const won = Math.max(game.a_points,game.b_points), lost = Math.min(game.a_points,game.b_points);
+    const margin = won-lost;
+    const champion = winner.id===issue.playoff.champion;
+    const semi = issue.playoff.last_round_label==='Semifinals';
+    const close = margin<6;
+    const other = issue.recap.length===2 && issue.recap.find(g=>g!==game);
+    const otherWinner = other && Math.max(other.a_points,other.b_points);
+    const high = scores.length>2 && won===Math.max(...scores);
+    const complete = !issue.missing_weeks.length && winner.history.length && loser.history.length;
+    const favorite = issue.playoff.title_race && !issue.playoff.title_race.provisional && field.includes(winner) &&
+      field.every(t=>t===winner || winner.title_odds>t.title_odds);
+    const path = issue.playoff.rounds.flatMap(r=>r.games).filter(g=>g.winner===winner.id);
+    const prize = semi?'the final':issue.playoff.round_label==='Semifinals'?'the semifinals':'the next round';
+    const margins = path.map(g=>Math.abs(g.left_points-g.right_points));
+    let title, take;
+    if (champion) {
+      title = 'Champions';
+      take = `${winner.name} wins the ${issue.season} championship. ${loser.name} finishes as runner-up.`;
+      if (margins.length>1) take += ` The winning margins on the way to the trophy were ${margins.slice(0,-1).map(points).join(', ')} and ${points(margins.at(-1))}.`;
+    } else if (other && lost>otherWinner) {
+      title = favorite && complete && winner.record[0]===winner.record[1] && winner.record[2]===0
+        ? 'From .500 to title favorite':'The second-highest score goes home';
+      const advanced = teams.get(other.a_points>other.b_points?other.a:other.b);
+      take = `${loser.name} outscored ${advanced.name} by ${points(lost-otherWinner)} and still went home. `;
+      if (favorite && complete && winner.record[0]<loser.record[0]) {
+        take += `${winner.name} came in ${weeklyRecord(winner)}, knocked out a ${weeklyRecord(loser)} team and now leads the field at ${reportPct(winner.title_odds,1)} to win it all.`;
       } else {
-        take = `${winner.name} scored ${reportNum(Math.abs(delta),2)} points ${delta>0?'above':'below'} its regular-season average. ${!champion && opponent?`Next up in Week ${issue.preview_week} — ${opponent.name}.`:nextLine}`;
+        take += `The only team to score more was the one they drew.`;
       }
+    } else if (other && won<Math.min(other.a_points,other.b_points)) {
+      title = semi?'A narrow way into the final':'The only way through';
+      const leader = complete && issue.teams.every(t=>t===winner || winner.points_per_game>t.points_per_game);
+      take = leader
+        ? `${winner.name} led the league in regular-season scoring. In the playoffs, ${points(won)} would have lost to either team in the other game. It was enough to send ${loser.name} home.`
+        : `${loser.name} was the only other team in the round to score less than ${winner.name}. That was enough for a place in ${prize}.`;
+    } else if (semi) {
+      title = close?'A close call in the semifinal':'A ticket to the final';
+      take = `${winner.name} is one win from the title. ${loser.name} fell ${points(margin)} points short of a tie in the semifinal.`;
+    } else {
+      title = close?'An escape in the opening round':high?'Top score of the round':'Through to the next round';
+      take = `${winner.name} knocked ${loser.name} out of the title race by ${points(margin)} points to reach ${prize}.`;
     }
-    const award = {winner, title:champion?'Crowning performance':close?'Photo finish':high?'The high bar':'Ticket punched',
-      signal:close?[reportNum(margin,2),'point gap']:[reportNum(points,2),'points'],
-      take:`${winner.name} beat ${loser.name} by ${reportNum(margin,2)} points.`};
+    const award = {winner,title:champion?'The title clincher':close?'The great escape':high?'Knockout of the week':'The clincher',
+      signal:close?[points(margin),'point gap']:[points(won),'points'],
+      take:`${winner.name} ended the title run of ${loser.name} with a ${points(margin)}-point win.`};
     if (complete) {
       const wins = winner.history.filter(g=>g.result==='W').map(g=>g.points-g.opposingPoints);
-      const higher = winner.history.filter(g=>g.points>points).length;
-      if (close && wins.length && margin < Math.min(...wins)-.005) {
-        award.take = `${winner.name} had no regular-season win this close. The narrowest was ${reportNum(Math.min(...wins),2)} points.`;
+      const peak = Math.max(...loser.history.map(g=>g.points));
+      const higher = winner.history.filter(g=>g.points>won).length;
+      if (close && wins.length && margin<Math.min(...wins)-.005) {
+        award.take = `The tightest regular-season win for ${winner.name} was ${points(Math.min(...wins))} points. With ${champion?'the trophy':'a place in '+prize} on the line, the margin shrank to ${points(margin)}.`;
+      } else if (won>peak) {
+        award.take = `Even the best regular-season score from ${loser.name} (${points(peak)}) would have fallen ${points(won-peak)} points short against ${winner.name}.`;
       } else if (higher===0) {
-        award.take = `${winner.name} scored ${reportNum(points,2)} when it counted. Its regular-season high was ${reportNum(Math.max(...winner.history.map(g=>g.points)),2)}.`;
+        award.take = `${winner.name} ${won===Math.max(...winner.history.map(g=>g.points))?'matched':'beat'} its regular-season high to ${champion?'win the championship':`reach ${prize}`}.`;
+      } else if (path.length>1) {
+        award.take = `${winner.name} has won ${path.length} playoff games. The closest call came by ${points(Math.min(...margins))} points.`;
       } else {
-        award.take = `${winner.name} topped ${reportNum(points,2)} in ${higher} of ${winner.history.length} regular-season games.`;
+        award.take = `${winner.name} topped this playoff score in ${higher} of ${winner.history.length} regular-season games. This time it sent ${loser.name} home.`;
       }
     }
     return {game,margin,title,take,award};
@@ -1086,15 +1132,75 @@ function weeklyScoredBracket(issue, labels, teams) {
 }
 
 function weeklyPlayoffPreview(issue, teams, game) {
+  const {rounds,round_label:round} = issue.playoff;
+  const a = teams.get(game.a), b = teams.get(game.b);
+  const semifinal = round==='Semifinals';
+  const points = n=>reportNum(n,2);
+  const last = rounds.find(r=>r.week===issue.playoff.last_week);
+  const current = rounds.find(r=>r.week===issue.preview_week);
+  const pairing = current.games.find(g=>g.left===game.a && g.right===game.b);
+  if (!last) {
+    const parent = pairing && rounds.flatMap(r=>r.games).find(g=>g.left_from===pairing.game || g.right_from===pairing.game);
+    const waiting = parent && teams.get(parent.left_from===pairing.game?parent.right:parent.left);
+    return {title:round==='Championship'?'One win from the title':'Win or go home',
+      detail:waiting?`The winner faces ${waiting.name} in the next round.`:
+        round==='Championship'?`The winner takes the ${issue.season} championship.`:'The loser is out of the title race.'};
+  }
   const meeting = game.last_meeting;
-  const title = issue.playoff.round_label==='Championship'?'For the championship':
-    issue.playoff.round_label==='Semifinals'?'For a place in the final':'For a place in the next round';
-  if (!meeting) return {title,detail:`Week ${issue.preview_week} · ${issue.playoff.round_label}`};
-  const {week,a_points:a,b_points:b} = meeting;
-  const winner = teams.get(a>b?game.a:game.b);
-  const detail = a===b?`They tied at ${reportNum(a,2)} in Week ${week}.`
-    :`Week ${week} rematch · ${winner.name} won ${reportNum(Math.max(a,b),2)}–${reportNum(Math.min(a,b),2)}.`;
-  return {title,detail};
+  const rematch = meeting && (meeting.a_points===meeting.b_points ?
+    `Week ${meeting.week} · Tied at ${points(meeting.a_points)}` :
+    `Week ${meeting.week} · ${meeting.a_points>meeting.b_points?a.name:b.name} won ${points(Math.max(meeting.a_points,meeting.b_points))}–${points(Math.min(meeting.a_points,meeting.b_points))}`);
+  const previous = last.games.filter(g=>g.winner===a.id || g.winner===b.id);
+  if (previous.length===2) {
+    const [tight,wide] = previous.sort((x,y)=>Math.abs(x.left_points-x.right_points)-Math.abs(y.left_points-y.right_points));
+    const gap = g=>points(Math.abs(g.left_points-g.right_points));
+    const final = round==='Championship';
+    const title = final?(meeting?'A rematch for the trophy':'The last two standing'):semifinal?'One win from the final':'The next hurdle';
+    const detail = `${teams.get(tight.winner).name} advanced by ${gap(tight)}. ${teams.get(wide.winner).name} won by ${gap(wide)}. `+
+      (final?`One of them takes the ${issue.season} title this week.`:semifinal?'The winner plays for the championship.':'Only one can advance.');
+    return {title,detail,rematch};
+  }
+
+  // A single feeder in the verified bracket means the other team had a bye.
+  const win = previous[0];
+  const survivor = teams.get(win.winner), eliminated = teams.get(win.winner===win.left?win.right:win.left);
+  const rested = survivor===a?b:a;
+  const score = Math.max(win.left_points,win.right_points);
+  const field = issue.teams;
+  const complete = !issue.missing_weeks.length && field.every(t=>t.record && t.history.length && Number.isFinite(t.points_per_game));
+  if (!complete) return {title:'The bye is over',detail:`${survivor.name} eliminated ${eliminated.name} to earn a shot at ${rested.name}.`};
+
+  const leads = (team,metric)=>field.every(t=>t===team || metric(team)>metric(t));
+  const backToBack = eliminated.record[0]>=10 && rested.record[0]>=10 && last.week+1===issue.preview_week;
+  const title = leads(rested,t=>t.record[0]+.5*t.record[2]) && leads(survivor,t=>t.points_per_game)
+    ? 'Best record vs. scoring leader':backToBack?'Two 10-win teams in two weeks?':'The bye is over';
+  const better = rested.history.filter(g=>g.points>score);
+  const bar = points(score);
+  const route = backToBack ? `${survivor.name} put up ${bar} to knock out ${weeklyRecord(eliminated)} ${eliminated.name}.`
+    : `${survivor.name} scored ${bar} to advance.`;
+  let detail;
+  if (better.length===1) {
+    detail = `${route} ${rested.name} topped that just once in ${rested.history.length} weeks, with ${points(better[0].points)} in Week ${better[0].week}.`;
+  } else if (!better.length) {
+    detail = `${route} ${rested.name} never topped that in the regular season.`;
+  } else {
+    const question = backToBack?route:`Can ${survivor.name} survive another week on ${bar}?`;
+    detail = `${question} ${rested.name} cleared that mark in ${better.length} of ${rested.history.length} regular-season games.`;
+  }
+  return {title,detail,rematch};
+}
+
+function weeklySemifinalStakes(issue,teams) {
+  const {rounds,round_label:round} = issue.playoff;
+  if (round!=='Semifinals' || issue.matchups.length!==2) return '';
+  const finalWeek = rounds.at(-1).week;
+  const advanced = new Set(issue.recap.map(g=>g.a_points>g.b_points?g.a:g.b));
+  const both = !issue.missing_weeks.length && issue.matchups.every(({a,b})=>{
+    if (advanced.has(a)===advanced.has(b)) return false;
+    const winner = teams.get(advanced.has(a)?a:b), rested = teams.get(advanced.has(a)?b:a);
+    return winner.history.filter((g,i)=>g.points>rested.history[i].points).length>winner.history.length/2;
+  });
+  return `<p class="weekly-stakes">${both?'Both teams coming off byes face opponents who outscored them in more than half the regular-season weeks. ':''}The winners meet in Week ${finalWeek} for the championship.</p>`;
 }
 
 // Compare scores from the same regular-season weeks. These are not matchup probabilities.
@@ -1130,7 +1236,7 @@ function weeklyDraftHand(row, season) {
 function weeklyPlayoffSide(issue, team) {
   const game = issue.recap.find(g=>g.a===team.id || g.b===team.id);
   const previous = game ? `Won by ${reportNum(Math.abs(game.a_points-game.b_points),2)}` : 'Bye';
-  const record = team.record?.join('–');
+  const record = team.record && weeklyRecord(team);
   return `<div><h4>${reportEsc(team.name)}</h4><p>W${issue.recap_week} · ${previous}</p>
     ${record && !issue.missing_weeks.length?`<b class="weekly-score">${reportNum(team.points_per_game,1)} PPG</b><p>${record} regular season</p>`:''}</div>`;
 }
@@ -1251,11 +1357,12 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const actualWins = team => team.record[0]+.5*team.record[2];
   const games = issue.matchups.map(game => {
     const [a,b] = [game.a_scoring,game.b_scoring];
-    const preview = afterRound && weeklyPlayoffPreview(issue,teams,game);
-    if (preview && (!a || !b)) {
+    const preview = playoff?.rounds?.[0]?.week != null && weeklyPlayoffPreview(issue,teams,game);
+    const rematch = preview?.rematch?`<p class="weekly-last-meeting">${h(preview.rematch)}</p>`:'';
+    if (preview && afterRound && (!a || !b)) {
       return {weight:0,markup:`<article class="weekly-card weekly-form-card"><p class="weekly-kicker">${h(preview.title)}</p>
         <div class="weekly-game">${weeklyPlayoffSide(issue,teams.get(game.a))}<span>vs</span>${weeklyPlayoffSide(issue,teams.get(game.b))}</div>
-        ${weeklyScoringComparison(issue,teams.get(game.a),teams.get(game.b))}<p class="weekly-matchup-detail">${h(preview.detail)}</p></article>`};
+        ${weeklyScoringComparison(issue,teams.get(game.a),teams.get(game.b))}${rematch}<p class="weekly-matchup-detail">${h(preview.detail)}</p></article>`};
     }
     const curves = weeklyScoringCurves(a,b,scoringLimit,teams.get(game.a).name,teams.get(game.b).name);
     const {a_win_estimate:aWin,b_win_estimate:bWin,tie_estimate:tie} = game;
@@ -1268,7 +1375,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     };
     const listed = weeklyLineupWatch(teams.get(game.a), teams.get(game.b));
     const angle = preview ? {...preview,weight:0} : weeklyGameAngle(game, teams, issue, line);
-    return {weight:angle.weight, markup:`<article class="weekly-card${game.a_win_estimate==null?' weekly-no-odds':''}"><p class="weekly-kicker">${h(angle.title)}</p><div class="weekly-game">${side(game.a,a)}<span>vs</span>${side(game.b,b)}</div>${winBar}${curves}${listed?`<p class="weekly-matchup-note">${h(listed)}</p>`:''}<p class="weekly-matchup-detail">${h(angle.detail)}</p></article>`};
+    return {weight:angle.weight, markup:`<article class="weekly-card${game.a_win_estimate==null?' weekly-no-odds':''}"><p class="weekly-kicker">${h(angle.title)}</p><div class="weekly-game">${side(game.a,a)}<span>vs</span>${side(game.b,b)}</div>${winBar}${curves}${listed?`<p class="weekly-matchup-note">${h(listed)}</p>`:''}${rematch}<p class="weekly-matchup-detail">${h(angle.detail)}</p></article>`};
   }).sort((a,b)=>b.weight-a.weight).map(row=>row.markup);
   const gameLabels=new Map((playoff?.rounds||[]).flatMap((round,i)=>round.games.map((g,j)=>[
     g.game, round.games.length===1 && round.label==='Championship'?'Final':(round.label==='Semifinals'?'SF':round.label==='Opening round'?'R1':'R'+(i+1))+' · '+(j+1),
@@ -1284,8 +1391,9 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
       ? 'PPG shows regular-season results. Scoring ranges appear only where both teams have projections.'
       : issue.missing_weeks.length ? 'Single-game forecasts and full regular-season comparisons are unavailable.'
       : 'Green marks weeks the team on the left scored more. Rust marks the team on the right. Records and points per game cover the regular season. Single-game forecasts are unavailable.';
+  const stakes = afterRound ? weeklySemifinalStakes(issue,teams) : '';
   const matchups = weeklyPageGroups(games,2).map((group,index) =>
-    `<section class="weekly-section${playoff?' weekly-postseason-matchups':''}" data-weekly-section="${playoff?'The bracket':'The week ahead'}"><p class="weekly-kicker">${playoff?'The bracket':'The week ahead'}</p><h3>${playoff?h(playoff.round_label||'Playoff matchups'):(issue.regular_season_left>0&&issue.regular_season_left<=3 ? ['The games that move the race','The bubble and the byes','Around the league'] : ['The games to watch','Around the league','The rest of the slate'])[index]||'More matchups'}</h3>${index===0?path:''}<div class="weekly-game-list">${group.join('')}</div><p class="weekly-chart-source">${forecastNote}</p></section>`).join('');
+    `<section class="weekly-section${playoff?' weekly-postseason-matchups':''}" data-weekly-section="${playoff?'The bracket':'The week ahead'}"><p class="weekly-kicker">${playoff?'The bracket':'The week ahead'}</p><h3>${playoff?h(playoff.round_label||'Playoff matchups'):(issue.regular_season_left>0&&issue.regular_season_left<=3 ? ['The games that move the race','The bubble and the byes','Around the league'] : ['The games to watch','Around the league','The rest of the slate'])[index]||'More matchups'}</h3>${index===0?stakes+path:''}<div class="weekly-game-list">${group.join('')}</div><p class="weekly-chart-source">${forecastNote}</p></section>`).join('');
   const left = issue.regular_season_left;
   const thanksgiving = 22+(4-new Date(Date.UTC(published.getUTCFullYear(),10,22)).getUTCDay()+7)%7;
   const holidayPreview = issue.preview_week && published.getUTCMonth()===10 &&
@@ -1346,7 +1454,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   const byes = (playoff?.byes || []).filter(id=>teams.has(id));
   const bracketCover = playoff ? `<div class="weekly-bracket-cover" aria-label="The playoff bracket">${issue.matchups.map(game=>`<span>${name(game.a)} vs ${name(game.b)}</span>`).join('')}${byes.map(id=>`<span>Bye · ${name(id)}</span>`).join('')}</div>` : '';
-  const draft = playoff ? weeklyDraftBoard(issue.draft_board,h) : '';
+  const draft = playoff ? weeklyDraftBoard(issue.draft_board,h,playoff.draft_story) : '';
   const offseason = playoff && issue.offseason?.length ? `<section class="weekly-section weekly-offseason" data-weekly-section="Next on the clock"><p class="weekly-kicker">For the teams out of the bracket</p><h3>Next on the clock</h3><div class="weekly-recap-list">${issue.offseason.map(row=>`<article class="weekly-card"><h4>${h(row.team)}${row.newly_out?' <span class="weekly-posture" data-out="true">Just eliminated</span>':''}</h4><p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${weeklyDraftHand(row,issue.draft_board?.season)}</article>`).join('')}</div></section>` : '';
   const cover = `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}" data-weekly-ranking-phase="${h(issue.ranking_phase || "")}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff||playoffOnly?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${playoff?.editorial?.deck?`<p class="weekly-cover-deck">${h(playoff.editorial.deck)}</p>`:''}${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>`;
   const recapSection = `<section class="weekly-section weekly-game-recap" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':playoffOnly?'Playoff recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||(playoffOnly?'<p>Verified playoff results are unavailable.</p>':'<p>A complete final-score slate is unavailable.</p>')}</div>${afterRound?weeklyTitleRace(issue,teams):''}</section>`;

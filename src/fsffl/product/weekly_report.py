@@ -282,7 +282,7 @@ def _draft_board(state, names, playoff_rules):
     season = state.league.season + 1
     rounds = state.league.rules.rookie_draft_rounds
     if rounds != 3:
-        return None, {}
+        return None, {}, {}
     pick_owners = {x.pick_id: x.owner_team_id for x in state.pick_ownership}
     unconfirmed = state.unconfirmed_pick_ids()
     groups = defaultdict(list)
@@ -290,14 +290,17 @@ def _draft_board(state, names, playoff_rules):
         if pick.season == season and pick.round <= rounds and pick.original_team_id in names:
             groups[(pick.original_team_id, pick.round)].append(pick)
     if not groups:
-        return None, {}
+        return None, {}, {}
     settled = closing_max_pf_slots(state, playoff_rules)
     rows = []
     holdings = defaultdict(list)
+    first_owners = {}
     for origin in sorted(names):
         picks = [group[0] if len(group := groups.get((origin, r), ())) == 1 else None
                  for r in range(1, rounds + 1)]
         owners = [pick_owners.get(p.pick_id) if p and p.pick_id not in unconfirmed else None for p in picks]
+        if owners[0] in names:
+            first_owners[origin] = owners[0]
         evidence = {p.verified_slot for p in picks if p and p.verified_slot is not None}
         slot = next(iter(evidence)) if len(evidence) == 1 else None
         rule_slot = settled.get(origin)
@@ -319,7 +322,50 @@ def _draft_board(state, names, playoff_rules):
         if row["slot"] is not None and used[row["slot"]] > 1:
             row.update(slot=None, status="conflict")
     rows.sort(key=lambda row: (row["slot"] is None, row["slot"] or 0, row["origin"].casefold()))
-    return {"season": season, "rows": rows}, holdings
+    return {"season": season, "rows": rows}, holdings, first_owners
+
+
+def _playoff_pick_watch(playoff, previews, first_owners):
+    """Follow the rights still in the title race without projecting any draft slot."""
+    if playoff["last_week"] is None or not previews:
+        return {}
+    origins = [g[side] for g in previews for side in ("a", "b")]
+    if not all(origin in first_owners for origin in origins):
+        return {}
+    watch = defaultdict(list)
+    for origin in origins:
+        owner = first_owners[origin]
+        if owner != origin:
+            watch[owner].append(origin)
+    field = {"Semifinals": "semifinalists", "Championship": "finalists"}.get(playoff["round_label"])
+    if field and all(first_owners[t] in playoff["eliminated"] for t in origins):
+        playoff["draft_story"] = (
+            f"Every first-round pick from the {field} belongs to a team already out of the title race."
+        )
+    return watch
+
+
+def _pick_story(team_id, origins, previews, names, picks, complete_board, semifinal):
+    if not origins:
+        return None
+    if len(origins) == 2 and semifinal:
+        a, b = origins
+        if any({g["a"], g["b"]} == {a, b} for g in previews):
+            return (f"{names[team_id]} holds the firsts from both {names[a]} and {names[b]}. "
+                    "Whichever team advances, one of those picks will come from a finalist.")
+        return (f"If {names[a]} and {names[b]} both advance, "
+                f"{names[team_id]} will hold both finalists’ first-round picks.")
+    if len(origins) == 1:
+        source = names[origins[0]]
+        locked = sorted(row["slot"] for number, row in picks if number == 1 and row["slot"] is not None)
+        if complete_board and locked:
+            numbers = [f"1.{slot:02d}" for slot in locked]
+            listed = " and ".join([", ".join(numbers[:-1]), numbers[-1]]) if len(numbers) > 1 else numbers[0]
+            return f"{names[team_id]} owns {listed}. The first-round pick from {source} is still in play, too."
+        return (f"{names[team_id]} holds the first-round pick from {source}. "
+                "A win this week would make it a finalist’s pick." if semifinal else
+                f"{names[team_id]} owns the first-round pick from {source}, a team still playing for the title.")
+    return f"{names[team_id]} holds firsts from {len(origins)} teams still playing for the title."
 
 
 def _rank_by_results(teams):
@@ -452,7 +498,7 @@ def build_weekly_report(
     if ranking_phase == "playoffs":
         recap = list(postseason_recap)
         recap_week = playoff["last_week"] if postseason_recap and playoff else None
-    draft_board, holdings = _draft_board(state, names, playoff_rules) if playoff else (None, {})
+    draft_board, holdings, first_owners = _draft_board(state, names, playoff_rules) if playoff else (None, {}, {})
     offseason = []
     if playoff:
         opening_edition = ranking_phase == "final" and playoff["last_week"] is None
@@ -470,12 +516,14 @@ def build_weekly_report(
         if older:
             shift = 2 * (completed-season_end) % len(older)
             older = older[shift:] + older[:shift]
+        watch = _playoff_pick_watch(playoff, previews, first_owners)
+        older.sort(key=lambda t: -len(watch.get(t, ())))
         scorers = sorted((t for t in teams if t["points_per_game"] is not None),
                          key=lambda t: (-t["points_per_game"], t["id"]))
         scoring_order = {t["id"]: i for i, t in enumerate(scorers, 1)}
         seen_angles = set()
         known_board = draft_board and all(all(row["owners"]) for row in draft_board["rows"])
-        known_firsts = draft_board and all(row["owners"][0] for row in draft_board["rows"])
+        known_firsts = len(first_owners) == len(team_ids)
         for team_id in newest + older:
             if not opening_edition and len(offseason) == 4:
                 break
@@ -487,13 +535,18 @@ def build_weekly_report(
             ppg = team["points_per_game"]
             notes = []
             options = []
+            interest = _pick_story(team_id, watch.get(team_id), previews, names, picks, known_board,
+                                   playoff["round_label"] == "Semifinals")
+            if interest:
+                options.append(("watch_" + team_id, interest))
             if loss:
                 margin = abs(loss.left_points-loss.right_points)
                 notes.append(f"Lost to {names[loss.winner]} by {margin:.2f}")
                 if count is not None and count > 1 and margin < 6:
                     options.append(("reload", f"With {count} firsts in hand, would you move one for a proven starter and still pick in Round 1?"))
                 elif known_board and picks and all(number == 3 for number, _ in picks):
-                    options.append(("thirds", f"{name} won’t pick until Round 3 as things stand. Which veterans are worth moving to get on the board sooner?"))
+                    options.append(("thirds", f"{names[first_owners[team_id]]} owns this team’s first-round pick. "
+                                    "As things stand, the wait for a rookie lasts until Round 3."))
                 elif margin < 6:
                     options.append(("close", f"{name} was one scoring play from advancing. Is this a lineup to keep intact or to spend a pick improving?"))
                 else:
@@ -555,6 +608,15 @@ def build_weekly_report(
                     else f"{names[loss.winner]} beat {names[loss.loser]} by {margin:.2f}.")
             if opponent:
                 deck += f" Now they face {names[opponent]} in the {playoff['round_label'].lower()}."
+                if playoff["round_label"] == "Semifinals" and not missing and by_id[opponent]["record"]:
+                    wins, losses, ties = by_id[opponent]["record"]
+                    record = f"{wins}–{losses}" + (f"–{ties}" if ties else "")
+                    deck = (f"{names[loss.winner]} knocked out {names[loss.loser]}. "
+                            f"To reach the title game, they’ll have to beat {record} {names[opponent]}.")
+                elif playoff["round_label"] == "Championship":
+                    headline = "One win from the title"
+                    deck = (f"{names[loss.winner]} beat {names[loss.loser]} by {margin:.2f} "
+                            f"to set up a championship game against {names[opponent]}.")
             playoff["editorial"] = {"headline": headline, "deck": deck}
         elif closest and abs(closest["a_win_estimate"]-closest["b_win_estimate"]) < .08:
             playoff["editorial"] = {"headline": "A game nobody gets to pencil in",
