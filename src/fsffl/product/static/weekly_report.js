@@ -238,6 +238,9 @@ const weeklyPrintLayoutStyle = `
   .weekly-print-sheet .weekly-draft-mobile{display:none}
   .weekly-print-sheet .weekly-draft-grid{border-spacing:3px;margin-bottom:6px}
   .weekly-print-sheet .weekly-draft-grid :is(th,td){padding:4px 5px}
+  .weekly-print-sheet .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:2px 5px}
+  .weekly-print-sheet .weekly-draft.expanded-board .weekly-draft-grid{border-spacing:3px 2px;margin-block:2px}
+  .weekly-print-sheet .weekly-draft.expanded-board .weekly-desk-note{margin-top:5pt;padding-block:5pt}
   .weekly-print-sheet .weekly-draft .weekly-desk-note{margin-top:8pt;padding:6pt 8pt}
   .weekly-print-sheet .weekly-offseason .weekly-card{min-height:0;padding:7pt 9pt}
   .weekly-print-sheet .weekly-offseason .weekly-recap-list{gap:6pt}
@@ -963,12 +966,13 @@ function weeklyDraftBoard(board, h, draftStory) {
   const num = (row,round) => `${round}.${String(row.slot).padStart(2,'0')}`;
   const status = row => row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'';
   const table = (rows,isLocked) => `<table class="weekly-draft-grid" aria-label="${isLocked?'Locked picks by round':'Picks with open order by original team'}" data-locked="${isLocked}">
-    <thead><tr><th scope="col">Round</th>${rows.map(row=>`<th scope="col">${h(row.origin)}${status(row)?`<small class="weekly-draft-disputed">${h(status(row))}</small>`:''}</th>`).join('')}</tr></thead>
+    <thead><tr><th scope="col" aria-label="Round">Rd</th>${rows.map(row=>`<th scope="col">${h(row.origin)}${status(row)?`<small class="weekly-draft-disputed">${h(status(row))}</small>`:''}</th>`).join('')}</tr></thead>
     <tbody>${[1,2,3].map(round=>`<tr><th scope="row">Rd ${round}</th>${rows.map(row=>{
       const owner=row.owners?.[round-1], traded=Boolean(owner&&owner!==row.origin);
       return `<td data-traded="${traded}"${traded?' title="Traded pick"':''}>${isLocked?`<small data-pick-slot title="${row.status==='official'?'Official Sleeper slot':'Locked by league rule'}">${num(row,round)}</small>`:''}<strong>${h(owner||'—')}</strong></td>`;
     }).join('')}</tr>`).join('')}</tbody></table>`;
-  const split = (rows,n,isLocked) => {
+  const split = (rows,limit,isLocked) => {
+    const n = Math.ceil(rows.length/Math.ceil(rows.length/limit));
     const out=[];
     for(let i=0;i<rows.length;i+=n)out.push(table(rows.slice(i,i+n),isLocked));
     return out.join('');
@@ -981,13 +985,15 @@ function weeklyDraftBoard(board, h, draftStory) {
   for(const row of early)if(row.owners[0])focus.set(row.owners[0],(focus.get(row.owners[0])||0)+1);
   const lead = [...focus].sort((a,b)=>b[1]-a[1])[0];
   const traded = early.find(row=>row.owners[0]&&row.owners[0]!==row.origin);
-  const story = early.length===4 && lead && lead[1]>=3 ? `${lead[1]} of the first four picks belong to ${h(lead[0])}.`
+  const story = board.settlement_note ? h(board.settlement_note) : early.length===4 && lead && lead[1]>=3 ? `${lead[1]} of the first four picks belong to ${h(lead[0])}.`
     : traded ? `${h(traded.owners[0])} holds ${num(traded,1)}, originally from ${h(traded.origin)}.` : '';
-  const ruleLabel=lockedRows.some(row=>row.status==='settled')?'Exact slots use verified league rules when no matching Sleeper board is available.':'';
-  return `<section class="weekly-section weekly-draft" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft</p><h3>The Draft Board</h3>
-    <p class="weekly-note">${known} of ${board.rows.length*3} current holders verified.</p>
+  const ruleCount=lockedRows.filter(row=>row.status==='settled').length*3;
+  const ruleLabel=ruleCount?` ${ruleCount} picks locked by league rule.`:'';
+  const expanded = Math.ceil(lockedRows.length/6) + Math.ceil(openRows.length/6) > 2;
+  return `<section class="weekly-section weekly-draft${expanded?' expanded-board':''}" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft</p><h3>The Draft Board</h3>
+    <p class="weekly-note">${known} of ${board.rows.length*3} current holders verified.${ruleLabel}</p>
     ${band(lockedRows,true)}${story?`<p class="weekly-desk-note"><strong>Board watch.</strong> ${story}</p>`:''}
-    ${band(openRows,false)}${draftStory?`<p class="weekly-desk-note"><strong>Still in play.</strong> ${h(draftStory)}</p>`:''}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. ${ruleLabel}</p></section>`;
+    ${band(openRows,false)}${draftStory?`<p class="weekly-desk-note"><strong>Still in play.</strong> ${h(draftStory)}</p>`:''}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. Columns show original teams. Each cell names the current holder.</p></section>`;
 }
 
 // A saved title simulation can be available without single-game scoring distributions.
@@ -1047,24 +1053,23 @@ function weeklyPlayoffRecaps(issue, teams) {
     } else if (other && lost>otherWinner) {
       title = favorite && complete && winner.record[0]===winner.record[1] && winner.record[2]===0
         ? 'From .500 to title favorite':'The second-highest score goes home';
-      const advanced = teams.get(other.a_points>other.b_points?other.a:other.b);
-      take = `${loser.name} outscored ${advanced.name} by ${points(lost-otherWinner)} and still went home. `;
+      take = `${loser.name} put up the round’s second-highest score and still lost by ${points(margin)}. `;
       if (favorite && complete && winner.record[0]<loser.record[0]) {
-        take += `${winner.name} came in ${weeklyRecord(winner)}, knocked out a ${weeklyRecord(loser)} team and now leads the field at ${reportPct(winner.title_odds,1)} to win it all.`;
+        take += `${winner.name} went ${weeklyRecord(winner)}, knocked out a ${weeklyRecord(loser)} team and now leads the field at ${reportPct(winner.title_odds,1)} to win it all.`;
       } else {
-        take += `The only team to score more was the one they drew.`;
+        take += `${winner.name} scored ${points(won)} to reach ${prize}.`;
       }
-    } else if (other && won<Math.min(other.a_points,other.b_points)) {
-      title = semi?'A narrow way into the final':'The only way through';
-      const leader = complete && issue.teams.every(t=>t===winner || winner.points_per_game>t.points_per_game);
-      take = leader
-        ? `${winner.name} led the league in regular-season scoring. In the playoffs, ${points(won)} would have lost to either team in the other game. It was enough to send ${loser.name} home.`
-        : `${loser.name} was the only other team in the round to score less than ${winner.name}. That was enough for a place in ${prize}.`;
+    } else if (close) {
+      title = semi?'A close call in the semifinal':'A narrow escape';
+      const better = loser.history.filter(g=>g.points>won).length;
+      take = complete && better>loser.history.length/2
+        ? `${loser.name} topped ${points(won)} in ${better} of ${loser.history.length} regular-season games. This time, ${winner.name} held on by ${points(margin)} to reach ${prize}.`
+        : `${winner.name} held on by ${points(margin)} for a place in ${prize}. The title run ends here for ${loser.name}.`;
     } else if (semi) {
-      title = close?'A close call in the semifinal':'A ticket to the final';
+      title = 'A ticket to the final';
       take = `${winner.name} is one win from the title. ${loser.name} fell ${points(margin)} points short of a tie in the semifinal.`;
     } else {
-      title = close?'An escape in the opening round':high?'Top score of the round':'Through to the next round';
+      title = high?'Top score of the round':'Through to the next round';
       take = `${winner.name} knocked ${loser.name} out of the title race by ${points(margin)} points to reach ${prize}.`;
     }
     const award = {winner,title:champion?'The title clincher':close?'The great escape':high?'Knockout of the week':'The clincher',
@@ -1086,8 +1091,8 @@ function weeklyPlayoffRecaps(issue, teams) {
         award.take = `${winner.name} topped this playoff score in ${higher} of ${winner.history.length} regular-season games. This time it sent ${loser.name} home.`;
       }
     }
-    return {game,margin,title,take,award};
-  }).sort((a,b)=>a.margin-b.margin);
+    return {game,margin,title,take,award,upset:complete && winner.record[0]<loser.record[0]};
+  }).sort((a,b)=>Number(b.upset)-Number(a.upset) || a.margin-b.margin);
 }
 
 function weeklyPlayoffChart(issue, team) {

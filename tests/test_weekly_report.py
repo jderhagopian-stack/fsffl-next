@@ -561,9 +561,9 @@ def test_playoff_editorial_prioritizes_new_eliminations_and_the_verified_final()
     assert all(r["newly_out"] for r in issue["offseason"][:2])
     assert "Club 5 by 2.00" in issue["offseason"][0]["note"]
     assert "upcoming" not in issue["offseason"][0]["note"]
-    assert issue["playoff"]["editorial"]["headline"] == "Through by 2.00"
-    assert "Club 8" in issue["playoff"]["editorial"]["deck"]
-    assert "title game" in issue["playoff"]["editorial"]["deck"]
+    assert issue["playoff"]["editorial"]["headline"] == "Four teams. Two spots in the final."
+    deck = issue["playoff"]["editorial"]["deck"]
+    assert "2.00" in deck and "8.00" in deck and "Club" not in deck
     assert len(issue["playoff"]["eliminated"]) == 8
     assert len(issue["playoff"]["knocked_out"]) == 2
     final = build_weekly_report(saved_state(17, rounds()), None, franchise_names=names)
@@ -634,9 +634,12 @@ const rounds = [
   {week:14,games:matchups.map(g=>({left:g.a,right:g.b}))},{week:15,games:[]}];
 const issue = {playoff:{last_week:13,last_round_label:'Opening round',round_label:'Semifinals',rounds,
   title_race:{simulations:1000}},recap,matchups,preview_week:14,teams:field,missing_weeks:[]};
-const [close,other] = weeklyPlayoffRecaps(issue,teams);
-assert.match(close.take,/lost to either team/);
-assert.match(other.take,/outscored A by 22.00/);
+const [other,close] = weeklyPlayoffRecaps(issue,teams);
+assert.equal(other.game,recap[1]);
+assert.match(close.take,/held on by 2.00/);
+assert.match(other.take,/second-highest score/);
+assert.doesNotMatch(other.take,/\b[AB]\b/);
+assert.doesNotMatch(close.take,/\b[CD]\b/);
 assert.match(other.take,/39.0% to win it all/);
 assert.match(other.award.take,/13.00 points short/);
 assert.match(weeklyTitleRace(issue,teams),/60.0% of 1,000 simulations/);
@@ -645,12 +648,12 @@ assert.equal(weeklyPlayoffPreview(issue,teams,matchups[0]).title,'Best record vs
 assert.match(weeklyPlayoffPreview(issue,teams,matchups[0]).detail,/2 of 3/);
 assert.match(weeklyPlayoffPreview(issue,teams,matchups[1]).detail,/172.00 in Week 3/);
 issue.playoff.title_race.provisional=true;
-assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[1].title,/favorite/);
+assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[0].title,/favorite/);
 assert.match(weeklyTitleRace(issue,teams),/Provisional/);
 issue.playoff.title_race=null;
 assert.equal(weeklyTitleRace(issue,teams),'');
 recap[1].b_points=102;
-assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[1].take,/outscored A/);
+assert.doesNotMatch(weeklyPlayoffRecaps(issue,teams)[0].take,/second-highest/);
 issue.missing_weeks=[4];
 assert.doesNotMatch(weeklySemifinalStakes(issue,teams),/Both teams/);
 assert.doesNotMatch(weeklyPlayoffPreview(issue,teams,matchups[0]).detail,/2 of 3/);
@@ -659,9 +662,7 @@ assert.doesNotMatch(weeklyPlayoffPreview(issue,teams,matchups[1]).detail,/172.00
     subprocess.run([node, "-e", script, str(source)], check=True)
 
 
-@pytest.mark.parametrize("boundary", (14, 15, 16, 17))
-def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundary):
-    from fsffl.state.closing_draft_order import closing_max_pf_slots
+def _weekly_draft_state(boundary, **extra_terms):
     from fsffl.state.models import DraftOrderPolicyEvidence, DraftOrderPolicyParameter, DraftPick, PickOwnership, Provenance
     from tests.test_postseason_continuity import saved_state, rounds
 
@@ -673,6 +674,7 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     params = (
         DraftOrderPolicyParameter(name="non_playoff_order", value="max_pf"),
         DraftOrderPolicyParameter(name="origin_slot_carries_across_rounds", value=True),
+        *(DraftOrderPolicyParameter(name=name, value=value) for name, value in extra_terms.items()),
     )
     policy = DraftOrderPolicyEvidence(
         league_id=state.league.league_id, draft_season=state.league.season + 1,
@@ -686,7 +688,8 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
         "max_points_for": 1000 + int(row.team_id.split(':')[-1]) / 100,
         "max_points_for_provenance": roster_read,
     }) for row in state.team_states)
-    trades = {(ids[3], 1): ids[1], (ids[3], 3): ids[12]}
+    trades = {(ids[3], 1): ids[1], (ids[3], 3): ids[12], (ids[9], 3): ids[4],
+              (ids[2], 1): ids[3], (ids[2], 2): ids[9], (ids[2], 3): ids[9]}
     if boundary >= 15:
         trades[(ids[3], 2)] = ids[8]
     picks = tuple(DraftPick(pick_id=f"{origin}-{rnd}", league_id=state.league.league_id,
@@ -699,6 +702,16 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     state = state.model_copy(update={"league": league, "draft_order_policies": (policy,), "team_states": teams,
                                     "provenance": (provider, bracket_read), "draft_picks": picks,
                                     "pick_ownership": owners})
+    return state, names, ids
+
+
+@pytest.mark.parametrize("boundary", (14, 15, 16, 17))
+def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundary):
+    from fsffl.state.closing_draft_order import closing_max_pf_slots
+
+    state, names, ids = _weekly_draft_state(boundary)
+    policy, = state.draft_order_policies
+    teams, owners = state.team_states, state.pick_ownership
 
     def board(s):
         return build_weekly_report(s, None, franchise_names=names)["draft_board"]["rows"]
@@ -726,11 +739,91 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
         for row in teams
     )})
     assert not any(r["slot"] is not None for r in board(tied))
-    no_receipt = state.model_copy(update={"provenance": (provider,)})
+    no_receipt = state.model_copy(update={"provenance": state.provenance[:1]})
     assert not any(r["slot"] is not None for r in board(no_receipt))
     no_carry = state.model_copy(update={"draft_order_policies": (policy.model_copy(update={
-        "parameters": params[:1]}),)})
+        "parameters": policy.parameters[:1]}),)})
     assert not any(r["slot"] is not None for r in board(no_carry))
+
+
+@pytest.mark.parametrize(("boundary", "count"), [(14, 6), (15, 8), (16, 10), (17, 12)])
+def test_weekly_elimination_locks_follow_verified_rounds_and_each_holder(boundary, count):
+    state, names, ids = _weekly_draft_state(boundary, playoff_order="elimination", tiebreak="record_h2h_points_for")
+    issue = build_weekly_report(state, None, franchise_names=names)
+    board = issue["draft_board"]
+    order = (3, 4, 6, 7, 10, 11, 9, 2, 1, 5, 12, 8)
+    assert [(r["slot"], r["origin"]) for r in board["rows"] if r["slot"]] == [
+        (slot, names[ids[i]]) for slot, i in enumerate(order[:count], 1)]
+    assert all(r["slot"] is None for r in board["rows"][count:])
+    if boundary >= 15:
+        assert board["rows"][6]["owners"] == ["Club 9", "Club 9", "Club 4"]
+        assert board["rows"][7]["owners"] == ["Club 3", "Club 9", "Club 9"]
+    if boundary == 15:
+        assert "Club 9 (0–14) landed at 1.07" in board["settlement_note"]
+        assert "1.08 from Club 2 (14–0) belongs to Club 3" in board["settlement_note"]
+        story = next(row for row in issue["offseason"] if row["team"] == "Club 9")
+        assert story["picks"] == [{"round": r, "slot": s} for r, s in ((1, 7), (2, 7), (2, 8), (3, 8))]
+    if boundary == 16:
+        assert "League tiebreakers" in board["settlement_note"]
+
+
+@pytest.mark.parametrize(("order", "tiebreak"), [
+    ("placement_games", "record_h2h_points_for"), ("elimination", "custom"),
+])
+def test_weekly_board_never_substitutes_elimination_for_other_policies(order, tiebreak):
+    state, names, _ = _weekly_draft_state(15, playoff_order=order, tiebreak=tiebreak)
+    board = build_weekly_report(state, None, franchise_names=names)["draft_board"]
+    assert sum(r["slot"] is not None for r in board["rows"]) == 6
+    assert "settlement_note" not in board
+
+
+def test_weekly_exact_eliminations_require_complete_results_and_agreement():
+    state, names, ids = _weekly_draft_state(15, playoff_order="elimination", tiebreak="record_h2h_points_for")
+
+    def board(**changes):
+        return build_weekly_report(state.model_copy(update=changes), None, franchise_names=names)["draft_board"]
+
+    first = next(g for g in state.matchups if g.week == 1)
+    for slate in (tuple(g for g in state.matchups if g != first), (*state.matchups, first)):
+        partial = board(matchups=slate)
+        assert sum(bool(r["slot"]) for r in partial["rows"]) == 6
+        assert "settlement_note" not in partial
+    assert not any(r["slot"] for r in board(provenance=state.provenance[:1])["rows"])
+    # Same record, no head-to-head meeting and identical PF leaves both positions unresolved.
+    games = tuple(g.model_copy(update={f"team_{side}_points": 90 for side in ("a","b")
+                  if getattr(g, f"team_{side}_id") in (ids[2], ids[9])}) for g in state.matchups)
+    tied = board(matchups=games)
+    assert sum(bool(r["slot"]) for r in tied["rows"]) == 6
+    assert "settlement_note" not in tied
+    # A conflicting provider position suppresses the corresponding lock and story.
+    picks = tuple(p.model_copy(update={"verified_slot": 8}) if p.original_team_id == ids[9] else p
+                  for p in state.draft_picks)
+    conflict = board(draft_picks=picks)
+    disputed = next(r for r in conflict["rows"] if r["origin"] == "Club 9")
+    assert disputed["slot"] is None and disputed["status"] == "conflict"
+    assert "settlement_note" not in conflict
+
+
+def test_weekly_same_round_uses_head_to_head_before_points_for():
+    state, names, ids = _weekly_draft_state(15, playoff_order="elimination", tiebreak="record_h2h_points_for")
+    # Club 9 beat Club 2 once but scored fewer total points. Both went 1–13.
+    def result(game):
+        pair = {game.team_a_id, game.team_b_id}
+        if ids[9] in pair:
+            pair = (9, 2 if game.week == 1 else 10)
+            scores = (80, 79 if game.week == 1 else 100)
+        elif ids[2] in pair:
+            pair = (1, 10 if game.week == 1 else 2)
+            scores = (120, 125 if game.week == 2 else 110)
+        else:
+            return game
+        return game.model_copy(update=dict(team_a_id=ids[pair[0]], team_b_id=ids[pair[1]],
+                                           team_a_points=scores[0], team_b_points=scores[1]))
+
+    state = state.model_copy(update={"matchups": tuple(map(result, state.matchups))})
+    board = build_weekly_report(state, None, franchise_names=names)["draft_board"]
+    assert [(row["origin"], row["slot"]) for row in board["rows"][6:8]] == [("Club 2", 7), ("Club 9", 8)]
+    assert "League tiebreakers" in board["settlement_note"]
 
 
 def test_opening_offseason_keeps_all_non_playoff_clubs_when_angles_repeat():

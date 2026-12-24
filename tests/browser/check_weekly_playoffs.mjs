@@ -102,6 +102,17 @@ for(const [name,engine,profile] of [
       assert.equal(await grid.count(),36);
       assert.equal(await page.locator('.weekly-draft-wide td:visible').count(),0);
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]:visible').count(),verifiedSlots*3);
+      if (issue.league === 'Playoff Weekly | Sample league') {
+        assert.equal(verifiedSlots,({14:6,15:8,16:10,17:12})[issue.recap_week]);
+      }
+      for (const row of issue.draft_board.rows.filter(r=>[7,8].includes(r.slot))) {
+        for (const [round,owner] of row.owners.entries()) {
+          const mark=(round+1)+'.0'+row.slot;
+          const cell=page.locator('.weekly-draft-mobile td:visible').filter({hasText:mark});
+          assert.equal(await cell.count(),1);
+          assert.equal(await cell.locator('strong').textContent(),owner);
+        }
+      }
       assert.equal(await page.locator('.weekly-draft-mobile table[data-locked=false] [data-pick-slot]').count(),0);
       assert.equal(await page.locator('.weekly-profile .weekly-posture').count(),playoffOnly?0:12);
       if (!playoffOnly && issue.league === "Playoff Weekly | Sample league") {
