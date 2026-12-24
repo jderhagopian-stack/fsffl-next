@@ -1,3 +1,7 @@
+## December 24 · Trading Ecosystem release candidate
+
+The owner approved the [new trade map](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-24--trading-ecosystem-release-candidate) and authorized release to the existing private beta after checks. Verified main and Render both serve [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) at `8cfac464f364694217dadbf1db28b1fda1246b5e`, deploy `dep-dcmaiegae00c73co55qg`. This supersedes the earlier Weekly release hold. Keep the current publication and the existing infrastructure.
+
 ## December 24 · Approved Playoff Weekly standard
 
 The owner approved the six-page semifinal issue in [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) as the editorial standard. The [format and championship probability guidance](workstreams/WEEKLY_PLAYOFF_EDITION_20261215.md#approved-semifinal-standard) apply automatically at the verified semifinal stage. Approval covers the report. The private beta remains on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` pending release authorization.

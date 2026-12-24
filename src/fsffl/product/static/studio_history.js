@@ -3,6 +3,83 @@ window.fsfflStudioHistory = (() => {
   const titles={trading:'League Trading Ecosystem',genealogy:'Asset Genealogy',fingerprint:'Championship Fingerprint',rise:'Rise and Fall of Franchises'};
   const source=id=>['trading','genealogy'].includes(id)?'trades':'championship';
   const endpoint=(id,year)=>source(id)==='trades'?'/api/behavioral/trade-results/'+year:'/api/reports/championship/'+year;
+  // Keep each team in the same place across taps, months and package filters.
+  // Fill a staggered field, drawing frequent trading partners toward one another.
+  function placeTraders(nodes) {
+    const columns=nodes.size<=6?2:3;
+    const rows=Math.ceil(nodes.size/columns);
+    const width=348, height=rows*100+36;
+    const slots=Array.from(nodes.values(),(_,i)=>{
+      const row=Math.floor(i/columns), col=i%columns;
+      const count=Math.min(columns,nodes.size-row*columns);
+      const x=width*(col+.5)/count;
+      const y=48+row*100+(col%2?0:col===0?26:14);
+      return {x,y};
+    });
+    const byActivity=[...nodes.values()].sort((a,b)=>b.season.size-a.season.size);
+    for(const n of byActivity){
+      const placed=[...n.partners].filter(([peer])=>peer.x!=null);
+      const cost=({x,y})=>placed.reduce((sum,[peer,count])=>
+        sum+count*count*Math.hypot(x-peer.x,y-peer.y),.5*Math.hypot(x-width/2,y-height/2));
+      const costs=slots.map(cost);
+      const [slot]=slots.splice(costs.indexOf(Math.min(...costs)),1);
+      Object.assign(n,slot);
+    }
+    return {width,height,peak:Math.max(1,byActivity[0]?.season.size||0)};
+  }
+
+  function tradeNetwork(payload,identity,visible){
+    const nodes=new Map(),pairs=new Map();
+    function remember(side){
+      const key=identity(side);
+      if(key!=null&&!nodes.has(key))nodes.set(key,{key,name:side.franchise,index:nodes.size+1,
+        season:new Set(),deals:new Set(),partners:new Map()});
+    }
+    (payload.participants||[]).forEach(remember);
+    for(const trade of payload.trades){
+      trade.sides.forEach(remember);
+      // A multi-team receipt contributes once per participant, once per distinct pair.
+      const parties=[...new Set(trade.sides.map(identity))].map(k=>nodes.get(k)).filter(Boolean);
+      for(const [i,a] of parties.entries()){
+        a.season.add(trade.id);
+        if(visible.has(trade.id))a.deals.add(trade.id);
+        for(const b of parties.slice(i+1)){
+          const pair=Math.min(a.index,b.index)+'-'+Math.max(a.index,b.index);
+          if(!pairs.has(pair))pairs.set(pair,{a:a.key,b:b.key,label:a.name+' ↔ '+b.name,season:new Set(),trades:new Map()});
+          const link=pairs.get(pair);
+          link.season.add(trade.id);
+          a.partners.set(b,link.season.size);
+          b.partners.set(a,link.season.size);
+          if(visible.has(trade.id))link.trades.set(trade.id,trade);
+        }
+      }
+    }
+    const links=[...pairs.values()].filter(l=>l.trades.size).sort((a,b)=>b.trades.size-a.trades.size);
+    const layout=placeTraders(nodes);
+    return {nodes,links,...layout,pairPeak:Math.max(1,...[...pairs.values()].map(l=>l.season.size))};
+  }
+
+  const dealCount=n=>n+' '+(n===1?'deal':'deals');
+
+  // Use two short lines before abbreviating. The accessible name is always complete.
+  function mapCaption(name,esc){
+    const plain=name.trim().replace(/^the\s+/i,'').replace(/[^\p{Letter}\p{Number}]+$/u,'')||name;
+    const words=plain.split(/\s+/);
+    const lines=[''];
+    for(const word of words){
+      const next=(lines.at(-1)+' '+word).trim();
+      if(lines[0]&&lines.length===1&&Array.from(next).length>15)lines.push(word);
+      else lines[lines.length-1]=next;
+    }
+    return lines.map((line,i)=>{
+      const chars=Array.from(line);
+      const caption=chars.length>15?chars.slice(0,12).join('').trimEnd()+'…':line;
+      const fit=caption.length>=14||(caption.length>10&&caption===caption.toUpperCase())
+        ?' textLength="99" lengthAdjust="spacingAndGlyphs"':'';
+      return `<tspan x="0" dy="${i?14:0}"${fit}>${esc(caption)}</tspan>`;
+    }).join('');
+  }
+
   function render(id,payload,{esc,table,bars,num,networkMode,assetType,championYear,dimension,focus={},initialOwner}) {
     const receipt = (trade,target) => '<details'+(typeof target==='string'?' id="'+target+'"':'')+'><summary>'+esc(trade.completed.slice(0,10))+' · '+trade.sides.map(s=>esc(s.franchise)).join(' / ')+'</summary>'+
       trade.sides.map(s=>'<p><b>'+esc(s.franchise)+'</b><br>Sent: '+esc(s.outgoing.join(' + ')||'None recorded')+'<br>Received: '+esc(s.incoming.join(' + ')||'None recorded')+'</p>').join('')+'</details>';
@@ -23,7 +100,7 @@ window.fsfflStudioHistory = (() => {
       const peak=Math.max(1,...[...monthCounts.values()].map(ids=>ids.size));
       const calendar='<div class="ed-trade-calendar" aria-label="Completed trades by month">'+months.map(m=>{
         const count=monthCounts.get(m).size;
-        return '<button type="button" data-trade-month="'+esc(m)+'" aria-label="'+esc(m)+' · '+count+' deals" aria-pressed="'+(month===m)+'"><b>'+count+'</b><i style="height:'+Math.round(40*count/peak)+'px"></i><span>'+esc(m.slice(5))+'</span></button>';
+        return '<button type="button" data-trade-month="'+esc(m)+'" aria-label="'+esc(m)+' · '+dealCount(count)+'" aria-pressed="'+(month===m)+'"><b>'+count+'</b><i style="height:'+Math.round(40*count/peak)+'px"></i><span>'+esc(m.slice(5))+'</span></button>';
       }).join('')+'</div>';
       const deals=payload.trades.filter(t=>(!month||t.completed.startsWith(month))&&
         (!category||t.sides.some(s=>s[category]?.length)));
@@ -31,69 +108,69 @@ window.fsfflStudioHistory = (() => {
         months.map(m=>`<option ${m===month?'selected':''}>${esc(m)}</option>`).join('')+'</select></label>'+
         (allTyped?'<label>Package includes<select data-history-focus="assetClass"><option value="">All packages</option>'+
           [['rights','Draft rights'],['players','Players']].map(([k,l])=>`<option value="${k}" ${category===k?'selected':''}>${l}</option>`).join('')+'</select></label>':'');
-      const pairs=new Map(), owners=new Map();
-      const remember=side=>{if(identity(side)!=null)owners.set(identity(side),side.franchise);};
-      (payload.participants||[]).forEach(remember);
-      for(const trade of deals){
-        const sides=trade.sides.filter(s=>identity(s)!=null);
-        sides.forEach(remember);
-        for(let i=0;i<sides.length;i++)for(const b of sides.slice(i+1)){
-          const a=identity(sides[i]), other=identity(b), key=JSON.stringify([a,other].sort());
-          if(a===other)continue;
-          if(!pairs.has(key))pairs.set(key,{a,b:other,label:sides[i].franchise+' ↔ '+b.franchise,trades:new Map()});
-          pairs.get(key).trades.set(trade.id,trade);
-        }
-      }
-      const links=[...pairs.values()].sort((a,b)=>b.trades.size-a.trades.size);
-      const nodes=new Map([...owners].map(([owner,name],i)=>{
-        const angle=i*2*Math.PI/owners.size-Math.PI/2;
-        return [owner,{x:140+95*Math.cos(angle),y:116+90*Math.sin(angle),name,index:i+1}];
-      }));
+      const visible=new Set(deals.map(t=>t.id));
+      const {nodes,links,width,height,peak:seasonPeak,pairPeak}=tradeNetwork(payload,identity,visible);
       const selected=[...nodes].find(([key])=>String(key)===String(focus.partner??(bySlot?'':initialOwner)));
       const highlighted=selected?.[0];
-      const max=Math.max(1,...links.map(link=>link.trades.size));
-      const lines=links.map((link,i)=>{
-        link.index=i+1;
+      const active=link=>link.a===highlighted||link.b===highlighted;
+      const partners=selected?links.filter(active):links;
+      links.forEach((l,i)=>{l.index=i+1;});
+      const target=l=>'studio-deals-'+nodes.get(l.a).index+'-'+l.index;
+      // Paint the strongest and selected relationships last so they remain tappable.
+      const lines=links.slice().reverse().sort((a,b)=>Number(active(a))-Number(active(b))).map(link=>{
         const a=nodes.get(link.a),b=nodes.get(link.b);
-        const label=esc(link.label+' · '+link.trades.size+' shared deals');
-        const target='studio-deals-'+a.index+'-'+link.index;
-        const active=highlighted===link.a || highlighted===link.b;
-        return `<a href="#${target}" data-studio-evidence="${target}" aria-label="${label}"><title>${label}</title>
-          <path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="transparent" stroke-width="12"/>
-          <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${active?'#05825c':'#7893ae'}" opacity="${selected && !active ? 0.16 : 0.85}" stroke-width="${1+5*link.trades.size/max}"/></a>`;
+        const count=link.trades.size;
+        const label=esc(link.label+' · '+count+' shared '+(count===1?'deal':'deals'));
+        const strength=count/pairPeak;
+        const mute=selected&&!active(link);
+        const stroke=active(link)?'#00845f':count>1?'#137d80':'#7794ac';
+        const weight=1+5*strength;
+        const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+        const bendX=a.x===b.x&&Math.abs(a.y-b.y)>110?(x>width/2?-90:90):0;
+        const bendY=Math.abs(a.x-b.x)>width/2&&Math.abs(a.y-b.y)<35?-116:0;
+        const d=`M${a.x} ${a.y} Q${x+bendX} ${y+bendY} ${b.x} ${b.y}`;
+        return `<a href="#${target(link)}" data-studio-evidence="${target(link)}" aria-label="${label}"><title>${label}</title>
+          <path d="${d}" stroke="transparent" stroke-width="14" fill="none"/>
+          <path d="${d}" class="trade-connection" stroke="${stroke}" fill="none" opacity="${mute ? .08 : active(link) ? 1 : .32+.6*strength}" stroke-width="${weight}"/></a>`;
       }).join('');
       const marks=[...nodes].map(([key,n])=>{
-        const label=esc(n.name);
-        const onLeft=n.x<140, outside=n.x<95||n.x>185;
-        const nameX=outside?n.x+(onLeft?-17:17):n.x;
-        const nameY=outside?n.y+3:n.y+(n.y<116?-17:22);
-        const parts=n.name.trim().split(/\s+/);
-        const distinctive=parts.filter(w=>!['the','a'].includes(w.toLowerCase()));
-        const words=distinctive.length?distinctive:parts;
-        const monogram=words.slice(0,2).map(w=>[...w][0]).join('').toUpperCase();
-        return `<a href="#studio-partner-${n.index}" data-partner-node="${esc(key)}" aria-label="Highlight ${label}"><title>${label}</title>
-          <circle cx="${n.x}" cy="${n.y}" r="13" fill="${key===highlighted?'#087454':'#19385e'}"/>
-          <text text-anchor="middle" x="${n.x}" y="${n.y+4}">${esc(monogram)}</text><text class="franchise-map-name" x="${nameX}" y="${nameY}" text-anchor="${outside?(onLeft?'end':'start'):'middle'}">${esc(words.slice(0,2).join(' ').slice(0,16))}</text></a>`;
+        const count=n.deals.size,chosen=key===highlighted;
+        const connected=partners.some(l=>l.a===key||l.b===key);
+        const label=esc(n.name+' · '+dealCount(count));
+        // Scale area to distinct receipts, with a legible minimum and a separate hit target.
+        const radius=count?Math.max(11,34*Math.sqrt(count/seasonPeak)):10;
+        const fill=chosen?'#00684f':!count?'#fff':selected&&!connected?'#526e85':'#112f52';
+        return `<a href="#studio-partner-${n.index}" data-partner-node="${esc(key)}" aria-label="${chosen?'Clear highlight for':'Highlight'} ${label}" aria-current="${chosen}" transform="translate(${n.x} ${n.y})">
+          <title>${label}</title>
+          <rect x="-31" y="-31" width="62" height="62" fill="transparent"/>
+          <circle r="${radius}" fill="${fill}" stroke="${chosen?'#56ddb0':!count?'#9eb4c7':'#fff'}" stroke-width="${chosen?4:2}"/>
+          <text text-anchor="middle" dy=".35em" class="trade-volume" style="font-size:${Math.min(24,Math.max(13,radius*.85))}px;fill:${count||chosen?'white':'#45617c'}">${count}</text>
+          <text class="franchise-map-name" y="${radius+14}" text-anchor="middle">${mapCaption(n.name,esc)}</text></a>`;
       }).join('');
-      const partners=selected?links.filter(l=>l.a===highlighted||l.b===highlighted):links;
-      const personalDeals=selected?new Set(deals.filter(t=>t.sides.some(s=>identity(s)===highlighted)).map(t=>t.id)).size:0;
+      const personalDeals=selected?.[1].deals.size;
       const leading=partners[0];
-      const partnerName=leading&&selected?nodes.get(leading.a===highlighted?leading.b:leading.a)?.name:null;
-      const concentration=personalDeals&&partnerName?'<p><b>'+esc(partnerName)+'</b> participated in '+
-        leading.trades.size+' of '+personalDeals+' recorded deals involving '+esc(selected[1].name)+' ('+
-        Math.round(100*leading.trades.size/personalDeals)+'%).</p>':'';
-      const routes=partners.slice(0,4).map(l=>`<button data-studio-evidence="studio-deals-${nodes.get(l.a).index}-${l.index}"><span>${esc(l.label)}</span><b>${l.trades.size} deals</b></button>`).join('');
-      const selector='<label>Highlight a franchise<select data-history-focus="partner"><option value="">League wide</option>'+
+      const other=l=>nodes.get(l.a===highlighted?l.b:l.a);
+      const leaders=selected&&leading?partners.filter(l=>l.trades.size===leading.trades.size):[];
+      const share=leaders.length?Math.round(100*leading.trades.size/personalDeals):0;
+      const concentration=leaders.length===1||leaders.length===2?
+        '<p>'+leaders.map(l=>'<b>'+esc(other(l).name)+'</b>').join(' and ')+
+        (leaders.length===2?' each':'')+' took part in '+leading.trades.size+' of '+personalDeals+
+        ' deals ('+share+'%).</p>':'';
+      const routes=partners.slice(0,selected?partners.length:4).map(l=>`<button type="button" data-studio-evidence="${target(l)}"><span>${esc(selected?other(l).name:l.label)}</span><b>${dealCount(l.trades.size)}</b></button>`).join('');
+      const selector='<label>Highlight '+(bySlot?'a franchise':'an owner')+'<select data-history-focus="partner"><option value="">League wide</option>'+
         [...nodes].map(([key,n])=>`<option value="${esc(key)}" ${key===highlighted?'selected':''}>${esc(n.name)}</option>`).join('')+'</select></label>';
-      return `<div class="trade-atlas"><div class="atlas-heading"><small>${esc(payload.season)} · Trading ecosystem</small>
-        <h3>${selected?esc(selected[1].name):'Who trades together?'}</h3></div>
-        <div class="atlas-spread"><svg class="studio-network" viewBox="-80 -8 440 253" role="group" aria-label="Trading relationships by ${unit}">${lines}${marks}</svg>
-        <div class="partner-routes"><h4>${selected?'Trading partners':'Most active pairs'}</h4>${concentration}${routes||'No recorded pair'}</div></div><h4>Completed trades by month</h4>${calendar}<div class="atlas-controls">${selector}${controls}${filters}</div>
-        <p>${deals.length} of ${payload.trades.length} completed receipts · Thicker links mean more shared deals. Select a pair for its receipts.</p></div>`+
+      const map=nodes.size?`<svg class="studio-network" viewBox="0 0 ${width} ${height}" role="group" aria-label="Trading relationships by ${unit}">${lines}${marks}</svg>`:'';
+      return `<div class="trade-atlas"><div class="atlas-heading"><small>${esc(payload.season)} · ${dealCount(visible.size)} · ${nodes.size} ${bySlot?'franchises':'owners'}</small>
+        <h3>Who trades together?</h3></div>
+        <div class="atlas-spread"><div class="trade-field">
+          <div class="trade-map-key"><span>Deals per ${unit}</span><span>Deals together</span></div>${map}
+          <div class="trade-map-action" aria-live="polite">${selected?`<span>${esc(selected[1].name)} · ${dealCount(personalDeals)}</span><button type="button" data-partner-node="">Show all</button>`:nodes.size?'Tap a circle to see trading partners.':'No recorded participants.'}</div></div>
+        <div class="partner-routes"><h4>${selected?'Trading partners':'Most active pairs'}</h4>${concentration}${routes||'<p>No recorded pair for this selection.</p>'}</div></div><h4>Completed trades by month</h4>${calendar}<div class="atlas-controls">${selector}${controls}${filters}</div>
+        <p>${visible.size} of ${new Set(payload.trades.map(t=>t.id)).size} completed trades · Select a pair for its receipts.</p></div>`+
         [...nodes].map(([owner,n])=>{
           const adjacent=links.filter(l=>l.a===owner||l.b===owner);
-          return '<details id="studio-partner-'+n.index+'"><summary>'+n.index+' · '+esc(n.name)+' · '+adjacent.length+' partners</summary>'+
-            (adjacent.map(l=>'<details id="studio-deals-'+n.index+'-'+l.index+'"><summary>'+esc(l.label)+' · '+l.trades.size+' deals</summary>'+[...l.trades.values()].map(receipt).join('')+'</details>').join('')||'<p>No verified owner pair.</p>')+'</details>';
+          return '<details id="studio-partner-'+n.index+'"><summary>'+esc(n.name)+' · '+dealCount(n.deals.size)+' · '+adjacent.length+(adjacent.length===1?' partner':' partners')+'</summary>'+
+            (adjacent.map(l=>'<details id="studio-deals-'+n.index+'-'+l.index+'"><summary>'+esc(l.label)+' · '+dealCount(l.trades.size)+'</summary>'+[...l.trades.values()].map(receipt).join('')+'</details>').join('')||'<p>No verified pair.</p>')+'</details>';
         }).join('')+(payload.participants?'':'<p>This archive lists owners appearing on verified receipts.</p>');
     }
     if(id==='genealogy') {

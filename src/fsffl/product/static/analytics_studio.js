@@ -531,8 +531,11 @@ if(window.fsfflStudioEnabled)document.documentElement.classList.add('fsffl-exper
     if(!node)return false;
     event.preventDefault();
     const control=host.querySelector('[data-history-focus="partner"]');
-    control.value=node.dataset.partnerNode;
+    const key=node.dataset.partnerNode;
+    control.value=control.value===key?'':key;
     control.dispatchEvent(new Event('change',{bubbles:true}));
+    // Redrawing replaces the focused element. Keep keyboard users on the map.
+    if(event.detail===0)host.querySelector(key?'[data-partner-node="'+CSS.escape(key)+'"]':'.studio-network [data-partner-node]')?.focus({preventScroll:true});
     return true;
   }
   async function loadRankPanels(button,focus,edition,active,draw){

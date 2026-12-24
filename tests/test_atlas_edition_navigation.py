@@ -179,7 +179,7 @@ ctx.window.fsfflAttachArchiveExhibits=(host,payload,ids)=>{
   attached++;assert.equal(ids[0],'trading');
   const html=ctx.window.fsfflStudioHistory.render('trading',payload,{esc:String,networkMode:'owner'});
   assert.match(html,/Who trades together\?/);
-  assert.match(html,/1 shared deals/);
+  assert.match(html,/1 shared deal</);
   assert.match(html,/data-studio-evidence="studio-deals-/);
   assert.match(html,/Sent: Player 1/);
   host.child={open:false};

@@ -961,6 +961,8 @@
 .fsffl-experience .atlas-plot-table {margin-top:12px}
 .fsffl-experience .atlas-plot-table table {width:100%;border-collapse:collapse;color:#142f43}
 .fsffl-experience .atlas-plot-table :is(td,th) {font-size:.8rem;padding:7px 4px;border-bottom:1px solid #d3e0e3;text-align:left;overflow-wrap:anywhere}
+.fsffl-experience .atlas-owners-layout .atlas-owner-network {grid-column:1/-1}
+.fsffl-experience .atlas-owner-network .archive-exhibit {padding-inline:0}
 .fsffl-experience .atlas-owner-network .field-role {display:inline-grid;margin:0 10px 0 0}
 .fsffl-experience .atlas-owner-network .mf-action {padding-inline:12px}
 .fsffl-experience .atlas-owner-network :is(svg,.archive-exhibit) {max-width:100%;min-width:0}

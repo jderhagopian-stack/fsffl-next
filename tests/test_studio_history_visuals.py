@@ -150,3 +150,67 @@ def test_old_finalist_rounding_preserves_the_published_champion_rate():
     charts = render(edition, "allPlay", 2025)["charts"]
     rates = next(chart["rows"] for chart in charts if chart["rows"][0][0] == "Home")
     assert [value for _, value in rates] == pytest.approx([100*125/154, 50])
+
+
+def test_trade_map_counts_distinct_receipts_and_anchors_filtered_views():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required to exercise the browser reader")
+    script = r"""
+      global.window = {};
+      require('./src/fsffl/product/static/studio_history.js');
+      const assert=require('node:assert/strict');
+      const participants=Array.from({length:12},(_,i)=>({
+        franchise:'Team '+i,owner:'owner'+i,roster:i+1,players:[],rights:[],
+        outgoing:['Player'],incoming:['Pick']
+      }));
+      const receipt=(id,...ids)=>({id,completed:id===1?'2026-08-03':'2026-09-14',
+        sides:ids.map(i=>({...participants[i],rights:id===1?[{}]:[],players:id===1?[]:[{}]}))});
+      const multi=receipt(1,0,1,2);
+      const trades=[multi,multi,receipt(2,1,0),receipt(3,0,3),receipt(4,0,4)];
+      function draw(focus={},networkMode='owner',rows=trades){
+        const html=window.fsfflStudioHistory.render('trading',{season:2026,participants,trades:rows},
+          {esc:String,focus,networkMode});
+        const svg=html.match(/<svg[\s\S]+?<\/svg>/)[0];
+        const nodes=[...svg.matchAll(/<a [^>]*data-partner-node="([^"]+)"[\s\S]*?<\/a>/g)].map(([markup,key])=>({
+          key,point:markup.match(/translate\(([^)]+)\)/)[1],
+          count:Number(markup.match(/class="trade-volume"[^>]*>(\d+)/)[1]),
+          radius:Number(markup.match(/circle r="([^"]+)/)[1])
+        }));
+        const weights=[...svg.matchAll(/class="trade-connection"[^>]*stroke-width="([^"]+)/g)].map(m=>Number(m[1]));
+        return {html,nodes,points:nodes.map(n=>n.point),weights};
+      }
+      const all=draw();
+      assert.match(all.html,/4 deals · 12 owners/);
+      assert.deepEqual(all.nodes.map(n=>n.count),[4,2,1,1,1,0,0,0,0,0,0,0]);
+      assert.equal(new Set(all.points).size,12);
+      const xs=all.points.map(p=>Number(p.split(' ')[0])),ys=all.points.map(p=>Number(p.split(' ')[1]));
+      assert.ok(Math.max(...xs)-Math.min(...xs)>220&&Math.max(...ys)-Math.min(...ys)>290);
+      assert.equal(all.nodes[0].radius,2*all.nodes[2].radius); // area scales with deals
+      assert.equal(all.weights.length,5); // one three-way deal, two additional partners
+      assert.ok(Math.max(...all.weights)>Math.min(...all.weights));
+      const picked=draw({partner:'owner0'});
+      assert.deepEqual(picked.nodes,all.nodes);
+      assert.match(picked.html,/2 of 4 deals \(50%\)/);
+      assert.match(picked.html,/Show all/);
+      assert.match(picked.html,/Sent: Player/);
+      const month=draw({month:'2026-08'});
+      assert.deepEqual(month.points,all.points);
+      assert.deepEqual(month.nodes.slice(0,4).map(n=>n.count),[1,1,1,0]);
+      assert.deepEqual(draw({assetClass:'rights'}).nodes,month.nodes);
+      assert.equal(month.nodes[0].radius,all.nodes[2].radius);
+      assert.equal(month.weights.length,3);
+      assert.equal(Math.max(...month.weights),Math.min(...all.weights));
+      const slots=draw({partner:'1'},'franchise');
+      assert.equal(slots.nodes[0].key,'1');
+      assert.match(slots.html,/2 of 4 deals \(50%\)/);
+      const duplicateOwner=receipt(5,0,1,2);
+      duplicateOwner.sides[1].owner='owner0';
+      assert.equal(draw({},'owner',[duplicateOwner]).weights.length,1);
+      assert.equal(draw({},'franchise',[duplicateOwner]).weights.length,3);
+      const idle=draw({},'owner',[]);
+      assert.equal(idle.weights.length,0);
+      assert.ok(idle.nodes.every(n=>n.count===0));
+      assert.doesNotMatch(idle.html,/NaN|Infinity/);
+    """
+    subprocess.run([node, "-e", script], check=True)
