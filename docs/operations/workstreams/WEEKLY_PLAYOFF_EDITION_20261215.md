@@ -1,5 +1,14 @@
 # Playoff Weekly | Dec 15 implementation
 
+## December 24 · Two semifinal paths and the next two draft slots
+
+`jderhagopian-stack/fsffl-next` · [draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) · `fix/weekly-playoff-desk` · implementation `e8eeb118d719e1292077b1afd52fb2c994adced0`. Base and verified live release remain #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` on Render deploy `dep-dcm5pngm7kps73cocbmg`.
+
+- The cover names the semifinal stakes. Recaps lead with a win over a better regular-season record when supported. Each recap names only the two teams in that game. A margin stays in the context of its result.
+- The Weekly board previously stopped at the non-playoff Max PF group. A saved elimination policy, confirmed round carry, verified results and a complete regular season now let the observed-order reader apply the existing record, head-to-head and points-for ordering within each completed round. Unresolved ties, conflicting slots and unsupported rules cannot supply a numbered lock. Each round keeps the holder of that specific pick. The offseason cards use the same positions. No change to simulation, valuation, Trade Center, persistence or provider reads.
+- 141 focused tests passed. Controlled issues advance from six to eight to ten to twelve positions. Local replay of the retained semifinal publication confirmed the six previous slots, two new locks across all three rounds and 36 unchanged holders. Verified unchanged scores, bracket, championship odds and matchups. Chromium passed at 320, 390 and 430 CSS pixels. Inspected all five 480 × 720 pt PDF pages with one 1280 × 1920 image each. Private evidence stays outside GitHub.
+- Hold for owner review before the stable-head gate. No hosted preview, physical iPhone test, refresh, merge or deployment.
+
 ## December 24 · Elimination and the road to the title
 
 Owner feedback on the first semifinal proof called for playoff-specific analysis in both the recap and preview. [Draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) continues on `jderhagopian-stack/fsffl-next` branch `fix/weekly-playoff-desk`, implementation `bf62b76b2687900d4c7023534983b82f56c4c026`. Main and the private beta remain on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7`.
@@ -8,6 +17,8 @@ Owner feedback on the first semifinal proof called for playoff-specific analysis
 - When the qualified championship field has two opening-round winners and two bye teams, sum the two mutually exclusive championship outcomes for the advancing pair. Require a unique, nonprovisional leader for the favorite headline. Keep the league forecast and simulation unchanged.
 - Connect the teams already out to the live bracket through verified first-round ownership. Distinguish one pick on each side of the bracket from both picks in the same game. Keep unassigned positions open.
 - 93 focused tests passed. Replayed the retained private semifinal publication locally and verified identical teams, scores, matchups, bracket, championship odds and three-round draft board. Chromium at 320, 390 and 430 CSS pixels passed. Inspected the five-page export at native dimensions. Private files remain outside GitHub. No refresh or deployment. Owner review precedes the stable-head release gate.
+
+Draft head `0a68d602d7df3252e50037405118304f79947055` passed [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490748870), [native pagination](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490749036), [fixed PDF export](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51490748877), Live Forecast corrective trace and PR164 focused corrective regression. Chromium and iPhone-sized WebKit exercised synthetic playoff issues. The retained private proof used Chromium. No physical iPhone or signed-in hosted test. Stable full suite skipped on the draft. Hold for owner review.
 
 ## December 24 · Semifinal issue
 
