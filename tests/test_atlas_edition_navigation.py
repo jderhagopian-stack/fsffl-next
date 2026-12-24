@@ -181,7 +181,7 @@ ctx.window.fsfflAttachArchiveExhibits=(host,payload,ids)=>{
   assert.match(html,/Who trades together\?/);
   assert.match(html,/1 shared deal</);
   assert.match(html,/data-studio-evidence="studio-deals-/);
-  assert.match(html,/Sent: Player 1/);
+  assert.match(html,/<dt>Sent<\/dt><dd><ul><li>Player 1<\/li>/);
   host.child={open:false};
 };
 (async()=>{
