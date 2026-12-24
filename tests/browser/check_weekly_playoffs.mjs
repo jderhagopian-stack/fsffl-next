@@ -8,6 +8,11 @@ const root='src/fsffl/product/static/';
 const assets=await Promise.all(['reports.js','weekly_report.js','weekly_pdf.js','vendor/html2canvas-1.4.1.min.js'].map(name=>readFile(root+name,'utf8')));
 const issue=JSON.parse(await readFile(process.argv[2],'utf8'));
 const playoffOnly=issue.ranking_phase==='playoffs';
+// Capture the approved complete semifinal issue without keying it to a year or league.
+const fullSemifinal=playoffOnly && issue.playoff.round_label==='Semifinals'
+  && issue.teams.length===12 && issue.recap.length===2 && issue.draft_board?.rows.length===12;
+const semifinalPages=['The recap','The bracket','The Weekly Hardware','The draft board',
+  'Next on the clock','Offseason notebook'];
 const verifiedSlots=issue.draft_board.rows.filter(row=>Number.isInteger(row.slot)&&['official','settled'].includes(row.status)).length;
 const out=process.argv[3];
 await mkdir(out,{recursive:true});
@@ -58,6 +63,13 @@ for(const [name,engine,profile] of [
       assert.equal(await page.getByRole('heading',{name:'The chase',exact:true}).count(),0);
       if (playoffOnly) {
         const sections=await page.locator('.weekly-edition > section').evaluateAll(rows=>rows.map(row=>row.dataset.weeklySection));
+        if (fullSemifinal) {
+          assert.deepEqual(sections,semifinalPages);
+          assert.equal(await page.locator('.weekly-exits .weekly-card').count(),2);
+          assert.equal(await page.locator('.weekly-briefs .weekly-card').count(),6);
+          const losers=issue.recap.map(g=>g.a_points>g.b_points?g.b:g.a);
+          assert.deepEqual(issue.offseason.filter(r=>r.newly_out).map(r=>r.team_id).sort(),losers.sort());
+        }
         assert.deepEqual(sections.slice(0,2),['The recap','The bracket']);
         assert.equal(await page.locator('.weekly-hardware .weekly-run').count(),issue.recap.length);
         const recap=await page.locator('.weekly-game-recap').innerText();
@@ -153,6 +165,9 @@ for(const [name,engine,profile] of [
         const link=page.getByRole('link',{name:'Open PDF'});
         await link.waitFor({timeout:90000});
         const blocks=await page.locator('.weekly-edition > section').count(); // cover shares page one
+        if (fullSemifinal) {
+          assert.deepEqual(await page.evaluate(()=>window.exportedWeekly.map(x=>x.heading)),semifinalPages);
+        }
         const draft=(await page.evaluate(()=>window.exportedWeekly)).filter(row=>row.heading==='The draft board');
         assert.deepEqual(draft.map(row=>row.draftCells),[36]);
         assert.ok(draft[0].height<=961,'three-round draft board fits at native print size: '+draft[0].height);

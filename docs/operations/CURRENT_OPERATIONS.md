@@ -1,3 +1,7 @@
+## December 24 · Approved Playoff Weekly standard
+
+The owner approved the six-page semifinal issue in [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) as the editorial standard. The [format and championship probability guidance](workstreams/WEEKLY_PLAYOFF_EDITION_20261215.md#approved-semifinal-standard) apply automatically at the verified semifinal stage. Approval covers the report. The private beta remains on #698 at `feccf63272649a94fbb0a8c32bde129c247bc2f7` pending release authorization.
+
 ## December 24 · Playoff Weekly semifinal issue in draft
 
 Main and the existing private beta are on [#698](https://github.com/jderhagopian-stack/fsffl-next/pull/698) at `feccf63272649a94fbb0a8c32bde129c247bc2f7`, Render `dep-dcm5pngm7kps73cocbmg`. A subsequent read-only publication check found matching simulation results. The championship odds are available independently of withheld lineup scenarios. [Draft #699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) updates The Weekly. The private preview was exported locally. No refresh, merge or deployment. [Evidence and remaining checks](workstreams/WEEKLY_PLAYOFF_EDITION_20261215.md#december-24--semifinal-issue).
