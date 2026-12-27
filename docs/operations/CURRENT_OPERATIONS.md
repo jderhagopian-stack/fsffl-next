@@ -1,10 +1,10 @@
 ## December 27 · Trade player links live, forecast coverage in review
 
-The owner authorized releasing [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) and then starting forecast coverage and dynasty confidence. Main and the existing Render beta now serve `5d4bcf76c673fb5a3e061277820125a33993bbdd` via `dep-dcolb7lckfvc7392u2t0`. [Checks, runtime boundary and rollback](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-27--trade-map-player-links-live).
+The owner authorized releasing [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) and then starting forecast coverage and dynasty confidence. The existing Render beta initially served `5d4bcf76c673fb5a3e061277820125a33993bbdd` via `dep-dcolb7lckfvc7392u2t0`. [Checks, runtime boundary and rollback](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-27--trade-map-player-links-live).
 
 [Draft #705](https://github.com/jderhagopian-stack/fsffl-next/pull/705) on `feature/forecast-coverage-dynasty` starts at that release. The [forecast coverage checkpoint](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--forecast-coverage-and-dynasty-confidence) records the evidence gaps, consumer changes and focused validation. This draft has no promotion authority. Keep the approved annual inputs and current publication in place. Keep private replay files and player ledgers out of the repository.
 
-Track the separate Franchise Home incident in [#704](https://github.com/jderhagopian-stack/fsffl-next/pull/704). A known selection can block the overview before its profile renders. Prioritize the dedicated repair and verify its release independently.
+The subsequent [#704](https://github.com/jderhagopian-stack/fsffl-next/pull/704) Franchise Home repair is now on main and the same beta at `268ca64145b825965864242c39ca1413230cd332`, deploy `dep-dcolnkvlk1mc73fakq30`. It includes #702. Health passed and the two repaired assets plus all five #702 assets matched the deployed commit. Draft #705 incorporates that main and preserves both sets of browser cache keys.
 
 ## December 27 · Player Intelligence from a trade
 

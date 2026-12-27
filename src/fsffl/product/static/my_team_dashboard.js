@@ -553,6 +553,7 @@ function mobileFranchiseOverview(){
     (reserve?'<button type="button" data-hq-reserve="'+m.esc(reserve.player_id)+'">Explore returns for '+m.esc(reserve.full_name)+'</button>':'')+'</div></details></section>';
   const slots=window.fsfflEdition.positionRooms(rows);
   const years=franchiseNSPickSeasons();
+  const reference=(title,content,caption)=>'<section class="nx-hq-reference"><header><h2>'+m.esc(title)+'</h2>'+(caption?'<small>'+m.esc(caption)+'</small>':'')+'</header>'+content+'</section>';
   const confirmed=years.find(([,rights])=>rights.some(r=>r.settled_slot));
   const draftLead=confirmed?reference('Your '+confirmed[0]+' draft',m.link('mf-pick-year',confirmed[0],
     confirmed[1].filter(r=>r.settled_slot).map(r=>r.pick.round+'.'+String(r.settled_slot).padStart(2,'0')).join(' · '),
@@ -565,7 +566,6 @@ function mobileFranchiseOverview(){
   const contribution='<section class="nx-hq-contribution"><header><small>Franchise Anatomy</small><h2>Projected starter production</h2></header>'+
     (production||'<p>A complete starting forecast is needed to show each position’s share.</p>')+
     '<button type="button" class="nx-rail-link" data-franchise-tab="anatomy">Explore Franchise Anatomy <span aria-hidden="true">›</span></button></section>';
-  const reference=(title,content,caption)=>'<section class="nx-hq-reference"><header><h2>'+m.esc(title)+'</h2>'+(caption?'<small>'+m.esc(caption)+'</small>':'')+'</header>'+content+'</section>';
   const age=reference('Age of Your Points',m.stats([['Roster',m.fmt(rosterAge,1)],['Starters',m.fmt(starterAge,1)],['Points-weighted',m.fmt(view.projected_points_age,1)]]),'Years · projected lineup');
   const tools=reference('From the front office','<div class="nx-hq-tool-row">'+(starter?m.link('ed-exposure',starter.player_id,'Stress-test the lineup','Open the player-unavailable scenario'):m.link('franchise-tab','roster','Test a starter’s availability','Choose a player for What If'))+m.link('franchise-route','trade_center','Build a trade package')+'</div>');
   const picks=years.reduce((n,[,rights])=>n+rights.length,0);
