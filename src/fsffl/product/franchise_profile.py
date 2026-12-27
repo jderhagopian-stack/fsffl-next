@@ -17,7 +17,7 @@ from fsffl.state.postseason import verified_path
 from fsffl.team_utility.simulation import resolved_playoff_rules_from_league_state
 
 from .franchise_profile_lineup import optimize_roster_expectations
-from .qualified_y23_continuity import display_y23_source
+from .qualified_y23_continuity import VERSION as QUALIFIED_VERSION, display_y23_source
 
 VERSION = "franchise-profile-v1"
 # Preserve the response schema but reject profiles computed with slot-based eligibility.
@@ -164,6 +164,62 @@ def dynasty_label(rank1, rank2, size):
     return "Stable"
 
 
+def _coverage_gaps(missing, players, stress, lifted):
+    """Describe the existing joint test without assigning a forecast to any gap."""
+    starters = {a.player_id: a.slot.value for a in lifted.assignments} if lifted else {}
+    gaps = []
+    for pid in missing:
+        player = players.get(pid)
+        if lifted is None or pid not in stress:
+            result = "untested"
+        elif pid in starters:
+            result = "starter"
+        else:
+            result = "outside"
+        gaps.append(dict(player_id=pid, name=player.full_name if player else None,
+                         position=player.position.value if player else None,
+                         test=result, test_slot=starters.get(pid)))
+    return sorted(gaps, key=lambda g: (g["test"] != "starter", g["name"] or "", g["player_id"]))
+
+
+def _coverage_summary(track, size):
+    # Only explain a label when the same full field supported both rankings.
+    if (size < 3 or len(track) != 2
+            or any(y["rank"] is None or y["comparable"] != size for y in track)):
+        return None
+    return dict(
+        own_rank_moves=any(y["rank_from"] < y["rank"] for y in track),
+        rival_rank_moves=any(y["rank_to"] > y["rank"] for y in track),
+        has_gaps=any(y["coverage"]["league_missing"] for y in track),
+        limited=any(y["coverage"]["league_untested"] for y in track),
+    )
+
+
+def _league_coverage(state, future):
+    """Count published pairs in the connected player pool. Slots only group the result."""
+    if (future is None or future.forecast_model_version != QUALIFIED_VERSION
+            or future.evaluation_season != state.league.season
+            or future.scoring_coordinate != CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE):
+        return None
+    paired = set.intersection(*(
+        {(r.player_id, r.position) for r in future.forecasts
+         if r.year_index == year and r.model_version == QUALIFIED_VERSION and isfinite(r.central_expectation)}
+        for year in (2, 3)
+    ))
+    if not paired:
+        return None
+    slots = {entry.player_id: entry.slot.value for t in state.team_states for entry in t.roster}
+    groups = {name: dict(covered=0, total=0) for name in ("STARTER", "BENCH", "IR", "TAXI", "UNROSTERED")}
+    for player in state.players:
+        if player.position.value not in ("QB", "RB", "WR", "TE"):
+            continue
+        slot = slots.get(player.player_id, "UNROSTERED")
+        counts = groups.get(slot, groups["STARTER"])
+        counts["total"] += 1
+        counts["covered"] += int((player.player_id, player.position) in paired)
+    return dict(years=[future.evaluation_season+1, future.evaluation_season+2], groups=groups)
+
+
 def _annual(state, future):
     if (future is None or future.evaluation_season != state.league.season
             or future.scoring_coordinate != CONNECTED_LEAGUE_FANTASY_POINTS_COORDINATE):
@@ -206,7 +262,15 @@ def _annual(state, future):
                        rank=None, rank_from=None, rank_to=None, comparable=None, starter_loss=None, depth_test_name=None,
                        starters=[], bench=[])
             out[tid] = row
-            if line.unfilled_slots or not line.assignments:
+            complete = not line.unfilled_slots and bool(line.assignments)
+            lifted = None
+            if complete:
+                lifted = opt(tid, stress) if missing else line
+            row["coverage"] = dict(
+                gaps=_coverage_gaps(line.missing_forecast_player_ids, players, stress, lifted),
+                passing_team_ids=[],
+            )
+            if not complete:
                 continue
             row["expected_points"] = line.expected_points
             row["starters"] = [dict(slot=a.slot.value, slot_index=a.slot_index, name=players[a.player_id].full_name,
@@ -226,11 +290,17 @@ def _annual(state, future):
             row["starter_loss"] = max(0., line.expected_points - relief.expected_points) if not relief.unfilled_slots else None
             row["depth_test_name"] = players[top.player_id].full_name
             base[tid] = line.expected_points
-            lifted = opt(tid, stress) if missing else line
             upside[tid] = max(lifted.expected_points, line.expected_points)
+        league_missing = sum(r["forecasts_missing"] for r in out.values())
+        league_untested = sum(g["test"] == "untested" for r in out.values() for g in r["coverage"]["gaps"])
+        for row in out.values():
+            row["coverage"].update(league_missing=league_missing, league_untested=league_untested)
         def rank(value, peers):
             return 1 + sum(p > value+1e-8 for p in peers)
         for tid, value in base.items():
+            out[tid]["coverage"]["passing_team_ids"] = [
+                t for t in base if t != tid and base[t] <= value+1e-8 < upside[t]
+            ]
             out[tid].update(rank=rank(value, base.values()), comparable=len(base),
                 rank_from=rank(upside[tid], (v for t,v in base.items() if t!=tid)),
                 rank_to=rank(value,(v for t,v in upside.items() if t in base and t!=tid)))
@@ -286,10 +356,14 @@ def build_profile(runtime, future=None):
             current=dict(label=current_label(berth,title,title_chances,len(teams),proven), berth=berth,title=title,bye=bye,
                          clinched=proven=="qualified_by_record", eliminated=proven=="eliminated_by_record",
                          trials=sim.simulation_result.simulation_count if race is not None else None),
-            dynasty=dict(label=direction,provisional=provisional,years=track), rights=capital[tid], firsts=firsts[tid]))
+            dynasty=dict(label=direction, provisional=provisional, years=track,
+                         coverage=_coverage_summary(track, len(teams))),
+            rights=capital[tid], firsts=firsts[tid]))
+    source = display_y23_source(runtime, future)
     return dict(status="ready",version=VERSION,league_id=state.league.league_id,league_state_id=state_id,
                 publication_generation_id=gen,managed_team_id=runtime.selected_team_id,as_of=state.as_of.isoformat(),
-                future_source=display_y23_source(runtime,future),teams=rows)
+                future_source=source,teams=rows,
+                annual_coverage=_league_coverage(state, future) if source and source["status"] == "qualified" else None)
 
 
 def _key(user_id, runtime):

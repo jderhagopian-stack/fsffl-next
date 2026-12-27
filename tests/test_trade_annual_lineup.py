@@ -51,3 +51,26 @@ def test_unavailable_forecast_and_incomplete_lineup_are_never_zero():
     assert result["a"][1]["delta"] is None
     assert result["b"][1]["delta"] == -15
     assert annual_trade_lineups(before, legal, None, ("a", "b"))["a"][0]["reason"] == "forecast_unavailable"
+
+
+def test_shortfalls_follow_players_before_and_after_the_legal_deal_only():
+    before, _, legal, future = _fixture()
+    for player in before.players:
+        player.full_name = 'Name ' + player.player_id
+    # A reserve on fantasy IR and a taxi player don't block the trade comparison.
+    before.team_states[1].roster.extend([S(player_id='ir', slot=RosterSlot.IR),
+                                         S(player_id='taxi', slot=RosterSlot.TAXI)])
+    future.forecasts = [f for f in future.forecasts if f.year_index == 3 or f.player_id == 'partner']
+    results = annual_trade_lineups(before, legal, future, ("a", "b"))
+    for club in ("a", "b"):
+        assert results[club][0]["delta"] is None
+        assert "missing_forecasts" not in results[club][1]
+    a, b = (results[club][0]["missing_forecasts"] for club in ("a", "b"))
+    assert [(r["name"], r["before"], r["after"]) for r in a] == [
+        ("Name cut", True, False), ("Name new", False, True),
+        ("Name old", True, False), ("Name own", True, True),
+    ]
+    assert [(r["name"], r["before"], r["after"]) for r in b] == [
+        ("Name new", True, False), ("Name old", False, True),
+    ]
+    assert results["b"][1]["delta"] == -15

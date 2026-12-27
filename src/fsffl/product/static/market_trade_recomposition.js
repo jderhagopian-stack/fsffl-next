@@ -185,6 +185,45 @@
     const a=row.active_roster_before_resolution, limit=row.roster_limit;
     return `<div class="nt-required-cut"><strong>${row.required_cut_count===1?'Required cut':'Required cuts'}</strong> <span>${esc(cuts||'Not available')}</span>${Number.isInteger(a)&&Number.isInteger(limit)?`<small>${a} / ${limit} → ${a-row.required_cut_count} / ${limit}</small>`:''}</div>`;
   }
+  function coverageNotes(lines){
+    // Combine matching explanations across horizons, keeping each side separate.
+    const groups=new Map();
+    for(const [year,note] of lines){
+      if(note)groups.set(note,[...(groups.get(note)||[]),year]);
+    }
+    return [...groups].map(([note,labels])=>'<p class="nt-impact-note"><b>'+esc(labels.join(' & '))+'</b> · '+esc(note)+'</p>').join('');
+  }
+  function annualGaps(rows){
+    return coverageNotes((rows||[]).filter(r=>!finite(r.delta)&&r.reason).map(r=>{
+      if(r.reason==='forecast_unavailable')return [r.year,'No matching annual forecast for this comparison.'];
+      const groups=new Map();
+      for(const gap of r.missing_forecasts||[]){
+        const phase=gap.before && gap.after?'before and after':gap.before?'before the trade':'after the trade';
+        groups.set(phase,[...(groups.get(phase)||[]),gap.name||'Unnamed player']);
+      }
+      const gaps=[...groups].map(([phase,names])=>names.join(', ')+' ('+phase+')');
+      return [r.year,gaps.length?'Starter comparison withheld. Missing forecasts for '+gaps.join(' and ')+'.':
+        'A complete legal lineup could not be compared.'];
+    }));
+  }
+  function intrinsicGaps(result,id){
+    const e=result.horizon_asset_economics;
+    if(!result.state_id_before||e?.source?.league_state_id!==result.state_id_before)return '';
+    const side=e.side_a_team_id===id?'side_a':e.side_b_team_id===id?'side_b':null;
+    if(!side)return '';
+    const cuts=(result.roster_legality||[]).find(r=>r.team_id===id)?.cuts||[];
+    const names=ids=>[...new Set(ids)].map(pid=>footballName(result,pid)||'Unnamed asset').join(', ');
+    return coverageNotes([['3-Year','three_year'],['Career','career']].map(([label,key])=>{
+      const h=e[key],adjusted=h?.roster_adjusted?.[side];
+      if(finite(horizonMovement(result,id,key)))return [label,''];
+      const assets=(h?.missing_evidence?.[side]||[]).filter(r=>r.concept==='intrinsic_value').map(r=>r.asset_id);
+      const unpriced=adjusted?.team_id===id?(adjusted.missing_cut_player_ids||[]).filter(pid=>cuts.some(c=>c.player_id===pid)):[];
+      const notes=[];
+      if(assets.length)notes.push('Missing Intrinsic for '+names(assets)+'.');
+      if(unpriced.length)notes.push('No Intrinsic cost for the required cut of '+names(unpriced)+'.');
+      return [label,notes.join(' ')];
+    }));
+  }
   function evaluationImpact(result){
     const ids=[result.focal_team_id,result.counterparty_team_id];
     const row=(name,m,format,delta)=>`<div class="nt-impact-row"><dt>${name}</dt><dd>${m.before===null||m.after===null?'Unavailable':esc(format(m.before)+' → '+format(m.after))}</dd><dd data-tone="${changeTone(m.delta)}">${esc(delta(m.delta))}</dd></div>`;
@@ -201,9 +240,9 @@
         const delta=horizonMovement(result,id,h);
         return `<div><dt>${label}</dt><dd data-tone="${changeTone(delta)}">${finite(delta)?esc(pointDelta(delta)):'Unavailable'}</dd></div>`;
       }).join('');
-      return `<article class="nt-impact-team"><header><h4>${esc(displayTeam(result,id))}</h4><small>${i?'Partner':'Your team'}</small></header><div class="nt-title-odds"><small>Title odds</small><div><strong>${title.before!==null&&title.after!==null?esc(odds(title.before)+' → '+odds(title.after)):'Unavailable'}</strong><span data-tone="${changeTone(title.delta)}">${esc(pp(title.delta))}</span></div>${bars}</div><dl class="nt-season-metrics">${row('Playoff odds',playoffs,odds,pp)}${row('Expected wins',wins,valueText,pointDelta)}${years}</dl><section class="nt-intrinsic"><h5>Intrinsic change <small>After cuts</small></h5><dl>${intrinsic}</dl></section>${requiredCuts(result,id)}</article>`;
+      return `<article class="nt-impact-team"><header><h4>${esc(displayTeam(result,id))}</h4><small>${i?'Partner':'Your team'}</small></header><div class="nt-title-odds"><small>Title odds</small><div><strong>${title.before!==null&&title.after!==null?esc(odds(title.before)+' → '+odds(title.after)):'Unavailable'}</strong><span data-tone="${changeTone(title.delta)}">${esc(pp(title.delta))}</span></div>${bars}</div><dl class="nt-season-metrics">${row('Playoff odds',playoffs,odds,pp)}${row('Expected wins',wins,valueText,pointDelta)}${years}</dl>${annualGaps(annual)}<section class="nt-intrinsic"><h5>Intrinsic change <small>After cuts</small></h5><dl>${intrinsic}</dl>${intrinsicGaps(result,id)}</section>${requiredCuts(result,id)}</article>`;
     }).join('');
-    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div>${result.trade_annual_source?.label?'<p class="nt-impact-note">'+esc(result.trade_annual_source.label)+'</p>':''}<p class="nt-impact-note">Title bars: 0–${esc(odds(titleScale))} on both cards. pp = percentage points. Future points use legal starting lineups.</p></section>`;
+    return `<section class="nt-impact"><header><h3>Before / After</h3><p>Compared with keeping both rosters</p></header><div class="nt-impact-grid">${teams}</div>${result.trade_annual_source?.label?'<p class="nt-impact-note">'+esc(result.trade_annual_source.label)+'</p>':''}<p class="nt-impact-note">Title bars: 0–${esc(odds(titleScale))} on both cards. pp = percentage points. Future points require forecasts for every eligible active player, including the bench. Fantasy IR and taxi players sit out this comparison.</p></section>`;
   }
 
   function editionDecision(result){

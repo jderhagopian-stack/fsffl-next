@@ -180,9 +180,17 @@ def display_y23_source(runtime, future: FutureForecastContract | None, *, player
     qualified = future is not None and future.forecast_model_version == VERSION
     if qualified and player_id is not None:
         rows = future.rows_for_player(player_id)
-        qualified = bool(rows) and all(row.model_version == VERSION for row in rows)
-        if not rows:
-            return {"status": "unavailable", "label": "Years 2–3 forecast unavailable"}
+        qualified = all(row.model_version == VERSION for row in rows)
+        missing = [future.evaluation_season+i-1 for i in (2, 3)
+                   if not any(row.year_index == i for row in rows)]
+        if qualified and missing:
+            result = {"status": "unavailable", "label": "Years 2–3 forecast unavailable"}
+            if (future.scoring_coordinate == POINTS and runtime.league_state is not None
+                    and future.evaluation_season == runtime.league_state.league.season):
+                result.update(missing_seasons=missing, completed_week=future.provenance.get("completed_week"))
+                if len(missing) == 1:
+                    result["label"] = f"{missing[0]} forecast unavailable"
+            return result
     if qualified:
         week = future.provenance.get("completed_week")
         label = f"Forecast updated through NFL Week {week}" if type(week) is int else "Qualified forecast"

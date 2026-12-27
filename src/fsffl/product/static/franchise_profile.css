@@ -50,3 +50,41 @@ fsffl-franchise-profile:not([hidden]){display:block;margin:.9rem 0;color:#163f35
 .fp-hq .fp-outlook-source{margin:0 0 10px}
 .fp-hq .fp-coverage-disclosure{border:0;margin:0}
 .fp-hq .fp-coverage-disclosure>summary{width:fit-content;font-weight:600;font-size:.72rem;color:#45635a;text-decoration:underline;text-underline-offset:2px;min-height:44px}
+
+/* One plot for the two existing missing-forecast scenarios in HQ and Atlas. */
+.fp-section .fp-confidence{font-weight:650;line-height:1.35}
+.fp-section .fp-sensitive{color:#854117}
+.fp-section .fp-test{font-size:.84rem;color:#153d35;line-height:1.4;overflow-wrap:anywhere;padding:0 0 9px;margin:6px 0 12px;border-bottom:1px solid #cfdfd8}
+.fp-section .fp-test>strong{display:block;font:700 1.02rem/1.25 Georgia,serif}
+.fp-section .fp-test p{font-size:.8rem;margin:6px 0}
+.fp-ranks{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;font-size:.78rem;font-variant-numeric:tabular-nums;background:#f1f7f3;border-radius:8px;padding:8px 9px 4px;margin:8px 0}
+.fp-track{display:contents}
+.fp-track span,.fp-track b{padding:4px 0}
+.fp-track b{text-align:right}
+.fp-track:first-child{font-weight:750;color:#102e52}
+.fp-track i{height:4px;position:relative;background:#ccdcd5;border-radius:4px}
+.fp-track i::before,.fp-track i::after{content:"";position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#102e52}
+.fp-track i::before{left:var(--base);height:8px;width:8px;opacity:.25}
+.fp-track i::after{left:var(--place);height:11px;width:11px;box-shadow:0 0 0 1.5px white}
+.fp-track:nth-child(2) i::after{background:#00705b}
+.fp-track:nth-child(3) i::after{background:#ac541d}
+.fp-scale{grid-column:2;display:flex;justify-content:space-between;color:#43695f;font-size:.68rem;margin-inline:-5px}
+.fp-section .fp-test h5{font-weight:750;font-size:.74rem;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:#40665a;margin:10px 0 4px}
+.fp-section .fp-test ul{padding:0;margin:0;list-style:none}
+.fp-section .fp-test li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px;border-top:1px solid #dfebe6;padding:1px 0}
+.fp-section .fp-test li span,.fp-section .fp-test li small{font-size:.72rem;letter-spacing:0}
+.fp-section .fp-test li button{margin:0;min-height:44px;min-width:0;padding:4px 0;border:0;border-radius:2px;background:transparent;color:#085e55;font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;white-space:normal;cursor:pointer;overflow-wrap:anywhere}
+.fp-section .fp-test li button:focus-visible{outline:2px solid #94501c}
+.fsffl-experience .fp-section .fp-test details>summary{font-size:.77rem;line-height:1.3;padding:12px 0;min-height:44px;color:#34564e;cursor:pointer}
+.fp-section .fp-test .fp-rival{border-bottom:1px solid #e3ede7}
+.fp-section .fp-test .fp-rival>summary{font-weight:700;color:#095747;font-size:.84rem;white-space:normal}
+.fp-pool{color:#123e35;font-size:.8rem;line-height:1.4;border-top:1px solid #c7d8cd}
+.fp-pool>summary{font-weight:700;padding:12px 0;cursor:pointer;min-height:44px}
+.fp-pool>strong{font:700 1.15rem/1.2 Georgia,serif}
+.fp-pool>div{display:grid;grid-template-columns:6em 1fr 5em;gap:6px;align-items:center;padding:5px 0}
+.fp-pool>div:last-of-type{border-top:1px solid #c7d8cd;margin-top:3px;padding-top:8px}
+.fp-pool b{font-variant-numeric:tabular-nums;text-align:right}
+.fp-pool i{display:block;height:7px;border-radius:3px;background:#d4e2de}
+.fp-pool i i{background:#116e5a}
+.fp-pool>div:last-of-type i i{background:#476589}
+.fp-pool p{margin:5px 0 9px}
