@@ -63,14 +63,22 @@ window.fsfflStudioHistory = (() => {
 
   const tradeDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 
-  function tradeAssets(items,esc){
+  function tradeAssets(items,players,esc){
     if(!items.length)return '<li>None recorded</li>';
     return items.map(item=>{
       // The archive supplies the original franchise, year and round in this label.
       const pick=/^(.+) · (\d{4}) Round (\d+)$/.exec(item);
-      if(!pick)return `<li>${esc(item)}</li>`;
-      const [,origin,year,round]=pick;
-      return `<li class="pair-pick" aria-label="${esc(item)}"><b>${year} R${round}</b> ${esc(origin)}</li>`;
+      if(pick){
+        const [,origin,year,round]=pick;
+        return `<li class="pair-pick" aria-label="${esc(item)}"><b>${year} R${round}</b> ${esc(origin)}</li>`;
+      }
+      // Only bind a unique line to its typed player on this side of this receipt.
+      const matches=players.filter(p=>p?.name===item);
+      const id=matches.length===1?matches[0].asset:null;
+      if(typeof id!=='string'||!/^sleeper:player:[\w-]+$/.test(id)||items.indexOf(item)!==items.lastIndexOf(item)||
+         /^\$[\d.]+ FAAB$/.test(item)||item.startsWith('Archived player '))return `<li>${esc(item)}</li>`;
+      return `<li><button type="button" class="pair-player" data-player-intelligence-id="${esc(id)}"
+        aria-haspopup="dialog" aria-label="Open Player Intelligence for ${esc(item)}">${esc(item)}</button></li>`;
     }).join('');
   }
 
@@ -84,8 +92,15 @@ window.fsfflStudioHistory = (() => {
     const same=(left,right)=>left.length===right.length&&
       JSON.stringify([...left].sort())===JSON.stringify([...right].sort());
     const reciprocal=sides.length===2&&same(a.outgoing,b.incoming)&&same(a.incoming,b.outgoing);
-    const terms=side=>`<dl><dt>Sent</dt><dd><ul>${tradeAssets(side.outgoing,esc)}</ul></dd>
-      <dt>Received</dt><dd><ul>${tradeAssets(side.incoming,esc)}</ul></dd></dl>`;
+    const terms=side=>{
+      // Player records live on the receiving side. The recorded sender identifies
+      // the outgoing package even in a three-way deal, never the current owner.
+      const uniqueSender=side.franchise && sides.filter(s=>s.franchise===side.franchise).length===1;
+      const sent=uniqueSender?sides.filter(s=>s!==side).flatMap(s=>(s.players||[]).filter(p=>
+        p?.sender===side.franchise && s.incoming.includes(p.name))):[];
+      return `<dl><dt>Sent</dt><dd><ul>${tradeAssets(side.outgoing,sent,esc)}</ul></dd>
+        <dt>Received</dt><dd><ul>${tradeAssets(side.incoming,side.players||[],esc)}</ul></dd></dl>`;
+    };
     const exchange=reciprocal?terms(identity(a)===owner?a:b):
       sides.map(side=>`<strong>${esc(side.franchise)}</strong>${terms(side)}`).join('');
     return `<li class="pair-receipt"><time datetime="${esc(day)}">${Number.isFinite(date.getTime())?tradeDate.format(date):esc(day)}</time>

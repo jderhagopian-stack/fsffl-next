@@ -387,7 +387,9 @@ def test_atlas_player_intelligence_overlay_is_above_position_drawer() -> None:
     assert "class=\"atlas-drawer\"" in atlas_js
     assert 'data-player-intelligence-id="' in atlas_js
     assert "document.addEventListener('click'" in pi_js
-    assert "event.stopPropagation();open(id,ctx)" in pi_js
+    assert "event.stopPropagation();open(id,ctx,trigger)" in pi_js
+    assert "if(root.hidden)opener=returnTo" in pi_js
+    assert "opener.focus({preventScroll:true})" in pi_js
 
 
 def test_player_history_background_work_cooperatively_yields_and_polls_less_often() -> None:

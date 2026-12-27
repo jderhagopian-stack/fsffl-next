@@ -163,6 +163,16 @@
 .studio .pair-receipt dt:nth-of-type(2) {color:#08684f}
 .pair-receipt dd {margin:0;min-width:0}
 .pair-receipt li+li {margin-top:3px}
+.studio .pair-receipt .pair-player {
+  display:block;min-height:32px;max-width:100%;padding:4px 0;border:0;background:transparent;
+  color:#075d81;font:650 .88rem/1.35 system-ui;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  text-decoration:underline;text-decoration-color:#76afc6;text-underline-offset:3px;
+}
+.studio .pair-receipt .pair-player:is(:hover,:active) {color:#064738;text-decoration-color:currentColor}
+.studio .pair-receipt .pair-player:focus-visible {outline:2px solid #075d81;outline-offset:2px}
+@container (width < 660px) {
+  .pair-receipt dt:has(+ dd li:first-child .pair-player) {padding-top:6px}
+}
 .pair-receipt .pair-pick {font-size:.78rem;color:#405974;text-wrap:pretty}
 .pair-receipt .pair-pick b {display:inline-block;padding:1px 5px;border-radius:4px;background:#e8eff6;color:#15395b;font:750 .75rem/1.4 system-ui;white-space:nowrap}
 @container (min-width:660px) {

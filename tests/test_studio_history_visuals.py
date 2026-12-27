@@ -1,5 +1,6 @@
 """Keep old editions readable and prevent comparisons across incompatible rules."""
 import json
+from pathlib import Path
 import shutil
 import subprocess
 
@@ -264,5 +265,102 @@ def test_partner_drilldown_opens_the_dated_exchange_from_either_side():
       assert.match(partial,/Other/);
       assert.match(partial,/None recorded/);
       assert.match(partial,/Unknown/);
+      assert.doesNotMatch(partial,/data-player-intelligence-id/);
+
+      // Same display name in opposite directions. Sender evidence belongs
+      // to the recipient's record, not the order of the franchises.
+      const player=(name,id,sender)=>({name,asset:'sleeper:player:'+id,sender});
+      const swap={...deal,sides:[
+        {...side(0,['Taylor',pick],['Taylor','$8 FAAB']),players:[player('Taylor','101','South')]},
+        {...side(1,['Taylor','$8 FAAB'],['Taylor',pick]),players:[player('Taylor','202','North')]}
+      ]};
+      const links=receipt=>[...receipt.matchAll(/data-player-intelligence-id="sleeper:player:([^"]+)"/g)].map(m=>m[1]);
+      assert.deepEqual(links(pair('o0',[swap])),['202','101']);
+      assert.deepEqual(links(pair('2',[swap],'franchise')),['101','202']);
+      assert.doesNotMatch(pair('o0',[swap]),/data-pi-owner|data-pi-managed/);
+      multi.sides[0].players=[player('Back','1','South')];
+      multi.sides[1].players=[];
+      multi.sides[2].players=[player('End','2','North')];
+      assert.deepEqual(links(pair('o0',[multi])),['2','1','1','2']);
+      delete multi.sides[2].players[0].sender;
+      assert.deepEqual(links(pair('o0',[multi])),['1','1','2']);
+      multi.sides[2].players[0].sender='North';
+      multi.sides[1].franchise='North';
+      assert.deepEqual(links(pair('o0',[multi])),['1','2']);
+      swap.sides[1].players.push(player('Taylor','303','North'));
+      assert.deepEqual(links(pair('o0',[swap])),['101']);
+      swap.sides[0].players[0].asset='sleeper:pick:2027:1:1';
+      assert.deepEqual(links(pair('o0',[swap])),[]);
     """
     subprocess.run([node, "-e", script], check=True)
+
+
+def test_player_sheet_returns_to_the_open_trade_and_filters():
+    chromium = shutil.which("chromium")
+    if not chromium:
+        pytest.skip("Local Chromium unavailable")
+    playwright = pytest.importorskip("playwright.sync_api")
+    static = Path(__file__).resolve().parents[1] / "src/fsffl/product/static"
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=chromium, args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 390, "height": 820}, is_mobile=True, has_touch=True)
+        page.set_default_timeout(4000)
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.route("**/*", lambda r: r.fulfill(content_type="text/html", body=(
+            '<meta name="viewport" content="width=device-width"><main style="margin:1000px 0"></main>'
+        )))
+        page.goto("http://localhost/?experience=2")
+        for name in ("analytics_studio", "player_intelligence"):
+            page.add_style_tag(path=static / f"{name}.css")
+        for name in ("mobile_first", "consumer_edition", "studio_history", "studio_library",
+                     "analytics_studio", "player_intelligence"):
+            page.add_script_tag(path=static / f"{name}.js")
+        page.evaluate("""() => {
+          window.state={route:'league',context:{season:2026}};
+          window.requests=[];
+          window.api=async path=>{
+            requests.push(decodeURIComponent(path));
+            return path.endsWith('/history')?{status:'ready',seasons:[]}:
+              {player:{player_id:'sleeper:player:101',full_name:'Test Receiver',position:'WR'}};
+          };
+          const sides=[
+            {franchise:'North',owner:'a',roster:1,outgoing:['Test Receiver'],incoming:['$4 FAAB'],players:[],rights:[]},
+            {franchise:'South',owner:'b',roster:2,outgoing:['$4 FAAB'],incoming:['Test Receiver'],rights:[],
+              players:[{name:'Test Receiver',asset:'sleeper:player:101',sender:'North'}]}
+          ];
+          fsfflAttachArchiveExhibits(document.querySelector('main'),
+            {season:2026,trades:[{id:'1',completed:'2026-10-01',sides}]},['trading']);
+          document.querySelector('details').open=true;
+        }""")
+        page.locator('[data-history-focus="month"]').select_option("2026-10")
+        page.locator('[data-history-focus="partner"]').select_option("a")
+        page.locator(".partner-routes button").first.tap()
+        link = page.locator(".trade-owner[open] .trade-pair[open] .pair-player")
+        assert link.count() == 1
+        assert page.evaluate("requests") == []
+        y = link.evaluate("el=>{el.scrollIntoView({block:'center'});window.original=el;return scrollY}")
+        assert y > 0
+        for method in ("tap", "unfocused"):
+            if method == "tap":
+                link.tap()
+            else:
+                # A click need not move browser focus to the button.
+                link.evaluate("el=>{el.blur();el.click()}")
+            page.locator(".pi-player-identity h2").wait_for()
+            assert page.locator(".pi-player-identity h2").inner_text() == "Test Receiver"
+            assert page.evaluate("requests.slice(-2)") == [
+                "/api/player-intelligence/sleeper:player:101",
+                "/api/player-intelligence/sleeper:player:101/history",
+            ]
+            if method == "tap":
+                page.locator(".pi-close").tap()
+            else:
+                page.keyboard.press("Escape")
+            assert page.locator("#player-intelligence-root").is_hidden()
+            assert link.evaluate("el=>el===original && document.activeElement===el")
+            assert page.evaluate("scrollY") == y
+            assert page.locator('[data-history-focus="month"]').input_value() == "2026-10"
+            assert page.locator('[data-history-focus="partner"]').input_value() == "a"
+        assert not errors
+        browser.close()
