@@ -1,5 +1,13 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 27 · Player Intelligence from the trade map
+
+The owner requested in-place player inspection from an open trade. [Draft #702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) in `jderhagopian-stack/fsffl-next` on `ux/trade-map-player-intelligence` implements it at `dcecf1e155098113bbf40dbcc04142827fb3b02c`. Main and Render were verified at #701, `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, deployment `dep-dcmk0mavcj2c739offgg`.
+
+- League Atlas and Analytics Studio use the same dated receipts. A recorded player opens the existing current Player Intelligence sheet. Sent assets use the recorded sender on the receiving side, including multi-team deals. No historical owner is passed as current. Ambiguous or unidentified terms, draft picks and FAAB stay plain text.
+- 122 focused tests passed with one dependency warning. Both edited scripts passed syntax checks. Replayed the private saved season locally, checking each transfer in both directions and opening a matching saved player from both viewpoints in both destinations. Chromium at 320, 390, 430 and 1280 px preserved filters, the open pair, scroll coordinates and focus through Forecast, Stats and dismissal. No extra requests on map load. Private evidence remains outside git.
+- No release, live refresh, production writes or analytical changes. Signed-in hosted and physical Safari checks remain outstanding. Await owner review before the Stable full suite and release gates.
+
 ## December 24 · Dated trade details live
 
 The owner approved [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) for release after checks. In `jderhagopian-stack/fsffl-next`, branch `ux/trade-pair-receipts` was tested at `8d76d2cdcd05303bf3251e7dbf10cf9a40f69ea2`. The merged main commit `a41893a42c9c2e189be1ac221d2c468946c2f3eb` has the same tree as the tested head, `2861ca012ed1c19ea9e9efc76470ceb7b2ab0553`.
