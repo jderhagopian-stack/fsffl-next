@@ -1,4 +1,5 @@
 """Reuse canonical picks and published slot evidence without inventing Intrinsic."""
+from fsffl.state.settled_draft_order import pick_positions
 from .pick_location_runtime import build_next_season_pick_projections
 from .trade_value_adapter import cardinal_market_profiles
 
@@ -8,6 +9,7 @@ def discovery_pick_context(runtime, rows, *, read=None):
     if not refs:
         return {}
     state=runtime.league_state
+    positions=pick_positions(state)
     owners={p.pick_id:p.owner_team_id for p in state.pick_ownership}
     profiles=cardinal_market_profiles(runtime.value_evidence)
     baseline=runtime.simulation_analytics
@@ -24,12 +26,12 @@ def discovery_pick_context(runtime, rows, *, read=None):
         market=profile.market_price if profile is not None and profile.asset_kind=='pick' else None
         projection=projections.get(pick.pick_id)
         native = read.pick_sources.get(pick.pick_id) if read is not None else None
-        result[ref]={'pick_id':pick.pick_id,'season':pick.season,'round':pick.round,
+        result[ref]={**positions[pick.pick_id].display(pick),'pick_id':pick.pick_id,'season':pick.season,'round':pick.round,
             'original_team_id':pick.original_team_id,'owner_team_id':owners.get(pick.pick_id),
             'market_value':market.distribution.mean if market else None,
             'market_unit':market.scale.unit_label if market else None,
             'expected_slot':projection.expected_slot if projection else None,
-            'slot_source':projection.authority_status if projection else 'unavailable',
+            'slot_source':projection.authority_status if projection else (positions[pick.pick_id].status if positions[pick.pick_id].slot else 'unavailable'),
             'slot_model_version':projection.simulation_model_version if projection else None,
             'three_year_intrinsic_status':'bounded_provisional' if native else 'unavailable',
             'career_intrinsic_status':'bounded_provisional' if native else 'unavailable',

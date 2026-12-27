@@ -309,7 +309,15 @@
   }
   .fsffl-experience #trade-center-screen.ns-trade-center .asset-option.selected { background: #e6f4ee; border-color: #087c59; }
   .fsffl-experience #trade-center-screen.ns-trade-center .asset-option small { color: var(--experience-muted); }
-  .fsffl-experience #trade-center-screen .trade-filter-row select { width: 100%; min-width: 0; }
+  .fsffl-experience #trade-center-screen .trade-filter-row select { width: 100%; min-width: 0; padding-inline:5px; font-size:.76rem; }
+  .fsffl-experience #trade-center-screen .asset-option.pick-option {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:7px; text-align:left; padding:11px; width:100%; overflow-wrap:anywhere;
+  }
+  .fsffl-experience #trade-center-screen .pick-option strong {font:800 1rem/1.2 system-ui}
+  .fsffl-experience #trade-center-screen .pick-option small {display:block; font:500 .79rem/1.35 system-ui; margin-top:3px}
+  .fsffl-experience #trade-center-screen .pick-prices {
+    display:block; font:650 .75rem/1.3 system-ui; color:#185849; background:#eaf6f2; border-radius:6px; padding:7px 9px;
+  }
   .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=good] { color: #08734e; }
   .fsffl-experience #trade-center-screen .tc-comparison td[data-tone=risk] { color: #ac344b; }
 }

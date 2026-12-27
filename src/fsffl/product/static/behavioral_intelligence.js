@@ -16,7 +16,7 @@
  * Unavailable inference is labeled Awaiting PIT history rather than rendered as a score.
  */
 
-const fsfflBehaviorUiVersion='20261205-partner-receipts';
+const fsfflBehaviorUiVersion='20261215-settled-picks';
 let fsfflBehaviorSelectedOwnerId=null;
 let fsfflBehaviorRouteGuardInstalled=false;
 let fsfflBehaviorProfiles=[];
@@ -80,7 +80,7 @@ function fsfflBehaviorResume(profile){
 function fsfflBehaviorCurrentSeason(profile){
   const c=profile?.current_season;if(!c)return '';
   const r=c.record,counts=c.counts,groups=new Map();
-  for(const p of c.picks||[]){const k=`${p.season} · ${p.verified_slot?p.round+'.'+String(p.verified_slot).padStart(2,'0'):'Round '+p.round} · Originally ${p.original_team}${p.available===false?' · Awaiting draft update':''}`;groups.set(k,(groups.get(k)||0)+1)}
+  for(const p of c.picks||[]){const k=`${p.position_label||p.season+' Round '+p.round}${p.position_status==='conflict'?' · Slot disputed':p.position_status==='provisional'?' · Provisional':''} · Originally ${p.original_team}${p.available===false?' · Awaiting draft update':''}`;groups.set(k,(groups.get(k)||0)+1)}
   const record=r?`${r.wins}–${r.losses}${r.ties?`–${r.ties}`:''}`:'—';
   const list=items=>(items||[]).map(escapeHtml).join(' + ')||'—';
   function move(m){return `<div class="behavior-live-move"><small>${escapeHtml(fsfflBehaviorDate(m.completed_at))} · ${escapeHtml({trade:'Trade',waiver:'Waiver',free_agent:'Free agent'}[m.kind]||'Move')}</small><p><strong>${list(m.received)}</strong>${m.sent?.length?`<br><span>${m.kind==='trade'?'Sent':'Dropped'} ${list(m.sent)}</span>`:''}</p></div>`}

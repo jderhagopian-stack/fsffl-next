@@ -1,5 +1,21 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 27 · Trade map player links release candidate
+
+Reconciled the existing #702 draft on `ux/trade-map-player-intelligence` with live #703 (`a47c70a7c03a87cddc3a5f609f04b0425ee832fe`, Render `dep-dcoil956e07s73auhb2g`). Kept both sets of asset fingerprints. The owner authorized the private beta release after the exact head passes CI and Stable. Verify both release identity and served assets.
+
+149 focused tests passed, along with both Node syntax checks. Populated isolated Chromium at 320, 390, 430 and 1280 CSS pixels verified opening sent and received players from both Atlas and Studio, Forecast and Stats, closing via button and Escape, and exact selection, filter, focus and scroll recovery. Missing data and a late profile response after dismissal also preserved the trade. Physical iPhone and signed-in hosted behavior remain separate checks.
+
+Charter review. Reuse the existing receipt identity and current Player Intelligence reader. Keep ambiguous terms inert. The historical sender never supplies current ownership. No additional startup reads, scoring changes, trade revaluation, schema changes or new storage.
+
+## December 27 · Offseason release
+
+[Draft integration #703](../evidence/2027_draft_integration.md#december-27--private-beta-release) is live in the private beta. The next proposed product step is #702. A local merge check against #703 identified conflicts in the script list and two workstream records. Preserve the current asset versions and rerun player navigation, focus, filters and scroll checks on both owner receipts and Analytics Studio. Release authorization for #703 does not extend to #702.
+
+## December 27 · 2027 draft capital
+
+[Offseason integration #703](../evidence/2027_draft_integration.md) adds the round-by-round original and holder board under League → Capital, pick details in Franchise → Assets and slot and origin search in Trade Center. Weekly uses the same positions. The publication and model gates are unchanged. Keep the trade map player links in #702 separate.
+
 ## December 27 · Player Intelligence from the trade map
 
 The owner requested in-place player inspection from an open trade. [Draft #702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) in `jderhagopian-stack/fsffl-next` on `ux/trade-map-player-intelligence` implements it at `dcecf1e155098113bbf40dbcc04142827fb3b02c`. Main and Render were verified at #701, `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, deployment `dep-dcmk0mavcj2c739offgg`.

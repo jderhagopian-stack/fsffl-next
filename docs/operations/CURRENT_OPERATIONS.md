@@ -1,3 +1,23 @@
+## December 27 · Player Intelligence from a trade
+
+The owner authorized [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) to merge and deploy to the existing beta after all checks pass. [Focused results and charter checks](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-27--trade-map-player-links-release-candidate). The forecast coverage and dynasty confidence work follows separately. Keep #703's draft evidence and ownership safeguards.
+
+## December 27 · 2027 draft order live
+
+[PR #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) merged and is live at `a47c70a7c03a87cddc3a5f609f04b0425ee832fe` on the existing private beta. Render `dep-dcoil956e07s73auhb2g`. [Release receipt, rollback and charter review](evidence/2027_draft_integration.md#december-27--private-beta-release). The owner authorized release and waived the missing 2025 replay for this beta. All previous holds for this release are superseded. Watch positions 09–12 through the normal playoff publications. #702 remains a separate draft.
+
+## December 27 · 2027 historical replay waiver
+
+The owner accepted the uncertainty of observing the final four positions as results settle. The independent 2025 repeat is now optional follow-up for [#703](https://github.com/jderhagopian-stack/fsffl-next/pull/703). [Checks and postseason verification](evidence/2027_draft_integration.md#owner-decision-on-the-historical-repeat). The candidate is ready for private beta on explicit release authorization. Main and Render still serve #701.
+
+## December 27 · 2027 draft integration tested
+
+[PR #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) remains open on `a690cc52738ca2c9d8720bd32b583ef308b30f17`. All ten executed workflows passed. [Stable run](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122973127) verified the same head before and after the suite. [Evidence and outstanding historical replay](evidence/2027_draft_integration.md#exact-head-checks). No promotion. The next gate requires original 2025 evidence and owner release approval.
+
+## December 27 · 2027 offseason and draft positions
+
+Main and Render were verified on [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) at `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, deploy `dep-dcmk0mavcj2c739offgg`. [#703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) integrates the earlier settlement candidate with the accepted Weekly and the current Trade Center. [Evidence, verification and release hold](evidence/2027_draft_integration.md). Keep the private beta unchanged. The player links in #702 remain separate.
+
 ## December 24 · Dated trade details live
 
 [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) is live on the existing private beta at `a41893a42c9c2e189be1ac221d2c468946c2f3eb` via Render `dep-dcmk0mavcj2c739offgg`. Opening a partner in League Atlas or Analytics Studio shows dated trades from the selected owner's perspective. See [checks and rollback](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-24--dated-trade-details-live).

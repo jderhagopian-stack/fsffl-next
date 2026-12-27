@@ -42,6 +42,7 @@ class DraftOrderSettings(FrozenModel):
     non_playoff_order: Literal["record", "max_pf", "custom"]
     playoff_order: Literal["elimination", "placement_games", "max_pf", "custom"]
     tiebreak: Literal["record_h2h_points_for", "record", "points_for", "unresolved", "custom"]
+    origin_slot_carries_across_rounds: bool | None = None
     notes: Annotated[str, Field(max_length=1500)] = ""
 
     @model_validator(mode="after")
@@ -52,7 +53,8 @@ class DraftOrderSettings(FrozenModel):
 
     @property
     def supported(self) -> bool:
-        return (self.non_playoff_order == "record"
+        return (self.origin_slot_carries_across_rounds is not False
+                and self.non_playoff_order == "record"
                 and self.playoff_order in {"elimination", "placement_games"}
                 and self.tiebreak == "record_h2h_points_for")
 
@@ -158,6 +160,8 @@ def apply_account_rules(
             "placement_games_affect_order": placement,
             **({"placement_games_policy": "six_team_standard_placement_games_v1"} if placement else {}),
         } if draft.supported else {
+            **({"origin_slot_carries_across_rounds": draft.origin_slot_carries_across_rounds}
+               if draft.origin_slot_carries_across_rounds is not None else {}),
             "non_playoff_order": draft.non_playoff_order,
             "playoff_order": draft.playoff_order, "tiebreak": draft.tiebreak,
         })

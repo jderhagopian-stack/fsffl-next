@@ -1,3 +1,19 @@
+## December 27 · Draft order and trade integration live
+
+[Release #703 and charter review](../evidence/2027_draft_integration.md#december-27--private-beta-release). The existing private beta is on `a47c70a7c03a87cddc3a5f609f04b0425ee832fe`, Render `dep-dcoil956e07s73auhb2g`. Observe the remaining four origin positions across all three rounds as results settle. Keep the annual pricing compatibility check at rollover.
+
+## December 27 · 2027 draft release recommendation
+
+The owner waived the independent historical repeat for #703. This supersedes the earlier historical hold. [Follow the remaining four origins](../evidence/2027_draft_integration.md#owner-decision-on-the-historical-repeat) against subsequent saved results. The tested head remains unchanged.
+
+## December 27 · 2027 offseason validation receipt
+
+[PR #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703), head `a690cc52738ca2c9d8720bd32b583ef308b30f17`, passed 654 local tests and the exact-head [CI and Stable checks](../evidence/2027_draft_integration.md#exact-head-checks). Keep the historical repeat and owner release gate open. This local checkpoint leaves the reviewed GitHub head unchanged.
+
+## December 27 · 2027 offseason and Trade Center
+
+[Candidate #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) reconciles #690 with the current saved-season, Weekly and trade readers. [State, pricing, decision and renewal checks](../evidence/2027_draft_integration.md). Preserve the annual calendar boundary and independent market and Intrinsic scales. Hold release for the outstanding evidence and owner review.
+
 ## Buyer and seller opening terms — 2026-11-28
 
 Release base `99bee49`. The explicit negotiation comparison checks nearby improvements on the original deal, including when neither team has a shortfall. After cuts, favor a modest improvement on price that preserves the seeking owner's priorities and gives the partner a reason to participate. Keep the original when it is the best credible starting point checked. Discovery and confirmation budgets are unchanged.
