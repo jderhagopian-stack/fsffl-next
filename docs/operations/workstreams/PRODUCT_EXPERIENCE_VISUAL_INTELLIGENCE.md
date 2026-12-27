@@ -1,8 +1,37 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 27 · Trade map player links release candidate
+
+Reconciled the existing #702 draft on `ux/trade-map-player-intelligence` with live #703 (`a47c70a7c03a87cddc3a5f609f04b0425ee832fe`, Render `dep-dcoil956e07s73auhb2g`). Kept both sets of asset fingerprints. The owner authorized the private beta release after the exact head passes CI and Stable. Verify both release identity and served assets.
+
+149 focused tests passed, along with both Node syntax checks. Populated isolated Chromium at 320, 390, 430 and 1280 CSS pixels verified opening sent and received players from both Atlas and Studio, Forecast and Stats, closing via button and Escape, and exact selection, filter, focus and scroll recovery. Missing data and a late profile response after dismissal also preserved the trade. Physical iPhone and signed-in hosted behavior remain separate checks.
+
+Charter review. Reuse the existing receipt identity and current Player Intelligence reader. Keep ambiguous terms inert. The historical sender never supplies current ownership. No additional startup reads, scoring changes, trade revaluation, schema changes or new storage.
+
+## December 27 · Offseason release
+
+[Draft integration #703](../evidence/2027_draft_integration.md#december-27--private-beta-release) is live in the private beta. The next proposed product step is #702. A local merge check against #703 identified conflicts in the script list and two workstream records. Preserve the current asset versions and rerun player navigation, focus, filters and scroll checks on both owner receipts and Analytics Studio. Release authorization for #703 does not extend to #702.
+
 ## December 27 · 2027 draft capital
 
 [Offseason integration #703](../evidence/2027_draft_integration.md) adds the round-by-round original and holder board under League → Capital, pick details in Franchise → Assets and slot and origin search in Trade Center. Weekly uses the same positions. The publication and model gates are unchanged. Keep the trade map player links in #702 separate.
+
+## December 27 · Player Intelligence from the trade map
+
+The owner requested in-place player inspection from an open trade. [Draft #702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) in `jderhagopian-stack/fsffl-next` on `ux/trade-map-player-intelligence` implements it at `dcecf1e155098113bbf40dbcc04142827fb3b02c`. Main and Render were verified at #701, `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, deployment `dep-dcmk0mavcj2c739offgg`.
+
+- League Atlas and Analytics Studio use the same dated receipts. A recorded player opens the existing current Player Intelligence sheet. Sent assets use the recorded sender on the receiving side, including multi-team deals. No historical owner is passed as current. Ambiguous or unidentified terms, draft picks and FAAB stay plain text.
+- 122 focused tests passed with one dependency warning. Both edited scripts passed syntax checks. Replayed the private saved season locally, checking each transfer in both directions and opening a matching saved player from both viewpoints in both destinations. Chromium at 320, 390, 430 and 1280 px preserved filters, the open pair, scroll coordinates and focus through Forecast, Stats and dismissal. No extra requests on map load. Private evidence remains outside git.
+- No release, live refresh, production writes or analytical changes. Signed-in hosted and physical Safari checks remain outstanding. Await owner review before the Stable full suite and release gates.
+
+## December 24 · Dated trade details live
+
+The owner approved [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) for release after checks. In `jderhagopian-stack/fsffl-next`, branch `ux/trade-pair-receipts` was tested at `8d76d2cdcd05303bf3251e7dbf10cf9a40f69ea2`. The merged main commit `a41893a42c9c2e189be1ac221d2c468946c2f3eb` has the same tree as the tested head, `2861ca012ed1c19ea9e9efc76470ceb7b2ab0553`.
+
+- The [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51617636149/job/159545269321) verified the PR head before and after testing. 3,945 passed, 20 skipped, 1 warning in 526.93 seconds. The skipped draft run was excluded. [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/51608139371), Home North Star, PR164 and Live Forecast workflows succeeded. Live database diagnostics were skipped. No unresolved review threads remained.
+- Render [deployment](https://dashboard.render.com/web/srv-dae6k7vqj5pc73af7bt0/deploys/dep-dcmk0mavcj2c739offgg) of the merge went live on `fsffl-next-private-beta` at 2026-12-24 15:56:24 UTC. Rollback is #700 at `d994917fe3a46615f5f79ed543e300a7a1847aa0`, deployment `dep-dcmige0ae00c73dgu7g0`.
+- Health returned 200 and startup restored Forecast, Simulation and Value without a refresh. Both previous and current URLs served the release bytes for the three changed scripts and styles. Local Chromium replay with the deployed assets matched all 16 approved captures across League Atlas and Analytics Studio, both owner perspectives and 320, 390, 430 and 1280 px. Dated asset details remained visible without overflow.
+- The hosted app required sign-in (401). Authenticated hosted navigation and physical iPhone Safari remain unverified. Release is complete. No further production action is pending.
 
 ## December 24 · Dated trade details by partner
 

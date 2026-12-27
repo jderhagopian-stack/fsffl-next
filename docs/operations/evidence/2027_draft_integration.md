@@ -33,3 +33,42 @@ The key repeatable controls are in `tests/test_offseason_draft_integration.py`, 
 The 6/6 and 12/12 independent historical comparisons were recorded on #611. The accessible saved snapshots covered 2026 only. The historical archive lacked the original 2025 final Max PF and scored bracket inputs. The provider request was blocked by the Cloud proxy. The controlled full-season replay cannot establish the missing historical result. Repeat using the original dated evidence with the official board withheld during inference, then compare slots and holders with the board.
 
 Hold release pending the historical repeat, exact-head CI and Stable full suite, and explicit owner approval. Verify the signed-in beta only under a separately authorized release. The prior live commit remains the rollback reference.
+
+## Exact head checks
+
+This receipt supersedes the pending software checks above. [PR #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) at a690cc52738ca2c9d8720bd32b583ef308b30f17 remains open and unmerged. Main and Render are unchanged. The GitHub PR body carries the same validation results without moving the tested head.
+
+## Candidate checks
+
+Tested head `a690cc52738ca2c9d8720bd32b583ef308b30f17`, based on `a41893a42c9c2e189be1ac221d2c468946c2f3eb`. [CI / test](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122958449), [Stable full suite / full-suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122973127) and [Weekly PDF](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122958436) passed. Both Stable head checks passed. Ten workflows succeeded on this SHA. The earlier skipped draft job is excluded.
+
+- The exact-head Python 3.11 focused rerun passed **654 tests with zero skipped**, including Playwright and an isolated local PostgreSQL 16 test cluster that was shut down after testing. This supersedes the earlier local skips in the [implementation checkpoint](https://github.com/jderhagopian-stack/fsffl-next/blob/a690cc52738ca2c9d8720bd32b583ef308b30f17/docs/operations/evidence/2027_draft_integration.md). The separate local Python 3.12 simulation baseline difference reproduces on main.
+- Populated local Chromium at 320, 390, 430 and 1280 CSS pixels. The saved publication matched the accepted Weekly, including the origin and holder in every round. The immediately preceding same-leg retrieval failed to confirm on its own. The prior distinct scored leg confirmed the close. Checked all rights in Owner and Discovery, with both horizon values where supported. A local pick-only comparison used saved positions, the bound release and matching scale metadata. Both parties' sent and received references agreed, with no mandatory cuts. The final recommendation pathway was exercised on controlled inputs. No signed-in candidate or physical iPhone check.
+- No hosted refresh or writes. Local medians across 24 in-memory repetitions were 0.7 ms for resolving 108 rights and 1.7 ms for native pricing. These timings exclude database and network time.
+
+**Recommendation • Hold release** until the original 2025 closeout can be replayed against the withheld board and the owner approves. Keep main and the beta on the reviewed prior release.
+
+## Owner decision on the historical repeat
+
+The owner removed the historical replay as a release prerequisite for #703. The independent 2025 comparison remains unverified on this candidate. The recommendation is GO for private beta on explicit merge and deployment authorization. This supersedes the earlier hold. No scoring, model, evidence or pricing requirement changes.
+
+Rechecked candidate `a690cc52738ca2c9d8720bd32b583ef308b30f17` against unchanged base and live #701 `a41893a42c9c2e189be1ac221d2c468946c2f3eb` (Render `dep-dcmk0mavcj2c739offgg`). All ten executed GitHub workflows succeeded. Both head checks passed on Stable 52122973127. No merge, deployment, forced refresh or data changes.
+
+After the next normal publications, check the two semifinal exits for 09 and 10 under the applicable tiebreaks. After the verified final, check the runner-up at 11 and the champion at 12. For each, verify the original position and the current holder separately in all three rounds against the saved evidence. Keep disputed positions and incompatible prices withheld.
+
+## December 27 · Private beta release
+
+The owner authorized release after waiving the independent 2025 historical repeat. The waiver covers the historical replay only. The original archived comparison still belongs to #611. All evidence, pricing and trading guards remain in force.
+
+- [PR #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) on `feature/2027-offseason-integration` passed 654 local focused tests, [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122958449) and [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52122973127) on `a690cc52738ca2c9d8720bd32b583ef308b30f17`. GitHub verified the exact head before and after testing. All ten executed workflows passed. The skipped draft run is excluded.
+- Merged as [`a47c70a7c03a87cddc3a5f609f04b0425ee832fe`](https://github.com/jderhagopian-stack/fsffl-next/commit/a47c70a7c03a87cddc3a5f609f04b0425ee832fe) with an identical tree to the tested head. [Render deployment `dep-dcoil956e07s73auhb2g`](https://dashboard.render.com/web/srv-dae6k7vqj5pc73af7bt0/deploys/dep-dcoil956e07s73auhb2g) reported that commit live at 2026-12-27T15:12:45.801491Z. Rollback reference is #701 `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, Render `dep-dcmk0mavcj2c739offgg`.
+- On the [existing private beta](https://fsffl-next-private-beta.onrender.com/), health returned HTTP 200 and the four hosted League, Franchise, Trade Center and Settings scripts matched the release byte for byte. The unauthenticated home page returned 401. Signed-in behavior and physical iPhone Safari remain unverified on this deployment. No manual refresh, database operation, model release or infrastructure change.
+- Follow positions 09 and 10 after verified semifinal exits and 11 and 12 after the verified final. Compare the original franchise, holder and exact status in every round against each normal publication. Preserve missing or conflicting evidence.
+
+### Charter review
+
+State owns position evidence. Value reads released, compatible slot estimates separately for Three-Year and Career. The product keeps market values, native estimates and bilateral Decision distinct. Position evidence never upgrades the preliminary economics label. The rules preserve historical information boundaries, account scope and the annual compatibility check. The release adds no provider calls or new simulation for known slots. Earlier tests covered restored editions, corrections, identity, transfers, partial and conflicting boards, rollover and exercised rights.
+
+One temporary exception to fully league-independent configuration remains in `src/fsffl/state/closing_draft_order.py`. The accepted same-slot rule for a pre-upgrade saved edition has a narrow code exception scoped to one league, account, season and revision. Explicit settings take precedence. Do not extend that exception to another league or year. Move the evidence into the normal saved setting on the next approved rules update and verify another league with different rules. Never silently edit a saved league.
+
+For subsequent releases record the controlling source, point-in-time and uncertainty checks, league portability, resource effect, and consumer and regression evidence alongside any exception. The first follow-up is to reconcile the separate #702 player drill-down with the released asset versions and preserve navigation state. The next analytical priority is explaining which uncovered players can actually change projected lineups, dynasty ranks or trade advice.
