@@ -1,6 +1,6 @@
 ## December 27 · Forecast coverage recovery
 
-The owner directed us to skip releasing #705. Leave its presentation work in draft. Main and the existing beta both have #704 at `268ca64145b825965864242c39ca1413230cd332` (Render `dep-dcolnkvlk1mc73fakq30`). Work independently on `fix/annual-forecast-recovery` under [the shared annual forecast workstream](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--recovering-annual-coverage). No production cutover authorized.
+The owner directed us to skip releasing #705. Leave its presentation work in draft. Main and the existing beta both have #704 at `268ca64145b825965864242c39ca1413230cd332` (Render `dep-dcolnkvlk1mc73fakq30`). Work independently on `fix/annual-forecast-recovery` under [the shared annual forecast workstream](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--recovering-annual-coverage). [Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) has code head `701f18cdfa331d367c44c87de58a9f745df1f384`. The remaining gates include the exact-head checks, approved official evidence and a coordinated private replay. No production cutover authorized.
 
 ## December 27 · Player Intelligence from a trade
 
