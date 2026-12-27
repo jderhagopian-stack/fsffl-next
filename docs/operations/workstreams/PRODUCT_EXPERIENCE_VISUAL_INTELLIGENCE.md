@@ -1,5 +1,9 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 27 · 2027 draft capital
+
+[Offseason integration #703](../evidence/2027_draft_integration.md) adds the round-by-round original and holder board under League → Capital, pick details in Franchise → Assets and slot and origin search in Trade Center. Weekly uses the same positions. The publication and model gates are unchanged. Keep the trade map player links in #702 separate.
+
 ## December 24 · Dated trade details by partner
 
 The owner requested the exchange itself as soon as a pair opens. The follow-up branch `ux/trade-pair-receipts` in `jderhagopian-stack/fsffl-next` starts from [#700](https://github.com/jderhagopian-stack/fsffl-next/pull/700), verified main and private beta `d994917fe3a46615f5f79ed543e300a7a1847aa0` on Render `dep-dcmige0ae00c73dgu7g0`. Implementation `b483c648f4df0133f7bcfd895877ddfa50eb02dc` is for review only.
