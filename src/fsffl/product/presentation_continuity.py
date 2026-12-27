@@ -20,7 +20,7 @@ from fsffl.persistence.contracts import (
 )
 
 from .runtime import UserRuntimeContext
-from .qualified_y23_authority import SelectedAnnualForecast, annual_owner_scope
+from .qualified_y23_authority import SelectedAnnualForecast, annual_coverage_counts, annual_owner_scope
 from collections import OrderedDict
 from fsffl.value.native_pick_prior import packaged_native_pick_reference
 from fsffl.persistence.native_pick_prior import restore_native_pick_release
@@ -257,6 +257,7 @@ class PresentationContinuityStore:
         surface_hashes: list[tuple[str, str, int]] = []
         career_input_fingerprint = None
         annual_value_lenses = {}
+        coverage = None
         self._local.promoting = True
         try:
             for surface, builder in builders:
@@ -273,6 +274,10 @@ class PresentationContinuityStore:
                     if (isinstance(intrinsic, Mapping) and intrinsic.get("status") == "ready"
                             and intrinsic.get("source_state_id") == state.state_id):
                         annual_value_lenses[surface] = intrinsic.get("source_input_fingerprint")
+                        if surface == MARKET_VALUE_LENSES_ROSTERED_SURFACE:
+                            coverage = annual_coverage_counts(
+                                state, annual_release.selection.contract, raw.get("players") or (),
+                            )
                 payload = _json_round_trip(raw)
                 del raw  # The isolated JSON copy owns this surface from here.
                 payload["publication_generation_id"] = promotion_id
@@ -395,6 +400,8 @@ class PresentationContinuityStore:
                 computed_at=now,
             )
         )
+        if coverage is not None:
+            _logger.info("FSFFL annual publication coverage %s", coverage)
         self._remember_snapshot_manifest(
             user_id=user_id,
             league_id=state.league.league_id,

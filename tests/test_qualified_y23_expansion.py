@@ -74,3 +74,28 @@ def test_additive_coverage_rejects_input_replacement(fault,message):
         parent=replace(parent,anchors=parent.anchors[:-1])
     with pytest.raises(ValueError,match=message):
         prepare_qualified_coverage_expansion(parent,work,ids,anchors,verified_observed_at=observed)
+
+
+def test_weekly_advance_keeps_frozen_anchors_and_cannot_drop_admitted_players():
+    from fsffl.product.qualified_y23_expansion import prepare_qualified_weekly_successor
+    parent, work, ids, anchors, observed = inputs()
+    advanced = replace(work, completed_week=15, game_count=224, player_week_rows=5100)
+    result = prepare_qualified_weekly_successor(parent, advanced, verified_observed_at=observed)
+    assert result.anchors == parent.anchors
+    assert result.identities == parent.identities
+    assert result.workload.players == parent.workload.players
+    assert result.receipt.matches(advanced)
+    for invalid in (
+        replace(advanced, asset_sha256=parent.workload.asset_sha256),
+        replace(advanced, final_games_receipt_sha256=parent.workload.final_games_receipt_sha256),
+        replace(advanced, completed_week=13), replace(advanced, completed_week=12),
+        replace(advanced, game_count=193), replace(advanced, season=2027),
+        replace(advanced, players=work.players[:1]),
+        replace(advanced, players=(replace(work.players[1], recorded_weeks=5),)),
+        replace(advanced, players=(replace(work.players[1], recorded_weeks=16),)),
+        replace(advanced, players=(replace(work.players[1], opportunities=-1),)),
+    ):
+        with pytest.raises(ValueError):
+            prepare_qualified_weekly_successor(parent, invalid, verified_observed_at=observed)
+    with pytest.raises(ValueError):
+        prepare_qualified_weekly_successor(parent, advanced, ids, anchors[:1], verified_observed_at=observed)

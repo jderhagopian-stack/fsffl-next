@@ -165,6 +165,25 @@ def select_annual_forecast(
     )
 
 
+def annual_coverage_counts(state, contract, rostered_lenses):
+    """Aggregate gaps in the actual release. No identities, further reads or scoring."""
+    positions = {p.player_id: p.position for p in state.players
+                 if p.position.value in ("QB", "RB", "WR", "TE")}
+    roster = {e.player_id for t in state.team_states for e in t.roster if e.player_id in positions}
+    pairs = {r.player_id for r in contract.forecasts if r.year_index == 2
+             and positions.get(r.player_id) == r.position} & {
+        r.player_id for r in contract.forecasts if r.year_index == 3
+        and positions.get(r.player_id) == r.position}
+    three = {r["player_id"] for r in rostered_lenses if r.get("intrinsic_value_index") is not None}
+    career = {r["player_id"] for r in rostered_lenses if r.get("career_intrinsic_index") is not None}
+    return dict(
+        state_week=state.completed_through_week, forecast_week=contract.provenance.get("completed_week"),
+        rostered=len(roster), missing_pair=len(roster - pairs), unrostered_pairs=len(pairs - roster),
+        paired_missing_three_year=len((roster & pairs) - three),
+        paired_missing_career=len((roster & pairs) - career),
+    )
+
+
 def annual_owner_scope(runtime) -> str | None:
     """Bind a selection to one exact runtime; not a publication pointer."""
     state = runtime.league_state

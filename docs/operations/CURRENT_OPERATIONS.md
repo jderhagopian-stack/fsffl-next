@@ -1,3 +1,7 @@
+## December 27 · Forecast coverage recovery
+
+The owner directed us to skip releasing #705. Leave its presentation work in draft. Main and the existing beta both have #704 at `268ca64145b825965864242c39ca1413230cd332` (Render `dep-dcolnkvlk1mc73fakq30`). Work independently on `fix/annual-forecast-recovery` under [the shared annual forecast workstream](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--recovering-annual-coverage). No production cutover authorized.
+
 ## December 27 · Player Intelligence from a trade
 
 The owner authorized [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) to merge and deploy to the existing beta after all checks pass. [Focused results and charter checks](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-27--trade-map-player-links-release-candidate). The forecast coverage and dynasty confidence work follows separately. Keep #703's draft evidence and ownership safeguards.

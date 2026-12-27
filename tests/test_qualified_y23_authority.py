@@ -82,3 +82,22 @@ def test_mismatched_or_incomplete_candidate_pair_fails_before_publication():
     with pytest.raises(ValueError, match="position"):
         located_elsewhere = contract([row("A", y, model=VERSION, position="WR") for y in (2, 3)], VERSION)
         select_annual_forecast(incumbent, located_elsewhere, native_support=support, exact_source_identity="wrong-id")
+
+
+def test_annual_coverage_counts_do_not_mix_gaps_with_approved_zero_or_leak_ids():
+    from types import SimpleNamespace as NS
+    from fsffl.product.qualified_y23_authority import annual_coverage_counts
+    from fsffl.state.models import Position
+
+    players = tuple(NS(player_id=pid, position=Position.WR) for pid in ("a", "b", "c", "d", "e"))
+    state = NS(players=players, team_states=(NS(roster=players[:4]),), completed_through_week=15)
+    rows = [NS(player_id=p.player_id, year_index=y, position=p.position)
+            for p in players for y in (2, 3)]
+    rows[1].position = Position.QB
+    del rows[2]
+    forecast = NS(forecasts=rows, provenance={"completed_week": 13})
+    lenses = [{"player_id": "c", "intrinsic_value_index": 0, "career_intrinsic_index": None}]
+    assert annual_coverage_counts(state, forecast, lenses) == dict(
+        state_week=15, forecast_week=13, rostered=4, missing_pair=2, unrostered_pairs=1,
+        paired_missing_three_year=1, paired_missing_career=2,
+    )
