@@ -32,19 +32,23 @@ def annual_trade_lineups(before, legal_after, future, team_ids):
     def score(state, team_id, points):
         roster = next((t for t in state.team_states if t.team_id == team_id), None)
         if roster is None:
-            return None
+            return None, set()
+        gaps = set()
         for entry in roster.roster:
             p = players.get(entry.player_id)
             if entry.slot.value not in ("IR", "TAXI") and (
                     p is None or (p.position in eligible and p.player_id not in points)):
-                return None
+                gaps.add(entry.player_id)
+        if gaps:
+            return None, gaps
         try:
             line = optimize_roster_expectations(
                 state, points, team_id=team_id, as_of=before.as_of,
                 horizon=ForecastHorizon.MULTI_YEAR)
         except ValueError:
-            return None
-        return line.expected_points if len(line.assignments) == slots and isfinite(line.expected_points) else None
+            return None, gaps
+        complete = len(line.assignments) == slots and isfinite(line.expected_points)
+        return (line.expected_points if complete else None), gaps
 
     result = {team_id: [] for team_id in team_ids}
     for idx in (2, 3):
@@ -53,11 +57,18 @@ def annual_trade_lineups(before, legal_after, future, team_ids):
                   and f.position == players[f.player_id].position
                   and isfinite(f.central_expectation)}
         for team_id in team_ids:
-            a = score(before, team_id, points)
-            b = score(legal_after, team_id, points)
-            result[team_id].append({
+            a, before_gaps = score(before, team_id, points)
+            b, after_gaps = score(legal_after, team_id, points)
+            row = {
                 "year": season+idx-1, "before": a, "after": b,
                 "delta": b-a if a is not None and b is not None else None,
                 "reason": None if a is not None and b is not None else "lineup_coverage_incomplete",
-            })
+            }
+            if before_gaps or after_gaps:
+                row["missing_forecasts"] = [
+                    dict(player_id=pid, name=getattr(players.get(pid), "full_name", None),
+                         before=pid in before_gaps, after=pid in after_gaps)
+                    for pid in sorted(before_gaps | after_gaps)
+                ]
+            result[team_id].append(row)
     return result

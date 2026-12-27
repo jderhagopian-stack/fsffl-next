@@ -231,3 +231,121 @@ def test_bad_bracket_never_promotes_a_clinch_to_a_win(monkeypatch):
     assert profile["teams"][0]["current"]["label"] == "Playoff berth clinched"
     assert old["label"] == "Playoff outlook unavailable"
     assert cache.writes == 1
+
+
+def _rank_test_league(runtime, future, size):
+    from fsffl.state.models import LineupRequirement, RosterEntry, TeamState
+
+    st = runtime.league_state
+    rules = st.league.rules.model_copy(update={
+        "team_count": size, "lineup": (LineupRequirement(slot=RosterSlot.QB, count=1),),
+    })
+    teams, rosters, players, rows = [], [], [], []
+    for i in range(size):
+        tid, pid = f"team:{i+1}", f"qb-{i}"
+        teams.append(st.teams[0].model_copy(update={"team_id": tid, "display_name": f"Club {i}"}))
+        roster = [RosterEntry(player_id=pid, slot=RosterSlot.QB)]
+        players.append(st.players[0].model_copy(update={"player_id": pid, "full_name": pid}))
+        if i in (0, size-1):
+            gap = f"reserve-{i}"
+            players.append(st.players[0].model_copy(update={"player_id": gap, "full_name": gap}))
+            roster.append(RosterEntry(player_id=gap, slot=RosterSlot.BENCH))
+        rosters.append(TeamState(team_id=tid, roster=tuple(roster)))
+        for year in (2, 3):
+            # Two clubs swap in the second season. Team 2 can lose a rank in
+            # the rival test despite having a complete forecast itself.
+            order = (3-i) if year == 3 and i in (1, 2) else i
+            rows.append(future.forecasts[0].model_copy(update={
+                "player_id": pid, "year_index": year, "target_season": 2025+year,
+                "central_expectation": 10.0 * order,
+            }))
+    state = st.model_copy(update={
+        "teams": tuple(teams), "players": tuple(players), "player_states": (),
+        "team_states": tuple(rosters), "league": st.league.model_copy(update={"rules": rules}),
+    })
+    return replace(runtime, league_state=state), future.model_copy(update={"forecasts": tuple(rows)})
+
+
+def test_joint_test_retains_zero_and_explains_rival_only_exposure_without_another_solve(runtime, future, monkeypatch):
+    from fsffl.product import franchise_profile as fp
+
+    rt, contract = _rank_test_league(runtime, future, 5)
+    calls = []
+    optimize = fp.optimize_roster_expectations
+
+    def track(*args, **kwargs):
+        calls.append(kwargs["team_id"])
+        return optimize(*args, **kwargs)
+
+    monkeypatch.setattr(fp, "optimize_roster_expectations", track)
+    clubs = [team["dynasty"] for team in build_profile(rt, contract)["teams"]]
+    assert len(calls) == 2 * (5 + 5 + 2)  # Base, depth and existing joint test for two clubs.
+    first = clubs[0]["years"][0]
+    assert (first["expected_points"], first["rank"], first["rank_from"]) == (0, 5, 2)
+    assert first["starters"][0]["name"] == "qb-0" and not first["bench"]
+    assert first["coverage"]["gaps"] == [dict(player_id="reserve-0", name="reserve-0",
+                                              position="QB", test="starter", test_slot="QB")]
+    assert clubs[-1]["years"][0]["coverage"]["gaps"][0]["test"] == "outside"
+    # A tie at 30 doesn't pass the covered starter.
+    assert clubs[3]["years"][0]["coverage"]["passing_team_ids"] == []
+    rival = clubs[1]
+    assert rival["label"] == "Stable" and rival["provisional"]
+    assert rival["coverage"] == dict(own_rank_moves=False, rival_rank_moves=True, has_gaps=True, limited=False)
+    assert not rival["years"][0]["coverage"]["gaps"]
+    assert rival["years"][0]["coverage"]["passing_team_ids"] == ["team:1"]
+    for club in clubs:
+        for y in club["years"]:
+            c = y["coverage"]
+            assert c["league_missing"] == 2 and c["league_untested"] == 0
+            assert len(c["passing_team_ids"]) == y["rank_to"] - y["rank"]
+
+
+def test_thin_benchmark_incomplete_lineup_and_wrong_position_do_not_imply_confidence(runtime, future):
+    rt, contract = _rank_test_league(runtime, future, 3)
+    dyn = build_profile(rt, contract)["teams"][0]["dynasty"]
+    assert dyn["coverage"]["limited"] and not dyn["coverage"]["own_rank_moves"]
+    assert dyn["years"][0]["coverage"]["gaps"][0]["test"] == "untested"
+    assert dyn["years"][0]["coverage"]["league_untested"] == 2
+
+    from fsffl.state.models import Position
+    rt, contract = _rank_test_league(runtime, future, 5)
+    wrong = contract.model_copy(update={"forecasts": tuple(
+        r.model_copy(update={"position": Position.TE}) if r.player_id == "qb-0" else r
+        for r in contract.forecasts
+    )})
+    clubs = build_profile(rt, wrong)["teams"]
+    assert all(t["dynasty"]["coverage"] is None for t in clubs)
+    year = clubs[0]["dynasty"]["years"][0]
+    assert year["rank"] is None and year["expected_points"] is None
+    assert len(year["coverage"]["gaps"]) == 2
+    assert all(g["test"] == "untested" and g["test_slot"] is None for g in year["coverage"]["gaps"])
+    assert clubs[1]["dynasty"]["years"][0]["comparable"] == 4
+    assert build_profile(rt, None)["teams"][0]["dynasty"]["years"] == []
+
+
+def test_pair_coverage_groups_by_assignment_after_matching_identity_and_position(runtime, future):
+    from fsffl.product.franchise_profile import _league_coverage, QUALIFIED_VERSION
+
+    st = runtime.league_state
+    qualified = future.model_copy(update={
+        "forecast_model_version": QUALIFIED_VERSION,
+        "forecasts": tuple(row.model_copy(update={"model_version": QUALIFIED_VERSION})
+                           for row in future.forecasts),
+    })
+    assert _league_coverage(st, future) is None
+    assert _league_coverage(st, None) is None
+    assert _league_coverage(st, qualified.model_copy(update={"evaluation_season": 2025})) is None
+    team = st.team_states[0]
+    groups = ("STARTER", "BENCH", "IR", "TAXI", "UNROSTERED")
+    for group, slot in zip(groups, (RosterSlot.QB, RosterSlot.BENCH, RosterSlot.IR, RosterSlot.TAXI, None), strict=True):
+        roster = tuple(entry.model_copy(update={"slot": slot}) if entry.player_id == "qb1" else entry
+                       for entry in team.roster if entry.player_id != "qb1" or slot)
+        state = st.model_copy(update={"team_states": (team.model_copy(update={"roster": roster}), st.team_states[1])})
+        covered = _league_coverage(state, qualified)
+        assert covered["years"] == [2027, 2028]
+        assert sum(v["covered"] for v in covered["groups"].values()) == 6
+        assert covered["groups"][group]["covered"] == (6 if group == "BENCH" else 1)
+    partial = qualified.model_copy(update={
+        "forecasts": tuple(r for r in qualified.forecasts if (r.player_id, r.year_index) != ("qb1", 3)),
+    })
+    assert _league_coverage(state, partial)["groups"]["UNROSTERED"] == dict(covered=0, total=1)

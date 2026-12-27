@@ -179,6 +179,37 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     assert(panel.innerHTML.includes('All rostered players covered.'));
     assert(panel.innerHTML.includes('Rank range: #3–#6 in the coverage test.'));
     assert(panel.innerHTML.includes('elsewhere in the league could change the outlook label'));
+    state.context.teams=[{team_id:'2',display_name:'Stars & Stripes'}];
+    dynasty.coverage={own_rank_moves:false,rival_rank_moves:true,has_gaps:true,limited:false};
+    const y=dynasty.years[1];
+    Object.assign(y,{rank_to:4,coverage:{league_missing:1,league_untested:0,gaps:[],passing_team_ids:['2']}});
+    teams[1].dynasty.years[1].coverage={gaps:[{player_id:'p"1',position:'WR',name:'<Receiver>',
+      test:'starter',test_slot:'FLEX'}]};
+    const hq=new tag();await hq.connectedCallback();
+    assert(hq.innerHTML.includes('Missing forecasts on rival rosters could change this outlook.'));
+    buttons[1].click();
+    assert(panel.innerHTML.includes('All rostered players covered.'));
+    assert(panel.innerHTML.includes('Stars &amp; Stripes'));
+    assert(panel.innerHTML.includes('data-pi-managed="false"'));
+    assert(panel.innerHTML.includes('data-player-intelligence-id="p&quot;1"'));
+    assert(panel.innerHTML.includes('&lt;Receiver&gt;'));
+    assert(panel.innerHTML.includes('Test · FLEX'));
+    assert(!panel.innerHTML.includes('<Receiver>'));
+    profile.annual_coverage={years:[2027,2028],groups:{
+      STARTER:{covered:12,total:12},BENCH:{covered:8,total:9},IR:{covered:0,total:0},
+      TAXI:{covered:1,total:1},UNROSTERED:{covered:4,total:40}}};
+    const atlas=new tag();atlas.dataset.layout='atlas';await atlas.connectedCallback();
+    assert(atlas.innerHTML.includes('21 of 22 rostered'));
+    assert(atlas.innerHTML.includes('4 / 40'));
+    assert(!atlas.innerHTML.includes('NaN'));
+    assert(atlas.innerHTML.includes('Stars &amp; Stripes'));
+    dynasty.provisional=false;
+    const holds=new tag();await holds.connectedCallback();
+    assert(holds.innerHTML.includes('The outlook holds in this test.'));
+    state.context={...state.context,publication_generation_id:'changed'};
+    const stale=new tag();await stale.connectedCallback();
+    assert(!stale.innerHTML);
+
 
     })().catch(error=>{console.error(error);process.exitCode=1;});
     """

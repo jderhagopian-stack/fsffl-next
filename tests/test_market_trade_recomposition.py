@@ -154,3 +154,39 @@ context.window.run().then(()=>{
 }).catch(error=>{console.error(error);process.exitCode=1});
 """
     subprocess.run([node, "-e", script], cwd=ROOT, check=True)
+
+
+def test_impact_explains_gap_on_correct_team_horizon_and_required_cut():
+    import shutil
+    import subprocess
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node required for the impact cards")
+    script = r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const context={tradeUiState:{browser:{focal_team:{assets:[{player_id:'p',label:'<Player>'}]}}},
+  window:{addEventListener(){}},document:{addEventListener(){}},MutationObserver:class{observe(){}},requestAnimationFrame(){}};
+vm.createContext(context);
+const source=fs.readFileSync('market_trade_recomposition.js','utf8');
+vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'window.impact=evaluationImpact;})();'),context);
+const a=[2027,2028].map(year=>({year,before:null,after:420,delta:null,reason:'lineup_coverage_incomplete',
+  missing_forecasts:[{player_id:'p',name:'<Player>',before:true,after:false}]}));
+const r={focal_team_id:'a',counterparty_team_id:'b',state_id_before:'s',
+  trade_annual_lineups:{a,b:[{year:2027,before:400,after:400,delta:0,reason:null}]},
+  trade_cut_names:{drop:'Cut & Co'},roster_legality:[{team_id:'b',status:'resolved',required_cut_count:1,cuts:[{player_id:'drop'}]}],
+  horizon_asset_economics:{source:{league_state_id:'s'},side_a_team_id:'a',side_b_team_id:'b',
+    three_year:{missing_evidence:{side_a:[{concept:'intrinsic_value',asset_id:'p'}]}},
+    career:{roster_adjusted:{side_b:{status:'incomplete',team_id:'b',cut_player_ids:['drop'],missing_cut_player_ids:['drop']}}}}};
+const [own,rival]=context.window.impact(r).split('</article>');
+assert.match(own,/2027 &amp; 2028.*&lt;Player&gt; \(before the trade\)/);
+assert.match(own,/3-Year<\/b> · Missing Intrinsic for &lt;Player&gt;/);
+assert.doesNotMatch(own,/Cut &amp; Co|<Player>/);
+assert.match(rival,/Career<\/b> · No Intrinsic cost for the required cut of Cut &amp; Co/);
+assert.match(rival,/400 → 400.*0 pts/);
+assert.doesNotMatch(rival,/Starter comparison withheld/);
+r.horizon_asset_economics.source.league_state_id='elsewhere';
+assert.doesNotMatch(context.window.impact(r),/No Intrinsic cost|Missing Intrinsic/);
+"""
+    subprocess.run([node, "-e", script], cwd=ROOT, check=True)

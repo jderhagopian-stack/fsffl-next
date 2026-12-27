@@ -399,3 +399,35 @@ def test_player_history_background_work_cooperatively_yields_and_polls_less_ofte
     assert "sleep(0.002)" in service
     assert "sleep(0.01)" in service
     assert '"retry_after_ms": 2500' in routes
+
+
+def test_annual_coverage_only_explains_matched_current_forecasts():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node unavailable")
+    script = r"""
+    const assert=require('node:assert/strict'),fs=require('node:fs');
+    const window={fsfflStudioEnabled:true,addEventListener(){}},document={addEventListener(){}};
+    eval(fs.readFileSync('player_intelligence.js','utf8').replace(
+      'window.fsfflPlayerIntelligence={',
+      'window.check=(data,panel)=>{overview=data;return annualCoverage(panel)};window.fsfflPlayerIntelligence={'));
+    const data={forecast:{future_freshness:{status:'current'},rows:[],future_source:{
+      status:'unavailable',missing_seasons:[2027,2028],completed_week:12}},value:{}};
+    assert.match(window.check(data,true),/No projection for 2027 or 2028.*NFL Week 12/);
+    data.forecast.future_freshness.status='stale_last_good';
+    assert.equal(window.check(data,true),'');
+    data.forecast.future_freshness.status='current';
+    data.forecast.future_source={status:'unavailable'};
+    assert.equal(window.check(data,true),'');
+    data.forecast.future_source={status:'qualified'};
+    data.forecast.rows=[{year_index:2,fantasy_points:0},{year_index:3,fantasy_points:10}];
+    assert.match(window.check(data,true),/Both future seasons have projections/);
+    assert.equal(window.check(data,false),'');
+    data.value.intrinsic_status='running';
+    assert.equal(window.check(data,true),'');
+    data.value={intrinsic_value_index:0};
+    assert.equal(window.check(data,true),'');
+    data.value={};window.fsfflStudioEnabled=false;
+    assert.equal(window.check(data,true),'');
+    """
+    subprocess.run([node, "-e", script], cwd=STATIC, check=True)

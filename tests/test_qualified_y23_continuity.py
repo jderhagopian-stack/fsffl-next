@@ -128,3 +128,26 @@ def test_real_player_cache_uses_exact_saved_sidecar_without_inference(monkeypatc
     monkeypatch.setenv(FLAG, "0")
     assert cache.resolve(rt) == (incumbent, "current")
     assert len(calls) == 1
+
+
+def test_missing_player_is_distinct_from_missing_edition_and_respects_scope(monkeypatch):
+    from fsffl.product.qualified_y23_continuity import display_y23_source
+
+    rt, _, _, contract, _ = _case()
+    monkeypatch.setenv("FSFFL_BETA_USERNAME", "beta")
+    monkeypatch.setenv(FLAG, "1")
+    contract = contract.model_copy(update={"provenance": {"completed_week": 13}})
+    def source(future, player="absent"):
+        return display_y23_source(rt, future, player_id=player)
+
+    assert "missing_seasons" not in source(None)
+    assert source(contract)["missing_seasons"] == [2027, 2028]
+    assert source(contract)["completed_week"] == 13
+    assert source(contract, contract.forecasts[0].player_id)["status"] == "qualified"
+    partial = contract.model_copy(update={"forecasts": contract.forecasts[:1]})
+    assert source(partial, contract.forecasts[0].player_id)["missing_seasons"] == [2028]
+    for changed in ({"evaluation_season": 2027}, {"scoring_coordinate": "other"},
+                    {"forecast_model_version": "older"}):
+        assert "missing_seasons" not in source(contract.model_copy(update=changed))
+    rt.user_id = "different"
+    assert source(contract) is None

@@ -320,8 +320,24 @@
     return (c.weekly_actuals||[]).filter(r=>Number.isInteger(r.week)&&r.week>0&&r.week<=c.completed_through_week&&finite(r.points));
   }
 
+  function annualCoverage(valuePanel=false){
+    const f=overview?.forecast, source=f?.future_source, v=overview?.value||{};
+    if(!window.fsfflStudioEnabled || f?.future_freshness?.status!=='current')return '';
+    const missing=source?.missing_seasons;
+    if(source?.status==='unavailable' && Array.isArray(missing) && missing.length && missing.every(Number.isInteger)){
+      const week=Number.isInteger(source.completed_week)?' through NFL Week '+source.completed_week:'';
+      return '<p class="ed-source"><b>No projection for '+missing.join(' or ')+'.</b> The annual forecast'+week+
+        ' has no matching entry. Dynasty lineups leave this player out for '+(missing.length===1?'that season.':'those seasons.')+'</p>';
+    }
+    if(valuePanel && source?.status==='qualified' && !finite(v.intrinsic_value_index) && !finite(v.career_intrinsic_index)
+        && !['queued','running'].includes(v.intrinsic_status) && [2,3].every(i=>forecastRows().some(r=>r.year_index===i && finite(r.fantasy_points)))){
+      return '<p class="ed-source">Both future seasons have projections. Intrinsic values are separately calculated and unavailable here.</p>';
+    }
+    return '';
+  }
   function forecastTable(){
-    const rows=forecastRows();if(!rows.length)return'<div class="pi-empty">No published projections available.</div>';
+    const rows=forecastRows(), coverage=annualCoverage();
+    if(!rows.length)return coverage||'<div class="pi-empty">No published projections available.</div>';
     if(window.fsfflStudioEnabled){
       const cells=rows.map(row=>{
         const u=forecastBands(row),final=row.year_index===1&&overview.season_comparison?.completed_through_week===18;
@@ -336,7 +352,7 @@
       }).join('');
       const dated=rows.some(r=>r.year_index>1)&&overview.forecast?.future_freshness?.status!=='current'?
         '<p>Future rows below are unconfirmed or from an earlier forecast. Only current projections appear in the chart.</p>':'';
-      return dated+'<table class="pi-history-table pi-bands"><thead><tr><th>Year</th><th>Points</th><th>Median</th><th>Middle 50%</th></tr></thead><tbody>'+
+      return coverage+dated+'<table class="pi-history-table pi-bands"><thead><tr><th>Year</th><th>Points</th><th>Median</th><th>Middle 50%</th></tr></thead><tbody>'+
         cells.join('')+'</tbody></table><p>Points show the expected total until the season ends. A dash means no published estimate.</p>'+
         '<details><summary>Scoring rates and wider ranges</summary>'+detail+'</details>';
     }
@@ -407,6 +423,7 @@
     }).join('');
     return `<section class="ed-dossier-values"><h3>Market vs. Intrinsic</h3>${insight}
       <table><thead><tr><th>Value</th><th>Index</th><th>Percentile</th></tr></thead><tbody>${rows}</tbody></table>
+      ${annualCoverage(true)}
       <details><summary>How do these values compare?</summary>
         <p>Broad Market reflects market pricing. Intrinsic weighs contributions over three years or the rest of a career. Each index uses its own 0–10,000 scale. A + marks a value above scale. Compare percentile ranks in each player pool.</p>
         ${!finite(v.intrinsic_value_index)?`<p>${esc(intrinsicReason(v))}</p>`:''}
@@ -665,7 +682,7 @@
     });
     host.querySelectorAll('[data-pi-market-action]').forEach(button=>button.addEventListener('click',()=>runMarketAction(button.dataset.piMarketAction)));
   }
-  document.addEventListener('click',event=>{const trigger=event.target.closest('[data-player-intelligence-id]');if(!trigger)return;const id=normalizedPlayerId(trigger.dataset.playerIntelligenceId);if(!id)return;const ctx={ownerTeamId:trigger.dataset.piOwnerTeamId||null,ownerTeamName:trigger.dataset.piOwnerTeamName||null,rosterStatus:trigger.dataset.piRosterStatus||null,managed:trigger.dataset.piManaged==='true'||state?.route==='my_team'};event.preventDefault();event.stopPropagation();open(id,ctx,trigger)},true);
+  document.addEventListener('click',event=>{const trigger=event.target.closest('[data-player-intelligence-id]');if(!trigger)return;const id=normalizedPlayerId(trigger.dataset.playerIntelligenceId);if(!id)return;const ctx={ownerTeamId:trigger.dataset.piOwnerTeamId||null,ownerTeamName:trigger.dataset.piOwnerTeamName||null,rosterStatus:trigger.dataset.piRosterStatus||null,managed:trigger.dataset.piManaged==='true'||(trigger.dataset.piManaged===undefined&&state?.route==='my_team')};event.preventDefault();event.stopPropagation();open(id,ctx,trigger)},true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activeId!==null)close()});
   window.addEventListener('fsffl:product-context-updated',()=>{if(activeId&&openedScope!==scope())close();});
   window.fsfflPlayerIntelligence={open,close,version:VERSION};
