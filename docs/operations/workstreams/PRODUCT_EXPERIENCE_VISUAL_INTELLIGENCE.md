@@ -1,5 +1,13 @@
 # Product Experience 2.0 and Visual Intelligence
 
+## December 27 · Trade map player links live
+
+The owner authorized release of [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) in `jderhagopian-stack/fsffl-next`. The reviewed head of `ux/trade-map-player-intelligence` was `0ce0a2defceff62fce9a64ab2c6853726f93a756`. [CI](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52149050933), the four other focused workflows and the executed [Stable full suite](https://github.com/jderhagopian-stack/fsffl-next/actions/runs/52149067843) passed. The draft skip did not count. The merge at `5d4bcf76c673fb5a3e061277820125a33993bbdd` had an identical tree. See the candidate entry below for the focused checks and charter review.
+
+Render confirmed `dep-dcolb7lckfvc7392u2t0` live at that merge on `srv-dae6k7vqj5pc73af7bt0` at 18:16 UTC. Health returned 200 and the five changed assets matched the release bytes. The private root returned 401 without credentials. Populated interaction evidence is from the isolated replay. Signed-in hosted use and physical iPhone remain unverified. Roll back to #703 at `a47c70a7c03a87cddc3a5f609f04b0425ee832fe` via `dep-dcoil956e07s73auhb2g` if needed.
+
+The owner then directed [forecast coverage and dynasty confidence](Y23_SHARED_FORECAST_AUTHORITY.md#december-27--forecast-coverage-and-dynasty-confidence). Keep that work in [draft #705](https://github.com/jderhagopian-stack/fsffl-next/pull/705).
+
 ## December 27 · Trade map player links release candidate
 
 Reconciled the existing #702 draft on `ux/trade-map-player-intelligence` with live #703 (`a47c70a7c03a87cddc3a5f609f04b0425ee832fe`, Render `dep-dcoil956e07s73auhb2g`). Kept both sets of asset fingerprints. The owner authorized the private beta release after the exact head passes CI and Stable. Verify both release identity and served assets.
