@@ -210,7 +210,11 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
             from fsffl.state.account_rules import provider_rule_state
             # Shared factual replay must not learn a personal analysis rule.
             # The derived State remains durable in its private artifact scope.
-            self._state_history.save(provider_rule_state(league_state))
+            provider = provider_rule_state(league_state)
+            if provider.linked_draft_finish or provider._closing_witness:
+                provider = provider.model_copy(update={"linked_draft_finish": None})
+                provider._closing_witness = None
+            self._state_history.save(provider)
         except Exception as exc:  # history retention must also fail open
             _logger.warning("FSFFL State history checkpoint failed league=%s error=%s", league_state.league.league_id, exc)
 
@@ -607,11 +611,11 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                     context = super().select_team(user_id, snapshot.selected_team_id)
                 self._checkpoint_async(user_id, context)
                 return context
-            super().set_league_state(user_id, snapshot.league_state)
+            super().set_league_state(user_id, resolved_state)
             if snapshot.forecast_evidence is not None:
                 restored = super().set_intelligence_bundle(
                     user_id,
-                    league_state=snapshot.league_state,
+                    league_state=resolved_state,
                     forecast_evidence=snapshot.forecast_evidence,
                     simulation_analytics=snapshot.simulation_analytics,
                     value_evidence=snapshot.value_evidence,
@@ -715,6 +719,16 @@ class PersistentPrivateBetaRuntimeStore(PrivateBetaRuntimeStore):
                     self._restore_attempted.add(user_id)
                 return super().get(user_id)
 
+        # Stream a bounded legacy corroboration outside the lifecycle lock. The
+        # same compare-and-install guard below rejects any superseded snapshot.
+        if snapshot is not None:
+            from fsffl.state.closing_draft_order import corroborate_saved_close
+            try:
+                verified = corroborate_saved_close(snapshot.league_state, self._state_history)
+                if verified is not snapshot.league_state:
+                    snapshot = replace(snapshot, league_state=verified)
+            except Exception:
+                _logger.warning("Unable to verify archived Max PF. Leaving draft slots unconfirmed.")
         installed = self._install_restored_snapshot_if_current(
             user_id,
             snapshot=snapshot,

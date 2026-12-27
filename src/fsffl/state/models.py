@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 
 from .postseason import BracketGame
@@ -608,6 +608,7 @@ class RosterEntry(FrozenModel):
 
 
 class TeamState(FrozenModel):
+    final_regular_record: tuple[Annotated[int, Field(ge=0)], Annotated[int, Field(ge=0)], Annotated[int, Field(ge=0)]] | None = None
     team_id: str
     roster: tuple[RosterEntry, ...]
     faab_balance: Annotated[int, Field(ge=0)] = 0
@@ -672,7 +673,26 @@ class Transaction(FrozenModel):
         return self
 
 
+class LinkedDraftFinish(FrozenModel):
+    """Resolved before renewal, scoped to the account that supplied the rule."""
+    account_scope: str
+    rule_revision: str
+    season: int
+    # New-league original team, round and slot. Never carry the prior holder.
+    slots: tuple[tuple[str, int, int], ...]
+
+
 class LeagueState(FrozenModel):
+    # Read-time corroboration for pre-leg publications only. Never accepted from
+    # JSON or persisted into an existing publication. Fresh snapshots use the
+    # canonical observed leg and confirmed flag below.
+    _closing_witness: tuple | None = PrivateAttr(default=None)
+    previous_league_id: str | None = None
+    linked_draft_finish: LinkedDraftFinish | None = None
+    overall_record_standings: bool = False
+    regular_totals_observed_leg: Annotated[int, Field(ge=1)] | None = None
+    regular_totals_confirmed: bool = False
+    final_regular_totals_week: Annotated[int, Field(ge=1, le=18)] | None = None
     rookie_pick_window: RookiePickWindow | None = None
     winners_bracket: tuple[BracketGame, ...] = ()
     schema_version: str = "1"

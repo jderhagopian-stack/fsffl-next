@@ -131,6 +131,20 @@ const capital=run(`f.atlas.pick_map.teams[0].traded_away_original_picks=[{season
 assert.match(capital,/class="mf-details atlas-capital-more atlas-capital-outgoing">/);
 assert.match(capital,/class="mf-details atlas-capital-estimates">/);
 capitalDisclosures['.atlas-capital-more']=true;
+const draft=run(`
+  f.draftRound=2;
+  laRookieBoard(2027,[{owned:[
+    {season:2027,round:1,position_status:'official',settled_slot:3,owner_team_id:'b',owner_team_name:'Other round'},
+    {season:2027,round:2,position_status:'conflict',original_team_id:'b',owner_team_id:'b',owner_team_name:'B'},
+    {season:2027,round:2,position_status:'settled',settled_slot:3,original_team_id:'b',original_team_name:'B',owner_team_id:'a',owner_team_name:'A'},
+    {season:2027,round:3,position_status:'provisional',owner_team_id:'a',owner_team_name:'Other round'}
+  ]}], {team_id:'a'})
+`);
+assert.match(draft,/1 of 2 positions known/);
+assert.match(draft,/data-draft-round="2" aria-pressed="true"/);
+assert.match(draft,/data-pick-team="a" class="rookie-entry held"><b>2.03<\/b><span>A<small>From B/);
+assert.ok(draft.indexOf('Settled') < draft.indexOf('Disputed'));
+assert.doesNotMatch(draft,/Other round/);
 assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-more atlas-capital-outgoing" open>/);
 assert.match(run('laGraphicCapital()'),/class="mf-details atlas-capital-estimates">/);
 capitalDisclosures['.atlas-capital-more']=false;

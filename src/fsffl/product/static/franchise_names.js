@@ -16,6 +16,9 @@
     for (const [id, label] of nameFields) {
       if (Object.hasOwn(names, row[id]) && Object.hasOwn(row, label)) row[label] = names[row[id]];
     }
+    if (row.asset_kind === 'pick' && row.pick_id && Object.hasOwn(names, row.original_team_id)) {
+      row.detail = ['Originally ' + names[row.original_team_id], row.position_reason].filter(Boolean).join(' · ');
+    }
     if (row.bracket_team_names) {
       for (const id of Object.keys(row.bracket_team_names)) {
         if (Object.hasOwn(names, id)) row.bracket_team_names[id] = names[id];

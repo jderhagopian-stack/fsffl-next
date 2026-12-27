@@ -22,7 +22,12 @@ function tradeMarketLabel(option){
 }
 
 function tradeValueMarkup(option){
-  if(!option?.player_id)return '<span class="asset-kind">Broad Market percentile '+tradeMarketLabel(option)+'</span>';
+  if(!option?.player_id){
+    const value=option?.slot_intrinsic;
+    const price=value?'<small>Preliminary Intrinsic · raw units<br>3-Year '+value.three_year.toFixed(1)+' · Career '+value.career.toFixed(1)+'</small>':
+      (option?.settled_slot?'<small>Slot Intrinsic unavailable</small>':'');
+    return '<span class="pick-prices"><span>Broad Market percentile '+tradeMarketLabel(option)+'</span>'+price+'</span>';
+  }
   const payload=tradeUiState.valueLenses;
   const row=payload?.league_state_id===state.context?.state_id?(payload.players||[]).find(item=>item.player_id===option.player_id):null;
   const index=value=>typeof value==='number'&&Number.isFinite(value)?Math.round(value).toLocaleString():'Unavailable';
@@ -43,18 +48,26 @@ function filterOptions(side,kind){
 
 function ensureTradeFilters(side){
   const search=qs(side==='focal'?'#focal-asset-filter':'#counterparty-asset-filter');if(!search)return;
-  search.placeholder='Search player by name';search.setAttribute('aria-label',`${side==='focal'?'Your':'Their'} player name search`);
+  search.placeholder='Search player by name or pick by slot';search.setAttribute('aria-label',`${side==='focal'?'Your':'Their'} player or draft pick search`);
   let row=search.closest('.asset-search')?.querySelector('.trade-filter-row');
   if(!row){
     row=document.createElement('div');row.className='trade-filter-row';row.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px';
-    row.innerHTML=`<select id="${tradeFilterId(side,'type')}" aria-label="Asset type"><option value="">All assets</option><option value="player">Players</option><option value="pick">Picks</option></select><select id="${tradeFilterId(side,'position')}" aria-label="Player position"><option value="">All positions</option></select><select id="${tradeFilterId(side,'slot')}" aria-label="Roster slot"><option value="">All roster slots</option></select>`;
+    row.innerHTML=`<select id="${tradeFilterId(side,'type')}" aria-label="Asset type"><option value="">All assets</option><option value="player">Players</option><option value="pick">Picks</option></select><select id="${tradeFilterId(side,'position')}" aria-label="Player position"><option value="" title="All positions">Position</option></select><select id="${tradeFilterId(side,'slot')}" aria-label="Roster slot"><option value="" title="All roster slots">Slot</option></select>`;
     search.closest('.asset-search').appendChild(row);
-    row.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>renderTradeAssetList(side)));
+    row.querySelectorAll('select').forEach(select=>select.addEventListener('change',()=>{
+      if(select.id===tradeFilterId(side,'type')&&select.value==='pick'){
+        row.querySelectorAll('select').forEach(other=>{if(other!==select)other.value='';});
+      }
+      renderTradeAssetList(side);
+    }));
   }
   const position=qs(`#${tradeFilterId(side,'position')}`),slot=qs(`#${tradeFilterId(side,'slot')}`);
+  const picksOnly=qs('#'+tradeFilterId(side,'type'))?.value==='pick';
+  if(position)position.disabled=picksOnly;
+  if(slot)slot.disabled=picksOnly;
   const currentPosition=position?.value||'',currentSlot=slot?.value||'';
-  if(position){position.innerHTML='<option value="">All positions</option>'+filterOptions(side,'position').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'position').includes(currentPosition))position.value=currentPosition}
-  if(slot){slot.innerHTML='<option value="">All roster slots</option>'+filterOptions(side,'slot').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'slot').includes(currentSlot))slot.value=currentSlot}
+  if(position){position.innerHTML='<option value="" title="All positions">Position</option>'+filterOptions(side,'position').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'position').includes(currentPosition))position.value=currentPosition}
+  if(slot){slot.innerHTML='<option value="" title="All roster slots">Slot</option>'+filterOptions(side,'slot').map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');if(filterOptions(side,'slot').includes(currentSlot))slot.value=currentSlot}
 }
 
 function mobileTradePackage(editable=false){
@@ -72,7 +85,7 @@ function mobileTradePackage(editable=false){
   const partnerName=tradeSideTeam('counterparty')?.display_name;
   const matchup=partnerName?focalName+' ⇄ '+m.esc(partnerName):focalName;
   return '<section class="deal-ticket"><header><small>Active package</small><b>'+matchup+'</b></header><div class="mf-package">'+
-    sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.asset_kind==='pick'?'Draft right':a.detail||'Player')+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
+    sides.map(s=>'<article><small>'+(s.side==='focal'?'You send':'You receive')+'</small><ul>'+s.terms.map(a=>'<li><b>'+m.esc(a.label)+'</b><small>'+m.esc(a.detail||(a.asset_kind==='pick'?'Draft right':'Player'))+'</small>'+(editable?'<button type="button" data-deal-remove="'+m.esc(a.asset_ref)+'" data-side="'+s.side+'" aria-label="Remove '+m.esc(a.label)+'">×</button>':'')+'</li>').join('')+'</ul>'+
     (editable?'<button type="button" data-deal-edit="'+s.side+'">+ Add or edit</button>':'')+'</article>').join('')+'</div></section>';
 }
 function refreshMobilePackage(){
@@ -100,7 +113,11 @@ function renderTradeAssetList(side){
   ensureTradeFilters(side);
   const type=qs(`#${tradeFilterId(side,'type')}`)?.value||'',position=qs(`#${tradeFilterId(side,'position')}`)?.value||'',slot=qs(`#${tradeFilterId(side,'slot')}`)?.value||'';
   const assets=(team.assets||[]).filter(option=>{
-    if(query&&(option.asset_kind!=='player'||!option.label.toLowerCase().includes(query)))return false;
+    if(query){
+      if(option.asset_kind==='pick'){
+        if(![option.label,option.original_team_name].some(text=>text?.toLowerCase().includes(query)))return false;
+      }else if(option.asset_kind!=='player'||!option.label.toLowerCase().includes(query))return false;
+    }
     if(type&&option.asset_kind!==type)return false;
     if(position&&(option.asset_kind!=='player'||option.detail!==position))return false;
     if(slot&&(option.asset_kind!=='player'||option.roster_slot!==slot))return false;
@@ -108,7 +125,7 @@ function renderTradeAssetList(side){
   });
   if(tradeUiState.browser?.pick_window_notice&&(!type||type==='pick')){const notice=document.createElement('p');notice.textContent=tradeUiState.browser.pick_window_notice;container.appendChild(notice)}
   if(!assets.length){container.insertAdjacentHTML('beforeend','<p class="trade-empty">No matching assets.</p>');return}
-  assets.forEach(option=>{const button=document.createElement('button');button.type='button';button.disabled=option.available===false;button.className=`asset-option${selected.has(option.asset_ref)?' selected':''}`;button.innerHTML=`<span><strong ${option.player_id?`data-player-intelligence-id="${escapeHtml(option.player_id)}"`:''}>${escapeHtml(option.label)}</strong><small>${escapeHtml(option.detail||option.asset_kind)}</small></span>${tradeValueMarkup(option)}`;button.addEventListener('click',()=>toggleTradeAsset(side,option.asset_ref));container.appendChild(button)})
+  assets.forEach(option=>{const button=document.createElement('button');button.type='button';button.disabled=option.available===false;button.className=`asset-option${selected.has(option.asset_ref)?' selected':''}`;if(option.asset_kind==='pick')button.classList.add('pick-option');button.innerHTML=`<span><strong ${option.player_id?`data-player-intelligence-id="${escapeHtml(option.player_id)}"`:''}>${escapeHtml(option.label)}</strong><small>${escapeHtml(option.detail||option.asset_kind)}</small></span>${tradeValueMarkup(option)}`;button.addEventListener('click',()=>toggleTradeAsset(side,option.asset_ref));container.appendChild(button)})
 }
 
 function updateAnalyzeTradeState(){const button=qs('#analyze-trade');if(!button)return;button.textContent='Analyze Trade';button.disabled=!(tradeUiState.browser?.state_id===state?.context?.state_id&&tradeUiState.browser?.focal_team?.team_id===state?.context?.team_id&&(!tradeUiState.browserContextKey||tradeUiState.browserContextKey===tradeContextKey())&&tradeUiState.counterpartyTeamId&&tradeUiState.focalSelected.size&&tradeUiState.counterpartySelected.size)}

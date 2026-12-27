@@ -32,6 +32,23 @@ def in_family(league, ancestors=()):
     return False
 
 
+def _ordinary_format(league, draft, season):
+    if not isinstance(draft, Mapping):
+        return False
+    metadata = draft.get("metadata") or {}
+    settings = draft.get("settings") or {}
+    if not isinstance(metadata, Mapping) or not isinstance(settings, Mapping):
+        return False
+    description = f"{metadata.get('name', '')} {metadata.get('description', '')}".casefold()
+    return (
+        str(draft.get("league_id")) == str(league["league_id"])
+        and str(draft.get("season")) == str(season)
+        and draft.get("type") == "linear"
+        and type(settings.get("rounds")) is int and settings["rounds"] > 0
+        and settings["rounds"] == (league.get("settings") or {}).get("draft_rounds")
+        and not any(word in description for word in ("supplemental", "midseason", "startup"))
+    )
+
 def ordinary_draft(league, drafts):
     if not isinstance(drafts, list):
         return None
@@ -43,21 +60,7 @@ def ordinary_draft(league, drafts):
         return None
 
     def eligible(draft):
-        if not isinstance(draft, Mapping):
-            return False
-        metadata = draft.get("metadata") or {}
-        settings = draft.get("settings") or {}
-        if not isinstance(metadata, Mapping) or not isinstance(settings, Mapping):
-            return False
-        description = f"{metadata.get('name', '')} {metadata.get('description', '')}".casefold()
-        return (
-            str(draft.get("league_id")) == str(league["league_id"])
-            and str(draft.get("season")) == str(league["season"])
-            and draft.get("type") == "linear"
-            and type(settings.get("rounds")) is int and settings["rounds"] > 0
-            and settings["rounds"] == (league.get("settings") or {}).get("draft_rounds")
-            and not any(word in description for word in ("supplemental", "midseason", "startup"))
-        )
+        return _ordinary_format(league, draft, league["season"])
 
     if not eligible(matches[0]) or (not registered and sum(eligible(d) for d in drafts) != 1):
         return None
@@ -82,12 +85,13 @@ def acquire(get, league):
         return {}
     drafts = get(f"/league/{league['league_id']}/drafts")
     draft = ordinary_draft(league, drafts)
+    upcoming = upcoming_board(league, drafts)
     selections = get(f"/draft/{draft['draft_id']}/picks") if draft else None
     transfers = None
     if draft and draft.get("status") in ("pre_draft", "drafting", "paused"):
         transfers = get(f"/draft/{draft['draft_id']}/traded_picks")
     # Keep only the evidence consumed by normalization and the refresh probe.
-    return {"rookie_ancestors": ancestors, "rookie_drafts": [draft] if draft else [],
+    return {"rookie_ancestors": ancestors, "rookie_drafts": [d for d in (draft, upcoming) if d],
             "rookie_transfers": [row for row in transfers if isinstance(row, Mapping)
                                 and str(row.get("draft_id")) == str(draft["draft_id"])
                                 and str(row.get("season")) == str(league["season"])] if isinstance(transfers, list) and draft else [],
@@ -103,6 +107,33 @@ class Inventory:
     spent: set[tuple[int, int]]
 
 
+def _original_slots(draft, rosters):
+    by_owner = {str(r["owner_id"]): int(r["roster_id"]) for r in rosters if r.get("owner_id")}
+    order = draft.get("draft_order") or {}
+    team_count = len(rosters)
+    def coordinate(value):
+        if type(value) is not int and not (isinstance(value, str) and value.isdecimal()):
+            raise ValueError("Invalid draft coordinate")
+        return int(value)
+
+    if order and len(by_owner) != sum(bool(r.get("owner_id")) for r in rosters):
+        raise ValueError("Ambiguous original franchise")
+    slots = {by_owner[str(owner)]: coordinate(slot) for owner, slot in order.items()}
+    direct = draft.get("slot_to_roster_id") or {}
+    roster_ids = {int(r["roster_id"]) for r in rosters}
+    for slot, roster in direct.items():
+        slot, original = coordinate(slot), coordinate(roster)
+        if original not in roster_ids or slots.get(original, slot) != slot:
+            raise ValueError("draft order disagrees with original roster assignment")
+        slots[original] = slot
+    if (len(slots) < len(order) or len(set(slots.values())) != len(slots)
+            or any(not 1 <= slot <= team_count for slot in slots.values())):
+        raise ValueError("conflicting original draft slots")
+    if len({r["roster_id"] for r in rosters}) != team_count or draft["settings"].get("teams") != team_count:
+        raise ValueError("draft and league sizes disagree")
+    return slots
+
+
 def inventory(bundle, prior):
     league = bundle.league
     season = int(league["season"])
@@ -113,26 +144,12 @@ def inventory(bundle, prior):
     rows = bundle.rookie_selections
     previous = prior if prior and prior.draft_season == season else None
     if draft:
-        by_owner = {str(r["owner_id"]): int(r["roster_id"]) for r in bundle.rosters if r.get("owner_id")}
-        order = draft.get("draft_order") or {}
         team_count = len(bundle.rosters)
         round_count = draft["settings"]["rounds"]
         try:
-            slots = {by_owner[str(owner)]: int(slot) for owner, slot in order.items()}
-            direct = draft.get("slot_to_roster_id") or {}
-            roster_ids = {int(r["roster_id"]) for r in bundle.rosters}
-            for slot, roster in direct.items():
-                original = int(roster)
-                if original not in roster_ids or slots.get(original, int(slot)) != int(slot):
-                    raise ValueError("draft order disagrees with original roster assignment")
-                slots[original] = int(slot)
-            if (len(slots) < len(order) or len(set(slots.values())) != len(slots)
-                    or any(not 1 <= slot <= team_count for slot in slots.values())):
-                raise ValueError("conflicting original draft slots")
+            slots = _original_slots(draft, bundle.rosters)
             if previous and previous.draft_id != str(draft["draft_id"]):
                 raise ValueError("ordinary draft identity changed")
-            if len({r["roster_id"] for r in bundle.rosters}) != team_count or draft["settings"].get("teams") != team_count:
-                raise ValueError("draft and league sizes disagree")
             if rows is None:
                 raise ValueError("selection evidence missing")
             for row in rows:
@@ -167,3 +184,33 @@ def inventory(bundle, prior):
                               draft_id=str(draft["draft_id"]), original_slots=tuple(sorted(slots.items())),
                               used_slots=tuple(sorted(spent)))
     return Inventory(window, slots, spent)
+
+
+def upcoming_board(league, drafts):
+    """Accept only an unambiguous ordinary linear board on this league's draft feed."""
+    if not isinstance(drafts, list) or not str(league.get("season", "")).isdigit():
+        return None
+    following = str(int(league["season"]) + 1)
+    candidates = [d for d in drafts if isinstance(d, Mapping)
+                  and str(d.get("season")) == following
+                  and str(d.get("league_id")) == str(league["league_id"])
+                  and d.get("draft_id") and d.get("draft_id") != league.get("draft_id")]
+    if len(candidates) != 1 or candidates[0].get("status") != "pre_draft":
+        return None
+    candidate = candidates[0]
+    # The current-season registered id must never certify a different draft.
+    if not _ordinary_format(league, candidate, following):
+        return None
+    return candidate
+
+
+def upcoming_slots(bundle):
+    board = upcoming_board(bundle.league, bundle.rookie_drafts)
+    if not board:
+        return {}
+    # Same linear board validation as the exercising class. Never roll the
+    # current window or attach next year's transfers to this year's rights.
+    try:
+        return _original_slots(board, bundle.rosters)
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return {}

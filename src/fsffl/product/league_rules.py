@@ -8,6 +8,8 @@ from fsffl.state.account_rules import (
     AccountRuleSettings, DraftOrderSettings, LeagueRuleChanges, apply_account_rules, provider_rule_state,
 )
 from fsffl.state.models import FrozenModel
+from fsffl.state.settled_draft_order import pick_positions
+from fsffl.state.closing_draft_order import carries_across_rounds
 from fsffl.state.draft_order_policy import resolve_draft_order_policy
 from fsffl.team_utility.future_pick import compile_supported_future_pick_policy
 from .scenario_cache import ScenarioComputationStage, run_progressive_scenario_simulation
@@ -40,6 +42,11 @@ def league_rules_payload(runtime, settings_store, user_id):
         state.draft_order_policies, league_id=state.league.league_id,
         draft_season=state.league.season + 1, as_of=state.as_of,
     )
+    positions = pick_positions(state)
+    order = {p.pick_id: positions[p.pick_id] for p in state.draft_picks
+             if p.season == state.league.season + 1 and p.round == 1}
+    settled = sum(row.status == "settled" for row in order.values())
+    official = sum(row.status == "official" for row in order.values())
     supported = True
     try:
         compile_supported_future_pick_policy(
@@ -48,6 +55,24 @@ def league_rules_payload(runtime, settings_store, user_id):
         )
     except ValueError:
         supported = False
+    if any(row.status != "projected" for row in order.values()):
+        messages = []
+        if settled:
+            messages.append(f"{settled} first-round positions settled under your saved rules.")
+        if official:
+            messages.append(f"{official} first-round positions confirmed on the draft board.")
+        if any(row.status == "provisional" for row in order.values()):
+            messages.append("Provisional Max PF order awaits another scoring report.")
+        reasons = {row.reason for row in order.values() if row.status in ("conflict", "unavailable")}
+        message = " ".join(messages + sorted(reasons))
+    elif not supported:
+        message = "Draft positions cannot yet be projected under this rule."
+    elif policy:
+        message = "Using your draft-order rule."
+    else:
+        message = "Draft order needs clarification. Positions are currently estimated from record and playoff finish."
+    if order and not supported:
+        message += " This rule cannot be simulated."
     return {
         "league_id": state.league.league_id, "league_name": state.league.name,
         "season": state.league.season, "draft_season": state.league.season + 1,
@@ -60,14 +85,11 @@ def league_rules_payload(runtime, settings_store, user_id):
         "has_overrides": bool(settings and settings.has_overrides),
         "durable": settings_store.persistence is not None,
         "provider_conflicts": conflicts,
+        "linear_order": carries_across_rounds(state, policy),
         "draft_order_confirmed": policy is not None,
         "draft_order_description": policy.description if policy else None,
         "draft_order_supported": supported,
-        "draft_order_message": (
-            "Draft positions cannot yet be projected under this rule."
-            if not supported else "Using your draft-order rule." if policy else
-            "Draft order needs clarification. Positions are currently estimated from record and playoff finish."
-        ),
+        "draft_order_message": message,
         "settings_applied": (
             not settings or not settings.has_overrides or
             bool(state.rule_configuration and state.rule_configuration.revision == settings.revision)

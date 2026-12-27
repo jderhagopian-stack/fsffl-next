@@ -100,7 +100,7 @@ function myTeamArchiveRight(pick){
       pick.original_team_id!==league+':team:'+origin)return id;
   return 'sleeper:pick:'+season+':'+round+':'+origin;
 }
-function myTeamPickLabel(row){const pick=row.pick||{};const season=pick.season??'Future';const round=pick.round!=null?myTeamOrdinalRound(pick.round):'pick';const owner=myTeamTeamName(pick.original_team_id);return `${season} ${round}${owner?` (${owner})`:''}`}
+function myTeamPickLabel(row){const pick=row.pick||{};const season=pick.season??'Future';const round=pick.round!=null?myTeamOrdinalRound(pick.round):'pick';const owner=myTeamTeamName(pick.original_team_id);const label=row.position_label||`${season} ${round}`;return `${label}${owner?` (${owner})`:''}`}
 function myTeamStateLabel(value){return value&&value!=='unknown'?String(value).replaceAll('_',' '):'Not classified'}
 function myTeamStrengths(view){return(view?.position_strengths||[]).filter(row=>typeof row?.strength_index==='number'&&Number.isFinite(row.strength_index)).sort((a,b)=>b.strength_index-a.strength_index)}
 function myTeamAverageAge(players){const ages=(players||[]).map(row=>row.age_years).filter(value=>typeof value==='number'&&Number.isFinite(value));return ages.length?ages.reduce((sum,value)=>sum+value,0)/ages.length:null}
@@ -460,7 +460,8 @@ function franchiseNSPickValueLabel(row){
   return pct==null?'Value unavailable':Math.round(pct*100)+'th pct';
 }
 function franchiseNSPickSeasons(){
-  return myTeamPickSeasons(fsfflMyTeamState.view);
+  return myTeamPickSeasons(fsfflMyTeamState.view).map(([year,rows])=>[year,rows.sort((a,b)=>
+    a.pick.round-b.pick.round||(a.settled_slot??Infinity)-(b.settled_slot??Infinity))]);
 }
 function franchiseNSPickSeasonMarkup(compact){
   const seasons=franchiseNSPickSeasons();
@@ -552,6 +553,10 @@ function mobileFranchiseOverview(){
     (reserve?'<button type="button" data-hq-reserve="'+m.esc(reserve.player_id)+'">Explore returns for '+m.esc(reserve.full_name)+'</button>':'')+'</div></details></section>';
   const slots=window.fsfflEdition.positionRooms(rows);
   const years=franchiseNSPickSeasons();
+  const confirmed=years.find(([,rights])=>rights.some(r=>r.settled_slot));
+  const draftLead=confirmed?reference('Your '+confirmed[0]+' draft',m.link('mf-pick-year',confirmed[0],
+    confirmed[1].filter(r=>r.settled_slot).map(r=>r.pick.round+'.'+String(r.settled_slot).padStart(2,'0')).join(' · '),
+    'Known selections · inspect all '+confirmed[1].length+' picks and their origins')):'';
   const capital=years.map(([year,rights])=>'<button type="button" class="rights-team" data-mf-pick-year="'+myTeamEsc(year)+'" aria-label="'+myTeamEsc(year)+' draft, '+rights.length+' owned picks"><b>'+myTeamEsc(year)+'</b><span>'+rights.map(r=>'<i class="round-'+myTeamEsc(r.pick?.round)+'">'+myTeamEsc(r.pick?.round??'—')+'</i>').join('')+'</span><strong>'+rights.length+'</strong></button>').join('');
   const starters=(view.players||[]).filter(franchiseNSProjectedStarter);
   const rosterAge=view.known_age_count===(view.players||[]).length?view.roster_average_age:null;
@@ -567,7 +572,7 @@ function mobileFranchiseOverview(){
   const draft=years.length?'<details class="nx-hq-reference nx-hq-draft"><summary><span><strong>Draft flexibility</strong><small>Owned rights by round</small></span><b>'+picks+' picks</b></summary>'+capital+'</details>':
     reference('Draft flexibility',m.link('franchise-tab','assets','Inspect draft inventory'),'Owned rights by round');
   return '<div class="nx-franchise-overview" data-franchise-view="overview"><fsffl-franchise-profile data-layout="hq" hidden></fsffl-franchise-profile>'+
-    '<div class="nx-hq-layout">'+contribution+lead+
+    '<div class="nx-hq-layout">'+draftLead+contribution+lead+
     reference('Strength by Position',slots,'Current lineup · rank 1 is best')+age+
     draft+
     tools+'</div>'+
@@ -666,9 +671,12 @@ function franchiseCapitalBoard(){
     (rows.map(([year,picks])=>'<section class="right-season nx-right-season nx-pick-row" data-right-year="'+m.esc(year)+'" tabindex="-1" aria-label="'+m.esc(year)+' draft rights">'+
       '<h4>'+m.esc(year)+'</h4><div class="right-grid">'+picks.map(row=>{
         const name=m.esc(myTeamTeamName(row.pick.original_team_id));
-        return '<details><summary aria-label="Round '+m.esc(row.pick.round)+' · '+name+'"><b data-round="'+m.esc(row.pick.round)+'">R'+m.esc(row.pick.round)+'</b></summary>'+
+        const token=row.settled_slot?row.pick.round+'.'+String(row.settled_slot).padStart(2,'0'):'R'+row.pick.round;
+        const slotValue=row.slot_intrinsic;
+        return '<details><summary aria-label="'+m.esc(row.position_label||token)+' · '+name+'"><b data-round="'+m.esc(row.pick.round)+'">'+m.esc(token)+'</b></summary>'+
           '<div class="nx-right-note"><p>'+m.esc(myTeamPickLabel(row))+'</p><p>Originally '+name+' · Held by '+m.esc(fsfflMyTeamState.view.display_name)+
-          (Number.isInteger(row.pick.verified_slot)?' · Slot '+row.pick.verified_slot:'')+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small>'+
+          (row.position_reason?' · '+m.esc(row.position_reason):'')+'</p><small>Broad Market · '+m.esc(franchiseNSPickValueLabel(row))+'</small>'+
+          (slotValue?'<p>Preliminary Intrinsic · raw units<br>3-Year '+m.fmt(slotValue.three_year,1)+' · Career '+m.fmt(slotValue.career,1)+'</p>':row.settled_slot?'<p>Slot Intrinsic unavailable</p>':'')+
           (row.pick.pick_id?'<button type="button" class="ed-trace" data-ed-right="'+m.esc(row.pick.pick_id)+'">Trace this right ↗</button>':'')+'</div></details>';
       }).join('')+'</div><strong class="nx-pick-count" aria-label="'+picks.length+' confirmed picks">'+picks.length+'</strong></section>').join('')||
       '<p>No owned rights were returned in this team view.</p>')+'</section>';

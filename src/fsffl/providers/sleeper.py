@@ -200,8 +200,16 @@ class SleeperNormalizer:
 
         league_external_id = str(bundle.league["league_id"])
         league_id = f"sleeper:{league_external_id}"
-        settings = bundle.league.get("settings", {})
         completed_through_week = sleeper_completed_week(bundle.league, bundle.nfl_state)
+        settings = bundle.league.get("settings") or {}
+        playoff_start = settings.get("playoff_week_start")
+        # The NFL clock alone cannot certify that this league posted its totals.
+        scored_week = settings.get("last_scored_leg")
+        final_totals_week = None
+        if (type(playoff_start) is int and 2 <= playoff_start <= 19
+                and type(scored_week) is int and playoff_start - 1 <= scored_week <= 18
+                and (completed_through_week or 0) >= playoff_start - 1):
+            final_totals_week = playoff_start - 1
         roster_positions = list(bundle.league.get("roster_positions", []))
         scoring_settings = bundle.league.get("scoring_settings", {})
 
@@ -321,6 +329,8 @@ class SleeperNormalizer:
                 try:
                     whole = float(raw_ppts)
                     decimal = float(roster_settings.get("ppts_decimal") or 0)
+                    if whole < 0 or not whole.is_integer() or not decimal.is_integer() or not 0 <= decimal < 100:
+                        raise ValueError("Invalid Sleeper Max PF")
                     max_points_for = whole + decimal / 100.0
                 except (TypeError, ValueError):
                     max_points_for = None
@@ -338,11 +348,15 @@ class SleeperNormalizer:
                 if max_points_for is not None
                 else None
             )
+            record = tuple(roster_settings.get(key) for key in ("wins", "losses", "ties"))
+            final_record = (record if final_totals_week is not None
+                            and all(type(n) is int and n >= 0 for n in record) else None)
             team_states.append(
                 TeamState(
                     team_id=team_id,
                     roster=tuple(entries),
                     faab_balance=current_faab,
+                    final_regular_record=final_record,
                     max_points_for=max_points_for,
                     max_points_for_provenance=max_points_for_provenance,
                 )
@@ -489,14 +503,15 @@ class SleeperNormalizer:
         draft_picks: list[DraftPick] = []
         pick_ownership: list[PickOwnership] = []
         rounds = league.rules.rookie_draft_rounds
-        from .sleeper_rookie_window import in_family, inventory
+        from .sleeper_rookie_window import in_family, inventory, upcoming_slots
         governed = bundle.prior_pick_window is not None or in_family(bundle.league, bundle.rookie_ancestors)
         policy = inventory(bundle, bundle.prior_pick_window) if governed else None
+        board = upcoming_slots(bundle) if policy and policy.window.status == "verified" else {}
         first = policy.window.first_year if policy else league.season + 1
         for season in range(first, first + 3) if first is not None else ():
             for roster_id, original_team_id in roster_id_to_team_id.items():
                 for round_number in range(1, rounds + 1):
-                    slot = None
+                    slot = board.get(roster_id) if season == league.season + 1 else None
                     if policy and season <= league.season:
                         slot = policy.slots.get(roster_id)
                         if (round_number, slot) in policy.spent or (not slot and any(
@@ -549,6 +564,9 @@ class SleeperNormalizer:
             team_states=tuple(team_states),
             players=tuple(players),
             player_states=tuple(player_states),
+            previous_league_id=(f"sleeper:{bundle.league['previous_league_id']}"
+                                if policy and bundle.league.get("previous_league_id")
+                                and first == league.season else None),
             rookie_pick_window=policy.window if policy else None,
             draft_picks=tuple(draft_picks),
             pick_ownership=tuple(pick_ownership),
@@ -558,6 +576,9 @@ class SleeperNormalizer:
                     key=lambda item: (item.week, item.team_a_id, item.team_b_id),
                 )
             ),
+            overall_record_standings=bool(final_totals_week and settings.get("divisions") == 0),
+            regular_totals_observed_leg=scored_week if final_totals_week else None,
+            final_regular_totals_week=final_totals_week,
             completed_through_week=completed_through_week,
             provenance=(provenance,),
         )
