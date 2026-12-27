@@ -5,9 +5,14 @@
 Future available picks in the released rounds can now use an explicitly neutral
 draft-position prior. Forecast supplies equal probability across the league's
 possible slots for each later draft, labeled `bounded_provisional_exchangeability`.
-These are not Simulation trials or an origin team's predicted finish. Current
-next-draft values continue to require the existing published Simulation evidence;
-missing next-draft evidence is not silently filled with this later-year prior.
+These are not Simulation trials or an origin team's predicted finish. An unresolved next-draft projection requires compatible published
+Simulation evidence. The later-year prior never fills in missing next-draft evidence.
+
+A [known selection](../operations/evidence/2027_draft_integration.md) uses
+`NativePickPriorRelease.slot_point()` on each horizon within the released
+draft calendar. Exact position does not remove the provisional economics label.
+An unconfirmed or disputed position has no exact price. No new annual release
+is assumed on renewal.
 
 Value applies that prior to the same frozen annual slot statistics, assuming no
 known draft-class strength adjustment. No annual table is refitted or replaced,

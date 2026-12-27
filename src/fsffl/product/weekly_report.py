@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from fsffl.state.models import LeagueState
 from fsffl.state.postseason import verified_path
-from fsffl.team_utility.observed_draft_order import observed_draft_slots
+from fsffl.state.settled_draft_order import pick_positions
 from fsffl.team_utility.simulation import (
     regular_season_matchup_chances,
     resolved_playoff_rules_from_league_state,
@@ -292,7 +292,8 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
             groups[(pick.original_team_id, pick.round)].append(pick)
     if not groups:
         return None, {}, {}, {}
-    settled = observed_draft_slots(state, playoff_rules)
+    positions = pick_positions(state)
+    settled = {}
     rows = []
     by_origin = {}
     holdings = defaultdict(list)
@@ -303,18 +304,20 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
         owners = [pick_owners.get(p.pick_id) if p and p.pick_id not in unconfirmed else None for p in picks]
         if owners[0] in names:
             first_owners[origin] = owners[0]
-        evidence = {p.verified_slot for p in picks if p and p.verified_slot is not None}
-        slot = next(iter(evidence)) if len(evidence) == 1 else None
-        rule_slot = settled.get(origin)
-        conflict = (len(evidence) > 1 or (slot is not None and not 0 < slot <= len(names))
-                    or (rule_slot is not None and bool(evidence - {rule_slot})))
-        official = slot is not None and all(p and p.verified_slot == slot and p.pick_id not in unconfirmed
-                                             for p in picks)
-        rule_locked = rule_slot is not None and all(picks)
+        results = [positions[p.pick_id] for p in picks if p]
+        slots = {item.slot for item in results if item.slot}
+        conflict = len(slots) > 1 or any(item.status == "conflict" for item in results)
+        complete = len(results) == rounds and all(item.slot for item in results)
+        slot = next(iter(slots)) if complete and not conflict else None
+        if slot:
+            settled[origin] = slot
+        status = ("conflict" if conflict else "official" if slot and all(
+            item.status == "official" for item in results
+        ) else "settled" if slot else "provisional" if any(
+            item.status == "provisional" for item in results
+        ) else "projected")
         rows.append({"origin": names[origin], "owners": [names.get(owner) for owner in owners],
-                     "slot": None if conflict else slot if official else rule_slot if rule_locked else None,
-                     "status": ("conflict" if conflict else "official" if official
-                                else "settled" if rule_locked else "projected")})
+                     "slot": slot, "status": status})
         by_origin[origin] = rows[-1]
         for number, owner in enumerate(owners, 1):
             if owner in names:
@@ -327,7 +330,7 @@ def _draft_board(state, names, playoff_rules, by_id, recap_week):
     rows.sort(key=lambda row: (row["slot"] is None, row["slot"] or 0, row["origin"].casefold()))
     board = {"season": season, "rows": rows}
     exits = [g.loser for g in state.winners_bracket if g.week == recap_week and g.loser]
-    if len(exits) == 2 and all(t in settled and by_origin[t]["slot"] == settled[t] for t in exits):
+    if len(exits) == 2 and all(t in settled and by_origin[t]["status"] == "settled" for t in exits):
         descriptions, records = [], []
         for team in sorted(exits, key=settled.get):
             wins, losses, ties = by_id[team]["record"]

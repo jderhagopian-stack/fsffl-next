@@ -1189,6 +1189,7 @@ app = _webapp.create_app(
     trade_annual_forecast_provider=_saved_trade_annual_forecast,
     trade_horizon_evidence_provider=_published_trade_intrinsic_provider,
     discovery_horizon_provider=_published_discovery_horizon_provider,
+    pick_generation_binding=_presentation_continuity.native_pick_generation_binding,
     behavioral_coordinator=_behavioral_coordinator,
     state_loader=_load_sleeper_state_under_heavy_claim,
     forecast_loader=_forecast_loader,

@@ -1,3 +1,7 @@
+## December 27 · 2027 offseason and Trade Center
+
+[Candidate #703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) reconciles #690 with the current saved-season, Weekly and trade readers. [State, pricing, decision and renewal checks](../evidence/2027_draft_integration.md). Preserve the annual calendar boundary and independent market and Intrinsic scales. Hold release for the outstanding evidence and owner review.
+
 ## Buyer and seller opening terms — 2026-11-28
 
 Release base `99bee49`. The explicit negotiation comparison checks nearby improvements on the original deal, including when neither team has a shortfall. After cuts, favor a modest improvement on price that preserves the seeking owner's priorities and gives the partner a reason to participate. Keep the original when it is the best credible starting point checked. Discovery and confirmation budgets are unchanged.

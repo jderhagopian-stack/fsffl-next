@@ -29,6 +29,7 @@ from fsffl.value.models import (
 )
 
 from .current_season_reads import current_team_views
+from .pick_inventory import current_rights, with_current_capital, with_current_rights
 from .almanac_features import with_projected_points_age
 from .reconciliation_intent import ReconciliationSyncIntent
 from .foreground_pressure import foreground_pressure
@@ -968,6 +969,7 @@ def create_app(
     trade_intrinsic_provider: TradeIntrinsicProvider | None = None,
     trade_horizon_evidence_provider: TradeHorizonEvidenceProvider | None = None,
     discovery_horizon_provider: Callable | None = None,
+    pick_generation_binding: Callable | None = None,
     trade_annual_forecast_provider: Callable | None = None,
     behavioral_coordinator: BehavioralRuntimeCoordinator | None = None,
     capability_readiness_reader: CapabilityReadinessReader | None = None,
@@ -2863,6 +2865,7 @@ def create_app(
         if presentation_payload_loader is not None:
             stale = presentation_payload_loader(user_id, runtime, "franchise")
             if stale is not None:
+                stale, = with_current_rights(runtime, [stale], pick_generation_binding)
                 if stale.get("current_lineup_source") == "published_position_depth":
                     return stale
                 surface = presentation_payload_loader(user_id, runtime, "league_team_views") or {}
@@ -2883,7 +2886,7 @@ def create_app(
                     state_only_while_enriching=enrichment_running,
                 ),
             )
-            return current_team_views({"team_views": [managed]})[0]
+            return with_current_rights(runtime, current_team_views({"team_views": [managed]}), pick_generation_binding)[0]
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -2902,7 +2905,9 @@ def create_app(
                 "league_team_views",
             )
             if stale is not None:
-                return {**stale, "team_views": current_team_views(stale)}
+                return {**stale, "team_views": with_current_rights(
+                    runtime, current_team_views(stale), pick_generation_binding, surface=stale
+                )}
 
         source_level: str
         if runtime.simulation_analytics is not None:
@@ -2974,7 +2979,9 @@ def create_app(
             ),
             "team_views": [view.model_dump(mode="json") for view in enriched],
         })
-        return {**surface, "team_views": current_team_views(surface)}
+        return {**surface, "team_views": with_current_rights(
+            runtime, current_team_views(surface), pick_generation_binding, surface=surface
+        )}
 
     @application.get("/api/league/atlas")
     def league_atlas(user_id: str = Depends(require_beta_user)) -> dict[str, object]:
@@ -2987,7 +2994,7 @@ def create_app(
         if presentation_payload_loader is not None:
             stale = presentation_payload_loader(user_id, runtime, "league_atlas")
             if stale is not None:
-                return with_playoff_path(stale, league_state)
+                return with_playoff_path(with_current_capital(runtime, stale, pick_generation_binding), league_state)
 
         preseason_views = None
         preseason_as_of = None
@@ -3087,7 +3094,8 @@ def create_app(
             runtime.simulation_analytics is not None,
             atlas_payload.get("preseason_status"),
         )
-        return with_playoff_path(tag_publication_generation(runtime, atlas_payload), presentation_runtime.league_state)
+        atlas_payload = with_current_capital(runtime, tag_publication_generation(runtime, atlas_payload), pick_generation_binding)
+        return with_playoff_path(atlas_payload, presentation_runtime.league_state)
 
     @application.get("/api/opportunities/workspace")
     def opportunity_workspace(user_id: str = Depends(require_beta_user)) -> dict[str, object]:
@@ -3176,7 +3184,14 @@ def create_app(
             raise HTTPException(status_code=409, detail="No league is loaded")
         if runtime.selected_team_id is None:
             raise HTTPException(status_code=409, detail="No managed team is selected")
-        return build_trade_center_browser_view(runtime.league_state, focal_team_id=runtime.selected_team_id).model_dump(mode="json")
+        result = build_trade_center_browser_view(runtime.league_state, focal_team_id=runtime.selected_team_id).model_dump(mode="json")
+        if pick_generation_binding:
+            rights = current_rights(runtime, pick_generation_binding)
+            for team in (result["focal_team"], *result["counterparties"]):
+                for asset in team["assets"]:
+                    if asset.get("pick_id") in rights:
+                        asset.update(rights[asset["pick_id"]][2])
+        return result
 
     def with_trade_intrinsic(runtime, proposal, result):
         if trade_intrinsic_provider is None and trade_horizon_evidence_provider is None:

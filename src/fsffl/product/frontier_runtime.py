@@ -1,4 +1,5 @@
 from __future__ import annotations
+from fsffl.state.settled_draft_order import pick_positions
 
 from typing import Any
 import logging
@@ -79,7 +80,7 @@ def _asset_label(league_state, asset) -> str:
         pick = next((item for item in league_state.draft_picks if item.pick_id == asset.pick_id), None)
         if pick is None:
             return asset.pick_id
-        return f"{pick.season} Round {pick.round} pick"
+        return pick_positions(league_state)[pick.pick_id].label(pick) + " pick"
     return f"{asset.amount} FAAB"
 
 

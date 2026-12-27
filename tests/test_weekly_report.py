@@ -702,10 +702,23 @@ def _weekly_draft_state(boundary, **extra_terms):
     state = state.model_copy(update={"league": league, "draft_order_policies": (policy,), "team_states": teams,
                                     "provenance": (provider, bracket_read), "draft_picks": picks,
                                     "pick_ownership": owners})
+    if boundary > 14:
+        from fsffl.state.closing_draft_order import corroborate_saved_close
+        from fsffl.state.history import InMemorySnapshotStore
+        cutoff, _, _ = _weekly_draft_state(14, **extra_terms)
+        state = corroborate_saved_close(state, InMemorySnapshotStore([cutoff]))
     return state, names, ids
 
 
-@pytest.mark.parametrize("boundary", (14, 15, 16, 17))
+def test_weekly_first_close_waits_for_independent_confirmation():
+    state, names, _ = _weekly_draft_state(14, playoff_order="elimination", tiebreak="record_h2h_points_for")
+    rows = build_weekly_report(state, None, franchise_names=names)["draft_board"]["rows"]
+    assert sum(row["status"] == "provisional" for row in rows) == 6
+    assert all(row["slot"] is None for row in rows)
+    assert all(len(row["owners"]) == 3 and all(row["owners"]) for row in rows)
+
+
+@pytest.mark.parametrize("boundary", (15, 16, 17))
 def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundary):
     from fsffl.state.closing_draft_order import closing_max_pf_slots
 
@@ -749,7 +762,7 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
     assert not any(r["slot"] is not None for r in board(no_carry))
 
 
-@pytest.mark.parametrize(("boundary", "count"), [(14, 6), (15, 8), (16, 10), (17, 12)])
+@pytest.mark.parametrize(("boundary", "count"), [(15, 8), (16, 10), (17, 12)])
 def test_weekly_elimination_locks_follow_verified_rounds_and_each_holder(boundary, count):
     state, names, ids = _weekly_draft_state(boundary, playoff_order="elimination", tiebreak="record_h2h_points_for")
     issue = build_weekly_report(state, None, franchise_names=names)

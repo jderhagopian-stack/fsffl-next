@@ -1,4 +1,5 @@
 from __future__ import annotations
+from fsffl.state.settled_draft_order import pick_positions
 
 from collections.abc import Mapping
 
@@ -41,6 +42,9 @@ class PlayerAnalyticsRow(FrozenModel):
 
 class DraftPickAnalyticsRow(FrozenModel):
     pick: DraftPick
+    position_label: str | None = None
+    position_status: str | None = None
+    position_reason: str | None = None
     value_profile: AssetValueProfile | None = None
 
     @model_validator(mode="after")
@@ -217,9 +221,13 @@ def build_team_analytics_view(
         if ownership.owner_team_id == team_id
     }
     picks_by_id = {pick.pick_id: pick for pick in league_state.draft_picks}
+    positions = pick_positions(league_state)
     pick_rows = tuple(
         DraftPickAnalyticsRow(
             pick=picks_by_id[pick_id],
+            position_label=positions[pick_id].label(picks_by_id[pick_id]) if positions[pick_id].slot else None,
+            position_status=positions[pick_id].status,
+            position_reason=positions[pick_id].reason,
             value_profile=profiles.get(pick_id),
         )
         for pick_id in sorted(

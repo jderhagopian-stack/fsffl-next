@@ -1,3 +1,7 @@
+## December 27 · 2027 offseason and draft positions
+
+Main and Render were verified on [#701](https://github.com/jderhagopian-stack/fsffl-next/pull/701) at `a41893a42c9c2e189be1ac221d2c468946c2f3eb`, deploy `dep-dcmk0mavcj2c739offgg`. [#703](https://github.com/jderhagopian-stack/fsffl-next/pull/703) integrates the earlier settlement candidate with the accepted Weekly and the current Trade Center. [Evidence, verification and release hold](evidence/2027_draft_integration.md). Keep the private beta unchanged. The player links in #702 remain separate.
+
 ## December 24 · Trading Ecosystem release candidate
 
 The owner approved the [new trade map](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-24--trading-ecosystem-release-candidate) and authorized release to the existing private beta after checks. Verified main and Render both serve [#699](https://github.com/jderhagopian-stack/fsffl-next/pull/699) at `8cfac464f364694217dadbf1db28b1fda1246b5e`, deploy `dep-dcmaiegae00c73co55qg`. This supersedes the earlier Weekly release hold. Keep the current publication and the existing infrastructure.

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from fsffl.state.settled_draft_order import pick_positions
 
 from pydantic import Field, model_validator
 
@@ -94,12 +95,13 @@ def build_next_season_pick_projections(
     owner_by_pick = {
         row.pick_id: row.owner_team_id for row in league_state.pick_ownership
     }
+    positions = pick_positions(league_state)
     output: list[SimulationInformedPickProjection] = []
     for pick in sorted(
         league_state.draft_picks,
         key=lambda item: (item.season, item.round, item.pick_id),
     ):
-        if pick.season != next_season:
+        if pick.season != next_season or positions[pick.pick_id].status != "projected":
             continue
         distribution = distribution_by_origin.get(pick.original_team_id)
         if distribution is None:
