@@ -51,7 +51,7 @@ Before promotion, seek more dated evidence distinguishing loss of availability f
 
 ## Reproduction
 
-Use the 45 exact private input files listed in [the hash manifest](../../../scripts/y23_research_sources.json). The offline command checks publisher SHA-256 before parsing. No network, database, roster export or model upload. Python 3.12.14, NumPy 2.5.3 and scikit-learn 1.9.1, one thread.
+Use the 45 original private input files listed in [the hash manifest](../../../scripts/y23_research_sources.json). The additional 2025 roster and 2026 stats are only needed for the later availability study. The offline command checks publisher SHA-256 before parsing. No network, database, roster export or model upload. Python 3.12.14, NumPy 2.5.3 and scikit-learn 1.9.1, one thread.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src:.
@@ -63,3 +63,41 @@ cmp "$PRIVATE_OUTPUT/results.json" docs/operations/evidence/y23_low_evidence_bac
 The primary run before adding draft diagnostics took about 27 seconds and peaked near 278 MiB process RSS in isolation. This is an offline study. No hosted memory or latency claim. The primary metrics stayed identical after adding draft diagnostics. Two complete runs with the extra diagnostic produced byte-identical JSON (SHA-256 `e8bc2266c55af171a5d01b49341155cd8a5b449440af15b105fbaaa36b5b09b8`). The status-blind output had SHA-256 `0f55807545a655c9e1215fde2279f0efaac0a8b67d144c4187e08affb9fdf75e`.
 
 Data credit goes to nflverse / nflfastR and nflverse weekly rosters via NFL Shield v2, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). FSFFL recomputed points, population groups, estimates and diagnostics. [Source details and research restrictions](../SOURCE_RIGHTS_LEDGER.md#2026-12-28--low-evidence-years-23-retrospective-study).
+
+## Does a player's history of inactive and reserve listings help?
+
+**Do not adopt this change.** Extra weekly status counts improved the distribution score slightly in both full-season tests but increased point error. The independent partial-year test gave mixed support. There are too few early picks without recorded offense to judge them confidently.
+
+### Comparable records
+
+The first study used the Week 15 snapshot. The new fit adds counts of weeks with a usable status, active, inactive, reserve and development listings. Only unambiguous player-weeks through Week 15 count. Inactivity and reserve denote listings. The cause of absence is unknown. At least eight such weeks define each sustained-status diagnostic. No assumption about bye weeks or missing observations.
+
+Earlier roster samples, including 2002, 2006, 2009, 2011 and 2018, lack comparable inactive reporting. Require all four major categories in the issue snapshot and use 2019 onward for the matched models. Require two settled training origins for each horizon. Y2 covers 2023 and 2024 issues, Y3 only 2023. For context the original method and peer distribution use all earlier eligible years starting in 2012. Only the last two columns isolate the effect of the added counts. All columns within a row use the same test subjects.
+
+Each cell gives point error (RMSE) / distribution error (CRPS). Lower values are better.
+
+| Outcome | Cases | Peer | Original | 2019 onward | 2019 onward with weekly counts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full season Y2 | 521 | 17.188 / 4.563 | 14.866 / 3.975 | 15.184 / 4.059 | 15.253 / 4.053 |
+| Full season Y3 | 255 | 13.749 / 3.920 | 12.188 / 3.611 | 11.851 / 3.540 | 11.875 / 3.523 |
+| 2026 through Week 15, from 2025 | 267 | 17.284 / 4.298 | 13.962 / 3.428 | 13.737 / 3.405 | 13.634 / 3.379 |
+| 2026 through Week 15, from 2024 | 266 | 13.067 / 3.216 | 11.483 / 2.958 | 12.163 / 3.039 | 12.098 / 3.034 |
+
+The second test withheld all 2026 outcomes until both fits were made. Each training target also ends at Week 15. The independently verified 224-game receipt and the pinned weekly stats must match before any outcomes are scored. These two horizons share one outcome year and can include the same players. Do not combine them as independent seasons, grade full-year forecasts against partial totals or extrapolate the remaining games.
+
+### Where it breaks
+
+- Among players without a recorded week, adding the counts reduced full-season RMSE for sustained inactive listings from 16.82 to 16.36 (25 cases) and 11.67 to 10.77 (10). It increased RMSE for sustained reserve listings from 20.40 to 20.46 (77) and 7.19 to 7.48 (43).
+- Top-100 drafted rookies with no recorded week numbered just three and one in the full-year tests. The additional 2026 test has only one and two. Even the direction of average error varies. There is no evidence for a blanket correction.
+- The original model continued to beat peers for returners on both partial horizons. Y2 RMSE was 16.91 against 26.08 (30 cases) and Y3 was 10.55 against 16.98 (25). Added history lost to its matched control for returners in both full-season tests. A simple one-size-fits-all expansion would obscure these differences.
+
+### Reproduce the second study
+
+Use the same environment and the two additional hash-pinned assets. Keep the independently verified factual game list in `finals.json` in the private input directory. Its sorted normalized game keys must match the independently pinned digest. No provider fetches. All individual observations stay outside the repository. Group diagnostics overlap.
+
+```sh
+python -m scripts.check_sparse_availability "$PRIVATE_INPUTS" > "$PRIVATE_OUTPUT/availability.json"
+sha256sum "$PRIVATE_OUTPUT/availability.json"
+```
+
+Two runs produced `4b22ef731d4377b3b93c7ca94039dbd5fb2d40174b7532fd741af73af8d2787d`. Replaying the original study after sharing its historical input reader still reproduced the checked-in aggregate JSON byte for byte. No forecast authority or live release changed.

@@ -127,8 +127,8 @@ def issue_row(person, roster, year, current, history):
                 last=next((v.points / 100 for v in history if v), 0.0))
 
 
-def build_panel(folder):
-    """Replay completed historical files. Late corrections are possible."""
+def historical_periods(folder):
+    """Reconcile the weekly and season files before constructing any labels."""
     people = {}
     for r in verified_rows(folder, "players.csv.gz"):
         key = r["gsis_id"]
@@ -143,18 +143,29 @@ def build_panel(folder):
         weekly = f"stats_player_week_{year}.csv.gz"
         if aggregate(verified_rows(folder, weekly), 18) != annual[year]:
             raise ValueError(f"Weekly credits do not reproduce {year} totals")
-        if year < LAST_TARGET:
-            partial[year] = aggregate(verified_rows(folder, weekly), CUTOFF)
+        partial[year] = aggregate(verified_rows(folder, weekly), CUTOFF)
+    return people, annual, partial
+
+
+def issue_rows(people, annual, issue, year, roster):
+    """Yield only as-of features. Keep the join key outside the predictor."""
+    for key, r in roster.items():
+        person = people.get(key)
+        if not person or not person["birth_date"] or not r["years_exp"]:
+            continue
+        history = tuple(annual[year-lag].get(key) for lag in (1, 2, 3))
+        yield key, issue_row(person, r, year, issue.get(key), history)
+
+
+def build_panel(folder):
+    """Replay completed historical files. Late corrections are possible."""
+    people, annual, partial = historical_periods(folder)
     panel, omitted = [], 0
-    for year, issue in partial.items():
+    for year in range(FIRST_ORIGIN, LAST_TARGET):
         roster = snapshot(verified_rows(folder, f"roster_weekly_{year}.csv.gz"), year)
-        for key, r in roster.items():
-            person = people.get(key)
-            if not person or not person["birth_date"] or not r["years_exp"]:
-                omitted += 1
-                continue
-            history = tuple(annual[year-lag].get(key) for lag in (1, 2, 3))
-            item = issue_row(person, r, year, issue.get(key), history)
+        omitted += len(roster)
+        for key, item in issue_rows(people, annual, partial[year], year, roster):
+            omitted -= 1
             for lead in (1, 2):
                 target = year + lead
                 if target <= LAST_TARGET:
