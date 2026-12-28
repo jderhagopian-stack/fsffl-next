@@ -1,3 +1,7 @@
+## December 28 · Coverage before release
+
+[Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) on `fix/annual-forecast-recovery` advanced from `c403e6dd6abfb5f05308119405b185e4a38e36f8` to code commit `05e7422266de948207abaec19a29411c2f5be679`. Owner requires complete roster coverage and a current annual forecast before release. [Private qualification evidence and remaining gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-28--release-prerequisites). Both paired valuation gaps closed in isolated replay. The annual source still trails the saved State and missing annual pairs remain. Hold #706 in draft. Main and beta verified at #704 below. No hosted write, refresh, merge or deployment. Keep #705 separate.
+
 ## December 27 · Forecast coverage recovery
 
 The owner directed us to skip releasing #705. Leave its presentation work in draft. Main and the existing beta both have #704 at `268ca64145b825965864242c39ca1413230cd332` (Render `dep-dcolnkvlk1mc73fakq30`). Work independently on `fix/annual-forecast-recovery` under [the shared annual forecast workstream](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--recovering-annual-coverage). [Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) has code head `701f18cdfa331d367c44c87de58a9f745df1f384`. The remaining gates include the exact-head checks, approved official evidence and a coordinated private replay. No production cutover authorized.
