@@ -241,3 +241,32 @@ def test_new_pair_without_outlook_is_tracked_apart_from_missing_annual_evidence(
     assert not missing and unvalued == {"missing"}
     result = mod.AnnualValueReplay(None, None, frozenset(additions), frozenset(), 15, 15, frozenset(unvalued))
     assert not result.coverage_complete
+
+
+def test_operator_replay_does_not_qualify_an_expired_successor(monkeypatch):
+    from fsffl.persistence.contracts import canonical_fingerprint
+
+    case = year_one_case(monkeypatch)
+    state = case["state"]
+    state.state_id = "state"
+    state.league.league_id = "league"
+    context = NS(user_id="owner", league_state=state, publication_generation_id="served")
+    prior = "a" * 64
+    cutoff = case["evaluation_as_of"]
+    scope = dict(owner_fingerprint=canonical_fingerprint("owner"), league_id="league", state_id="state",
+                 season=2026, completed_week=15, scoring_sha256="f"*64,
+                 prior_forecast_fingerprint=prior, expires_at=cutoff.isoformat())
+    monkeypatch.setattr(mod, "_saved_career", lambda *_: None)
+    monkeypatch.setattr(mod, "_published_outlook", lambda *_: ())
+    monkeypatch.setattr(mod, "_coverage_inputs", lambda *_: (None, None))
+    monkeypatch.setattr(mod, "_verified_selection", lambda *_: NS(fingerprint=prior))
+    monkeypatch.setattr(mod, "_decode", lambda *_: dict(scope=scope, observed_at=state.as_of.isoformat()))
+    monkeypatch.setattr(mod, "verified_successor", lambda *_: pytest.fail("expired input reached scoring"))
+    with pytest.raises(ValueError, match="expired"):
+        mod.replay_annual_value_expansion(
+            context, persistence=None, locator={"coverage_locator": mod.LOCATOR_VERSION},
+            publication=dict(promotion_id="served", league_id="league", league_state_id="state",
+                             annual_forecast_fingerprint=prior),
+            career_record=NS(computed_at=state.as_of), prior_three_year={}, preseason=(), expanded=(),
+            evaluation_as_of=cutoff, candidate=("compressed", "checksum"),
+        )

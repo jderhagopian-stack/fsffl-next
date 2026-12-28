@@ -157,22 +157,26 @@ def read_coverage_capsule(runtime, prior_published_fingerprint):
     if not value or not sha:
         return None
     body = _decode(value, sha)
+    return body if capsule_matches_issue(runtime, prior_published_fingerprint, body, utc_now()) else None
+
+
+def capsule_matches_issue(runtime, prior_published_fingerprint, body, as_of):
+    """Shared by operator qualification and admission. Never expire an admitted locator."""
     state = runtime.league_state
     scope = body["scope"]
-    now = utc_now()
     until = _validate_scope(scope)
     observed_at = datetime.fromisoformat(body["observed_at"])
-    if (not now < until <= now + timedelta(days=2)
-            or observed_at.tzinfo is None or observed_at > now
-            or scope["owner_fingerprint"] != canonical_fingerprint(runtime.user_id)
-            or scope["league_id"] != state.league.league_id
-            or scope["state_id"] != state.state_id
-            or scope["season"] != state.league.season
-            or scope["completed_week"] != state.completed_through_week
-            or scope["prior_forecast_fingerprint"] != prior_published_fingerprint
-            or scope["scoring_sha256"] != offense_scoring_policy(state.league.rules)[0]):
-        return None
-    return body
+    return (
+        as_of < until <= as_of + timedelta(days=2)
+        and observed_at.tzinfo is not None and observed_at <= as_of
+        and scope["owner_fingerprint"] == canonical_fingerprint(runtime.user_id)
+        and scope["league_id"] == state.league.league_id
+        and scope["state_id"] == state.state_id
+        and scope["season"] == state.league.season
+        and scope["completed_week"] == state.completed_through_week
+        and scope["prior_forecast_fingerprint"] == prior_published_fingerprint
+        and scope["scoring_sha256"] == offense_scoring_policy(state.league.rules)[0]
+    )
 
 
 def materialize_coverage_capsule(parent, body):

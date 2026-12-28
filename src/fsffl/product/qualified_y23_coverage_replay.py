@@ -32,8 +32,8 @@ from .foundation4_dynamic_candidate_runtime import (
 )
 from .p0_live_candidate_runtime import valid_live_source_manifest
 from .qualified_y23_authority import SelectedAnnualForecast
-from .qualified_y23_coverage_authority import LOCATOR_VERSION, _coverage_inputs, _score_coverage
-from .qualified_y23_coverage_seed import _decode, _relative_body, materialize_coverage_capsule
+from .qualified_y23_coverage_authority import LOCATOR_VERSION, _coverage_inputs, _score_coverage, verified_successor
+from .qualified_y23_coverage_seed import _decode, capsule_matches_issue
 from .qualified_y23_provider import VERSION, offense_scoring_policy
 from .season_comparison_runtime import SeasonComparisonService
 
@@ -228,16 +228,9 @@ def replay_annual_value_expansion(
     selected = prior
     if candidate is not None:
         body = _decode(*candidate)
-        scope = body["scope"]
-        if (scope["prior_forecast_fingerprint"] != prior.fingerprint or scope["state_id"] != state.state_id
-                or scope["completed_week"] != state.completed_through_week):
-            raise ValueError("Annual candidate must advance the served source for this State")
-        successor = materialize_coverage_capsule(material, body)
-        normalized = _relative_body(base, successor, body)
-        locator = {**locator, "coverage": normalized}
-        material = materialize_coverage_capsule(base, normalized)
-        if material != successor:
-            raise ValueError("Annual successor did not round trip")
+        if not capsule_matches_issue(context, prior.fingerprint, body, evaluation_as_of):
+            raise ValueError("Annual candidate is expired or outside the evaluated publication scope")
+        locator, material = verified_successor(context, locator["binding"], base, material, body)
         selected = _verified_selection(context, locator, material, evaluation_as_of)
     old = {row.player_id: row.current_intrinsic_raw_y1_y3 for row in prior_career.estimates}
     rows, additions, missing, missing_year_one = _year_one_rows(

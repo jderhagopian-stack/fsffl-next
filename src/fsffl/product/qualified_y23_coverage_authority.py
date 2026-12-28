@@ -84,6 +84,28 @@ def _score_coverage(runtime, locator, material):
                    coverage_later_archive=MappingProxyType(dict(archive)) if archive else None)
 
 
+def _check_additions(runtime, body):
+    positions = {p.player_id: p.position.value for p in runtime.league_state.players}
+    if any(positions.get(i["player_id"]) != i["position"] for i in body["identities"]):
+        raise ValueError("Coverage delta contains identities outside the audited player registry")
+    return positions
+
+
+def verified_successor(runtime, binding, base, parent, body):
+    """Rehearse the same immutable source that the app will restore from storage."""
+    positions = _check_additions(runtime, body)
+    # Previously verified players may have left, but cannot silently change position.
+    if any(positions.get(i.player_id, i.position) != i.position for i in parent.identities):
+        raise ValueError("Admitted player position no longer matches the registry")
+    successor = materialize_coverage_capsule(parent, body)
+    normalized = _relative_body(base, successor, body)
+    locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": normalized}
+    material = materialize_coverage_capsule(base, normalized)
+    if material != successor:
+        raise ValueError("Normalized coverage source differs from the qualified successor")
+    return locator, material
+
+
 def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint, *, previous, owns_state):
     """Authenticate the served release, then apply at most one targeted successor.
 
@@ -113,25 +135,12 @@ def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint,
     binding = previous.payload["binding"]
     if not expanded and binding.get("league_state_id") != runtime.league_state.state_id:
         raise ValueError("Coverage admission requires the exact audited source State")
-    # New identities must be present, but previously verified players can
-    # leave the league. A conflicting position may never silently rebind one.
-    positions = {p.player_id:p.position.value for p in runtime.league_state.players}
-    if any(positions.get(i["player_id"]) != i["position"] for i in body["identities"]):
-        raise ValueError("Coverage delta contains identities outside the audited player registry")
     if expanded:
         del selected  # release the previous native distributions before scoring again
-        if any(positions.get(i.player_id, i.position) != i.position for i in parent.identities):
-            raise ValueError("Admitted player position no longer matches the registry")
-        successor = materialize_coverage_capsule(parent, body)
-        body = _relative_body(base, successor, body)
-    locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": body}
-    if expanded:
-        # The flat persisted representation must reproduce exactly what was
-        # just verified against the served parent, including the receipt.
-        material = materialize_coverage_capsule(base, body)
-        if material != successor:
-            raise ValueError("Normalized coverage source differs from the qualified successor")
+        locator, material = verified_successor(runtime, binding, base, parent, body)
     else:
+        _check_additions(runtime, body)
+        locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": body}
         _, material = _coverage_inputs(persistence, runtime, locator)
     selected = _score_coverage(runtime, locator, material)
     if not owns_state(runtime):
