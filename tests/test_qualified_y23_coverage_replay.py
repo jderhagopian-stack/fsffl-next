@@ -39,7 +39,8 @@ def test_only_governed_rostered_additions_expand_the_game(monkeypatch):
     case = year_one_case(monkeypatch)
     live = case["outlook"][0]
     case["outlook"] += (live.model_copy(update={"player_id": "existing"}),)
-    rows, additions, missing = mod._year_one_rows(**case)
+    rows, additions, missing, without_year_one = mod._year_one_rows(**case)
+    assert not without_year_one
     assert rows == {"p1": case["preseason"][0], "existing": case["expanded"][0], "new": live}
     assert additions == {"new"} and missing == {"missing"}
     assert "fa" not in rows
@@ -228,3 +229,15 @@ def test_annual_candidate_does_not_silently_accept_a_changed_prior(monkeypatch):
             preseason=case["preseason"], expanded=case["expanded"], evaluation_as_of=case["evaluation_as_of"],
         )
     assert calls == [case["incumbents"]]
+
+
+def test_new_pair_without_outlook_is_tracked_apart_from_missing_annual_evidence(monkeypatch):
+    case = year_one_case(monkeypatch)
+    state = case["state"]
+    case["selected"].contract.forecasts = state.players
+    rows, additions, missing, unvalued = mod._year_one_rows(**case)
+    assert set(rows) == {"p1", "existing", "new"}
+    assert additions == {"new"}
+    assert not missing and unvalued == {"missing"}
+    result = mod.AnnualValueReplay(None, None, frozenset(additions), frozenset(), 15, 15, frozenset(unvalued))
+    assert not result.coverage_complete

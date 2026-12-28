@@ -46,10 +46,11 @@ class AnnualValueReplay:
     missing_pairs: frozenset[str]
     forecast_week: int
     state_week: int
+    missing_year_one: frozenset[str] = frozenset()
 
     @property
     def coverage_complete(self) -> bool:
-        return not self.missing_pairs and self.forecast_week == self.state_week
+        return not (self.missing_pairs or self.missing_year_one) and self.forecast_week == self.state_week
 
 
 @dataclass(frozen=True)
@@ -97,12 +98,19 @@ def _year_one_rows(*, selected, state, incumbents, preseason, expanded, outlook,
         COMPLETED_ACTUALS_ONLY_MODEL_VERSION: "fsffl:completed-actuals-only",
     }
     rows = {}
+    missing_year_one = set()
     for pid in sorted(active):
         row = baseline.get(pid) or saved.get(pid)
         if row is not None and pid in baseline and row.source != "fsffl:preseason_baseline_league_scored":
             raise ValueError("Expected preserved preseason league points")
         if row is None:
             row = current.get(pid)
+            # A newly paired roster subject can have real annual evidence
+            # without a saved season outlook. Keep that pairing, withhold
+            # Value, and fail the coverage gate. Never drop an incumbent.
+            if row is None and pid in additions and pid not in reference:
+                missing_year_one.add(pid)
+                continue
             if (pid in incumbents or row is None or sources.get(row.model_version) != row.source
                     or row.provenance.source_version != row.model_version or row.provenance.source != row.source
                     or (row.model_version == ROLL_FORWARD_MODEL_VERSION and row.as_of < state.as_of)
@@ -116,7 +124,9 @@ def _year_one_rows(*, selected, state, incumbents, preseason, expanded, outlook,
                 or row.provenance.retrieved_at > evaluation_as_of or not isfinite(row.distribution.mean)):
             raise ValueError("Year 1 evidence is outside this annual game")
         rows[pid] = row
-    return rows, additions, roster - paired.keys()
+    if not additions - missing_year_one:
+        raise ValueError("No new subject has complete Year 1 evidence")
+    return rows, additions - missing_year_one, roster - paired.keys(), missing_year_one
 
 
 def _current(selected, rows, rules):
@@ -230,7 +240,7 @@ def replay_annual_value_expansion(
             raise ValueError("Annual successor did not round trip")
         selected = _verified_selection(context, locator, material, evaluation_as_of)
     old = {row.player_id: row.current_intrinsic_raw_y1_y3 for row in prior_career.estimates}
-    rows, additions, missing = _year_one_rows(
+    rows, additions, missing, missing_year_one = _year_one_rows(
         selected=selected, state=state, incumbents=old.keys(), preseason=preseason,
         expanded=expanded, outlook=outlook, evaluation_as_of=evaluation_as_of,
     )
@@ -244,7 +254,8 @@ def replay_annual_value_expansion(
     dynamic = rows.keys() - reference
     live = _AnnualCandidates(
         _candidate_sources(material.identities, rows, dynamic), evaluation_as_of,
-        {pid: "No qualified annual pair" for pid in missing - reference}, selected,
+        {**{pid: "No qualified annual pair" for pid in missing - reference},
+         **{pid: "No governed Year 1 outlook" for pid in missing_year_one}}, selected,
     )
     components = materialize_foundation4_dynamic_candidates(context, live, tuple(sorted(dynamic)))
     if components.failures or set(components.y4_y7) != dynamic or set(components.y8_plus) != dynamic:
@@ -253,9 +264,10 @@ def replay_annual_value_expansion(
     full = compose_expanded_career_game(
         state=state, base_ids=reference & rows.keys(), expanded_current=current, components=components,
     )
-    career = _append_and_rebase(prior_career, full, current, additions, missing)
+    career = _append_and_rebase(prior_career, full, current, additions, missing | missing_year_one)
     return AnnualValueReplay(current, career, frozenset(additions), frozenset(missing),
-                             material.workload.completed_week, state.completed_through_week)
+                             material.workload.completed_week, state.completed_through_week,
+                             frozenset(missing_year_one))
 
 
 def _verified_selection(context, locator, material, cutoff):
