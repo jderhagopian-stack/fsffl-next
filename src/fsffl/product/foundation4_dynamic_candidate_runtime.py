@@ -90,15 +90,17 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 def _write_candidate_failures(path: Path, failures: dict[str, str], live) -> None:
     """Persist explicit player failures for the materializer's roster checkpoint."""
     source_failures = getattr(live, "failures", {})
+    annual = getattr(live, "evidence_source", None) == "qualified-annual-current-and-foundation4"
     failures = {**source_failures, **failures}
     rows = []
     for player_id, detail in sorted(failures.items()):
         source_detail = source_failures.get(player_id)
         rows.append({
             "player_id": player_id,
-            "failure_code": "p0_input_incomplete",
+            "failure_code": "annual_input_incomplete" if annual else "p0_input_incomplete",
             "failure_detail": str(source_detail or detail),
             "evidence_checked": json.dumps(
+                ["governed_year_one", "qualified_annual_pair", "exact_state_roster"] if annual else
                 ["accepted_p0_year1", "accepted_p0_y2_y3", "exact_state_roster"],
                 separators=(",", ":"),
             ),
@@ -203,7 +205,7 @@ def _candidate_rows(context, live, candidate_ids: tuple[str, ...], forecasts):
                 "evaluation_as_of": live.evaluation_as_of.isoformat(),
                 "forecast_as_of": live.evaluation_as_of.isoformat(),
                 "identity_as_of": live.evaluation_as_of.isoformat(),
-                "evidence_source": "accepted-p0-live-rostered-candidate",
+                "evidence_source": getattr(live, "evidence_source", "accepted-p0-live-rostered-candidate"),
                 "evidence_version": future.contract.forecast_model_version,
                 "scoring_coordinate": future.contract.scoring_coordinate,
             })
