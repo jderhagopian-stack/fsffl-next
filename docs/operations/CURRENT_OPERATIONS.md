@@ -1,3 +1,7 @@
+## December 29 · Saved Week 15 release correction
+
+Approved #706 merged as `3de317ee0d651d4c90688182cece8f8a315870eb`. Its first Render deployment served that code. The annual admission failed safely when Sleeper's cutoff differed from the saved week. The prior complete publication remained served. [Exact release, diagnosis and narrow correction](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#saved-week-15-release-correction). Keep the signed-off transfer and publication checks. No live refresh.
+
 ## December 29 · Coordinated annual release
 
 The owner authorized [#706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) to include the four verified replay pairs. [Admission and publication checks](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#coordinated-release). This supersedes the hold for full roster coverage and the concern about changing player values in a larger game. Preserve all previous forecasts at the same cutoff. Leave unsupported cases visible. Deployment still requires separate approval.

@@ -80,6 +80,24 @@ def _year_one_forecasts(evidence: LiveForecastEvidence | None) -> tuple[Forecast
     )
 
 
+def qualified_year_one_evidence(context: UserRuntimeContext) -> LiveForecastEvidence:
+    """Use the scored preseason rows already held by the same-State publication.
+
+    Re-scoring the raw baseline would ask Sleeper for today's rolling fumbles
+    supplement. It can no longer supply a prior week's exact coordinate.
+    The admission receipt separately checks every consumed observation.
+    """
+    state, evidence = context.league_state, context.forecast_evidence
+    if (state is None or evidence is None or evidence.evidence_basis != "preseason_baseline"
+            or evidence.simulation_source_state_id != state.state_id):
+        raise ValueError("Annual expansion needs the saved same-State preseason evidence")
+    supplement_state = getattr(evidence.runtime_result, "fumbles_lost_supplement_league_state_id", None)
+    if supplement_state is not None and supplement_state != state.state_id:
+        raise ValueError("Saved preseason scoring supplement belongs to a different State")
+    _preseason_source_ids(evidence)
+    return evidence
+
+
 def _preseason_source_ids(year_one_evidence: LiveForecastEvidence) -> tuple[str, ...]:
     source_ids = tuple(sorted(set(year_one_evidence.successful_source_ids)))
     if len(source_ids) < 2:
@@ -493,6 +511,11 @@ class PrivateBetaShapleyContractLoader:
         reader = self._selected_annual_forecast_reader
         return reader(context) if reader is not None else None
 
+    def _year_one_evidence(self, context):
+        if getattr(self.selected_annual_forecast(context), "coverage_inputs", None) is not None:
+            return qualified_year_one_evidence(context)
+        return self._year_one_loader(context.league_state)
+
     def _governed_year_one_rows(self, context, evidence):
         preserved = _year_one_forecasts(evidence)
         selected = self.selected_annual_forecast(context)
@@ -603,7 +626,7 @@ class PrivateBetaShapleyContractLoader:
             )
 
         try:
-            evidence = self._year_one_loader(league_state)
+            evidence = self._year_one_evidence(context)
             if evidence.evidence_basis != "preseason_baseline":
                 raise ValueError(
                     "Frozen Year-1 Intrinsic compatibility requires preseason_baseline evidence"
@@ -729,7 +752,7 @@ class PrivateBetaShapleyContractLoader:
                 forecast_model_version=self._future_forecast_model_version,
             )
         try:
-            evidence = self._year_one_loader(league_state)
+            evidence = self._year_one_evidence(context)
         except Exception as exc:
             return build_unavailable_shapley_intrinsic_contract(
                 evaluation_season=league_state.league.season,
