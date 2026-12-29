@@ -194,7 +194,8 @@
       const playoffs=seasonMovement(result,id,'playoff_probability');
       const wins=seasonMovement(result,id,'expected_wins');
       const annual=result.trade_annual_lineups?.[id];
-      const partial=annual?.some(r=>r.change_only)?'<p class="nt-impact-note">Missing projections prevent full totals. The change is the same in every legal lineup placement for those players.</p>':'';
+      const partial=(annual?.some(r=>r.change_only)?'<p class="nt-impact-note">Missing projections prevent full totals. The change is the same in every legal lineup placement for those players.</p>':'')+
+        (annual?.some(r=>r.reason==='lineup_coverage_incomplete')?'<p class="nt-impact-note">A starter change is unavailable where the projected lineup is incomplete or an unprojected player could change the result.</p>':'');
       const years=annual?.length?annual.map(r=>row(`${esc(r.year)} starter points`,r,valueText,n=>finite(n)?pointDelta(n)+' pts':'—')).join(''):
         row('Future starter points',{before:null,after:null,delta:null},valueText,pointDelta);
       const bars=title.before!==null&&title.after!==null?`<div class="nt-title-bars" aria-hidden="true"><i><b style="width:${100*title.before/titleScale}%"></b></i><i><b style="width:${100*title.after/titleScale}%"></b></i></div>`:'';

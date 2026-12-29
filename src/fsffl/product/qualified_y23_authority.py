@@ -48,6 +48,9 @@ class SelectedAnnualForecast:
     approved_expanded_year_one: tuple[ForecastObservation, ...] = field(default=(), repr=False)
     coverage_later_archive: Mapping[str, str] | None = field(default=None, repr=False)
     coverage_revision: bool = False
+    # Short-lived operator evidence for the first build only. No scored
+    # economic values, launch secrets or research rows enter the display.
+    coverage_inputs: Mapping[str, object] | None = field(default=None, repr=False)
 
     def for_valuation(self, player_ids: frozenset[str]) -> AnnualValuationForecast:
         """Restrict to an existing valuation cohort without choosing new rows."""

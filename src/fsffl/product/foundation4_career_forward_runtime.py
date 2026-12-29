@@ -851,13 +851,18 @@ class CareerIntrinsicLoader:
             canonical_record = None
             current = self._current_intrinsic_loader(context)
             archived, source_manifest = self._published_later_components_loader(context)
+            proof = getattr(context.working_annual_forecast, "coverage_inputs", None)
+            if proof is not None:
+                from .qualified_y23_value_inputs import expanded_later_authority, check_career
+
+                archived = expanded_later_authority(context, current, archived, self._persistence_store)
             positions = {p.player_id: p.position for p in context.league_state.players}
             rostered = frozenset(e.player_id for t in context.league_state.team_states for e in t.roster
                                  if getattr(positions.get(e.player_id), "value", None) in ("QB", "RB", "WR", "TE"))
             reference = frozenset()
             exact_coverage_rebase = getattr(
                 context.working_annual_forecast, "coverage_later_archive", None
-            ) is not None
+            ) is not None or proof is not None
             if exact_coverage_rebase:
                 from .career_presentation import career_reference_player_ids
 
@@ -870,6 +875,8 @@ class CareerIntrinsicLoader:
             # The rebase owns the accepted rows now. Don't retain the
             # archive wrapper across the Current owner's release checks.
             del archived
+            if proof is not None:
+                check_career(proof, contract)
             if not reference.issubset(row.player_id for row in contract.estimates):
                 raise ValueError("Coverage Career publication lacks an independently governed reference row")
             if self._current_intrinsic_release_callback is not None:

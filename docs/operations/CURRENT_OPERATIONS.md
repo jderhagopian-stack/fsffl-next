@@ -1,3 +1,11 @@
+## December 29 · Coordinated annual release
+
+The owner authorized [#706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) to include the four verified replay pairs. [Admission and publication checks](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#coordinated-release). This supersedes the hold for full roster coverage and the concern about changing player values in a larger game. Preserve all previous forecasts at the same cutoff. Leave unsupported cases visible. Deployment still requires separate approval.
+
+## December 29 · Phase III input replay (superseded)
+
+[Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) remains on hold. [Private reproduction and remaining qualification gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-29--phase-iii-input-replay). The supplied reconstruction matched every overlapping approved veteran input. Four additional pairs worked in isolation. Original source authentication, two scoring and source exceptions, the separate Year 1 gap and the impact of changing the Intrinsic population remain open. No change to the approved forecast or deployed publication.
+
 ## December 28 · Annual forecast validation
 
 [Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706), `fix/annual-forecast-recovery`, code `48c768d786006df30010089acf29592a546526d7`. [Availability decision, private cold restore, original evidence needs and gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#availability-decision-and-rehearsal). The additional weekly status counts failed the full-season accuracy criterion. Keep both research methods unpublished. Annual admission and replay now share the same scope and identity checks. The isolated Week 15 candidate restored all 970 distributions with no launch inputs. 225 focused tests passed per runtime. Coverage remains incomplete. Hold release until the missing evidence and coordinated publisher checks are resolved. Main and Render still serve #704. No production write, refresh, merge or deployment.

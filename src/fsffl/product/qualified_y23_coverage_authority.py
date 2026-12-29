@@ -98,7 +98,13 @@ def verified_successor(runtime, binding, base, parent, body):
     if any(positions.get(i.player_id, i.position) != i.position for i in parent.identities):
         raise ValueError("Admitted player position no longer matches the registry")
     successor = materialize_coverage_capsule(parent, body)
-    normalized = _relative_body(base, successor, body)
+    # The launch-only Forecast evidence is consumed by the first full game.
+    # Persist its digest alongside the ordinary flat annual source. Future
+    # generations use the published Career artifact, never this transfer.
+    metadata = dict(body)
+    if "value_inputs" in metadata:
+        metadata["value_inputs_sha256"] = canonical_fingerprint(metadata.pop("value_inputs"))
+    normalized = _relative_body(base, successor, metadata)
     locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": normalized}
     material = materialize_coverage_capsule(base, normalized)
     if material != successor:
@@ -139,10 +145,14 @@ def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint,
         del selected  # release the previous native distributions before scoring again
         locator, material = verified_successor(runtime, binding, base, parent, body)
     else:
+        if "value_inputs" in body:
+            raise ValueError("Expanded valuation requires a published annual predecessor")
         _check_additions(runtime, body)
         locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": body}
         _, material = _coverage_inputs(persistence, runtime, locator)
     selected = _score_coverage(runtime, locator, material)
+    if "value_inputs" in body:
+        selected = replace(selected, coverage_inputs=MappingProxyType(body["value_inputs"]))
     if not owns_state(runtime):
         return None
     next_key = _source_locator_key(runtime, selected.fingerprint)

@@ -103,6 +103,8 @@ def test_annual_reoptimizes_legal_lineup_no_foreign_scoring(runtime,future):
     })
     missing_board = _annual(st, missing_taxi)[2028]["team:1"]
     assert missing_board["forecasts_missing"] == 1
+    assert missing_board["uncovered"] == [{"player_id": "wr2", "position": "WR", "name": "wr2"}]
+    assert b["uncovered"] == []
     assert "wr2" not in {r["name"] for r in missing_board["bench"]}
 
     # This exception applies to the annual outlook, not current-year legality.

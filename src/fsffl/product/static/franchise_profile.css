@@ -49,4 +49,8 @@ fsffl-franchise-profile:not([hidden]){display:block;margin:.9rem 0;color:#163f35
 
 .fp-hq .fp-outlook-source{margin:0 0 10px}
 .fp-hq .fp-coverage-disclosure{border:0;margin:0}
+.fp-hq .fp-uncovered{margin-top:10px;padding:12px 0 0;border-top:1px solid #d8e6df;font-size:.82rem}
+.fp-hq .fp-uncovered p{margin:4px 0;color:#45635a}
+.fp-hq .fp-uncovered button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;min-height:44px;padding:4px 0;border:0;border-bottom:1px solid #e1ebe4;background:none;color:#175d50;text-align:left;font:inherit;font-weight:700;overflow-wrap:anywhere}
+.fp-hq .fp-uncovered button small{font-size:.65rem;color:#45635a}
 .fp-hq .fp-coverage-disclosure>summary{width:fit-content;font-weight:600;font-size:.72rem;color:#45635a;text-decoration:underline;text-underline-offset:2px;min-height:44px}

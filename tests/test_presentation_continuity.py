@@ -1207,6 +1207,10 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     with pytest.raises(ValueError, match="player values"):
         owner.promote(user_id=runtime.user_id, runtime=runtime,
                       builders=builders("stale-fp"), annual_release=release)
+    incomplete = replace(selected, coverage_inputs={"rostered": "f" * 64})
+    with pytest.raises(ValueError, match="coverage"):
+        owner.promote(user_id=runtime.user_id, runtime=runtime,
+                      builders=builders("career-fp"), annual_release=replace(release, selection=incomplete))
     assert owner.load_for_runtime(user_id=runtime.user_id, runtime=prior_runtime, surface=FRANCHISE_SURFACE)
     assert owner.load_annual_forecast_for_runtime(prior_runtime) is None
     checks = iter((True, True, False))

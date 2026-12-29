@@ -74,6 +74,10 @@
   function hqChart(y,team) {
     const starters = [...y.starters].sort((a,b)=>slotWeight(a.slot)-slotWeight(b.slot)||a.slot_index-b.slot_index);
     const bench = y.bench ?? [];
+    const uncovered = y.uncovered ?? [];
+    const gaps = uncovered.length ? '<div class="fp-uncovered"><strong>Awaiting a '+esc(y.year)+' projection</strong>'+
+      '<p>These players remain on your roster. Their points are excluded from this lineup.</p>'+
+      uncovered.map(p=>'<button type="button" data-player-intelligence-id="'+esc(p.player_id)+'"><small>'+esc(p.position)+'</small><span>'+esc(p.name)+'</span><span aria-hidden="true">›</span></button>').join('')+'</div>' : '';
     const missing=y.forecasts_missing;
     const coverage=missing===1?'1 rostered player has no forecast.':
       missing>1?number(missing)+' rostered players have no forecast.':'All rostered players covered.';
@@ -89,7 +93,7 @@
       (starters.length?lineupRows(starters):'<p>No complete projected lineup.</p>')+
       (starters.length?'<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench</span><span>Hide Bench</span></summary>'+
         (bench.length?lineupRows(bench,true):'<p>No additional rostered players have a forecast.</p>')+'</details>':'')+
-      '<details class="fp-lineup-disclosure fp-coverage-disclosure"><summary>Coverage details</summary><p>'+esc(coverage)+'</p>'+risk+sensitivity+loss+
+      gaps+'<details class="fp-lineup-disclosure fp-coverage-disclosure"><summary>Coverage details</summary><p>'+esc(coverage)+'</p>'+risk+sensitivity+loss+
       '<p>Draft flexibility: '+esc(number(team.rights))+' confirmed picks · '+esc(number(team.firsts))+' first-round.</p></details>';
   }
   function renderHq(team,profile){

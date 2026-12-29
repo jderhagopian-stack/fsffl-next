@@ -321,7 +321,10 @@
   }
 
   function forecastTable(){
-    const rows=forecastRows();if(!rows.length)return'<div class="pi-empty">No published projections available.</div>';
+    const rows=forecastRows();
+    const annualGap=overview?.forecast?.future_freshness?.status==='current'&&!rows.some(r=>r.year_index>1);
+    const gap=annualGap?'<p class="pi-empty pi-empty-compact">No projection for the next two seasons in this edition. Missing points do not count as zero.</p>':'';
+    if(!rows.length)return gap||'<div class="pi-empty">No published projections available.</div>';
     if(window.fsfflStudioEnabled){
       const cells=rows.map(row=>{
         const u=forecastBands(row),final=row.year_index===1&&overview.season_comparison?.completed_through_week===18;
@@ -336,7 +339,7 @@
       }).join('');
       const dated=rows.some(r=>r.year_index>1)&&overview.forecast?.future_freshness?.status!=='current'?
         '<p>Future rows below are unconfirmed or from an earlier forecast. Only current projections appear in the chart.</p>':'';
-      return dated+'<table class="pi-history-table pi-bands"><thead><tr><th>Year</th><th>Points</th><th>Median</th><th>Middle 50%</th></tr></thead><tbody>'+
+      return dated+gap+'<table class="pi-history-table pi-bands"><thead><tr><th>Year</th><th>Points</th><th>Median</th><th>Middle 50%</th></tr></thead><tbody>'+
         cells.join('')+'</tbody></table><p>Points show the expected total until the season ends. A dash means no published estimate.</p>'+
         '<details><summary>Scoring rates and wider ranges</summary>'+detail+'</details>';
     }
@@ -434,7 +437,9 @@
     if(!c.season)return '';
     const prior=c.preseason_points,earned=c.actual_points,ros=c.ros_points,total=c.outlook_points,delta=c.change_from_preseason;
     const basis=String(c.ros_basis||''),priorFallback=basis.includes('prior'),single=basis.includes('single-source'),unsigned=basis.includes('no-nfl-team');
-    const qualification=c.participation_reason|| (unsigned?'No additional production assumed while off an NFL roster.':single?'Remaining forecast uses one source with first-party fumbles completion.':priorFallback?'Remaining forecast uses the preserved preseason prior.':'');
+    const noRemaining=c.reason==='rest_of_season_forecast_missing'&&!finite(ros)&&week<18;
+    const qualification=noRemaining?'Points earned are shown. A rest-of-season projection is missing, so the season total is unavailable.':
+      c.participation_reason|| (unsigned?'No additional production assumed while off an NFL roster.':single?'Remaining forecast uses one source with first-party fumbles completion.':priorFallback?'Remaining forecast uses the preserved preseason prior.':'');
     const date=value=>{const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'Date unavailable'};
     const bar=finite(earned)&&finite(ros)&&earned>=0&&ros>=0&&earned+ros>0?`<div class="pi-season-stack" role="img" aria-label="${esc(num(earned))} earned points plus ${esc(num(ros))} projected points"><span style="flex:${earned}" class="earned"></span><span style="flex:${ros}" class="remaining"></span></div><div class="pi-season-stack-labels"><span>Earned ${num(earned)}</span><span>Projected ${num(ros)}</span></div>`:'';
     const rows=[['Preseason projection',prior,finite(prior)?`${c.preseason_basis==='captured_preseason_inputs_current_scoring'?'Captured inputs · current scoring':'Frozen snapshot'} · ${date(c.preseason_as_of)}`:'No complete captured projection','prior'],['Actuals to date',earned,`Completed games through Week ${week??'—'}`,'earned'],['Rest-of-season projection',ros,week===18?'Season complete':c.participation_assumption?'No additional production assumed':unsigned?'No remaining projection':priorFallback?'Prior-based estimate':ros===0?'No additional points projected':'Remaining games only','remaining'],['Updated season outlook',total,finite(earned)&&finite(ros)?`${num(earned)} earned + ${num(ros)} projected`:'Complete evidence unavailable','total']];

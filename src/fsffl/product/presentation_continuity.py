@@ -274,6 +274,11 @@ class PresentationContinuityStore:
                     if (isinstance(intrinsic, Mapping) and intrinsic.get("status") == "ready"
                             and intrinsic.get("source_state_id") == state.state_id):
                         annual_value_lenses[surface] = intrinsic.get("source_input_fingerprint")
+                        proof = getattr(annual_release.selection, "coverage_inputs", None)
+                        if proof is not None:
+                            from .qualified_y23_value_inputs import check_rostered_values
+
+                            check_rostered_values(proof, state, raw.get("players") or ())
                         if surface == MARKET_VALUE_LENSES_ROSTERED_SURFACE:
                             coverage = annual_coverage_counts(
                                 state, annual_release.selection.contract, raw.get("players") or (),

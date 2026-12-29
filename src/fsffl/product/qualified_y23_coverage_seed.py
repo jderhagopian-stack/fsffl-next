@@ -93,6 +93,10 @@ def build_coverage_capsule(
         "scope": authorized_scope, "source_decision_sha256": source_decision_sha256,
         "observed_at": verified_observed_at.isoformat(), "later_archive": later_archive,
     })
+    return _encode(content)
+
+
+def _encode(content):
     raw = json.dumps(content, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     compressed = gzip.compress(raw, mtime=0)
     envelope = base64.b64encode(compressed).decode("ascii")
@@ -131,12 +135,17 @@ def _decode(value, checksum):
     if len(raw) > _MAX_RAW:
         raise ValueError("Coverage capsule exceeds bounded decoded size")
     body = json.loads(raw)
-    if (not isinstance(body, dict) or set(body) != _BODY_FIELDS or body["version"] not in (VERSION, WEEK_VERSION)
+    if (not isinstance(body, dict) or set(body) not in (_BODY_FIELDS, _BODY_FIELDS | {"value_inputs"})
+            or body["version"] not in (VERSION, WEEK_VERSION)
             or not HEX64.fullmatch(body["source_decision_sha256"])
             or not HEX64.fullmatch(body["parent_receipt"])):
         raise ValueError("Unqualified coverage capsule")
     _validate_scope(body["scope"])
     _validate_archive(body["later_archive"])
+    if "value_inputs" in body:
+        from .qualified_y23_value_inputs import validate_handoff
+
+        validate_handoff(body)
     if (set(body["capture"]) != _CAPTURE_FIELDS
             or not all(isinstance(x, list) for x in (
                 body["capture"]["players"], body["identities"], body["anchors"],

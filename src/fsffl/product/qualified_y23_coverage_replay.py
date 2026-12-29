@@ -2,12 +2,12 @@
 
 Use the typed, publication-pinned inputs of the same owner and State. No
 provider, storage, web startup or refresh hooks. A replay may study an older
-issue, but only a complete current issue can pass the coverage gate.
+issue. A transfer requires a current issue and pins any remaining gaps.
 """
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from math import isfinite
 from typing import Mapping
@@ -47,6 +47,7 @@ class AnnualValueReplay:
     forecast_week: int
     state_week: int
     missing_year_one: frozenset[str] = frozenset()
+    qualified_transfer: tuple[str, str] | None = field(default=None, repr=False)
 
     @property
     def coverage_complete(self) -> bool:
@@ -107,7 +108,7 @@ def _year_one_rows(*, selected, state, incumbents, preseason, expanded, outlook,
             row = current.get(pid)
             # A newly paired roster subject can have real annual evidence
             # without a saved season outlook. Keep that pairing, withhold
-            # Value, and fail the coverage gate. Never drop an incumbent.
+            # Value, and record the gap. Never drop an incumbent.
             if row is None and pid in additions and pid not in reference:
                 missing_year_one.add(pid)
                 continue
@@ -201,7 +202,7 @@ def _saved_career(publication, record):
 
 def replay_annual_value_expansion(
     context, *, persistence, locator, publication, career_record, prior_three_year,
-    preseason, expanded, evaluation_as_of, candidate=None,
+    preseason, expanded, evaluation_as_of, candidate=None, transfer_year_one_key=None,
 ):
     """Reproduce both published Current slices before changing the full cohort.
 
@@ -258,9 +259,19 @@ def replay_annual_value_expansion(
         state=state, base_ids=reference & rows.keys(), expanded_current=current, components=components,
     )
     career = _append_and_rebase(prior_career, full, current, additions, missing | missing_year_one)
-    return AnnualValueReplay(current, career, frozenset(additions), frozenset(missing),
-                             material.workload.completed_week, state.completed_through_week,
-                             frozenset(missing_year_one))
+    result = AnnualValueReplay(current, career, frozenset(additions), frozenset(missing),
+                               material.workload.completed_week, state.completed_through_week,
+                               frozenset(missing_year_one))
+    if transfer_year_one_key is not None:
+        from .qualified_y23_value_inputs import qualified_transfer
+
+        if candidate is None:
+            raise ValueError("A transfer requires a verified successor")
+        transfer = qualified_transfer(
+            body, publication, transfer_year_one_key, state, selected, rows, components, result,
+        )
+        result = replace(result, qualified_transfer=transfer)
+    return result
 
 
 def _verified_selection(context, locator, material, cutoff):
