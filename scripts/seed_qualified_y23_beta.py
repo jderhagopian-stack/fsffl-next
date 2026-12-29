@@ -142,6 +142,47 @@ def prepare_intake(raw_bytes, finals_bytes, identities_bytes, anchors_bytes, app
     return capture, identities, tuple(anchors), max(stamps)
 
 
+def qualify_successor(intake, locator, observed, identities, anchors, observed_at, approval_bytes):
+    """Reduce a fully approved ledger to the exact additions and weekly workload."""
+    from fsffl.persistence.contracts import canonical_fingerprint
+    from fsffl.product.qualified_y23_coverage_authority import LOCATOR_VERSION
+    from fsffl.product.qualified_y23_coverage_seed import build_coverage_capsule, materialize_coverage_capsule
+    from fsffl.product.qualified_y23_provider import decode_validated_intake
+
+    approval = json.loads(approval_bytes)
+    scope = approval["capsule_scope"]
+    binding = intake["binding"]
+    if (locator.get("coverage_locator") != LOCATOR_VERSION or locator["binding"] != binding
+            or canonical_fingerprint(binding["user_id"]) != scope["owner_fingerprint"]
+            or scope["league_id"] != binding["league_id"] or scope["season"] != binding["season"]
+            or scope["league_id"] != approval.get("expected_league")
+            or scope["state_id"] != approval.get("expected_state")):
+        raise ValueError("Source decision does not match the prior owner and targeted State")
+    parent = materialize_coverage_capsule(decode_validated_intake(intake), locator["coverage"])
+    prior_ids = set(parent.identities)
+    prior_anchors = set(parent.anchors)
+    if (not prior_ids.issubset(identities) or not prior_anchors.issubset(anchors)
+            or len(identities) != len(set(identities)) or len(anchors) != len(set(anchors))):
+        raise ValueError("Full successor ledger must preserve every approved identity and anchor")
+    return build_coverage_capsule(
+        parent, observed, tuple(i for i in identities if i not in prior_ids),
+        tuple(a for a in anchors if a not in prior_anchors),
+        verified_observed_at=observed_at, authorized_scope=scope,
+        source_decision_sha256=_digest(approval_bytes), later_archive=approval.get("later_archive"),
+    )
+
+
+def emit_transfer(directory, prefix, capsule, checksum):
+    directory = directory.resolve(strict=True)
+    if not directory.is_dir() or any((p / ".git").exists() for p in (directory, *directory.parents)):
+        raise ValueError("refusing to emit secret capsules inside a repository")
+    for extension, value in (("b64", capsule), ("sha256", checksum)):
+        fd = os.open(directory / f"{prefix}.{extension}", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as stream:
+            stream.write(value + "\n")
+    print(f"Created private transfer of {len(capsule)} encoded bytes. No hosted change.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weekly", type=Path, required=True)
@@ -154,7 +195,11 @@ def main():
     output.add_argument("--emit-capsule-dir", type=Path,
                         help="Existing private non-repository directory, no hosted write")
     parser.add_argument("--expected-state", help="Mandatory for a database write")
+    parser.add_argument("--successor-from", type=Path, nargs=2, metavar=("INTAKE", "LOCATOR"),
+                        help="Private JSON payloads for the original intake and currently served expansion")
     a = parser.parse_args()
+    if a.successor_from and not (a.validate_only or a.emit_capsule_dir):
+        parser.error("successors require --validate-only or --emit-capsule-dir")
     approval_bytes = _load(a.source_decision, MAX_RECEIPT)
     data, ids, anchors, observed_at = prepare_intake(
         _load(a.weekly, MAX_CSV_GZIP), _load(a.finals_receipt, MAX_RECEIPT),
@@ -163,14 +208,19 @@ def main():
     )
     print(f"Validated Week {data.completed_week}: {data.game_count} final games, "
           f"{data.player_week_rows} player-weeks, {len(ids)} identities, {len(anchors)} horizon anchors.")
+    if a.successor_from:
+        intake, locator = (json.loads(_load(path, MAX_LEDGER)) for path in a.successor_from)
+        capsule, checksum = qualify_successor(intake, locator, data, ids, anchors, observed_at, approval_bytes)
+        if a.emit_capsule_dir:
+            emit_transfer(a.emit_capsule_dir, "y23-private-successor", capsule, checksum)
+        else:
+            print(f"Validated successor of {len(capsule)} encoded bytes. No hosted change.")
+        return
     if a.validate_only:
         return
     approval = json.loads(approval_bytes)
     if a.emit_capsule_dir is not None:
         from fsffl.product.qualified_y23_seed_env import build_seed_capsule
-        directory = a.emit_capsule_dir.resolve(strict=True)
-        if not directory.is_dir() or any((p / ".git").exists() for p in (directory, *directory.parents)):
-            raise ValueError("refusing to emit secret capsules inside a repository")
         scope = approval["capsule_scope"]
         if scope["league_id"] != approval.get("expected_league"):
             raise ValueError("capsule league does not match approved source decision")
@@ -184,11 +234,7 @@ def main():
             QualifiedProviderInputs(data, evidence, ids, anchors), authorized_scope=scope,
             source_decision_sha256=_digest(approval_bytes),
         )
-        for name, value in (("y23-private-seed.b64", capsule), ("y23-private-seed.sha256", checksum)):
-            fd = os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, "w", encoding="ascii") as stream:
-                stream.write(value + "\n")
-        print(f"Created private transfer: {len(capsule)} encoded bytes. No hosted change.")
+        emit_transfer(a.emit_capsule_dir, "y23-private-seed", capsule, checksum)
         return
     owner = os.getenv("FSFFL_BETA_USERNAME", "")
     if (not a.expected_state or not enabled(owner)

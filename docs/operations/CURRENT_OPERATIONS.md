@@ -1,3 +1,27 @@
+## December 29 · Coordinated annual release
+
+The owner authorized [#706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) to include the four verified replay pairs. [Admission and publication checks](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#coordinated-release). This supersedes the hold for full roster coverage and the concern about changing player values in a larger game. Preserve all previous forecasts at the same cutoff. Leave unsupported cases visible. Deployment still requires separate approval.
+
+## December 29 · Phase III input replay (superseded)
+
+[Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) remains on hold. [Private reproduction and remaining qualification gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-29--phase-iii-input-replay). The supplied reconstruction matched every overlapping approved veteran input. Four additional pairs worked in isolation. Original source authentication, two scoring and source exceptions, the separate Year 1 gap and the impact of changing the Intrinsic population remain open. No change to the approved forecast or deployed publication.
+
+## December 28 · Annual forecast validation
+
+[Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706), `fix/annual-forecast-recovery`, code `48c768d786006df30010089acf29592a546526d7`. [Availability decision, private cold restore, original evidence needs and gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#availability-decision-and-rehearsal). The additional weekly status counts failed the full-season accuracy criterion. Keep both research methods unpublished. Annual admission and replay now share the same scope and identity checks. The isolated Week 15 candidate restored all 970 distributions with no launch inputs. 225 focused tests passed per runtime. Coverage remains incomplete. Hold release until the missing evidence and coordinated publisher checks are resolved. Main and Render still serve #704. No production write, refresh, merge or deployment.
+
+## December 28 · Low-evidence research
+
+On [draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706), `fix/annual-forecast-recovery`, code `c82b5fe40ebe6ba7f7ca0d0922b972fe5c28a0cd`, the official NFL scoreboard and Sleeper catalog checks succeeded. This supersedes the earlier access blocker. The isolated annual replay reached the saved Week 15 cutoff. Production remains on its previous publication. [Results and remaining coverage gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#week-15-verification-and-disposition) and [low-evidence backtest](evidence/y23_low_evidence_backtest.md). Focused 125/125 passed separately on 3.11 and 3.12. Hold the research model and #706. Recover the missing inputs and validate the weak groups before a coordinated publisher rehearsal. No live refresh, merge or deployment. Main and Render remain at #704 below.
+
+## December 28 · Coverage before release
+
+[Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) on `fix/annual-forecast-recovery` advanced from `c403e6dd6abfb5f05308119405b185e4a38e36f8` to code commit `05e7422266de948207abaec19a29411c2f5be679`. Owner requires complete roster coverage and a current annual forecast before release. [Private qualification evidence and remaining gates](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-28--release-prerequisites). Both paired valuation gaps closed in isolated replay. The annual source still trails the saved State and missing annual pairs remain. Hold #706 in draft. Main and beta verified at #704 below. No hosted write, refresh, merge or deployment. Keep #705 separate.
+
+## December 27 · Forecast coverage recovery
+
+The owner directed us to skip releasing #705. Leave its presentation work in draft. Main and the existing beta both have #704 at `268ca64145b825965864242c39ca1413230cd332` (Render `dep-dcolnkvlk1mc73fakq30`). Work independently on `fix/annual-forecast-recovery` under [the shared annual forecast workstream](workstreams/Y23_SHARED_FORECAST_AUTHORITY.md#december-27--recovering-annual-coverage). [Draft #706](https://github.com/jderhagopian-stack/fsffl-next/pull/706) has code head `701f18cdfa331d367c44c87de58a9f745df1f384`. The remaining gates include the exact-head checks, approved official evidence and a coordinated private replay. No production cutover authorized.
+
 ## December 27 · Player Intelligence from a trade
 
 The owner authorized [#702](https://github.com/jderhagopian-stack/fsffl-next/pull/702) to merge and deploy to the existing beta after all checks pass. [Focused results and charter checks](workstreams/PRODUCT_EXPERIENCE_VISUAL_INTELLIGENCE.md#december-27--trade-map-player-links-release-candidate). The forecast coverage and dynasty confidence work follows separately. Keep #703's draft evidence and ownership safeguards.

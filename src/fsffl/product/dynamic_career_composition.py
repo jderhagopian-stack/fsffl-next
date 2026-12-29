@@ -197,10 +197,33 @@ def _compose_dynamic_career_contract(
     if ready != component_ids & tail_ids:
         raise ValueError("dynamic Foundation 4 materializer returned an unaccounted candidate")
 
+    if set(failures) & (component_ids | tail_ids):
+        raise ValueError("Foundation 4 materializer returned components for a failed player")
+    expanded = compose_expanded_career_game(
+        state=state, base_ids={row.player_id for row in frozen_reference.estimates},
+        expanded_current=expanded_current, components=components, long_term_loader=long_term_loader,
+    )
+    # Expanded-cohort Shapley reallocates marginal values across all game
+    # members. The accepted frozen cohort remains the numerical parity
+    # reference; append only the dynamic roster rows from the expanded result.
+    return append_dynamic_career_estimates(
+        frozen_reference,
+        expanded,
+        candidate_player_ids=ready,
+    ), failures
+
+
+def compose_expanded_career_game(
+    *, state, base_ids: set[str], expanded_current, components: DynamicCareerComponents,
+    long_term_loader: Callable[..., LongTermIntrinsicShadowContract] | None = None,
+):
+    """Run the same accepted full game for live composition and private qualification."""
+    ready = set(components.y4_y7)
+    if not ready or ready != set(components.y8_plus) or ready & (base_ids | set(components.failures)):
+        raise ValueError("Every added player needs distinct complete Foundation 4 evidence")
     frozen_long = provide_foundation4_long_horizon_forecast_contract_for_rules(
         state.league.rules
     )
-    base_ids = {row.player_id for row in frozen_reference.estimates}
     if {row.player_id for row in expanded_current.estimates} != base_ids | ready:
         raise ValueError("expanded Current differs from the selected reference plus dynamic cohort")
     frozen_long, terminal_features = align_foundation4_cohort(
@@ -210,8 +233,6 @@ def _compose_dynamic_career_contract(
     candidate_long_rows = tuple(
         row for player_id in sorted(ready) for row in components.y4_y7[player_id]
     )
-    if set(failures) & (component_ids | tail_ids):
-        raise ValueError("Foundation 4 materializer returned components for a failed player")
     long_contract = LongHorizonForecastAuthorityContract.model_validate(
         {
             **frozen_long.model_dump(exclude={"provenance", "forecasts"}),
@@ -238,17 +259,9 @@ def _compose_dynamic_career_contract(
         for player_id in sorted(terminal_features)
     }
     tails.update({player_id: components.y8_plus[player_id] for player_id in ready})
-    expanded = build_career_forward_intrinsic_shadow(
+    return build_career_forward_intrinsic_shadow(
         expanded_current, long_term, tails
     )
-    # Expanded-cohort Shapley reallocates marginal values across all game
-    # members. The accepted frozen cohort remains the numerical parity
-    # reference; append only the dynamic roster rows from the expanded result.
-    return append_dynamic_career_estimates(
-        frozen_reference,
-        expanded,
-        candidate_player_ids=ready,
-    ), failures
 
 
 def dynamic_career_fingerprint(

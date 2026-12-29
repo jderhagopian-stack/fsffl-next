@@ -1,4 +1,4 @@
-"""Forward-only publication locator for an additive Y2/Y3 release.
+"""Forward-only publication locator for qualified Y2/Y3 successors.
 
 This module never publishes a presentation or changes an active pointer.
 It returns a candidate to the existing, generation-owned atomic publisher.
@@ -12,13 +12,15 @@ from fsffl.state.models import Position
 from .qualified_y23_authority import (
     annual_owner_scope, select_annual_forecast, _source_locator_key,
 )
-from .qualified_y23_coverage_seed import materialize_coverage_capsule, read_coverage_capsule
+from .qualified_y23_coverage_seed import (
+    WEEK_VERSION, _relative_body, materialize_coverage_capsule, read_coverage_capsule,
+)
 from .qualified_y23_provider import POINTS, VERSION, _read_intake, _score_qualified
 
 LOCATOR_VERSION = "fsffl-shared-annual-coverage-locator-v1"
 
 
-def _cover_candidate(persistence, runtime, locator):
+def _coverage_inputs(persistence, runtime, locator):
     state = runtime.league_state
     body, binding = locator["coverage"], locator["binding"]
     scope = body["scope"]
@@ -29,7 +31,7 @@ def _cover_candidate(persistence, runtime, locator):
             or binding["user_id"] != runtime.user_id
             or binding["league_id"] != state.league.league_id
             or binding["season"] != state.league.season
-            or binding["completed_week"] != scope["completed_week"]
+            or binding["completed_week"] > scope["completed_week"]
             or binding["rules_fingerprint"] != canonical_fingerprint(
                 state.league.rules.model_dump(mode="json"),
             )):
@@ -37,10 +39,17 @@ def _cover_candidate(persistence, runtime, locator):
     parent = _read_intake(persistence, binding)
     if parent is None or parent.receipt.scoring_sha256 != scope["scoring_sha256"]:
         raise ValueError("The original qualified forecast inputs cannot be authenticated")
-    material = materialize_coverage_capsule(parent, body)
-    # Roster State remains unchanged. This is a newer proof of *the same*
-    # completed weeks and immutable original football inputs. Scope and receipt
-    # dates prevent undisclosed future events; the scored vintage is explicit.
+    if parent.workload.completed_week != binding["completed_week"]:
+        raise ValueError("Original intake does not match its bound week")
+    return parent, materialize_coverage_capsule(parent, body)
+
+
+def _score_coverage(runtime, locator, material):
+    state = runtime.league_state
+    body = locator["coverage"]
+    scope = body["scope"]
+    # The qualified observation can postdate a frozen roster. Never admit
+    # games beyond this State's completed week or conceal the source date.
     football_state = SimpleNamespace(
         league=state.league,
         as_of=max(state.as_of, material.receipt.captured_at),
@@ -56,7 +65,9 @@ def _cover_candidate(persistence, runtime, locator):
         raise ValueError("An approved expansion player lacks a valid pair")
     forecast = FutureForecastContract(
         evaluation_season=scope["season"], scoring_coordinate=POINTS,
-        forecast_model_version=VERSION, forecast_source="qualified-additive-coverage",
+        forecast_model_version=VERSION,
+        forecast_source=("qualified-completed-week" if body["version"] == WEEK_VERSION
+                         else "qualified-additive-coverage"),
         forecasts=tuple(rows[k] for k in sorted(rows)),
         provenance={
             "candidate_rows": len(rows), "completed_week": scope["completed_week"],
@@ -73,42 +84,75 @@ def _cover_candidate(persistence, runtime, locator):
                    coverage_later_archive=MappingProxyType(dict(archive)) if archive else None)
 
 
-def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint, *, previous, owns_state):
-    """Replay an expanded publication before considering current-State old inputs.
+def _check_additions(runtime, body):
+    positions = {p.player_id: p.position.value for p in runtime.league_state.players}
+    if any(positions.get(i["player_id"]) != i["position"] for i in body["identities"]):
+        raise ValueError("Coverage delta contains identities outside the audited player registry")
+    return positions
 
-    An active coverage release remains valid with all rollout flags off. A
-    capsule is only admissible if it exactly targets the still-served parent.
+
+def verified_successor(runtime, binding, base, parent, body):
+    """Rehearse the same immutable source that the app will restore from storage."""
+    positions = _check_additions(runtime, body)
+    # Previously verified players may have left, but cannot silently change position.
+    if any(positions.get(i.player_id, i.position) != i.position for i in parent.identities):
+        raise ValueError("Admitted player position no longer matches the registry")
+    successor = materialize_coverage_capsule(parent, body)
+    # The launch-only Forecast evidence is consumed by the first full game.
+    # Persist its digest alongside the ordinary flat annual source. Future
+    # generations use the published Career artifact, never this transfer.
+    metadata = dict(body)
+    if "value_inputs" in metadata:
+        metadata["value_inputs_sha256"] = canonical_fingerprint(metadata.pop("value_inputs"))
+    normalized = _relative_body(base, successor, metadata)
+    locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": normalized}
+    material = materialize_coverage_capsule(base, normalized)
+    if material != successor:
+        raise ValueError("Normalized coverage source differs from the qualified successor")
+    return locator, material
+
+
+def prepare_coverage_revision(persistence, runtime, prior_published_fingerprint, *, previous, owns_state):
+    """Authenticate the served release, then apply at most one targeted successor.
+
+    Each stored release can replay from the original intake without reading
+    intermediate locators. A stale or absent launch capsule leaves it untouched.
     """
     if persistence is None or not prior_published_fingerprint or not owns_state(runtime):
         return None
     previous_key = _source_locator_key(runtime, prior_published_fingerprint)
-    if previous is not None and previous.payload.get("coverage_locator") is not None:
+    expanded = previous is not None and previous.payload.get("coverage_locator") is not None
+    if expanded:
         if (previous.key != previous_key or not previous.reusable
                 or previous.payload["coverage_locator"] != LOCATOR_VERSION):
             raise ValueError("Invalid published coverage locator")
-        selected = _cover_candidate(persistence, runtime, previous.payload)
+        base, parent = _coverage_inputs(persistence, runtime, previous.payload)
+        selected = _score_coverage(runtime, previous.payload, parent)
         if selected.fingerprint != prior_published_fingerprint:
             raise ValueError("Stored coverage release changed after publication")
-        return selected if owns_state(runtime) else None
-
+        if not owns_state(runtime):
+            return None
     body = read_coverage_capsule(runtime, prior_published_fingerprint)
     if body is None:
-        return None
+        return selected if expanded and owns_state(runtime) else None
     if (previous is None or previous.key != previous_key or not previous.reusable
             or not isinstance(previous.payload.get("binding"), dict)):
         raise ValueError("No exact prior forecast source exists for this coverage expansion")
-    if previous.payload["binding"].get("league_state_id") != runtime.league_state.state_id:
-        # An existing canonical source may follow later roster States. The
-        # operator must stage coverage for the source being audited, not a
-        # newly changed league State with different core evidence.
+    binding = previous.payload["binding"]
+    if not expanded and binding.get("league_state_id") != runtime.league_state.state_id:
         raise ValueError("Coverage admission requires the exact audited source State")
-    # Record the State's exact player identity/positions once as an admission
-    # check. Replays are tied to these validated identities, not fantasy ownership.
-    positions = {p.player_id:p.position.value for p in runtime.league_state.players}
-    if any(positions.get(i["player_id"]) != i["position"] for i in body["identities"]):
-        raise ValueError("Coverage delta contains identities outside the audited player registry")
-    locator = {"coverage_locator": LOCATOR_VERSION, "binding": previous.payload["binding"], "coverage": body}
-    selected = _cover_candidate(persistence, runtime, locator)
+    if expanded:
+        del selected  # release the previous native distributions before scoring again
+        locator, material = verified_successor(runtime, binding, base, parent, body)
+    else:
+        if "value_inputs" in body:
+            raise ValueError("Expanded valuation requires a published annual predecessor")
+        _check_additions(runtime, body)
+        locator = {"coverage_locator": LOCATOR_VERSION, "binding": binding, "coverage": body}
+        _, material = _coverage_inputs(persistence, runtime, locator)
+    selected = _score_coverage(runtime, locator, material)
+    if "value_inputs" in body:
+        selected = replace(selected, coverage_inputs=MappingProxyType(body["value_inputs"]))
     if not owns_state(runtime):
         return None
     next_key = _source_locator_key(runtime, selected.fingerprint)

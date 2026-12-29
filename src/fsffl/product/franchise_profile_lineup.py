@@ -6,6 +6,7 @@ def optimize_roster_expectations(
     as_of: datetime, horizon: ForecastHorizon, excluded_player_ids: frozenset[str] = frozenset(),
     allow_unfilled_slots: bool = False, model_version: str = "next4-lineup-v3",
     include_fantasy_reserve_slots: bool = False,
+    scores_by_slot_mask: dict[int, float] | None = None,
 ) -> OptimizedTeamLineup:
     """Assign legal starters; reserved slots are opt-in for the annual outlook."""
     if as_of.tzinfo is None:
@@ -131,6 +132,9 @@ def optimize_roster_expectations(
             f"team {team_id} cannot fill every required lineup slot from eligible forecasted players; {detail}"
         )
 
+    if scores_by_slot_mask is not None:
+        # Trade analysis can compare legal sub-lineups without solving again.
+        scores_by_slot_mask.update((mask, entry[0]) for mask, entry in states.items())
     expected_points, _, chosen = states[chosen_mask]
     chosen_by_slot = {slot_position: player_id for slot_position, player_id in chosen}
     assignments = tuple(

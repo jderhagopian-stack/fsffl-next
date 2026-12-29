@@ -51,3 +51,48 @@ def test_unavailable_forecast_and_incomplete_lineup_are_never_zero():
     assert result["a"][1]["delta"] is None
     assert result["b"][1]["delta"] == -15
     assert annual_trade_lineups(before, legal, None, ("a", "b"))["a"][0]["reason"] == "forecast_unavailable"
+
+
+def test_unknown_bench_keeps_only_the_proven_change_and_never_a_total():
+    before, after, _, future = _fixture()
+    future.forecasts = [r for r in future.forecasts if r.player_id != "own"]
+    result = annual_trade_lineups(before, after, future, ("a", "b"))
+    # Even an elite unknown QB displaces the same second starter in both lineups.
+    assert result["a"][0] == dict(year=2027, before=None, after=None, delta=15,
+                                  reason=None, change_only=True)
+    assert result["b"][0]["delta"] == -15
+    assert annual_trade_lineups(before, before, future, ("a",))["a"][0]["delta"] == 0
+    for score in (-50, 0, 205, 275, 500):
+        full = S(**{**vars(future), "forecasts": [*future.forecasts,
+                 S(player_id="own", position=Position.QB, year_index=2, central_expectation=score)]})
+        assert annual_trade_lineups(before, after, full, ("a",))["a"][0]["delta"] == 15
+
+
+def test_marginal_starter_can_be_displaced_and_trade_of_unknown_cannot_cancel():
+    before, after, _, future = _fixture()
+    for row in future.forecasts:
+        if row.player_id == "cut":
+            row.central_expectation = 320
+    future.forecasts = [r for r in future.forecasts if r.player_id != "own"]
+    actual = annual_trade_lineups(before, after, future, ("a",))["a"][0]
+    assert actual["delta"] is None and actual["reason"] == "lineup_coverage_incomplete"
+    # A roster transfer is a different unknown even at the same position.
+    after.team_states[0].roster[-1].player_id = "partner"
+    future.forecasts = [r for r in future.forecasts if r.player_id != "partner"]
+    assert annual_trade_lineups(before, after, future, ("a",))["a"][0]["delta"] is None
+    after.team_states[0].roster[-1].slot = RosterSlot.IR
+    actual = annual_trade_lineups(before, after, future, ("a",))["a"][0]
+    assert actual["after"] == 605 and actual["before"] is None and actual["delta"] is None
+
+
+def test_two_missing_superflex_candidates_must_also_cancel_together():
+    before, after, _, future = _fixture()
+    before.league.rules.lineup = [S(slot=RosterSlot.QB, count=1), S(slot=RosterSlot.SUPERFLEX, count=1)]
+    before.players.append(S(player_id="extra", position=Position.QB))
+    for state in (before, after):
+        state.team_states[0].roster.append(S(player_id="extra", slot=RosterSlot.BENCH))
+    future.forecasts = [r for r in future.forecasts if r.player_id != "own"]
+    # Either QB alone replaces "cut". Both together erase the trade's gain.
+    assert annual_trade_lineups(before, after, future, ("a",))["a"][0]["delta"] is None
+    before.team_states[0].roster[-1].slot = after.team_states[0].roster[-1].slot = RosterSlot.TAXI
+    assert annual_trade_lineups(before, after, future, ("a",))["a"][0]["delta"] == 15

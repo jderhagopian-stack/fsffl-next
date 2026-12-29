@@ -1207,6 +1207,10 @@ def test_annual_forecast_and_values_are_read_from_one_ready_manifest():
     with pytest.raises(ValueError, match="player values"):
         owner.promote(user_id=runtime.user_id, runtime=runtime,
                       builders=builders("stale-fp"), annual_release=release)
+    incomplete = replace(selected, coverage_inputs={"rostered": "f" * 64})
+    with pytest.raises(ValueError, match="coverage"):
+        owner.promote(user_id=runtime.user_id, runtime=runtime,
+                      builders=builders("career-fp"), annual_release=replace(release, selection=incomplete))
     assert owner.load_for_runtime(user_id=runtime.user_id, runtime=prior_runtime, surface=FRANCHISE_SURFACE)
     assert owner.load_annual_forecast_for_runtime(prior_runtime) is None
     checks = iter((True, True, False))
@@ -1352,3 +1356,150 @@ def test_staging_does_not_evict_or_expose_unpublished_same_state_valuation():
     assert coordinator.published_record_for_input(published, "live") is None
 
 
+
+
+def test_successive_releases_use_served_parent_and_restore_without_recursive_reads(monkeypatch):
+    import json
+    from types import SimpleNamespace as NS
+    from fsffl.forecast.future_contract import FutureForecastContract
+    from fsffl.persistence.contracts import canonical_fingerprint, utc_now
+    from fsffl.forecast.nflverse_weekly_workload import Workload
+    from fsffl.product.presentation_continuity import AnnualForecastRelease
+    from fsffl.product.qualified_y23_authority import prepare_admitted_annual_forecast, annual_coverage_counts
+    from fsffl.product.qualified_y23_continuity import FLAG
+    from fsffl.product.qualified_y23_coverage_seed import DELTA_ENV, DELTA_SHA_ENV, build_coverage_capsule
+    from fsffl.product.qualified_y23_provider import AnnualAnchor, QualifiedIdentity, load_prequalified_y23_input
+    from fsffl.product.trade_annual_lineup import annual_trade_lineups
+    from fsffl.team_utility.lineup import Position, RosterSlot
+    from scripts.seed_qualified_y23_beta import qualify_successor
+    from tests.test_qualified_y23_native_support import TestQualifiedNativeY23Support as NativeFixture
+    from fsffl.product.qualified_y23_authority import _source_locator_key
+    from fsffl.product.qualified_y23_coverage_seed import materialize_coverage_capsule
+
+    fixture = NativeFixture()
+    fixture.setUp()
+    try:
+        store, rt, records, _, known, _ = fixture.build()
+        store.put_artifact = lambda record: records.__setitem__(record.key, record)
+        initial = prepare_admitted_annual_forecast(store, rt, None, owns_state=lambda _: True)
+        base = load_prequalified_y23_input(store, rt)
+        now = utc_now()
+        state = rt.league_state
+
+        def select(parent):
+            return prepare_admitted_annual_forecast(
+                store, rt, None, owns_state=lambda _: True, prior_published_fingerprint=parent.fingerprint,
+            )
+
+        def stage(parent, inputs, work, *additions):
+            anchors = tuple(AnnualAnchor(i.gsis_id, i.position, h, 2025, True, 21.3, 104.)
+                            for i in additions for h in (2, 3))
+            scope = dict(owner_fingerprint=canonical_fingerprint(rt.user_id),
+                         league_id=state.league.league_id, state_id=state.state_id,
+                         season=2026, completed_week=work.completed_week,
+                         scoring_sha256=base.receipt.scoring_sha256,
+                         prior_forecast_fingerprint=parent.fingerprint,
+                         expires_at=(now + timedelta(hours=1)).isoformat())
+            if additions:
+                envelope, sha = build_coverage_capsule(
+                    inputs, work, additions, anchors, verified_observed_at=now,
+                    authorized_scope=scope, source_decision_sha256="e"*64,
+                )
+            else:
+                # The operator submits the approved full ledger for a later week.
+                intake = next(r.payload for r in records.values() if "validated_content" in r.payload)
+                locator = records[_source_locator_key(rt, parent.fingerprint)].payload
+                approval = json.dumps(dict(capsule_scope=scope, expected_state=scope["state_id"],
+                                           expected_league=scope["league_id"])).encode()
+                with pytest.raises(ValueError, match="preserve every"):
+                    qualify_successor(intake, locator, work, inputs.identities, inputs.anchors[:-1], now, approval)
+                envelope, sha = qualify_successor(
+                    intake, locator, work, inputs.identities, inputs.anchors, now, approval,
+                )
+            monkeypatch.setenv(DELTA_ENV, envelope)
+            monkeypatch.setenv(DELTA_SHA_ENV, sha)
+
+        def restore_inputs(selection):
+            locator = records[_source_locator_key(rt, selection.fingerprint)].payload
+            return materialize_coverage_capsule(base, locator["coverage"])
+
+        def widen(parent, inputs, index):
+            player = QualifiedIdentity(f"00-000000{index}", f"sleeper:player:{index}", "WR")
+            state.players += (NS(player_id=player.player_id, position=Position.WR),)
+            capture = replace(inputs.workload, players=(*inputs.workload.players,
+                              Workload(player.gsis_id, "WR", 9820, 88, 11)))
+            stage(parent, inputs, capture, player)
+            return select(parent)
+
+        first = widen(initial, base, 3)
+        second = widen(first, restore_inputs(first), 4)
+        assert len(second.native_support) == 6
+        assert second.contract.rows_for_player(known) == initial.contract.rows_for_player(known)
+        assert second.fingerprint != first.fingerprint
+        assert select(second).fingerprint == second.fingerprint  # stale capsule
+        current = restore_inputs(second)
+        state.state_id, state.completed_through_week = "later", 15
+        now += timedelta(microseconds=1)
+        later = replace(current.workload, completed_week=15, asset_sha256="c"*64,
+                        final_games_receipt_sha256="d"*64, game_count=224, player_week_rows=5100,
+                        players=tuple(replace(w, core_hundredths=w.core_hundredths+900, recorded_weeks=w.recorded_weeks+1)
+                                      for w in current.workload.players))
+        stage(second, current, later)
+        state.state_id = "wrong"
+        assert select(second).fingerprint == second.fingerprint
+        state.state_id = "later"
+        state.players[-1].position = Position.RB
+        with pytest.raises(ValueError, match="position"):
+            select(second)
+        state.players[-1].position = Position.WR
+        advanced = select(second)
+        assert advanced.fingerprint != second.fingerprint
+        assert advanced.contract.provenance["completed_week"] == 15
+        assert advanced.contract.rows_for_player(known) != second.contract.rows_for_player(known)
+        assert advanced.native_support[known, 2].expected_points == advanced.contract.rows_for_player(known)[0].central_expectation
+        assert restore_inputs(advanced).anchors == current.anchors
+        release = AnnualForecastRelease(advanced, "current", "career", lambda _: True, "storage")
+        surface = release.as_surface()
+        assert surface["forecast_fingerprint"] == advanced.fingerprint
+        forecast = FutureForecastContract.model_validate(surface["forecast"])
+        assert set(forecast.provenance) == {"completed_week", "workload_observed_at"}
+        assert forecast.provenance["completed_week"] == 15
+        assert forecast.forecasts == advanced.contract.forecasts
+
+        # Use the published rows in a QB + WR lineup. An uncovered backup QB
+        # can change the total, but cannot affect the difference between WRs.
+        def side(receiver):
+            rules = NS(lineup=[NS(slot=s, count=1) for s in (RosterSlot.QB, RosterSlot.WR)])
+            team = NS(team_id="team", roster=[
+                NS(player_id=i, slot=RosterSlot.BENCH)
+                for i in (known, state.players[1].player_id, receiver)
+            ])
+            return NS(players=state.players, team_states=(team,), league=NS(season=2026, rules=rules),
+                      as_of=state.as_of, completed_through_week=15)
+
+        left, right = (side(p.player_id) for p in state.players[-2:])
+        counts = annual_coverage_counts(left, forecast, [])
+        assert counts["missing_pair"] == 1 and counts["paired_missing_career"] == 2
+        impact = annual_trade_lineups(left, right, forecast, ("team",))["team"]
+        for index, row in enumerate(impact):
+            assert row["change_only"] and row["before"] is row["after"] is None
+            old, new = (forecast.rows_for_player(p.player_id)[index] for p in state.players[-2:])
+            assert row["delta"] == pytest.approx(new.central_expectation - old.central_expectation)
+
+        third = widen(advanced, restore_inputs(advanced), 5)
+        assert len(third.native_support) == 8
+        assert third.contract.rows_for_player(known) == advanced.contract.rows_for_player(known)
+        monkeypatch.setenv(FLAG, "0")
+        reads = []
+        store.get_reusable_artifact = lambda k: reads.append(k) or records.get(k)
+        store.put_artifact = lambda _: fixture.fail("replay must be read-only")
+        for release in (first, second, advanced, third):
+            reads.clear()
+            assert select(release).fingerprint == release.fingerprint
+            assert len(reads) == 2
+        key = _source_locator_key(rt, third.fingerprint)
+        records[key].payload["coverage"]["capture"]["players"][0]["core_hundredths"] += 1
+        with pytest.raises(ValueError, match="changed after publication"):
+            select(third)
+    finally:
+        fixture.doCleanups()

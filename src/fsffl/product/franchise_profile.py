@@ -202,9 +202,13 @@ def _annual(state, future):
                 continue
             line = opt(tid, means)
             missing = len(line.missing_forecast_player_ids)
+            uncovered = [
+                dict(player_id=pid, position=players[pid].position.value, name=players[pid].full_name)
+                for pid in line.missing_forecast_player_ids if pid in players
+            ]
             row = dict(year=y, expected_points=None, forecasts_missing=missing, active=len(active[tid]),
                        rank=None, rank_from=None, rank_to=None, comparable=None, starter_loss=None, depth_test_name=None,
-                       starters=[], bench=[])
+                       starters=[], bench=[], uncovered=uncovered)
             out[tid] = row
             if line.unfilled_slots or not line.assignments:
                 continue

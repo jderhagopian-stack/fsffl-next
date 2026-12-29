@@ -750,7 +750,7 @@ def _hosted_capability_readiness(
 
 
 def _approved_expanded_year_one(context, selection):
-    """Acquire only the Year-1 slice for already accepted Career subjects."""
+    """Resolve Year 1 from a qualified expansion or the published Career cohort."""
     from fsffl.forecast.models import ForecastObservation
     from fsffl.persistence.contracts import ArtifactKey, ReusableArtifactRecord, canonical_fingerprint, utc_now
     from .private_beta_shapley_runtime import _year_one_forecasts
@@ -759,12 +759,25 @@ def _approved_expanded_year_one(context, selection):
     state = context.league_state
     roster = frozenset(row.player_id for team in state.team_states for row in team.roster)
     eligible = (frozenset(selection.contract.player_ids) & roster) - reference
-    if not eligible:
+    qualified = getattr(selection, "coverage_inputs", None) is not None
+    if not eligible and not qualified:
         return ()
     archive_context = (replace(context, working_annual_forecast=selection)
                        if getattr(selection, "coverage_later_archive", None) is not None else context)
     accepted, _ = _published_later_components_for_cutover(archive_context)
-    eligible &= frozenset(row.player_id for row in accepted.estimates)
+    if qualified:
+        from .qualified_y23_value_inputs import checked_year_one
+
+        served = _runtime_store.published_context(context.user_id)
+        ready = checked_year_one(
+            context=context, selection=selection, served=served,
+            dependencies=_presentation_continuity.annual_publication_hint(served),
+            prior=accepted, persistence=_persistence_store,
+            preseason=_year_one_forecasts(_preseason_forecast_loader(state)),
+        )
+        eligible = frozenset(r.player_id for r in ready)
+    else:
+        eligible &= frozenset(row.player_id for row in accepted.estimates)
     del accepted
     if not eligible:
         return ()
@@ -776,7 +789,7 @@ def _approved_expanded_year_one(context, selection):
                               evidence.model_version, evidence.runtime_result.evaluation_as_of.isoformat()),
         "approved-expanded-y1-v1",
     )
-    if _persistence_store is not None:
+    if _persistence_store is not None and not qualified:
         saved = _persistence_store.get_reusable_artifact(key)
         if saved is not None and saved.key == key and saved.reusable:
             stored = saved.payload.get("year_one")
@@ -785,6 +798,24 @@ def _approved_expanded_year_one(context, selection):
                 if len(restored) == len(eligible) and {r.player_id for r in restored} == eligible:
                     return restored
             raise ValueError("The saved expanded Year-1 evidence does not match this league State")
+    if not qualified:
+        ready = _rebuild_accepted_year_one(context, eligible)
+    if _runtime_store.working_context(context.user_id) is not context:
+        if qualified:
+            raise IntrinsicBuildSuperseded("Annual expansion lost its working generation")
+        return ready
+    if _persistence_store is not None:
+        stored = [row.model_dump(mode="json") for row in ready]
+        _persistence_store.put_artifact(ReusableArtifactRecord(
+            key=key, payload={"year_one": stored, "digest": canonical_fingerprint(stored)},
+            computed_at=utc_now(),
+        ))
+    return ready
+
+
+def _rebuild_accepted_year_one(context, eligible):
+    from .private_beta_shapley_runtime import _year_one_forecasts
+
     # Use a preserved preseason row when one already exists; only remaining
     # expanded subjects need the app's previously accepted live Year-1 policy.
     preseason = _preseason_forecast_loader(context.league_state)
@@ -804,14 +835,7 @@ def _approved_expanded_year_one(context, selection):
             f"Year-1 evidence could not be rebuilt for {len(eligible - rows.keys())} "
             "previously valued players with canonical Y2/Y3 forecasts"
         )
-    ready = tuple(rows[pid] for pid in sorted(rows))
-    if _persistence_store is not None and _runtime_store.working_context(context.user_id) is context:
-        stored = [row.model_dump(mode="json") for row in ready]
-        _persistence_store.put_artifact(ReusableArtifactRecord(
-            key=key, payload={"year_one": stored, "digest": canonical_fingerprint(stored)},
-            computed_at=utc_now(),
-        ))
-    return ready
+    return tuple(rows[pid] for pid in sorted(rows))
 
 
 def _served_annual_authority(context):

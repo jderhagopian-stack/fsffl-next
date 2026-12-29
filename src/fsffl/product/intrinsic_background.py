@@ -868,7 +868,8 @@ class ShapleyIntrinsicBackgroundCoordinator:
         state = context.league_state
         if state is None or context.working_annual_forecast is None or not context.working_current_input:
             return False
-        if contract is None and getattr(context.working_annual_forecast, "coverage_later_archive", None) is None:
+        if (contract is None and getattr(context.working_annual_forecast, "coverage_later_archive", None) is None
+                and getattr(context.working_annual_forecast, "coverage_inputs", None) is None):
             return False
         key = context.user_id, state.league.league_id, context.working_current_input
         with self._lock:

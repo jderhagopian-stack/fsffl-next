@@ -129,6 +129,7 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     const teams=Array.from({length:12},(_,i)=>({team_id:String(i+1),current:{label:'Contender'},
         dynasty:{label:'Incomplete comparison',provisional:true,years:[
         {year:2027,rank:2,comparable:10,forecasts_missing:1,starters:[{name:'Miller',slot:'QB',slot_index:1,points:20}],
+          uncovered:[{player_id:'id4',name:'Brown & Sons',position:'TE'}],
           bench:[{name:'Hart',position:'QB',points:10}]},
         {year:2028,rank:3,comparable:12,starters:[{name:'Hart',slot:'QB',slot_index:1,points:30}],
           bench:[{name:'Miller',position:'QB',points:18}]}]}}));
@@ -154,6 +155,8 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     assert.equal(buttons[0].attrs['aria-expanded'],'true');
     assert(panel.innerHTML.includes('2027 projected lineup'));
     assert(panel.innerHTML.includes('1 rostered player has no forecast.'));
+    assert(panel.innerHTML.includes('data-player-intelligence-id="id4"'));
+    assert(panel.innerHTML.includes('Brown &amp; Sons'));
     assert(panel.innerHTML.indexOf('See Bench')<panel.innerHTML.indexOf('Coverage details'));
     assert(!panel.innerHTML.includes('could change the outlook label'));
     assert.match(panel.innerHTML,/<details class="fp-lineup-disclosure fp-bench"><summary><span>See Bench<\/span>/);
@@ -162,6 +165,7 @@ def test_compact_dynasty_rank_explains_partial_lineup_coverage():
     buttons[1].click();
     assert.equal(buttons[0].attrs['aria-expanded'],'false');
     assert(panel.innerHTML.includes('2028 projected lineup'));
+    assert(!panel.innerHTML.includes('Brown &amp; Sons'));
     assert(panel.innerHTML.indexOf('Hart')<panel.innerHTML.indexOf('See Bench'));
     assert(panel.innerHTML.indexOf('Miller')>panel.innerHTML.indexOf('See Bench'));
     buttons[1].click();

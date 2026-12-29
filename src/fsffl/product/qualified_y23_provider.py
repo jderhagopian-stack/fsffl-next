@@ -373,16 +373,22 @@ def load_prequalified_y23_input(persistence, runtime) -> QualifiedProviderInputs
 
 def _read_intake(persistence, values):
     from fsffl.persistence.contracts import ArtifactKey
-    from fsffl.forecast.nflverse_weekly_workload import Workload
 
     key = ArtifactKey(_INPUT_KIND, "user_league_state", values["league_state_id"],
                       canonical_fingerprint(values), _INPUT_VERSION)
     record = persistence.get_reusable_artifact(key)
     if not record or record.key != key or not record.reusable or record.payload.get("binding") != values:
         return None
-    saved = record.payload.get("validated_content")
+    return decode_validated_intake(record.payload)
+
+
+def decode_validated_intake(payload):
+    """Decode compact inputs for both authenticated restore and offline qualification."""
+    from fsffl.forecast.nflverse_weekly_workload import Workload
+
+    saved = payload.get("validated_content")
     if (not isinstance(saved, dict)
-            or record.payload.get("content_fingerprint") != canonical_fingerprint(saved)):
+            or payload.get("content_fingerprint") != canonical_fingerprint(saved)):
         raise ValueError("saved Y2/Y3 package content changed")
     data = saved["capture"]
     if (len(data["players"]) > 2000 or len(saved["identities"]) > 2000
