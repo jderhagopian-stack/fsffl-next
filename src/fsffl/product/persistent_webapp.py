@@ -766,6 +766,7 @@ def _approved_expanded_year_one(context, selection):
                        if getattr(selection, "coverage_later_archive", None) is not None else context)
     accepted, _ = _published_later_components_for_cutover(archive_context)
     if qualified:
+        from .private_beta_shapley_runtime import qualified_year_one_evidence
         from .qualified_y23_value_inputs import checked_year_one
 
         served = _runtime_store.published_context(context.user_id)
@@ -773,7 +774,7 @@ def _approved_expanded_year_one(context, selection):
             context=context, selection=selection, served=served,
             dependencies=_presentation_continuity.annual_publication_hint(served),
             prior=accepted, persistence=_persistence_store,
-            preseason=_year_one_forecasts(_preseason_forecast_loader(state)),
+            preseason=_year_one_forecasts(qualified_year_one_evidence(context)),
         )
         eligible = frozenset(r.player_id for r in ready)
     else:

@@ -2512,7 +2512,8 @@ def test_released_future_forecast_is_identical_when_rematerialized():
     assert len(calls) == 2
 
 
-def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() -> None:
+@pytest.mark.parametrize("pinned_expansion", [False, True])
+def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore(pinned_expansion) -> None:
     from fsffl.forecast.native_y23_distribution import NativeY23Distribution
     from fsffl.product.qualified_y23_authority import VERSION, select_annual_forecast
 
@@ -2533,16 +2534,22 @@ def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() ->
             )
             for r in rows
         }
-        return select_annual_forecast(incumbent, qualified, native_support=native,
-                                      exact_source_identity="exact-fixture")
+        selection = select_annual_forecast(incumbent, qualified, native_support=native,
+                                           exact_source_identity="exact-fixture")
+        return replace(selection, coverage_inputs={"generation": "saved"}) if pinned_expansion else selection
 
     store = _MemoryShapleyArtifactStore()
     def forbidden(**_kwargs):
         raise AssertionError("The canonical build must not call the predecessor provider")
 
     def loader(snapshot):
+        def load_year_one(_):
+            if pinned_expansion and snapshot is not None:
+                pytest.fail("Re-scoring the baseline would request a different Sleeper cutoff")
+            return evidence
+
         return PrivateBetaShapleyContractLoader(
-            year_one_loader=lambda _: evidence,
+            year_one_loader=load_year_one,
             future_forecast_builder=(forbidden if snapshot is not None else _contract_only_fixture_provider),
             persistence_store=store,
             selected_annual_forecast_reader=lambda _: snapshot,
@@ -2550,6 +2557,10 @@ def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() ->
 
     previous = loader(None)
     baseline = previous(context)
+    if pinned_expansion:
+        evidence.simulation_source_state_id = state.state_id
+        evidence.runtime_result.fumbles_lost_supplement_league_state_id = state.state_id
+        context = replace(context, forecast_evidence=evidence)
     snapshot = selected(0.15)
     accepting = loader(snapshot)
     assert accepting.restore_compatible(context) is None
@@ -2561,6 +2572,51 @@ def test_owned_annual_snapshot_reaches_shapley_build_and_exact_cold_restore() ->
     assert loader(snapshot).restore_compatible(context) == got
     assert loader(selected(0.40)).restore_compatible(context) is None
     assert loader(None).restore_compatible(context) == baseline
+
+
+def test_qualified_annual_admission_reads_saved_season_rows_without_reacquisition(monkeypatch):
+    from fsffl.product import persistent_webapp as hosted
+    from fsffl.product import qualified_y23_value_inputs as gate
+
+    state, observation = _fixture()
+    evidence = _authority_evidence(observation)
+    evidence.simulation_source_state_id = state.state_id
+    context = replace(_context(state, observation), forecast_evidence=evidence)
+    selection = SimpleNamespace(contract=SimpleNamespace(player_ids=()), coverage_inputs={"generation": "saved"})
+    monkeypatch.setattr(hosted, "_preseason_forecast_loader", lambda _: pytest.fail("provider week advanced"))
+    monkeypatch.setattr(hosted, "_runtime_store", SimpleNamespace(published_context=lambda _: context))
+    monkeypatch.setattr(hosted, "_presentation_continuity", SimpleNamespace(annual_publication_hint=lambda _: ()))
+    monkeypatch.setattr(hosted, "_published_later_components_for_cutover", lambda _: (None, None))
+    seen = []
+
+    def admission(**kwargs):
+        seen.extend(kwargs["preseason"])
+        return ()
+
+    monkeypatch.setattr(gate, "checked_year_one", admission)
+    assert hosted._approved_expanded_year_one(context, selection) == ()
+    assert tuple(seen) == evidence.league_scored_forecasts
+
+
+@pytest.mark.parametrize("fault", ["missing", "live", "other_state", "other_supplement", "one_source"])
+def test_qualified_year_one_rejects_incompatible_saved_inputs(fault):
+    from fsffl.product.private_beta_shapley_runtime import qualified_year_one_evidence
+
+    state, observation = _fixture()
+    evidence = _authority_evidence(observation)
+    evidence.simulation_source_state_id = state.state_id
+    if fault == "missing":
+        evidence = None
+    elif fault == "live":
+        evidence.evidence_basis = "live_full_season"
+    elif fault == "other_state":
+        evidence.simulation_source_state_id = "another"
+    elif fault == "other_supplement":
+        evidence.runtime_result.fumbles_lost_supplement_league_state_id = "another"
+    else:
+        evidence.successful_source_ids = ("only",)
+    with pytest.raises(ValueError):
+        qualified_year_one_evidence(replace(_context(state, observation), forecast_evidence=evidence))
 
 
 def test_expanded_career_preparation_reads_same_owned_base_and_roster_rows() -> None:
