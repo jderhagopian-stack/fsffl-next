@@ -31,6 +31,7 @@ for(const [name,engine,profile] of [
       await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><body></body>');
       for(const content of assets) await page.addScriptTag({content});
       page.on('pageerror',e=>console.error(e));
+      page.on('console',msg=>{if(msg.type()==='warning')console.warn(msg.text());});
       await page.evaluate(async issue=>{
         document.body.innerHTML='<div id="generic-screen"><div class="panel"></div></div>';
         window.state={route:'reports',context:{league_id:'sample'}};

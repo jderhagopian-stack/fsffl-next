@@ -326,7 +326,12 @@ const weeklyPrintLayoutStyle = `
   .wf-compact .wf .weekly-recap-list .weekly-card{padding:7px 9px}
   .wf-compact .weekly-path-scores article{padding:5px}
   .weekly-print-sheet .wf-compact .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
-  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{margin:0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{display:inline;margin:0 4px 0 0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td strong{display:inline}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid{margin:0;border-spacing:2px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-band{margin-top:3px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-note{margin:3px 0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-desk-note{margin-top:3px;padding-block:4px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td{line-height:1.08}
   .weekly-print-sheet .wf-compact .weekly-offseason .weekly-card{padding:7px 10px}
   .weekly-print-sheet .wf-compact .weekly-offseason .weekly-recap-list{gap:6px;margin-top:6px}

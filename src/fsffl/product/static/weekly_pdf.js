@@ -124,7 +124,8 @@
           section.classList.add('wf-compact');
         const bounds = section.getBoundingClientRect();
         if (special && (bounds.height > 960 || section.scrollWidth > stageWidth))
-          throw new Error('Championship page exceeds its native sheet.');
+          throw new Error('Championship page '+(pages.length+1)+' exceeds its native sheet ('+
+            section.scrollWidth+' × '+bounds.height+').');
         if (Math.abs(bounds.width - stageWidth) > 2 || bounds.height < 1 || bounds.height > 1600)
           throw new Error('A report page could not be fitted cleanly.');
         const canvas = await draw(section, {
