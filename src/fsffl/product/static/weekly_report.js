@@ -357,9 +357,11 @@ const weeklyPrintLayoutStyle = `
   .wf-compact .wf .weekly-recap-list{margin-top:7px}
   .wf-compact .wf .weekly-recap-list .weekly-card{padding:7px 9px}
   .wf-compact .weekly-path-scores article{padding:5px}
-  .weekly-print-sheet .wf-compact .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
+  .weekly-print-sheet .wf-edition .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:6px}
+  .weekly-print-sheet .wf-edition .wf-compact .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{display:inline;margin:0 4px 0 0}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td strong{display:inline}
+  .wf-edition .wf-compact .wf-legend{margin-top:6px;row-gap:2px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid{margin:0;border-spacing:2px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-band{margin-top:3px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-note{margin:3px 0}
@@ -533,7 +535,6 @@ const weeklyPrintLayoutStyle = `
   .wf-legend b{color:#17594d}
   .weekly-print-sheet .wf-edition .weekly-draft-grid td strong{font-size:13px}
   .weekly-print-sheet .wf-edition .weekly-draft-grid th{font-size:12px}
-  .weekly-print-sheet .wf-edition .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:6px}
   .wf-edition .weekly-draft .weekly-desk-note{font-size:14px}
   .wf-compact.wf-front .weekly-cover h2{font-size:68px;margin:16px auto}
   .wf-compact.wf-front .weekly-cover h3{font-size:39px;margin:15px auto;padding-top:12px}
