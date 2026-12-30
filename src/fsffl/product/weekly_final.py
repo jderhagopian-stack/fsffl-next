@@ -1,7 +1,10 @@
 """Read-only championship evidence for The Weekly."""
-from math import isclose
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from math import isclose, isfinite
 
 from fsffl.forecast.models import ForecastHorizon
+from fsffl.state.models import RosterSlot
 from fsffl.team_utility import optimize_team_lineup
 from fsffl.team_utility.scoring import build_bye_aware_weekly_team_scoring_panel
 from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams, require_forward_simulation_evidence
@@ -126,20 +129,158 @@ def final_evidence(state, rules, playoff, teams, game, slates, missing, prep, ev
                 starters=starter_comparison(state, prep, evidence, playoff["week"], ids, panel, publication))
 
 
-def final_offseason(row, state, team, loss, names, picks, known_board, complete, interest):
+@dataclass(frozen=True)
+class _DepthPlayer:
+    name: str
+    position: str
+    slot: str
+    age: float | None
+    active: bool
+    market: float | None
+    projected_slot: str | None
+
+
+def _published_slots(state, view, roster, state_id):
+    """Use only the complete saved ROS optimization for this exact roster."""
+    if not getattr(view, "context", None) or not getattr(view, "optimized_lineup", None):
+        return {}
+    line, context = view.optimized_lineup, view.context
+    if (context.league_state_id != state_id or context.as_of != state.as_of
+            or context.league_id != state.league.league_id or line.team_id != view.team_id
+            or line.as_of != context.forecast_evaluation_as_of or line.as_of < state.as_of
+            or line.horizon != ForecastHorizon.REST_OF_SEASON or line.unfilled_slots
+            or {(r.player_id, r.roster_slot) for r in view.players} != {(r.player_id, r.slot) for r in roster}):
+        return {}
+    playable = {r.player_id for r in roster if r.slot not in (RosterSlot.TAXI, RosterSlot.IR)}
+    slots = {a.player_id: a.slot.value for a in line.assignments}
+    return slots if slots.keys() <= playable and len(slots) == len(line.assignments) else {}
+
+
+def offseason_rosters(state, simulation, values):
+    """Keep every development and reserve slot. A missing forecast never erases a player."""
+    players = {p.player_id: p for p in state.players}
+    statuses = {p.player_id: p for p in state.player_states if p.as_of <= state.as_of}
+    owners = Counter(r.player_id for t in state.team_states for r in t.roster)
+    state_id = state.state_id
+    views = {v.team_id: v for v in getattr(simulation, "team_views", ())}
+    market = {}
+    if values and getattr(values, "league_state_id", None) == state_id:
+        for r in getattr(values, "fsffl_cardinal_values", ()):
+            if (r.asset_kind == "player" and r.authority_status == "authoritative_market_cardinal"
+                    and r.market_context_id == values.market_context_id and r.as_of <= state.as_of
+                    and isfinite(r.score)):
+                market[r.asset_id] = r.score
+    blocked = {p.player_id for p in state.player_week_availability
+               if p.week == state.completed_through_week + 1 and p.status == "unavailable"}
+    result = {}
+    for team in state.team_states:
+        if not team.roster or any(r.player_id not in players or r.player_id not in statuses
+                                  or owners[r.player_id] != 1 for r in team.roster):
+            continue
+        slots = _published_slots(state, views.get(team.team_id), team.roster, state_id)
+        rooms = defaultdict(list)
+        for entry in team.roster:
+            pid = entry.player_id
+            player, status = players[pid], statuses[pid]
+            active = bool(status.status == "active" and not status.nfl_injured_reserve
+                          and pid not in blocked and entry.slot not in (RosterSlot.IR, RosterSlot.TAXI))
+            rooms[player.position.value].append(_DepthPlayer(
+                player.full_name, player.position.value, entry.slot.value, status.age_years,
+                active, market.get(pid), slots.get(pid)))
+        result[team.team_id] = dict(rooms)
+    return result
+
+
+def _market_leader(room):
+    """Only compare complete rooms, on a common exchange scale, never as intrinsic value."""
+    if len(room) < 2 or any(p.market is None for p in room):
+        return None
+    top, second = sorted(room, key=lambda p: -p.market)[:2]
+    return top if top.market > second.market else None
+
+
+def _roster_angle(rooms, rules, picks, exit_game, games):
+    required = {r.slot.value: r.count for r in rules.lineup}
+    qbs, backs, receivers, ends = (rooms.get(pos, []) for pos in ("QB", "RB", "WR", "TE"))
+    firsts, seconds, thirds = (sum(r == rnd for r, _ in picks) for rnd in (1, 2, 3))
+    superflex = required.get("SUPERFLEX")
+    reserve = [p for p in qbs if p.slot == "IR"]
+    bench = [p for p in qbs if p.slot == "BENCH"]
+    prospects = [p for p in qbs if p.slot == "TAXI"]
+    qb_lead = _market_leader(qbs)
+    te_lead = _market_leader(ends)
+    # Reserve status and active depth answer different questions. Do not price
+    # a succession move from the selected starters' ages.
+    if exit_game and reserve and bench:
+        backup = qb_lead if qb_lead in bench else bench[0]
+        held = qb_lead if qb_lead in reserve else reserve[0]
+        if not picks:
+            core = min((p for p in backs if p.active and p.age), key=lambda p: p.age, default=None)
+            if core and core.projected_slot == "RB":
+                held_names = " and ".join(p.name for p in reserve[:2])
+                return (f"{backup.name} is on the bench, with {held_names} on IR. "
+                        f"With no rookie picks, start by testing a larger role for {core.name}, "
+                        "already in the projected backfield.")
+        if seconds:
+            line = f"{held.name} on IR and {backup.name} on the bench bring the QB count to {len(qbs)}. "
+            if te_lead and te_lead.slot == "BENCH" and te_lead.active and required.get("TE"):
+                return (line + f"{te_lead.name} leads the roster’s tight ends in trade value. "
+                        "Would a Round 2 rookie improve on him enough to justify the pick?")
+            return line + "Revisit availability before spending a second on a passer."
+    if (qb_lead and qb_lead.slot in ("IR", "BENCH", "TAXI") and required.get("QB")
+            and any(p.slot in ("QB", "SUPERFLEX") and p.age and qb_lead.age and p.age > qb_lead.age
+                    for p in qbs)):
+        location = {"IR": "on IR", "BENCH": "on the bench", "TAXI": "on the taxi squad"}[qb_lead.slot]
+        return (f"{qb_lead.name} is {location} and leads the team’s QBs in trade value. "
+                "Check his availability before paying for another passer.")
+    if required.get("TE") == 1 and len(ends) == 1 and (seconds or thirds):
+        if superflex and firsts and seconds and qb_lead:
+            spare = [p for p in bench if p.active and p.market is not None]
+            if spare and sum(p.projected_slot in ("QB", "SUPERFLEX") for p in qbs) >= 2:
+                third = max(spare, key=lambda p: p.market)
+                return (f"{third.name} adds QB depth, but {ends[0].name} is the only TE. "
+                        "Look for his backup in Round 2 and keep the firsts for starters.")
+        if required.get("RB") and len(backs) >= 2 * required["RB"] and firsts >= 2:
+            return (f"{ends[0].name} is the lone TE on a roster with {len(backs)} backs. "
+                    "Could a reserve RB bring back TE depth without spending a first?")
+        return (f"{ends[0].name} is the only rostered TE. Compare a rookie backup with the waiver pool.")
+    if superflex and firsts:
+        flex = next((p for group in rooms.values() for p in group
+                     if p.projected_slot == "SUPERFLEX" and p.position != "QB"), None)
+        lead = next((p for p in qbs if p.projected_slot == "QB"), None)
+        if flex and lead:
+            return (f"The rest-of-season projection uses {flex.name} at superflex. "
+                    f"Check QB availability behind {lead.name} before using a first on a passer.")
+        if prospects and len(qbs) == required.get("QB", 0) + superflex + len(prospects):
+            return (f"{prospects[0].name} is on the taxi squad. Check his path to snaps before "
+                    "using a first on another developmental QB.")
+    if required.get("TE") and len(ends) == 2:
+        reserve_end = next((p for p in ends if p.slot == "IR"), None)
+        listed = next((p for p in ends if p.slot == "TE"), None)
+        if reserve_end and listed and thirds and not firsts and not seconds:
+            return (f"{reserve_end.name} is on IR behind {listed.name}. "
+                    "Check his availability before using a third on another TE.")
+        if listed and te_lead and te_lead.slot == "BENCH" and te_lead.projected_slot == "TE" and seconds:
+            return (f"The rest-of-season model starts {te_lead.name} over {listed.name}. "
+                    "Set a high bar for spending a second on a third TE.")
+    if firsts >= 2 and required.get("RB") and required.get("WR"):
+        ir_back = next((p for p in backs if p.slot == "IR"), None)
+        young = [p for p in receivers if p.age and p.age <= 25]
+        if ir_back and young and games and sum(g["result"] == "L" for g in games) > len(games)/2:
+            return (f"{ir_back.name} is on IR and {len(young)} receivers are 25 or younger. "
+                    "Keep the firsts spread across positions while those roles develop.")
+    if firsts and seconds and required.get("RB"):
+        depth = [p for p in backs if p.slot == "BENCH" and p.active]
+        if len(depth) == 1:
+            return (f"{depth[0].name} is the only bench RB listed active. "
+                    "Compare the backs available in Round 2 before paying a first for depth.")
+    return None
+
+
+def final_offseason(row, state, team, loss, names, picks, known_board, complete, rooms):
     """Use the saved roster as a planning snapshot, never as a historical box score."""
     tid = team["id"]
     games = team["history"] if complete else []
-    players = {p.player_id: p for p in state.players}
-    ages = {p.player_id: p.age_years for p in state.player_states}
-    roster = next((r.roster for r in state.team_states if r.team_id == tid), ())
-    active = [(players[r.player_id], int(ages[r.player_id])) for r in roster
-              if r.slot.value not in ("BENCH", "IR", "TAXI") and r.player_id in players
-              and ages.get(r.player_id) and 18 <= ages[r.player_id] <= 60]
-    active.sort(key=lambda pair: (-pair[1], pair[0].full_name))
-    qbs = [(p.full_name, age) for p, age in active if p.position.value == "QB"]
-    firsts = [pick for rnd, pick in picks if rnd == 1]
-    seconds = sum(rnd == 2 for rnd, _ in picks)
     if loss:
         prior = next((g for g in state.winners_bracket if g.winner == tid), None)
         score = loss.left_points if loss.left == tid else loss.right_points
@@ -156,66 +297,15 @@ def final_offseason(row, state, team, loss, names, picks, known_board, complete,
                 row["analysis"] = (f"After the bye, {score:.2f} left a {margin:.2f}-point deficit. "
                                    f"In {higher} of {len(games)} regular-season weeks this team scored "
                                    f"more than the {score+margin:.2f} it faced in the semifinal.")
-    if not known_board or not active:
-        if games:
-            low = min(games, key=lambda g: g["points"])
-            high = max(games, key=lambda g: g["points"])
-            row["question"] = (f"Compare the starters from Week {low['week']} ({low['points']:.1f}) "
-                               f"and Week {high['week']} ({high['points']:.1f}) before committing to a new starter.")
-        return
-    oldest, age = active[0]
-    name = oldest.full_name
-    pos = oldest.position.value
-    young = [p.full_name for p, a in active if a <= 25 and p.position.value == "WR"]
-    backs = [(p.full_name, a) for p, a in active if p.position.value == "RB" and a >= 30]
-    if not picks and len(backs) >= 2 and loss:
-        plan = (f"{backs[0][0]} ({backs[0][1]}) and {backs[1][0]} ({backs[1][1]}) share the backfield. "
-                "With no rookie picks, look for a waiver back with a clear route to carries. "
-                f"That leaves trade flexibility for cover behind {name} at {pos}.")
-    elif not picks:
-        plan = (f"{name} is {age}. Start with a succession plan at {pos}. With no rookie picks, "
-                "compare the best waiver option with the cost of a younger backup before an opening forces a deal.")
-        if age < 30:
-            plan = f"Check the waiver pool for cover behind {name} at {pos}. There are no incoming rookie picks to fill a vacancy."
-        elif loss and len(active) > 1 and active[1][1] >= 30:
-            plan += f" The next decision is cover for {active[1][0].full_name}, now {active[1][1]}."
-    elif not firsts and seconds and len(qbs) >= 2 and qbs[1][1] >= 30:
-        plan = (f"{qbs[0][0]} ({qbs[0][1]}) and {qbs[1][0]} ({qbs[1][1]}) fill the two QB roles. "
-                "Price a younger passer against the cost of moving up from Round 2.")
-        if loss and seconds > 1:
-            plan += " Keep the other second available for a player who can start right away."
-    elif not firsts and not seconds:
-        plan = (f"{name} is {age}. Scout developmental {pos} options now so a third-round flyer "
-                "has time to earn a role.")
-    elif len(firsts) >= 3 and young:
-        plan = (f"{young[0]} is one of {len(young)} receivers aged 25 or younger in the lineup. "
-                "Use the early haul to build around that group before adding another wideout.")
-    elif len(firsts) > 1 and len(qbs) >= 2 and seconds and age >= 30 and pos == "QB":
-        plan = (f"With {qbs[0][0]} and {qbs[1][0]} in the QB slots, "
-                "shop a second for flex depth before committing a first to another passer.")
-    elif len(firsts) > 1 and all(p["slot"] is not None for p in firsts) and games:
-        recent = [g["points"] for g in games[-4:]]
-        plan = (f"The closing stretch ranged from {min(recent):.1f} to {max(recent):.1f}. "
-                f"Price a steady {pos} alongside {name} with the later first.")
-    elif len(firsts) == 2 and age >= 30 and pos == "RB":
-        plan = (f"{name} is {age}. Compare the cost of moving up for a lead back with drafting two "
-                "runners who have different paths to carries.")
-    elif len(firsts) > 1:
-        plan = (f"{name} is {age}. With multiple firsts, weigh a move up for a long-term {pos} against taking two shots at the position."
-                if age >= 30 else f"Compare rookie {pos} options with {name} before bundling firsts for one starter.")
-    elif not firsts:
-        plan = f"Line up a potential successor to {name} ({age}) at {pos} before deciding whether to move up from Round 2."
-    elif len(picks) == 1:
-        plan = f"Before trading down, flag the last rookie who could eventually replace {name} ({age}) at {pos}."
-    elif len(young) >= 2 and len(picks) >= 5:
-        plan = (f"Build around {young[0]} and {young[1]} at WR. Test the market for a starting {pos} "
-                "with later picks before spending the first.")
-    elif games and max(g["points"] for g in games[-4:]) - min(g["points"] for g in games[-4:]) > 60:
-        run = [g["points"] for g in games[-4:]]
-        plan = (f"The last four ranged from {min(run):.1f} to {max(run):.1f}. "
-                f"Check the cost of a reliable {pos} behind {name} before chasing another big week.")
-    elif age >= 30:
-        plan = f"At {age}, {name} needs a succession plan. Compare a rookie {pos} with a short-term backup and save the first for upside."
+    angle = _roster_angle(rooms, state.league.rules, picks, loss, games) if rooms and known_board else None
+    if angle:
+        row["question"] = angle
+    elif games:
+        low = min(games, key=lambda g: g["points"])
+        high = max(games, key=lambda g: g["points"])
+        row["question"] = (f"Compare Week {low['week']} ({low['points']:.1f}) with Week {high['week']} "
+                           f"({high['points']:.1f}) before committing to a new starter.")
     else:
-        plan = f"Test whether a later pick buys competition for {name} at {pos}. Keep the first free for the best rookie available."
-    row["question"] = plan
+        row["question"] = ("Check the roster and player availability before committing draft capital."
+                           if known_board and picks else
+                           "Full season results are incomplete. Recheck depth before making a roster move.")

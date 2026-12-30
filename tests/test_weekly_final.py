@@ -185,3 +185,48 @@ def test_saved_bench_move_requires_a_complete_weekly_projection():
     assert result["decisions"] == {finalist: {"incoming": [player.full_name], "outgoing": ["Reserve"]}}
     panel.pop(finalist)
     assert starter_comparison(state, prep, evidence, 17, ids, panel, None) is None
+
+
+@pytest.mark.parametrize("slot", ["BENCH", "IR", "TAXI"])
+def test_offseason_does_not_mistake_an_older_fill_in_for_a_qb_vacancy(slot):
+    from datetime import timedelta
+    from fsffl.product.weekly_final import final_offseason, offseason_rosters
+    from fsffl.state.models import RosterEntry, RosterSlot
+
+    state, _, _ = championship_fixture(saved_state(16, rounds()))
+    team = state.team_states[0]
+    qb = next(r for r in team.roster if r.slot == RosterSlot.QB)
+    old = next(p for p in state.players if p.player_id == qb.player_id)
+    status = next(p for p in state.player_states if p.player_id == qb.player_id)
+    star = old.model_copy(update={"player_id": "star", "full_name": "Younger Star"})
+    extra = RosterEntry(player_id="star", slot=RosterSlot(slot))
+    roster = team.model_copy(update={"roster": (*team.roster, extra)})
+    others = tuple(p for p in state.player_states if p.player_id != qb.player_id)
+    state = state.model_copy(update={
+        "team_states": (roster, *state.team_states[1:]),
+        "players": (*state.players, star),
+        "player_states": (*others, status.model_copy(update={"age_years": 37}),
+                          status.model_copy(update={"player_id": "star", "age_years": 24,
+                                                    "nfl_injured_reserve": slot == "IR"})),
+    })
+    prices = [SimpleNamespace(asset_id=p.player_id, asset_kind="player", market_context_id="dynasty",
+                              score=8000 if p == star else 500, as_of=state.as_of,
+                              authority_status="authoritative_market_cardinal")
+              for p in state.players if p.position.value == "QB"]
+    values = SimpleNamespace(league_state_id=state.state_id, market_context_id="dynasty",
+                             fsffl_cardinal_values=prices)
+    def report():
+        rooms = offseason_rosters(state, None, values)[team.team_id]
+        assert sum(map(len, rooms.values())) == len(roster.roster)
+        row = {}
+        final_offseason(row, state, {"id": team.team_id}, None, {}, [(2, {})], True, False, rooms)
+        return row["question"]
+
+    assert "Younger Star" in report()
+    assert {"BENCH": "bench", "IR": "on IR", "TAXI": "taxi squad"}[slot] in report()
+    assert "succession" not in report()
+    values.league_state_id = "different"
+    assert "trade value" not in report()
+    values.league_state_id = state.state_id
+    prices[-1].as_of = state.as_of + timedelta(days=1)
+    assert "trade value" not in report()

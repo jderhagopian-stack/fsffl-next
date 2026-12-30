@@ -20,7 +20,7 @@ from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins
 from .trade_edition_boxes import verified_lineups
 from .weekly_edition_evidence import final_week_evidence, final_week_routes
-from .weekly_final import final_evidence, final_offseason
+from .weekly_final import final_evidence, final_offseason, offseason_rosters
 from .weekly_offseason import semifinal_story
 from .weekly_story_expansion import late_race_story, player_recap_pitches, playoff_race_field
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -420,6 +420,7 @@ def build_weekly_report(
     lineup_loader=None,
     receipt_loader=None,
     forecast_evidence=None,
+    value_evidence=None,
 ) -> dict:
     aliases = franchise_names or {}
     # Resolve one set of labels before any story is built. Sleeper State's display name
@@ -550,6 +551,7 @@ def build_weekly_report(
                 for game in previews:
                     game["last_meeting"] = _last_meeting(game, slates)
         if final:
+            depth = offseason_rosters(state, simulation if exact else None, value_evidence)
             cutoff_at = getattr(context, "forecast_evaluation_as_of", None)
             if cutoff_at and getattr(forecast_evidence, "simulation_evaluation_as_of", None) != cutoff_at:
                 forecast_evidence = None
@@ -604,7 +606,7 @@ def build_weekly_report(
                 if known_board:
                     row["picks"] = _picks_in_hand(picks)
                 if final:
-                    final_offseason(row, state, team, loss, names, picks, known_board, not missing, interest)
+                    final_offseason(row, state, team, loss, names, picks, known_board, not missing, depth.get(team_id))
                 offseason.append(row)
                 continue
             if interest:
