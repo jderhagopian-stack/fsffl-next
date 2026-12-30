@@ -147,3 +147,41 @@ def test_half_win_qualifies_the_bye_but_an_unresolved_standings_tie_does_not():
     assert confirmed_seeds(teams, rules, playoff)[1] == 2
     teams[2].update(record=[9, 4, 1], history=[dict(points=100)])
     assert not confirmed_seeds(teams, rules, playoff)
+
+
+def test_saved_bench_move_requires_a_complete_weekly_projection():
+    from fsffl.state.models import RosterSlot
+
+    state, evidence, _ = championship_fixture(saved_state(16, rounds()))
+    finalist = state.winners_bracket[-1].left
+    team = next(t for t in state.team_states if t.team_id == finalist)
+    current = next(r for r in team.roster if r.slot == RosterSlot.WR)
+    replacement = current.model_copy(update={"player_id": "reserve"})
+    player = next(p for p in state.players if p.player_id == current.player_id)
+    ps = next(p for p in state.player_states if p.player_id == current.player_id)
+    roster = tuple(r if r != current else r.model_copy(update={"slot": RosterSlot.BENCH})
+                   for r in team.roster) + (replacement,)
+    state = state.model_copy(update={
+        "players": (*state.players, player.model_copy(update={"player_id": "reserve", "full_name": "Reserve"})),
+        "player_states": (*state.player_states, ps.model_copy(update={"player_id": "reserve"})),
+        "team_states": tuple(t if t != team else t.model_copy(update={"roster": roster}) for t in state.team_states),
+    })
+    rows = evidence.simulation_forward_forecasts
+    original = next(f for f in rows if f.player_id == current.player_id)
+    rows = (*rows, original.model_copy(update={"player_id": "reserve",
+                                              "distribution": original.distribution.model_copy(update={"mean": 1})}))
+    evidence.simulation_forward_forecasts = rows
+    evidence.simulation_source_state_id = state.state_id
+    from fsffl.product.simulation_runtime import simulation_forecast_dependency_fingerprint
+    from fsffl.product.weekly_final import starter_comparison
+    from fsffl.team_utility.scoring import build_bye_aware_weekly_team_scoring_panel
+
+    ids = (finalist, state.winners_bracket[-1].right)
+    prep = SimpleNamespace(forecast_fingerprint=simulation_forecast_dependency_fingerprint(
+        rows, forecast_model_version=evidence.model_version))
+    panel = {r.team_id: r for r in build_bye_aware_weekly_team_scoring_panel(
+        state, rows, team_ids=ids, weeks=(17,), as_of=state.as_of, horizon=original.horizon)}
+    result = starter_comparison(state, prep, evidence, 17, ids, panel, None)
+    assert result["decisions"] == {finalist: {"incoming": [player.full_name], "outgoing": ["Reserve"]}}
+    panel.pop(finalist)
+    assert starter_comparison(state, prep, evidence, 17, ids, panel, None) is None

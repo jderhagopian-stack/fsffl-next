@@ -79,6 +79,36 @@ for(const [name,engine,profile] of [
 
       },issue);
       if(final && width===320){
+        const stories=await page.evaluate(issue=>{
+          const copy=structuredClone(issue), game=copy.matchups[0];
+          const field=[game.a,game.b].map(id=>copy.teams.find(t=>t.id===id));
+          const root=document.createElement('div');
+          const cover=()=>{
+            root.innerHTML=weeklyReportMarkup(copy);
+            return root.querySelector('.weekly-cover h3').textContent;
+          };
+          copy.playoff.final.meetings=[{week:1,scores:[110,100]},{week:5,scores:[120,100]}];
+          field[0].points_per_game=110;
+          field[1].points_per_game=100;
+          const sweep=cover();
+          copy.playoff.final.meetings[1].scores.reverse();
+          const split=cover();
+          copy.playoff.final.meetings=[];
+          const fresh=cover();
+          const finalists=field.map(t=>t.name);
+          const board={season:2028,rows:finalists.map(origin=>({
+            origin,status:'projected',slot:null,owners:['Owner','Owner','Owner']
+          }))};
+          const draft=()=>weeklyDraftBoard(board,reportEsc,'',finalists);
+          const same=draft();
+          board.rows[0].owners[0]=null;
+          const unknown=draft();
+          board.rows[0].owners[0]='Other';
+          return {sweep,split,fresh,same,unknown,different:draft()};
+        },issue);
+        assert.equal(new Set([stories.sweep,stories.split,stories.fresh]).size,3);
+        assert.match(stories.same,/owns both finalists/);
+        assert.doesNotMatch(stories.unknown+stories.different,/owns both finalists/);
         const variants=await page.evaluate(issue=>{
           const copy=JSON.parse(JSON.stringify(issue));
           copy.playoff.final.starters=null;
@@ -104,6 +134,7 @@ for(const [name,engine,profile] of [
         assert.deepEqual(sections,['Championship edition','The week that was','The final','Finalist profile',
           'Finalist profile','The draft board','Next on the clock','Offseason notebook']);
         assert.equal(await page.locator('.wf-bar').count(),Object.keys(issue.playoff.final.starters?.slots||{}).length);
+        assert.equal(await page.locator('.wf-players').count(),Object.keys(issue.playoff.final.starters?.slots||{}).length);
         assert.equal(await page.locator('.weekly-exits .weekly-card').count(),2);
         assert.equal(await page.locator('.weekly-briefs .weekly-card').count(),8);
         assert.deepEqual(issue.offseason.map(r=>r.team_id).sort(),[...issue.playoff.eliminated].sort());
