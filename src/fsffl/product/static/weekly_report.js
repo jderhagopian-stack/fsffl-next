@@ -1,4 +1,51 @@
 const weeklyReportStyle = `
+.wf,.wf-edition .weekly-cover{overflow-wrap:anywhere}
+.wf-edition .weekly-cover{text-align:center;padding:30px 5%}
+.wf-edition .weekly-cover h2{margin:26px auto}
+.wf-edition .weekly-cover h3{margin:24px auto 14px;max-width:100%;color:#ffcf7a;text-wrap:balance}
+.wf-deck{font:1.22em/1.38 Georgia,serif}
+.wf-edition .weekly-cover .weekly-date{text-align:center;margin-top:24px}
+.wf-duel,.wf-stats,.wf-road,.wf-pair,.wf-line,.wf-bar{display:grid;gap:12px;align-items:start}
+.wf-duel{grid-template-columns:1fr 18% 1fr;align-items:center;gap:4px;font-size:.92em}
+.wf-duel img,.wf-profile img{width:100%;height:auto}
+.wf-duel strong{display:block;text-wrap:balance;font:700 1.5em/1.1 Georgia,serif;margin:10px auto 5px}
+.wf-badge{display:inline-flex;width:3em;height:3em;border-radius:50%;align-items:center;justify-content:center;color:#fff;border:3px solid #f4ce83;font:700 1.7em Georgia,serif}
+.wf-pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.wf h4{font:700 1.45em/1.14 Georgia,serif;margin-bottom:6px}
+.wf>.weekly-kicker:not(:first-child){margin:20px 0 10px}
+.wf .weekly-kicker,.wf-index .weekly-kicker{color:#8d4219}
+.wf-index .wf-pair{margin-top:10px;line-height:1.9;font-weight:650}
+.wf-box,.wf-banner,.wf-odds>div{padding:14px;background:#fffdf6}
+.wf-odds>div,.wf-banner{border-top:5px solid}
+.wf-odds strong{display:block;font:700 2.6em Georgia,serif}
+.wf-names,.wf-total{margin:12px 0}
+.wf-names b:last-child,.wf-bar>b:last-child{text-align:right}
+.wf-bar{grid-template-columns:3em 1fr 3.6em 1fr 3em;gap:5px;align-items:center;min-height:35px;font-variant-numeric:tabular-nums}
+.wf-bar strong{text-align:center}
+.wf-bar span{background:#e0e5db}
+.wf-bar i{display:block;height:12px;background:#146351;margin-left:auto}
+.wf-bar span:last-of-type i{background:#934119;margin-left:0}
+.wf-total{display:flex;align-items:center;justify-content:space-between;background:var(--green);color:white;padding:10px}
+.wf-total b{font:700 1.55em Georgia,serif;color:#ffcf7a}
+.wf-box{border-left:4px solid #cf9031;margin-top:16px;font-size:1.08em}
+.wf-box .weekly-kicker{margin-bottom:5px}
+.wf-banner .wf-badge{float:right;margin:0 0 5px 8px}
+.wf-banner{display:flow-root}
+.wf-stats,.wf-road{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));margin:15px 0;gap:5px}
+.wf-stats>div{font:700 1.78em Georgia,serif}
+.wf-road>div{background:#e1eadf;padding:10px;align-self:stretch}
+.wf-road b{display:block;margin:5px 0}
+.wf-line{grid-template-columns:27% 1fr;padding:12px 0;border-top:1px solid var(--rule)}
+.wf.weekly-game-recap h3:not(:first-of-type){margin-top:20px;font-size:2em}
+@media(max-width:540px){
+  .wf .wf-pair,.wf-line{grid-template-columns:1fr}
+  .wf-duel strong{font-size:1.1em}
+  .wf .wf-names{grid-template-columns:1fr 1fr}
+  .wf-bar{font-size:.87em;gap:2px}
+  .wf-odds strong{display:inline;margin-right:5px;font-size:1.7em}
+}
+
+
 .weekly-posture{display:inline-block;border:1px solid #a7baaa;border-radius:3px;padding:1px 5px;color:#2b594b;font-weight:700;white-space:nowrap}
 .weekly-posture[data-out="true"]{border-color:#d7bcab;color:#7e3b26}
 .weekly-edition .weekly-cover .weekly-cover-deck{margin:7px 0 10px;max-width:42ch;font-size:.91em;line-height:1.35;color:#e4eee6}
@@ -219,6 +266,38 @@ const weeklyScreenOnlyStyle = `
 .weekly-edition .weekly-matchup-note{font-weight:720;margin-top:6px}
 .weekly-edition .weekly-matchup-detail{margin-top:4px}
 .weekly-edition .weekly-chart-source{margin-top:9px;color:var(--dim);font-size:.74em}
+.wf-edition .weekly-cover,.wf-edition .wf-index,.wf-edition .wf-front{background:#0b322d;color:#fff9eb}
+.wf-field{display:none}
+.wf-edition .weekly-cover h2{font-family:Georgia,serif;letter-spacing:-.045em;color:#fffaec}
+.wf-edition .weekly-cover h3{font-family:Georgia,serif;font-weight:bold;text-transform:uppercase;letter-spacing:-.025em;color:#f6c679}
+.wf-edition .weekly-cover h3 em{font-style:normal;color:#fffaec}
+.wf-edition .wf-index{text-align:center;border:0}
+.wf-edition .wf-index .weekly-kicker,.wf-edition .wf-banner .weekly-kicker,.wf-odds div .weekly-kicker{color:#ffd58a}
+.wf-edition .wf-badge{outline:1px solid #c99550;outline-offset:4px;border-width:2px}
+.wf-duel strong{margin-top:17px}
+.wf-odds>div,.wf-banner{color:#fffaf0;border:0}
+.wf-odds>div:first-child,.wf-report:first-child{--accent:#105648}
+.wf-odds>div:last-child,.wf-report:last-child{--accent:#903e20}
+.wf-odds>div{background:var(--accent)}
+.wf-odds strong{color:#ffda90;font-family:Georgia,serif}
+.wf-banner h4{font:italic bold 1.65em/1.1 Georgia,serif;color:#ffda90;margin:4px 0 9px}
+.wf-banner p:last-child{font:1.12em/1.25 Georgia,serif}
+.wf-banner .wf-badge{margin:10px 8px 10px 17px}
+.wf-bar{margin-top:4px;min-height:24px}
+.wf-players{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:5px;border-bottom:1px solid var(--rule);color:#35544c;font-size:.9em}
+.wf-players span{display:inline-block;max-width:100%}
+.wf-players div:last-child{text-align:right}
+.wf-report,.wf-award{padding:16px;background:#fffdf7;border-top:4px solid var(--accent)}
+.wf-report h4{display:flex;justify-content:space-between;gap:7px;margin:7px 0;font-weight:500}
+.wf-report h4:first-of-type{font-weight:800;color:var(--accent)}
+.wf-report h4 b{font-variant-numeric:tabular-nums}
+.wf-report>p:last-child{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}
+.wf-award{background:#143430;color:#fffaf0;border-color:#e3b35d}
+.wf-award .weekly-kicker{color:#ffce76}
+.wf-award h4{margin:8px 0;font-family:Georgia,serif}
+.wf-edition .weekly-briefs .weekly-draft-hand span{display:inline-block;margin:1px 3px 1px 0;padding:1px 4px;background:#fffdf7;color:#174e44;font-weight:700}
+.wf-legend{display:none}
+
 .weekly-running-head,.weekly-running-foot{display:none}
 @media screen and (max-width:680px){
   .weekly-grid,.weekly-order{grid-template-columns:1fr}.weekly-order{grid-auto-flow:row;grid-template-rows:none}.weekly-profile{grid-template-columns:minmax(0,1fr)}.weekly-trend{max-width:300px}
@@ -236,6 +315,61 @@ const weeklyScreenOnlyStyle = `
 @media screen and (max-width:680px){.weekly-trend-side{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:7px}.weekly-trend-side>strong{grid-column:2}.weekly-trend-side>small{grid-column:2}.weekly-trend-side>.weekly-trend{grid-column:1;grid-row:1/span 2}}
 `;
 const weeklyPrintLayoutStyle = `
+  .wf-edition .weekly-cover{padding:44px 34px 32px}
+  .wf-edition .weekly-cover h2{font-size:80px;margin:34px auto}
+  .wf-edition .weekly-cover h3{font-size:45px;padding-top:25px}
+  .wf-duel{font-size:14px}
+  .wf-duel .wf-badge{font-size:27px}
+  .wf-edition .wf-deck{font-size:20px}
+  .wf-index,.wf-match,.wf-profile{font-size:14px;line-height:1.34}
+  .wf-profile .wf-line{padding:10px 0}
+  .wf-profile .wf-stats,.wf-profile .wf-road{margin:12px 0}
+  .wf-match .wf-bar{min-height:32px}
+  .wf-index{padding-top:24px}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card{padding:10px 12px;font-size:12.8px;line-height:1.3}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card h4{font-size:17px}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card .weekly-kicker{font-size:10px;margin:3px 0 5px}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-draft-hand{padding:4px 7px}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-draft-hand div{line-height:1.22}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card>p:last-of-type{margin-bottom:6px}
+  .wf .weekly-hardware .weekly-card{padding:10px;min-height:0}
+  .wf .weekly-hardware .weekly-card h4{font-size:17px}
+  .wf .weekly-hardware .weekly-card>.weekly-chart-source{display:none}
+  .wf .weekly-hardware .weekly-run .weekly-chart-source{font-size:10px;padding-top:4px;margin-top:4px}
+  .wf .weekly-bars b,.wf .weekly-bars small{white-space:nowrap}
+  .wf .weekly-run .weekly-bars{margin-left:4ch;height:78px}
+  .weekly-print-sheet .wf-edition .weekly-draft{font-size:9.2pt}
+  .weekly-print-sheet .wf-edition .weekly-draft-grid th{font-size:.82em}
+  .weekly-print-sheet .wf-edition .weekly-draft-grid td strong{font-size:.88em}
+  .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card{display:flex;justify-content:space-between}
+  .wf-edition .weekly-briefs .weekly-draft-hand{margin-top:auto}
+  .wf .weekly-hardware .weekly-card-head{gap:4px}
+  .wf .weekly-final{font-size:14px}
+  .wf-compact .weekly-section{padding-block:7px 10px}
+  .wf-compact .weekly-cover{padding-block:22px}
+  .wf-compact .weekly-cover :is(h2,h3){margin-block:14px}
+  .wf-compact .wf>.weekly-kicker:not(:first-child){margin:10px 0 5px}
+  .wf-compact .wf-line,.wf-compact .wf-box,.wf-compact .wf-banner{padding-block:7px}
+  .wf-compact .wf-road,.wf-compact .wf-stats,.wf-compact .wf-box{margin-block:8px}
+  .wf-compact .wf-bar{min-height:26px}
+  .wf-compact .wf .weekly-run .weekly-bars{height:58px;margin-block:10px 18px}
+  .wf-compact .wf .weekly-recap-list{margin-top:7px}
+  .wf-compact .wf .weekly-recap-list .weekly-card{padding:7px 9px}
+  .wf-compact .weekly-path-scores article{padding:5px}
+  .weekly-print-sheet .wf-edition .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:6px}
+  .weekly-print-sheet .wf-edition .wf-tight-grid .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{display:inline;margin:0 4px 0 0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td strong{display:inline}
+  .wf-edition .wf-tight-grid .wf-legend{margin-top:6px;row-gap:2px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid{margin:0;border-spacing:2px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-band{margin-top:3px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-note{margin:3px 0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-desk-note{margin-top:3px;padding-block:4px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td{line-height:1.08}
+  .weekly-print-sheet .wf-compact .weekly-offseason .weekly-card{padding:7px 10px}
+  .weekly-print-sheet .wf-compact .weekly-offseason .weekly-recap-list{gap:6px;margin-top:6px}
+
+
   @page weekly-edition{size:480pt 720pt;margin:0}
   html:has(body.weekly-print-active),body.weekly-print-active{background:#f6f2e8!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
   body.weekly-print-active > :not(.weekly-print-sheet){display:none!important}
@@ -363,6 +497,52 @@ const weeklyPrintLayoutStyle = `
   .weekly-long-shot p{font-size:9.5pt;line-height:1.34}
   .weekly-long-shot .weekly-kicker{font-size:8.3pt}
   .weekly-long-shot .weekly-shot-accent strong{font-size:27pt}
+  .weekly-print-sheet .wf-edition .wf-front{position:relative;isolation:isolate;background:#0b322d;color:#fff9e9}
+  .wf-front .wf-field{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:.62}
+  .wf-front .weekly-cover,.wf-front .wf-index,.wf-front .weekly-running-foot{position:relative;background:transparent}
+  .wf-front .weekly-running-foot{margin:0 62px 30px;color:#edce98;border-color:#907645}
+  .wf-front .weekly-cover{padding:51px 47px 10px}
+  .wf-front .wf-duel{align-items:start}
+  .wf-front .wf-duel strong{min-height:2.2em;display:flex;justify-content:center;align-items:center}
+  .wf-front .weekly-cover h2{font-size:84px;line-height:.87;margin:23px auto 31px}
+  .wf-front .weekly-cover h3{font-size:49px;line-height:.99;margin:26px auto 14px;padding-top:22px}
+  .wf-front .wf-index{margin:12px 48px 0;padding:14px 0;border-top:1px solid #a98d59}
+  .wf-front .wf-deck{font-size:19px;line-height:1.26}
+  .wf-front .weekly-cover .weekly-date{margin-top:16px}
+  .wf-front .wf-index .wf-pair{font-size:13px;margin-top:6px}
+  .wf-edition .wf-feature{padding-top:0}
+  .wf-feature .wf-profile{padding-top:0}
+  .wf-feature .wf-banner{margin:0 -26pt 13px;padding:28px 26pt 22px}
+  .wf-feature .wf-banner h3{margin:6px 0 3px;font-size:33px}
+  .wf-compact.wf-feature .wf-line{padding-block:10px}
+  .wf-feature .wf-banner h4{font:italic bold 25px/1.1 Georgia,serif}
+  .wf-feature .wf-banner .wf-badge{font-size:25px}
+  .wf-edition .wf-match .wf-bar{min-height:20px}
+  .wf-match .wf-bar i{height:9px}
+  .wf-match .wf-odds strong{display:inline;margin-right:6px;font-size:37px}
+  .wf-match .wf-odds>div{padding:12px 15px 9px}
+  .wf-match .wf-names{margin:5px 0}
+  .wf-match .wf-box,.wf-profile .wf-box{padding:11px 13px;margin-top:9px}
+  .wf-match .wf-total{margin:7px 0;padding:6px 12px}
+  .wf-match .wf-players{font-size:12px;line-height:1.24}
+  .wf-match>.weekly-kicker:not(:first-child){margin:12px 0 5px}
+  .wf-edition .weekly-entrant>span,.wf-edition .wf-road b{text-wrap:balance}
+  .wf-edition .wf.weekly-game-recap{font-size:14.5px;line-height:1.36}
+  .wf.weekly-game-recap .weekly-path-scores article{font-size:12px}
+  .wf-edition .wf-award h4{font-size:19px}
+  .wf-edition .wf-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 10px;font-size:11px;margin-top:12px}
+  .wf-legend b{color:#17594d}
+  .weekly-print-sheet .wf-edition .weekly-draft-grid td strong{font-size:13px}
+  .weekly-print-sheet .wf-edition .weekly-draft-grid th{font-size:12px}
+  .wf-edition .weekly-draft .weekly-desk-note{font-size:14px}
+  .wf-compact.wf-front .weekly-cover h2{font-size:68px;margin:16px auto}
+  .wf-compact.wf-front .weekly-cover h3{font-size:39px;margin:15px auto;padding-top:12px}
+  .wf-compact.wf-front .wf-deck{font-size:17px}
+  .wf-compact.wf-feature .wf-banner{padding-block:14px}
+  .wf-compact.wf-feature .wf-banner h3{font-size:29px}
+  .wf-compact .wf-report,.wf-compact .wf-award{padding:9px;font-size:14px}
+  .wf-compact .wf-match .wf-players{padding-bottom:2px}
+  .wf-compact .wf-match .wf-bar{margin-top:0}
 `;
 const weeklyDisplayStyle = weeklyReportStyle + weeklyScreenOnlyStyle + "\n@media print{"+weeklyPrintLayoutStyle+"}";
 
@@ -986,7 +1166,7 @@ function weeklyRaceField(field, teams, h, weeksLeft) {
     <p class="weekly-race-note">The clinch and win-out paths shown work without a points tiebreaker. Other routes can depend on points or more help.</p></div>`;
 }
 
-function weeklyDraftBoard(board, h, draftStory) {
+function weeklyDraftBoard(board, h, draftStory, finalists) {
   if (!Array.isArray(board?.rows) || !board.rows.length) return '';
   const locked = row => ['settled','official'].includes(row.status) && Number.isInteger(row.slot) && row.slot>0;
   const lockedRows = board.rows.filter(locked).sort((a,b)=>a.slot-b.slot);
@@ -994,16 +1174,30 @@ function weeklyDraftBoard(board, h, draftStory) {
   const known = board.rows.reduce((n,row)=>n+row.owners.filter(Boolean).length,0);
   const num = (row,round) => `${round}.${String(row.slot).padStart(2,'0')}`;
   const status = row => row.status==='conflict'?'Board conflict':row.status==='provisional'?'Awaiting confirmation':'';
-  const table = (rows,isLocked) => `<table class="weekly-draft-grid" aria-label="${isLocked?'Locked picks by round':'Picks with open order by original team'}" data-locked="${isLocked}">
-    <thead><tr><th scope="col" aria-label="Round">Rd</th>${rows.map(row=>`<th scope="col">${h(row.origin)}${status(row)?`<small class="weekly-draft-disputed">${h(status(row))}</small>`:''}</th>`).join('')}</tr></thead>
+  const codes=new Map();
+  if(finalists){
+    for(const row of board.rows){
+      const parts=row.origin.toUpperCase().replace(/^THE /,'').match(/[A-Z0-9]+/g)||[];
+      const base=parts.length>1?parts[0][0]+parts.at(-1).slice(0,4):parts[0]?.slice(0,6)||'T';
+      let code=base, i=1;
+      while([...codes.values()].includes(code))code=base.slice(0,3)+ ++i;
+      codes.set(row.origin,code);
+    }
+    if(openRows.length===2&&openRows.every(r=>finalists.includes(r.origin)&&r.status!=='conflict')&&
+       lockedRows.every((r,i)=>r.slot===i+1)&&openRows[0].owners[0]&&openRows[0].owners[0]===openRows[1].owners[0])
+      draftStory=openRows[0].owners[0]+' owns both finalists’ firsts. The order is open, but the same franchise will close Round 1 with back-to-back selections.';
+  }
+  const legend=codes.size?`<div class="wf-legend">${[...codes].map(([name,key])=>`<div><b>${h(key)}</b>　${h(name)}</div>`).join('')}</div>`:'';
+  const table = (rows,isLocked,wide) => `<table class="weekly-draft-grid" aria-label="${isLocked?'Locked picks by round':'Picks with open order by original team'}" data-locked="${isLocked}">
+    <thead><tr><th scope="col" aria-label="Round">Rd</th>${rows.map(row=>`<th scope="col">${h(wide&&codes.get(row.origin)||row.origin)}${status(row)?`<small class="weekly-draft-disputed">${h(status(row))}</small>`:''}</th>`).join('')}</tr></thead>
     <tbody>${[1,2,3].map(round=>`<tr><th scope="row">Rd ${round}</th>${rows.map(row=>{
       const owner=row.owners?.[round-1], traded=Boolean(owner&&owner!==row.origin);
-      return `<td data-traded="${traded}"${traded?' title="Traded pick"':''}>${isLocked?`<small data-pick-slot title="${row.status==='official'?'Official Sleeper slot':'Locked by league rule'}">${num(row,round)}</small>`:''}<strong>${h(owner||'—')}</strong></td>`;
+      return `<td data-traded="${traded}"${traded?' title="Traded pick"':''}>${isLocked?`<small data-pick-slot title="${row.status==='official'?'Official Sleeper slot':'Locked by league rule'}">${num(row,round)}</small>`:''}<strong>${h(wide&&codes.get(owner)||owner||'—')}</strong></td>`;
     }).join('')}</tr>`).join('')}</tbody></table>`;
   const split = (rows,limit,isLocked) => {
     const n = Math.ceil(rows.length/Math.ceil(rows.length/limit));
     const out=[];
-    for(let i=0;i<rows.length;i+=n)out.push(table(rows.slice(i,i+n),isLocked));
+    for(let i=0;i<rows.length;i+=n)out.push(table(rows.slice(i,i+n),isLocked,limit>3));
     return out.join('');
   };
   const band = (rows,isLocked) => rows.length?`<div class="weekly-draft-band"><h4>${isLocked?'Locked in':'Order open'}</h4><span>${rows.length*3} picks</span></div>
@@ -1022,7 +1216,7 @@ function weeklyDraftBoard(board, h, draftStory) {
   return `<section class="weekly-section weekly-draft${expanded?' expanded-board':''}" data-weekly-section="The draft board"><p class="weekly-kicker">${h(board.season)} Rookie draft</p><h3>The Draft Board</h3>
     <p class="weekly-note">${known} of ${board.rows.length*3} current holders verified.${ruleLabel}</p>
     ${band(lockedRows,true)}${story?`<p class="weekly-desk-note"><strong>Board watch.</strong> ${story}</p>`:''}
-    ${band(openRows,false)}${draftStory?`<p class="weekly-desk-note"><strong>Still in play.</strong> ${h(draftStory)}</p>`:''}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. Columns show original teams. Each cell names the current holder.</p></section>`;
+    ${band(openRows,false)}${draftStory?`<p class="weekly-desk-note"><strong>Still in play.</strong> ${h(draftStory)}</p>`:''}<p class="weekly-draft-legend"><i aria-hidden="true"></i> Green tiles mark traded picks. Columns show original teams. Each cell names the current holder.</p>${legend}</section>`;
 }
 
 // A saved title simulation can be available without single-game scoring distributions.
@@ -1101,6 +1295,13 @@ function weeklyPlayoffRecaps(issue, teams) {
       title = high?'Top score of the round':'Through to the next round';
       take = `${winner.name} knocked ${loser.name} out of the title race by ${points(margin)} points to reach ${prize}.`;
     }
+    if(semi && issue.playoff.final && complete && !close && lost<=otherWinner) {
+      const low=Math.min(...winner.history.map(g=>g.points));
+      const prior=winner.history.filter(g=>g.points>won).length;
+      title=won<low?'Below the regular-season low':prior===0?'At the top of the range':'A place in the final';
+      take=won<low?`${winner.name} scored ${points(low-won)} below its regular-season low. ${loser.name} managed ${points(lost)}, leaving ${points(margin)} points between them.`:
+        `${winner.name} beat ${loser.name} by ${points(margin)}. In the other semifinal, ${points(won)} would have ${won>otherWinner?'won':won===otherWinner?'tied':'fallen short'}.`;
+    }
     const award = {winner,title:champion?'The title clincher':close?'The great escape':high?'Knockout of the week':'The clincher',
       signal:close?[points(margin),'point gap']:[points(won),'points'],
       take:`${winner.name} ended the title run of ${loser.name} with a ${points(margin)}-point win.`};
@@ -1108,7 +1309,11 @@ function weeklyPlayoffRecaps(issue, teams) {
       const wins = winner.history.filter(g=>g.result==='W').map(g=>g.points-g.opposingPoints);
       const peak = Math.max(...loser.history.map(g=>g.points));
       const higher = winner.history.filter(g=>g.points>won).length;
-      if (close && wins.length && margin<Math.min(...wins)-.005) {
+      if (issue.playoff.final && won<Math.min(...winner.history.map(g=>g.points))) {
+        const games=loser.history.filter(g=>g.points>won).length;
+        award.title='The escape';
+        award.take=`${loser.name} cleared ${points(won)} in ${games} of ${loser.history.length} regular-season games. This time the door stayed open for ${winner.name}.`;
+      } else if (close && wins.length && margin<Math.min(...wins)-.005) {
         award.take = `The tightest regular-season win for ${winner.name} was ${points(Math.min(...wins))} points. With ${champion?'the trophy':'a place in '+prize} on the line, the margin shrank to ${points(margin)}.`;
       } else if (won>peak) {
         award.take = `Even the best regular-season score from ${loser.name} (${points(peak)}) would have fallen ${points(won-peak)} points short against ${winner.name}.`;
@@ -1289,9 +1494,13 @@ function weeklyOffseason(issue, h) {
     }).join('');
     parts.push(section('weekly-exits',`Eliminated in Week ${issue.recap_week}`,'Next on the clock',cards));
   }
-  for(let i=0;i<briefs.length;i+=6){
-    const cards=briefs.slice(i,i+6).map(row=>`<article class="weekly-card"><h4>${h(row.team)}</h4>
-      <p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${weeklyDraftHand(row,season)}</article>`).join('');
+  const capacity=issue.playoff?.final?8:6;
+  for(let i=0;i<briefs.length;i+=capacity){
+    const hand=row=>!issue.playoff?.final||!row.picks?weeklyDraftHand(row,season):
+      `<div class="weekly-draft-hand"><b>${season} · </b>${row.picks.map(p=>'<span>'+(p.slot==null?
+        'R'+p.round+' pending':p.round+'.'+String(p.slot).padStart(2,'0'))+'</span>').join('')||'No picks'}</div>`;
+    const cards=briefs.slice(i,i+capacity).map(row=>`<article class="weekly-card"><h4>${h(row.team)}</h4>
+      <p class="weekly-kicker">${h(row.note)}</p><p>${h(row.question)}</p>${hand(row)}</article>`).join('');
     parts.push(section('weekly-briefs','Next on the clock · Around the league','Offseason notebook',cards));
   }
   return parts.join('');
@@ -1304,6 +1513,264 @@ function weeklyPlayoffSide(issue, team) {
   return `<div><h4>${reportEsc(team.name)}</h4><p>W${issue.recap_week} · ${previous}</p>
     ${record && !issue.missing_weeks.length?`<b class="weekly-score">${reportNum(team.points_per_game,1)} PPG</b><p>${record} regular season</p>`:''}</div>`;
 }
+
+
+function weeklyChampionshipRecaps(issue, teams, path, label) {
+  const h=reportEsc, score=x=>reportNum(x,2);
+  const games=issue.playoff.rounds.at(-2).games.map(g=>{
+    const win=teams.get(g.winner), lose=teams.get(g.left===win.id?g.right:g.left);
+    const a=g.left===win.id?g.left_points:g.right_points, b=g.left===win.id?g.right_points:g.left_points;
+    const prior=issue.teams.filter(t=>t.name===lose.name).length===1&&win.history.filter(x=>x.opponent===lose.name).at(-1);
+    const opening=issue.playoff.rounds.at(-3)?.games.find(x=>x.winner===win.id);
+    const complete=!issue.missing_weeks.length&&win.history.length&&lose.history.length;
+    return {win,lose,a,b,prior,opening,complete};
+  });
+  const cards=games.map(({win,lose,a,b,prior,opening,complete},i)=>{
+    const margin=a-b, other=games[1-i];
+    const title=margin===0?'Level at the finish':b>other.a?'Second best went home':margin<3?'Down to the wire':'Through to the final';
+    const then=opening&&Math.max(opening.left_points,opening.right_points);
+    const story=opening&&then>a?
+      `A week after putting up ${score(then)}, ${h(win.name)} survived a ${score(then-a)}-point drop.`:
+      b>other.a?`${h(lose.name)} would have beaten either team in the other semifinal. Instead it drew the round’s highest score.`:
+      `${h(win.name)} advanced ${margin?'by '+score(margin):'on a tiebreak'}.`;
+    const previous=prior&&prior.points-prior.opposingPoints;
+    const detail=previous>0&&previous-margin>5&&b>prior.opposingPoints?
+      `${h(lose.name)} improved by ${score(b-prior.opposingPoints)} on its Week ${prior.week} showing, nearly reversing a ${score(previous)}-point loss.`:
+      previous>0&&margin>previous?
+      `${h(win.name)} won the Week ${prior.week} meeting by ${score(previous)} and widened the gap by ${score(margin-previous)} to reach the final.`:
+      complete?`${h(lose.name)} beat that winning score in ${lose.history.filter(g=>g.points>a).length} of ${lose.history.length} regular-season weeks.`:'';
+    return `<article class="wf-report">${label(title)}<h4>${h(win.name)}<b>${score(a)}</b></h4><h4>${h(lose.name)}<b>${score(b)}</b></h4><p>${story} ${detail}</p></article>`;
+  }).join('');
+  const honors=games.map(({a,b,win,lose,complete},i)=>{
+    const best=a>=games[1-i].a, margin=a-b;
+    const wins=win.history.filter(g=>g.points>g.opposingPoints).map(g=>g.points-g.opposingPoints);
+    const avg=win.points_per_game;
+    const field=issue.teams.filter(t=>t.history.length===win.history.length);
+    const weeklyLeads=win.history.filter((g,k)=>field.every(t=>t.history[k]?.points<=g.points)).length;
+    const detail=!complete?`A place in the championship after beating ${h(lose.name)}.`:best?
+      `${h(win.name)} led the league in scoring ${weeklyLeads} ${weeklyLeads===1?'time':'times'} in the regular season. It led the final four at ${score(Math.abs(a-avg))} points ${a<avg?'below':'above'} its average.`:
+      wins.length&&Math.min(...wins)>margin?`Every regular-season win came by at least ${score(Math.min(...wins))}. The semifinal margin was just ${score(margin)}.`:
+      `Only ${lose.history.filter(g=>g.points<=a).length} of ${lose.history.length} regular-season scores from ${h(lose.name)} would have left the door open.`;
+    return `<article class="wf-award">${label(best?'Top score':'The escape')}<h4>${h(win.name)}</h4><p>${detail}</p></article>`;
+  }).join('');
+  return `${label('Week '+issue.recap_week+' / Semifinals')}<h3>The week that was</h3><div class="wf-pair">${cards}</div>
+    ${label('The championship bracket')}${path}<h3>The Weekly Hardware</h3><div class="wf-pair">${honors}</div>`;
+}
+
+function weeklyFieldArt(){
+  return weeklyChartImage(640,960,'',c=>{
+    c.strokeStyle='#386254'; c.lineWidth=.8;
+    for(let i=0;i<=12;i++){
+      const y=240+i*27;
+      c.beginPath(); c.moveTo(0,y); c.lineTo(640,y); c.stroke();
+      for(const x of [132,508])for(let j=0;j<5;j++) c.strokeRect(x,y+j*5.4,4,.3);
+    }
+    for(const r of [112,128,209,308]){
+      c.beginPath(); c.arc(320,375,r,0,2*Math.PI); c.stroke();
+    }
+    c.strokeStyle='#ae9158'; c.strokeRect(18,18,604,924);
+    for(const x of [18,622])for(const y of [18,942]){
+      c.save(); c.translate(x,y); c.scale(x===18?1:-1,y===18?1:-1);
+      c.beginPath(); c.moveTo(0,55); c.lineTo(55,0); c.stroke(); c.restore();
+    }
+  });
+}
+
+function weeklyFinalArc(team, field, color) {
+  const scores=field.flatMap(t=>t.history.map(g=>g.points));
+  if (!scores.length) return '';
+  const lo=Math.floor(Math.min(...scores)/10)*10, hi=Math.max(lo+20,Math.ceil(Math.max(...scores)/10)*10);
+  const end=Math.max(...field.flatMap(t=>t.history.map(g=>g.week)));
+  const x=w=>42+494*(w-1)/Math.max(1,end-1), y=p=>103-90*(p-lo)/(hi-lo);
+  const alt=team.history.map(g=>`Week ${g.week} · ${g.points}`).join(', ');
+  return weeklyChartImage(558,140,alt,c=>{
+    c.font='bold 15px sans-serif';
+    for(const value of [lo,(hi+lo)/2,hi]){
+      c.fillStyle='#465951'; c.fillText(value,0,y(value)+5);
+      c.fillStyle='#bdcabe'; c.fillRect(40,y(value),505,1);
+    }
+    c.strokeStyle=c.fillStyle=color; c.lineWidth=3;
+    c.beginPath();
+    team.history.forEach((g,i)=>{
+      if(team.history[i-1]?.week===g.week-1)c.lineTo(x(g.week),y(g.points));
+      else c.moveTo(x(g.week),y(g.points));
+    });
+    c.stroke();
+    c.textAlign='center';
+    for(const g of team.history){
+      c.beginPath(); c.arc(x(g.week),y(g.points),4,0,Math.PI*2); c.fill();
+      if(g.points===Math.max(...team.history.map(r=>r.points))||g.points===Math.min(...team.history.map(r=>r.points))){
+        c.save(); c.strokeStyle='#cb8822'; c.lineWidth=3; c.beginPath(); c.arc(x(g.week),y(g.points),7,0,Math.PI*2); c.stroke(); c.restore();
+      }
+      if(g.week===1||g.week===end||(g.week%4===0&&end-g.week>1))c.fillText('W'+g.week,x(g.week),130);
+    }
+  });
+}
+
+function weeklyFinalSpecial(issue, teams, date, path) {
+  const h=reportEsc, n=reportNum, p=issue.playoff, f=p.final, game=issue.matchups[0];
+  const field=[teams.get(game.a),teams.get(game.b)], colors=['#105648','#903e20'];
+  const names=field.map(t=>h(t.name)), complete=!issue.missing_weeks.length;
+  const section=(title,kind,html)=>`<section class="weekly-section wf ${kind}" data-weekly-section="${title}">${html}</section>`;
+  const label=text=>`<p class="weekly-kicker">${text}</p>`;
+  const seed=t=>f.seeds[t.id]?`No. ${f.seeds[t.id]} seed`:'Seed unconfirmed';
+  const monogram=t=>h(t.name.trim().split(/\s+/).filter((_,i,a)=>!i||i===a.length-1)
+    .map(s=>Array.from(s)[0]).join('').toUpperCase());
+  const badge=(t,i)=>`<span class="wf-badge" style="background:${colors[i]}">${monogram(t)}</span>`;
+  const identities=field.map((t,i)=>`<div>${badge(t,i)}<strong>${names[i]}</strong>${seed(t)}${complete?' · '+weeklyRecord(t):''}${f.all_play[t.id]?'<br>'+weeklyRecord({record:f.all_play[t.id]})+' all-play':''}</div>`);
+  const trophy=weeklyChartImage(100,110,'Championship trophy',c=>{
+    c.strokeStyle=c.fillStyle='#efbe68';c.lineWidth=5;
+    for(const x of [29,71]){c.beginPath();c.arc(x,27,21,0,Math.PI*2);c.stroke();}
+    c.beginPath();c.moveTo(20,3);c.lineTo(80,3);c.quadraticCurveTo(78,66,50,66);c.quadraticCurveTo(22,66,20,3);c.fill();
+    c.fillRect(45,60,10,30);c.fillRect(31,86,38,6);c.fillRect(22,96,56,8);
+    c.fillStyle='#143430';c.font='bold 32px serif';c.fillText('1',42,42);
+  });
+  const semis=field.map(t=>p.rounds.at(-2).games.find(g=>g.winner===t.id));
+  const scores=semis.map(g=>Math.max(g.left_points,g.right_points));
+  const high=Number(scores[1]>scores[0]), gap=Math.abs(scores[0]-scores[1]);
+  const last=f.meetings.at(-1);
+  const split=complete&&f.meetings.length===2 && (last.scores[0]-last.scores[1])*(f.meetings[0].scores[0]-f.meetings[0].scores[1])<0;
+  const sweep=complete&&f.meetings.length===2&&field.findIndex((_,i)=>f.meetings.every(m=>m.scores[i]>m.scores[1-i]));
+  const swept=sweep===0||sweep===1;
+  const distance=complete?Math.abs(field[0].points_per_game-field[1].points_per_game)*field[0].history.length:Infinity;
+  const winsApart=Math.abs(field[0].record?.[0]-field[1].record?.[0]);
+  const closeRace=distance>0.05&&distance<20&&winsApart>=2;
+  const headline=closeRace?`<em>${winsApart} wins apart.</em><br>Just ${n(distance)} points<br>between them.`:swept?'Two wins down.<br>One to go.':split?`One win apiece.<br>Now for the title.`:last?
+    `Week ${last.week} gets a sequel`:gap>0?`Can ${names[1-high]} close a ${n(gap,2)}-point gap?`:
+    `Level on ${n(scores[0],2)}.<br>Who breaks away?`;
+  const deck=closeRace&&swept?
+    `${names[sweep]} took both meetings. Across ${field[0].history.length} weeks, these offenses were almost level. ${names[1-sweep]} gets one more shot, this time for the title.`:swept?
+    `${names[sweep]} beat ${names[1-sweep]} by ${f.meetings.map(m=>n(m.scores[sweep]-m.scores[1-sweep],2)).join(' and ')} points. But only ${n(Math.abs(field[0].points_per_game-field[1].points_per_game)*field[0].history.length,1)} points separated them over the regular season. The third meeting decides the title.`:
+    `${names[high]} scored ${n(scores[high],2)} in the semifinal. ${names[1-high]} advanced with ${n(scores[1-high],2)}.${split?
+    ' The third meeting decides the '+issue.season+' championship.':last?
+    ` In Week ${last.week}, the score was ${names[0]} ${n(last.scores[0],2)}, ${names[1]} ${n(last.scores[1],2)}. This time, the trophy is at stake.`:
+    ' This week they play for the '+issue.season+' championship.'}`;
+  const proof=issue.controlled_fixture?'Controlled fixture · Sample data only':'';
+  const cover=`<article class="weekly-edition wf-edition" data-weekly-ranking-phase="playoffs" data-weekly-date="${proof||date}" data-weekly-issue="${issue.season} · Week ${issue.week}">
+    <header class="weekly-cover">${label((proof?proof+' / ':'')+'Week '+issue.week+' / Championship edition')}
+    <h2>THE FSFFL<br>WEEKLY</h2><div class="wf-duel">${identities[0]}${trophy}${identities[1]}</div>
+    <h3>${headline}</h3><p class="wf-deck">${deck}</p>
+    <p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" data-print-weekly>Save PDF</button></header>`;
+  const contents=section('Championship edition','wf-index',label('Inside this issue')+
+    '<div class="wf-pair"><div>02　Semifinals & hardware<br>03　The title matchup</div><div>04–05　Finalist profiles<br>06–08　Draft & offseason</div></div>');
+  const results=section('The week that was','weekly-game-recap',weeklyChampionshipRecaps(issue,teams,path,label));
+  const order=['QB','RB','WR','TE','FLEX','SF'];
+  const slots=Object.entries(f.starters?.slots||{}).map(([slot,players])=>({
+    slot:slot==='SUPERFLEX'?'SF':slot, players, totals:players.map(side=>side.reduce((a,b)=>a+b.points,0))
+  })).sort((a,b)=>(order.indexOf(a.slot)+1||99)-(order.indexOf(b.slot)+1||99));
+  const means=slots.length?field.map((_,i)=>slots.reduce((sum,row)=>sum+row.totals[i],0)):
+    [game.a_scoring?.mean,game.b_scoring?.mean];
+  const forecast=means.every(Number.isFinite);
+  const peak=Math.max(1,...slots.flatMap(row=>row.totals));
+  const starters=list=>list.map(({player,points})=>{
+    const bits=player.split(' ');
+    return '<span>'+h(bits.length>1?bits.shift()[0]+'. '+bits.join(' '):player)+' '+n(points)+'</span>';
+  }).join(' · ');
+  const bars=slots.map(({slot,players,totals:[a,b]})=>`<div class="wf-bar"><b>${n(a)}</b>
+    <span><i style="width:${100*Math.max(0,a)/peak}%"></i></span><strong>${h(slot)}</strong>
+    <span><i style="width:${100*Math.max(0,b)/peak}%"></i></span><b>${n(b)}</b></div>
+    <div class="wf-players"><div>${starters(players[0])}</div><div>${starters(players[1])}</div></div>`).join('');
+  const edge=(row,i)=>row.totals[i]-row.totals[1-i];
+  const edges=field.map((t,i)=>[...slots].sort((a,b)=>edge(b,i)-edge(a,i))[0]);
+  const swings=field.map((t,i)=>{
+    const row=edges[i];
+    if(!row) return complete?`${t.history.filter(g=>g.points>field[1-i].points_per_game).length} of ${t.history.length} scores beat the other finalist’s average of ${n(field[1-i].points_per_game)}.`:
+      `Won the semifinal by ${n(Math.abs(semis[i].left_points-semis[i].right_points),2)} points.`;
+    const lead=[...row.players[i]].sort((a,b)=>b.points-a.points)[0];
+    if(row.players[i].length===1&&row.players[1-i].length===1&&edge(row,i)>0)
+      return `${h(lead.player)} projects for ${n(lead.points)} at ${h(row.slot)}, ${n(edge(row,i))} ahead of ${h(row.players[1-i][0].player)}.`;
+    return `${h(lead.player)} accounts for ${n(lead.points)} of the ${n(row.totals[i])} at ${h(row.slot)}. ${edge(row,i)>0?
+      'That group projects '+n(edge(row,i))+' ahead.':'This is the closest positional contest.'}`;
+  });
+  const factors=field.map((t,i)=>{
+    const row=edges[i], counter=edges[1-i];
+    if(!row||edge(row,i)<=0)return swings[i];
+    const lead=[...row.players[i]].sort((a,b)=>b.points-a.points)[0];
+    const opposing=[...counter.players[i]].sort((a,b)=>b.points-a.points)[0];
+    if(means[i]<means[1-i]&&edge(counter,1-i)>means[1-i]-means[i])
+      return `${h(lead.player)} gives ${h(row.slot)} a ${n(edge(row,i))}-point edge. If ${h(opposing.player)} can pull ${h(counter.slot)} even, that flips the forecast.`;
+    return `${h(lead.player)} leads a ${h(row.slot)} group projected ${n(edge(row,i))} ahead. ${edge(row,i)>means[i]-means[1-i]&&means[i]>means[1-i]?'Without that advantage, the other side leads.':'That buys room for a quieter game at '+h(counter.slot)+'.'}`;
+  });
+  const odds=field.map((t,i)=>`<div style="border-color:${colors[i]}">${label(seed(t))}<h4>${names[i]}</h4>
+    ${p.title_race?`<strong>${reportPct(t.title_odds,1)}</strong> title chance`:''}</div>`).join('');
+  const meetings=f.meetings.map(m=>`W${m.week}　${m.scores.map(x=>n(x,2)).join(' – ')}`).join('　 /　 ');
+  const published=f.published_at?' · Generated '+h(f.published_at.slice(0,10)):'';
+  const matchup=section('The final','wf-match',`${label('Championship preview / Week '+issue.week)}<h3>The tale of the tape</h3>
+    <div class="wf-pair wf-odds">${odds}</div>
+    <p class="weekly-note">${p.title_race?`${p.title_race.provisional?'Provisional · limited bench coverage. ':''}${p.title_race.simulations.toLocaleString('en-US')} simulated brackets · Share won by each finalist${published}.`:'Title odds unavailable for this publication.'}</p>
+    ${complete?`<p class="weekly-note">Last three regular-season games · ${field.map((t,i)=>monogram(t)+' '+n(t.history.slice(-3).reduce((a,g)=>a+g.points,0)/t.history.slice(-3).length)+' PPG').join('　/　 ')}</p>`:''}
+    ${label(slots.length?'Projected legal starters · Points by slot':'Scoring comparison · Recorded results')}
+    <div class="wf-pair wf-names"><b>${names[0]}</b><b>${names[1]}</b></div>
+    ${bars||weeklyScoringComparison(issue,...field)||path}
+    ${forecast?`<div class="wf-total"><b>${n(means[0])}</b> Forecast · ${means[0]===means[1]?'Even':monogram(field[Number(means[1]>means[0])])+' +'+n(Math.abs(means[1]-means[0]))} <b>${n(means[1])}</b></div>`:''}
+    <p class="weekly-note">${slots.length?(f.weekly_bridge?'Provisional weekly estimates from rest-of-season projections':'Projected starters may change')+' · '+h(f.starters.as_of.slice(0,10)):
+      (forecast?'Team forecasts only.':'No qualified single-game forecast.')+' Starter projections unavailable.'}</p>
+    <div class="wf-box">${label('Previous meetings / '+names.join(' vs. '))}${meetings||(complete?'First meeting this season.':'No verified meeting in the available results.')}</div>
+    ${label('The swing factors')}<div class="wf-pair">${factors.map((s,i)=>`<div><h4>${names[i]}</h4>${s}</div>`).join('')}</div>`);
+  const features=field.map((t,i)=>{
+    const other=field[1-i], rival=names[1-i], history=t.history;
+    const road=p.rounds.map(r=>{
+      const g=r.games.find(g=>[g.left,g.right].includes(t.id));
+      const opponent=g&&h(teams.get(g.left===t.id?g.right:g.left).name);
+      return `<div>${label(h(r.label))}<b>${opponent||'Bye'}</b>${g?.winner?n(Math.max(g.left_points,g.right_points),2)+' – '+n(Math.min(g.left_points,g.right_points),2):'Week '+r.week}</div>`;
+    }).join('');
+    const best=Math.max(...history.map(g=>g.points)), record=f.all_play[t.id];
+    const higher=history.filter((g,j)=>g.points>other.history[j].points).length;
+    const lastThree=history.slice(-3), recent=lastThree.reduce((s,g)=>s+g.points,0)/lastThree.length;
+    const peakGame=history.find(g=>g.points===best);
+    const firstWin=p.rounds.length>2&&p.rounds[0].games.find(g=>g.winner===t.id);
+    const lastMargin=Math.abs(semis[i].left_points-semis[i].right_points);
+    const openingPoints=firstWin&&Math.max(firstWin.left_points,firstWin.right_points);
+    const low=Math.min(...history.map(g=>g.points));
+    const rebound=complete&&history.length>1&&history.at(-1).points===best&&history.at(-2).points===low&&best>low;
+    const hook=rebound?
+      `A ${n(best-low,2)}-point turnaround.`:firstWin&&lastMargin>0&&lastMargin<5?
+      `A season saved by ${n(lastMargin,2)}.`:swept?(i===sweep?'One more win for the sweep':'A third chance to break through'):complete&&scores[i]<Math.min(...history.map(g=>g.points))&&p.rounds.filter(r=>r.games.some(g=>g.winner===t.id)).length===1?'Through on a season low':complete&&scores[i]>best?'Above the regular-season peak':i===high&&gap?'The higher semifinal score':complete&&higher>history.length/2?'The weekly edge':`A ${n(Math.abs(semis[i].left_points-semis[i].right_points),2)}-point semifinal win`;
+    const threat=edges[1-i], advantage=edges[i];
+    const leader=row=>[...row.players[i]].sort((a,b)=>b.points-a.points)[0];
+    const star=advantage&&leader(advantage);
+    const pivot=threat&&edge(threat,1-i)>0?threat:slots.find(r=>r!==advantage);
+    const target=pivot&&leader(pivot);
+    const enemy=pivot&&[...pivot.players[1-i]].sort((a,b)=>b.points-a.points)[0];
+    const danger=target&&enemy&&edge(pivot,1-i)>0?
+      `${h(enemy.player)} leads the opposing ${h(pivot.slot)} group. Its ${n(edge(pivot,1-i))}-point edge puts pressure on ${h(target.player)}.`:
+      `${rival} scored ${n(scores[1-i],2)} in the semifinal. ${complete?history.filter(g=>g.points<=scores[1-i]).length+' of '+history.length+' regular-season scores would not have beaten it.':''}`;
+    const support=advantage?.players[i].filter(x=>x!==star).sort((a,b)=>b.points-a.points)[0];
+    const secondary=slots.filter(r=>r!==advantage&&r!==pivot).sort((a,b)=>Math.abs(edge(a,i))-Math.abs(edge(b,i)))[0];
+    const x=support||(secondary&&leader(secondary));
+    const route=advantage&&edge(advantage,i)>0&&means[i]<means[1-i]&&threat&&edge(threat,1-i)>means[1-i]-means[i]?
+      `Keep ${h(star.player)}’s edge at ${h(advantage.slot)} and hold the ${h(threat.slot)} deficit under ${n(edge(threat,1-i)-(means[1-i]-means[i]),2)} points. That wins it if the other projections hold.`:
+      support&&edge(advantage,i)>0&&means[i]>means[1-i]&&advantage.totals[i]-star.points>means[i]-means[1-i]?
+      `If ${h(star.player)} hits his number, ${advantage.players[i].filter(x=>x!==star).map(x=>h(x.player)).join(' and ')} must top ${n(advantage.totals[i]-star.points-(means[i]-means[1-i]))} combined if every other projection holds.`:
+      last?`If ${rival} repeats its Week ${last.week} score, the target is more than ${n(last.scores[1-i],2)}. ${names[i]} scored ${n(last.scores[i],2)} that week.`:
+      `Match the semifinal output of ${n(scores[i],2)} and ${rival} would need to beat it to win outright.`;
+    const deck=firstWin&&swept&&i!==sweep?`Two playoff wins have bought a third crack at ${rival}. The gap last time was ${n(Math.abs(last.scores[0]-last.scores[1]),2)} points.`:firstWin?`From ${n(openingPoints,2)} in the opener to ${n(scores[i],2)} in the semifinal. Next up, ${rival}.`:
+      complete&&swept&&i===sweep?`Two wins over ${rival}. A third would turn a ${weeklyRecord(t)} regular season into a championship.`:
+      `The semifinal win over ${h(teams.get(semis[i].left===t.id?semis[i].right:semis[i].left).name)} earned a shot at ${rival}.`;
+    const strength=rebound?`The lowest score of the regular season came in Week ${history.at(-2).week}. A week later, ${n(best,2)} against ${h(peakGame.opponent)} set a season high.`:complete&&firstWin?
+      `This team outscored ${rival} in ${higher} of ${history.length} weeks. It beat the other finalist’s ${n(other.points_per_game)} average ${history.filter(g=>g.points>other.points_per_game).length} times.`:
+      complete?`${history.filter(g=>g.points>other.points_per_game).length} scores beat the opposing average of ${n(other.points_per_game)}. The offense averaged ${n(recent)} over the final ${lastThree.length} games.`:'';
+    const change=f.starters?.decisions?.[t.id];
+    const factor=change?(change.incoming.length===1?
+      `The forecast assumes ${h(change.incoming[0])} comes off the bench for ${h(change.outgoing[0])}. That change isn’t in the saved lineup.`:
+      `The forecast starts ${change.incoming.map(h).join(' and ')}. The saved lineup has ${change.outgoing.map(h).join(' and ')} instead.`):support?`${h(x.player)} is the second option by projection. ${enemy&&x.points>=enemy.points?'His '+n(x.points)+' would cover the full '+n(enemy.points)+' projected for '+h(enemy.player)+'.':'He accounts for '+n(x.points)+' of '+n(advantage.totals[i])+' points at '+h(advantage.slot)+'.'}`:
+      x?`${h(x.player)} and ${h(secondary.players[1-i][0].player)} are separated by ${n(Math.abs(x.points-secondary.players[1-i][0].points))} at ${h(secondary.slot)}. A big play there could take pressure off ${h(star.player)}.`:swings[i];
+    const line=(title,copy)=>`<div class="wf-line">${label(title)}<p>${copy}</p></div>`;
+    return section('Finalist profile','wf-profile',`<div class="wf-banner" style="background:${colors[i]}">${badge(t,i)}
+      ${label('Finalist profile / '+seed(t))}<h3>${names[i]}</h3><h4>${hook}</h4><p>${deck}</p></div>
+      ${complete?`<div class="wf-stats"><div>${weeklyRecord(t)}${label('Regular season')}</div>
+      <div>${n(history.reduce((s,g)=>s+g.points,0))}${label('Points for')}</div>
+      <div>${weeklyRecord({record})}${label('All-play')}</div></div>`:'<p>Incomplete regular-season results · Season totals withheld.</p>'}
+      ${label('Road to the final')}<div class="wf-road">${road}</div>
+      ${history.length?label(`Season arc / ${complete?'Peak':'High shown'} W${peakGame.week} · ${n(best,2)}　 /　 Low W${history.find(g=>g.points===low).week} · ${n(low,2)}`)+weeklyFinalArc(t,field,colors[i]):''}
+      ${complete?line('What worked',strength):''}
+      ${star?line('Projected standout',swings[i]):''}
+      ${line('The vulnerability',danger)}${(x||change?line(change?'X-factor / lineup':'The X-factor',factor):star?'':line('The comparison',swings[i]))}
+      <div class="wf-box">${label('Path to victory')}${route}</div>`);
+  }).join('');
+  return cover+contents+results+matchup+features;
+}
+
 
 function weeklyReportMarkup(issue, voiceBank = {}) {
   const h = reportEsc;
@@ -1518,7 +1985,7 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
     ? `${helped.name} has ${actualWins(helped)} wins against ${number(actualWins(helped)-helped.schedule_effect,2)} by all-play. ${squeezed.name} has ${actualWins(squeezed)} against ${number(actualWins(squeezed)-squeezed.schedule_effect,2)}. Same standings page, very different weeks.` : '';
   const byes = (playoff?.byes || []).filter(id=>teams.has(id));
   const bracketCover = playoff ? `<div class="weekly-bracket-cover" aria-label="The playoff bracket">${issue.matchups.map(game=>`<span>${name(game.a)} vs ${name(game.b)}</span>`).join('')}${byes.map(id=>`<span>Bye · ${name(id)}</span>`).join('')}</div>` : '';
-  const draft = playoff ? weeklyDraftBoard(issue.draft_board,h,playoff.draft_story) : '';
+  const draft = playoff ? weeklyDraftBoard(issue.draft_board,h,playoff.draft_story,playoff.final?[teams.get(issue.matchups[0].a).name,teams.get(issue.matchups[0].b).name]:null) : '';
   const offseason = playoff ? weeklyOffseason(issue,h) : '';
   const cover = `<article class="weekly-edition" data-weekly-date="${h(date)}" data-weekly-issue="${issue.season} · ${week}" data-weekly-ranking-phase="${h(issue.ranking_phase || "")}"><header class="weekly-cover"><p class="weekly-kicker">${issue.season} / ${week} / ${playoff||playoffOnly?'Playoff edition':issue.preview_week?'Preview':'Review'}</p><h2>THE FSFFL<br>WEEKLY</h2><h3>${lead}</h3>${playoff?.editorial?.deck?`<p class="weekly-cover-deck">${h(playoff.editorial.deck)}</p>`:''}${bracketCover}<p class="weekly-date">${h(issue.league)} · ${date}</p><button class="weekly-print" type="button" data-print-weekly>Save PDF</button></header>`;
   const recapSection = `<section class="weekly-section weekly-game-recap" data-weekly-section="The recap"><p class="weekly-kicker">${issue.recap_week?`Week ${issue.recap_week} recap`:'Recap'}</p><h3>${playoff?.last_round_label?h(playoff.last_round_label)+' recap':playoffOnly?'Playoff recap':'The week that was'}</h3><div class="weekly-recap-list">${recap||(playoffOnly?'<p>Verified playoff results are unavailable.</p>':'<p>A complete final-score slate is unavailable.</p>')}</div>${afterRound?weeklyTitleRace(issue,teams):''}</section>`;
@@ -1526,6 +1993,10 @@ function weeklyReportMarkup(issue, voiceBank = {}) {
   const bracketSection = matchups || (playoff || playoffOnly
     ? `<section class="weekly-section" data-weekly-section="The bracket"><h3>The bracket</h3>${path || '<p>Verified playoff matchups are unavailable.</p>'}</section>`
     : '<section class="weekly-section"><h3>Upcoming matchups</h3><p>No unplayed regular-season slate is available.</p></section>');
+  if (playoff?.final && !playoff.champion && issue.matchups.length===1) {
+    const board=draft||'<section class="weekly-section" data-weekly-section="The draft board"><h3>The draft board</h3>Verified draft positions and holdings unavailable.</section>';
+    return weeklyFinalSpecial(issue,teams,date,path)+board+offseason+'</article>';
+  }
   if (playoffOnly) return `${cover}${recapSection}${bracketSection}${hardwareSection}${draft}${offseason}</article>`;
   return `${cover}
     <section class="weekly-section weekly-lead" data-weekly-section="The lead"><h3>The lead</h3>${left>0?`<p class="weekly-intro">${left} regular-season ${left===1?'week remains':'weeks remain'}.</p>`:''}<div class="weekly-stories">${stories.map(([tag,title,body])=>`<div class="weekly-story"><span class="weekly-kicker">${h(tag)}</span><p><strong>${h(title)}</strong><br>${h(body)}</p></div>`).join('')}</div><p class="weekly-kicker">${finalRank?rankingTitle:resultsRanking?'The order · Results / 100':'The order · Power / 100'}</p>${finalRank?'<p class="weekly-note">Final order after the regular season. The rankings end here; the next issue follows the bracket.</p>':''}${resultsRanking?'<p class="weekly-note">Every team uses the same regular-season results basis. This issue is not compared to projection-based rankings.</p>':''}<div class="weekly-order" style="--weekly-order-rows:${Math.max(1,Math.ceil(issue.teams.length/2))}">${order}</div>${ranked.length?'':'<p class="weekly-note">Power rankings need a full set of weekly projections and completed results.</p>'}<p class="weekly-chart-source">Inside · ${issue.teams.length} team profiles${showPulse?' · playoff pulse':''}${issue.recap_week?` · Week ${issue.recap_week} recap`:''}${issue.matchups.length?` · ${issue.matchups.length} matchup previews`:''}</p></section>
@@ -1558,7 +2029,12 @@ function stageWeeklyPrint(article, doc = document) {
     const page = doc.createElement('div');
     page.className = 'weekly-page';
     const label = section.dataset.weeklySection || section.querySelector('.weekly-kicker')?.textContent || 'The Weekly';
-    if (index===0) page.append(cover);
+    if (!index && copy.classList?.contains('wf-edition')) {
+      page.classList.add('wf-front');
+      page.insertAdjacentHTML('afterbegin',weeklyFieldArt().replace('<img ','<img class="wf-field" '));
+      page.append(cover);
+    } else if(section.classList?.contains('wf-profile')) page.classList.add('wf-feature');
+    else if (index===0) page.append(cover);
     else page.append(rail('weekly-running-head','The FSFFL Weekly',copy.dataset.weeklyDate));
     page.append(section,rail('weekly-running-foot',`The FSFFL Weekly / ${copy.dataset.weeklyIssue}`,
       `${label} / ${String(index+1).padStart(2,'0')}`));

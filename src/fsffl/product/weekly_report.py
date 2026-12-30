@@ -20,6 +20,7 @@ from .periodical_stories import scorecard_story
 from .report_storylines import lineup_changes, narrative_bank, render_story, trailing_wins
 from .trade_edition_boxes import verified_lineups
 from .weekly_edition_evidence import final_week_evidence, final_week_routes
+from .weekly_final import final_evidence, final_offseason, offseason_rosters
 from .weekly_offseason import semifinal_story
 from .weekly_story_expansion import late_race_story, player_recap_pitches, playoff_race_field
 from .simulation_runtime import LiveSimulationAnalyticsResult
@@ -418,6 +419,8 @@ def build_weekly_report(
     franchise_names: dict[str, str] | None = None,
     lineup_loader=None,
     receipt_loader=None,
+    forecast_evidence=None,
+    value_evidence=None,
 ) -> dict:
     aliases = franchise_names or {}
     # Resolve one set of labels before any story is built. Sleeper State's display name
@@ -455,6 +458,12 @@ def build_weekly_report(
         preview_games = postseason_games
     state_id = state.state_id
     exact = simulation is not None and simulation.league_view.context.league_state_id == state_id
+    final = bool(playoff and playoff["round_label"] == "Championship" and len(preview_games) == 1
+                 and playoff["last_round_label"] == "Semifinals" and not playoff["champion"])
+    context = simulation.league_view.context if exact else None
+    if final and context:
+        exact = (getattr(context, "as_of", state.as_of) == state.as_of
+                 and getattr(context, "league_id", state.league.league_id) == state.league.league_id)
     outcomes = {row.team_id: row for row in simulation.simulation_result.outcomes} if exact else {}
     if set(outcomes) != team_ids or any(not isfinite(row.expected_wins) for row in outcomes.values()):
         outcomes = {}
@@ -464,6 +473,10 @@ def build_weekly_report(
         row
         for row in preparation.forward_weekly_scoring if row.week == preview_week
     ) if preparation is not None and preview_week is not None else ()
+    if final:
+        counts = Counter(row.team_id for row in weekly_scoring)
+        weekly_scoring = tuple(row for row in weekly_scoring if counts[row.team_id] == 1
+                               and "explicit_unfilled_zero" not in row.model_version and _scoring_note(row))
     week_points = {row.team_id: row for row in weekly_scoring}
     listed = _listed_players(state, preparation.lineups, preview_week) if preparation is not None else {}
 
@@ -537,6 +550,19 @@ def build_weekly_report(
             if not missing:
                 for game in previews:
                     game["last_meeting"] = _last_meeting(game, slates)
+        if final:
+            depth = offseason_rosters(state, simulation if exact else None, value_evidence)
+            cutoff_at = getattr(context, "forecast_evaluation_as_of", None)
+            if cutoff_at and getattr(forecast_evidence, "simulation_evaluation_as_of", None) != cutoff_at:
+                forecast_evidence = None
+            playoff["final"] = final_evidence(state, playoff_rules, playoff, teams, previews[0],
+                                              slates, missing, preparation, forecast_evidence, week_points,
+                                              simulation if exact and playoff.get("title_race") else None)
+            if exact and context:
+                playoff["final"]["weekly_bridge"] = any(
+                    w.code == "weekly_mean_decomposition_provisional" for w in getattr(context, "warnings", ()))
+            if exact and getattr(context, "generated_at", None):
+                playoff["final"]["published_at"] = context.generated_at.isoformat()
         newest_losses = {g.loser: g for g in state.winners_bracket
                          if g.week == playoff["last_week"] and g.loser in eliminated}
         newest = sorted(newest_losses,
@@ -553,7 +579,7 @@ def build_weekly_report(
         seen_angles = set()
         known_board = draft_board and all(all(row["owners"]) for row in draft_board["rows"])
         known_firsts = len(first_owners) == len(team_ids)
-        expanded = bool(newest) and playoff["round_label"] == "Semifinals"
+        expanded = bool(newest) and (final or playoff["round_label"] == "Semifinals")
         opponents = {}
         if expanded and not missing:
             for week, games in slates.items():
@@ -574,11 +600,14 @@ def build_weekly_report(
             interest = _pick_story(team_id, watch.get(team_id), previews, names, picks, known_board,
                                    playoff["round_label"] == "Semifinals")
             if expanded:
-                row = semifinal_story(team, names=names, opponents=opponents, field=contenders,
+                row = semifinal_story(team, names=names, opponents=opponents, field=contenders | set(newest) if final else contenders,
                                       exits=newest_losses, picks=picks, by_origin=by_origin if known_board else {},
                                       first_owners=first_owners, interest=interest)
                 if known_board:
                     row["picks"] = _picks_in_hand(picks)
+                if final:
+                    final_offseason(row, state, team, loss, names, picks, known_board, not missing, depth.get(team_id),
+                                    opening_week=playoff_rules.round_weeks[0])
                 offseason.append(row)
                 continue
             if interest:

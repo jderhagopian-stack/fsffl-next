@@ -739,6 +739,8 @@ def test_closing_weekly_board_locks_max_pf_band_and_preserves_each_trade(boundar
         stories = build_weekly_report(state, None, franchise_names=names)["offseason"]
         if boundary == 15:
             assert len(stories) == 8
+        elif boundary == 16:
+            assert len(stories) == len({r["team_id"] for r in stories}) == 10
         else:
             assert 1 <= len(stories) <= 4
         for story in stories:

@@ -35,12 +35,23 @@ scoring=tuple(WeeklyTeamScoringDistribution(week=min(17, completed + 1),team_id=
 sim=SimpleNamespace(league_view=SimpleNamespace(context=SimpleNamespace(league_state_id=s.state_id)),
     scenario_preparation=SimpleNamespace(source_state_id=s.state_id,forward_weekly_scoring=scoring,lineups=()),
     simulation_result=SimpleNamespace(outcomes=()))
-if completed in (15, 16):
+evidence = None
+if completed == 16:
+    from tests.browser.weekly_final_fixture import championship_fixture
+    s, evidence, sim.scenario_preparation = championship_fixture(s)
+    from fsffl.team_utility.simulation import build_regular_season_simulation_input, simulate_regular_season
+    sim.league_view.context = SimpleNamespace(league_state_id=s.state_id, as_of=s.as_of,
+        forecast_evaluation_as_of=s.as_of, generated_at=s.as_of)
+    # Synthetic publication only. Use the same weekly panel for both evidence streams.
+    sim.simulation_result = simulate_regular_season(build_regular_season_simulation_input(
+        s, playoff_weekly_scoring=sim.scenario_preparation.forward_weekly_scoring, simulation_count=128))
+    names[ids[7]], names[ids[11]] = "Harbor Hawks", "West End Wolves"
+elif completed == 15:
     sim.simulation_result = run(s)
-    if completed == 15:
-        # Saved championship odds survive even when lineup scenarios are withheld.
-        sim.scenario_preparation = None
-issue = build_weekly_report(s,sim,franchise_names=names)
+    # Saved championship odds survive even when lineup scenarios are withheld.
+    sim.scenario_preparation = None
+issue = build_weekly_report(s,sim,franchise_names=names, forecast_evidence=evidence)
+issue["controlled_fixture"] = True
 from fsffl.product.weekly_edition_evidence import add_weekly_rank_movement
 from tests.test_weekly_edition_evidence import MemoryArchive
 if completed != 14:
