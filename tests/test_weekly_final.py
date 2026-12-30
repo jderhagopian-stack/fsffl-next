@@ -73,6 +73,10 @@ def test_other_brackets_follow_the_tree_without_byes(size):
 
     state = saved_state(16, rounds())
     start = 16 if size == 4 else 15
+    if size == 4:
+        # Complete the extra regular-season week so the recap uses season comparisons.
+        extra = tuple(g.model_copy(update={"week": 15}) for g in state.matchups if g.week == 14)
+        state = state.model_copy(update={"matchups": state.matchups + extra})
     rules = state.league.rules.model_copy(update=dict(playoff_team_count=size, playoff_start_week=start,
                                                      fantasy_regular_season_end_week=start-1, playoff_rules=None))
     teams = [(team.team_id, None) for team in state.teams[:size]]
@@ -91,7 +95,11 @@ def test_other_brackets_follow_the_tree_without_byes(size):
     issue = build_weekly_report(state, None)
     assert issue["playoff"]["final"]["starters"] is None
     assert len(issue["recap"]) == 2 and len(issue["offseason"]) == 10
-    assert sum(row["newly_out"] for row in issue["offseason"]) == 2
+    exits = [row["analysis"] for row in issue["offseason"] if row["newly_out"]]
+    assert len(exits) == 2
+    assert all("bye" not in text.lower() for text in exits)
+    if size == 4:
+        assert all(text.startswith("In the semifinal") for text in exits)
 
 
 def test_complete_finalists_when_only_an_eliminated_bench_is_missing():
@@ -219,7 +227,7 @@ def test_offseason_does_not_mistake_an_older_fill_in_for_a_qb_vacancy(slot):
         rooms = offseason_rosters(state, None, values)[team.team_id]
         assert sum(map(len, rooms.values())) == len(roster.roster)
         row = {}
-        final_offseason(row, state, {"id": team.team_id}, None, {}, [(2, {})], True, False, rooms)
+        final_offseason(row, state, {"id": team.team_id}, None, {}, [(2, {})], True, False, rooms, opening_week=15)
         return row["question"]
 
     assert "Younger Star" in report()

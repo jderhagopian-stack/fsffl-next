@@ -277,7 +277,7 @@ def _roster_angle(rooms, rules, picks, exit_game, games):
     return None
 
 
-def final_offseason(row, state, team, loss, names, picks, known_board, complete, rooms):
+def final_offseason(row, state, team, loss, names, picks, known_board, complete, rooms, *, opening_week):
     """Use the saved roster as a planning snapshot, never as a historical box score."""
     tid = team["id"]
     games = team["history"] if complete else []
@@ -294,7 +294,9 @@ def final_offseason(row, state, team, loss, names, picks, known_board, complete,
                                    f"left the offense {abs(average-score):.1f} points "
                                    f"{'below' if average > score else 'above'} its regular-season average.")
             else:
-                row["analysis"] = (f"After the bye, {score:.2f} left a {margin:.2f}-point deficit. "
+                parent = loss.left_from if loss.left == tid else loss.right_from
+                lead = "After the bye" if parent is None and loss.week > opening_week else "In the semifinal"
+                row["analysis"] = (f"{lead}, {score:.2f} left a {margin:.2f}-point deficit. "
                                    f"In {higher} of {len(games)} regular-season weeks this team scored "
                                    f"more than the {score+margin:.2f} it faced in the semifinal.")
     angle = _roster_angle(rooms, state.league.rules, picks, loss, games) if rooms and known_board else None

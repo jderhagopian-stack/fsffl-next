@@ -606,7 +606,8 @@ def build_weekly_report(
                 if known_board:
                     row["picks"] = _picks_in_hand(picks)
                 if final:
-                    final_offseason(row, state, team, loss, names, picks, known_board, not missing, depth.get(team_id))
+                    final_offseason(row, state, team, loss, names, picks, known_board, not missing, depth.get(team_id),
+                                    opening_week=playoff_rules.round_weeks[0])
                 offseason.append(row)
                 continue
             if interest:
