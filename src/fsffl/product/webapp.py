@@ -1862,6 +1862,7 @@ def create_app(
                 return {}
 
         issue = build_weekly_report(state, runtime.simulation_analytics, franchise_names=aliases,
+            forecast_evidence=getattr(runtime, "forecast_evidence", None),
             lineup_loader=(lambda slates, week: weekly_lineup_pair(state, league_ids[0], rosters, slates, week))
             if enrich else None, receipt_loader=saved_receipts if enrich else None)
         if request.method == "POST":

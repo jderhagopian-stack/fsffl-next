@@ -14,6 +14,8 @@ on:
       - "tests/browser/check_weekly_pdf.mjs"
       - "tests/browser/check_weekly_playoffs.mjs"
       - "tests/browser/weekly_playoff_fixture.py"
+      - "tests/browser/weekly_final_fixture.py"
+      - "src/fsffl/product/weekly_final.py"
       - "src/fsffl/product/weekly_report.py"
       - "src/fsffl/product/weekly_offseason.py"
       - "src/fsffl/state/closing_draft_order.py"
@@ -75,6 +77,7 @@ jobs:
             node tests/browser/check_weekly_playoffs.mjs /tmp/fsffl-weekly-playoffs.json "$out"
             expected=5
             if [ "$completed" = 15 ]; then expected=6; fi
+            if [ "$completed" = 16 ]; then expected=8; fi
             for pdf in "$out"/*.pdf; do
               test "$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')" = "$expected"
             done
@@ -87,5 +90,6 @@ jobs:
             trade-annual-pdf-artifacts/*.pdf
             review-pdf-artifacts/
             playoff-weekly-pdf-artifacts/
+            !playoff-weekly-pdf-artifacts/through-week-16/**
             review-magazine-artifacts/
           retention-days: 7
