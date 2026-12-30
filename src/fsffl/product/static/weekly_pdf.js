@@ -122,6 +122,9 @@
         const special = edition.classList.contains('wf-edition');
         if (special && section.getBoundingClientRect().height > 960)
           section.classList.add('wf-compact');
+        // Keep the normal cell gutters when compact copy already fits.
+        if (special && section.querySelector('.weekly-draft') && section.getBoundingClientRect().height > 960)
+          section.classList.add('wf-tight-grid');
         const bounds = section.getBoundingClientRect();
         if (special && (bounds.height > 960 || section.scrollWidth > stageWidth))
           throw new Error('Championship page '+(pages.length+1)+' exceeds its native sheet ('+

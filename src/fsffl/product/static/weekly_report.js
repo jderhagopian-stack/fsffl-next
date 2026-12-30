@@ -340,7 +340,6 @@ const weeklyPrintLayoutStyle = `
   .wf .weekly-run .weekly-bars{margin-left:4ch;height:78px}
   .weekly-print-sheet .wf-edition .weekly-draft{font-size:9.2pt}
   .weekly-print-sheet .wf-edition .weekly-draft-grid th{font-size:.82em}
-  .weekly-print-sheet .wf-edition .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:3px 4px}
   .weekly-print-sheet .wf-edition .weekly-draft-grid td strong{font-size:.88em}
   .weekly-print-sheet .wf-edition .weekly-briefs .weekly-card{display:flex;justify-content:space-between}
   .wf-edition .weekly-briefs .weekly-draft-hand{margin-top:auto}
@@ -358,10 +357,10 @@ const weeklyPrintLayoutStyle = `
   .wf-compact .wf .weekly-recap-list .weekly-card{padding:7px 9px}
   .wf-compact .weekly-path-scores article{padding:5px}
   .weekly-print-sheet .wf-edition .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:6px}
-  .weekly-print-sheet .wf-edition .wf-compact .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
+  .weekly-print-sheet .wf-edition .wf-tight-grid .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{display:inline;margin:0 4px 0 0}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td strong{display:inline}
-  .wf-edition .wf-compact .wf-legend{margin-top:6px;row-gap:2px}
+  .wf-edition .wf-tight-grid .wf-legend{margin-top:6px;row-gap:2px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid{margin:0;border-spacing:2px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-band{margin-top:3px}
   .weekly-print-sheet .wf-compact .weekly-draft .weekly-note{margin:3px 0}
