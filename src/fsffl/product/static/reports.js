@@ -588,7 +588,7 @@ async function loadWeeklyEdition() {
       try {
         await lazyProductScript('fsfflSaveWeeklyPdf', '/static/weekly_pdf.js',
           'Unable to load the Weekly PDF exporter',
-          () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, reportPdfAssetRevision);
+          () => weeklyPdfScriptPromise, value => weeklyPdfScriptPromise = value, 'weekly-title-pdf-20261230-v2');
         pdfButton.textContent = 'Save PDF';
         pdfButton.disabled = false;
         await window.fsfflSaveWeeklyPdf(article, pdfButton, () => article.isConnected &&

@@ -117,7 +117,14 @@
         edition.replaceChildren(section);
         if (doc.fonts) await doc.fonts.ready;
         await Promise.all([...section.querySelectorAll('img')].map(img => img.decode()));
+        // Reflow only the affected championship sheet. The generic fit step
+        // must never mask oversized copy by shrinking the entire raster.
+        const special = edition.classList.contains('wf-edition');
+        if (special && section.getBoundingClientRect().height > 960)
+          section.classList.add('wf-compact');
         const bounds = section.getBoundingClientRect();
+        if (special && (bounds.height > 960 || section.scrollWidth > stageWidth))
+          throw new Error('Championship page exceeds its native sheet.');
         if (Math.abs(bounds.width - stageWidth) > 2 || bounds.height < 1 || bounds.height > 1600)
           throw new Error('A report page could not be fitted cleanly.');
         const canvas = await draw(section, {

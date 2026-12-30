@@ -314,6 +314,22 @@ const weeklyPrintLayoutStyle = `
   .wf-edition .weekly-briefs .weekly-draft-hand{margin-top:auto}
   .wf .weekly-hardware .weekly-card-head{gap:4px}
   .wf .weekly-final{font-size:14px}
+  .wf-compact .weekly-section{padding-block:7px 10px}
+  .wf-compact .weekly-cover{padding-block:22px}
+  .wf-compact .weekly-cover :is(h2,h3){margin-block:14px}
+  .wf-compact .wf>.weekly-kicker:not(:first-child){margin:10px 0 5px}
+  .wf-compact .wf-line,.wf-compact .wf-box,.wf-compact .wf-banner{padding-block:7px}
+  .wf-compact .wf-road,.wf-compact .wf-stats,.wf-compact .wf-box{margin-block:8px}
+  .wf-compact .wf-bar{min-height:26px}
+  .wf-compact .wf .weekly-run .weekly-bars{height:58px;margin-block:10px 18px}
+  .wf-compact .wf .weekly-recap-list{margin-top:7px}
+  .wf-compact .wf .weekly-recap-list .weekly-card{padding:7px 9px}
+  .wf-compact .weekly-path-scores article{padding:5px}
+  .weekly-print-sheet .wf-compact .weekly-draft.expanded-board .weekly-draft-grid :is(th,td){padding:1px 3px}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td small{margin:0}
+  .weekly-print-sheet .wf-compact .weekly-draft .weekly-draft-grid td{line-height:1.08}
+  .weekly-print-sheet .wf-compact .weekly-offseason .weekly-card{padding:7px 10px}
+  .weekly-print-sheet .wf-compact .weekly-offseason .weekly-recap-list{gap:6px;margin-top:6px}
 
 
   @page weekly-edition{size:480pt 720pt;margin:0}

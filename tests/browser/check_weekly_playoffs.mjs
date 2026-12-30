@@ -203,6 +203,18 @@ for(const [name,engine,profile] of [
       assert.equal(await page.locator('.weekly-draft-mobile [data-pick-slot]').filter({hasText:'2.02'}).count(),
         Number(issue.draft_board.rows.some(row=>row.slot===2)));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(final && width===430){
+        // Stress long franchise names on the two most constrained spreads.
+        await page.evaluate(()=>{
+          for(const node of document.querySelectorAll('.weekly-draft-grid strong,.weekly-final strong')){
+            node.append(' Football Club');
+          }
+        });
+        await page.getByRole('button',{name:'Save PDF'}).click();
+        await page.getByRole('link',{name:'Open PDF'}).waitFor({timeout:90000});
+        const sizes=await page.evaluate(()=>window.exportedWeekly.map(p=>[p.width,p.height]));
+        assert.deepEqual(sizes,Array.from({length:8},()=>[640,960]));
+      }
       if(width===390){
         if (issue.playoff.round_label==='Semifinals' && playoffOnly) {
           for(const kind of ['exits','briefs']) {
