@@ -554,7 +554,11 @@ def build_weekly_report(
             if cutoff_at and getattr(forecast_evidence, "simulation_evaluation_as_of", None) != cutoff_at:
                 forecast_evidence = None
             playoff["final"] = final_evidence(state, playoff_rules, playoff, teams, previews[0],
-                                              slates, missing, preparation, forecast_evidence, week_points)
+                                              slates, missing, preparation, forecast_evidence, week_points,
+                                              simulation if exact and playoff.get("title_race") else None)
+            if exact and context:
+                playoff["final"]["weekly_bridge"] = any(
+                    w.code == "weekly_mean_decomposition_provisional" for w in getattr(context, "warnings", ()))
             if exact and getattr(context, "generated_at", None):
                 playoff["final"]["published_at"] = context.generated_at.isoformat()
         newest_losses = {g.loser: g for g in state.winners_bracket

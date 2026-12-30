@@ -8,7 +8,7 @@ const weeklyReportStyle = `
 .wf-duel,.wf-stats,.wf-road,.wf-pair,.wf-line,.wf-bar{display:grid;gap:12px;align-items:start}
 .wf-duel{grid-template-columns:1fr 18% 1fr;align-items:center;gap:4px;font-size:.92em}
 .wf-duel img,.wf-profile img{width:100%;height:auto}
-.wf-duel strong{display:block;font:700 1.5em/1.1 Georgia,serif;margin:10px auto 5px}
+.wf-duel strong{display:block;text-wrap:balance;font:700 1.5em/1.1 Georgia,serif;margin:10px auto 5px}
 .wf-badge{display:inline-flex;width:3em;height:3em;border-radius:50%;align-items:center;justify-content:center;color:#fff;border:3px solid #f4ce83;font:700 1.7em Georgia,serif}
 .wf-pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .wf h4{font:700 1.45em/1.14 Georgia,serif;margin-bottom:6px}
@@ -1472,10 +1472,14 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
   const high=Number(scores[1]>scores[0]), gap=Math.abs(scores[0]-scores[1]);
   const last=f.meetings.at(-1);
   const split=complete&&f.meetings.length===2 && (last.scores[0]-last.scores[1])*(f.meetings[0].scores[0]-f.meetings[0].scores[1])<0;
-  const headline=split?`One win apiece.<br>Now for the title.`:last?
+  const sweep=complete&&f.meetings.length===2&&field.findIndex((_,i)=>f.meetings.every(m=>m.scores[i]>m.scores[1-i]));
+  const swept=sweep===0||sweep===1;
+  const headline=swept?'Two wins down.<br>Can they make it three?':split?`One win apiece.<br>Now for the title.`:last?
     `Week ${last.week} gets a sequel`:gap>0?`Can ${names[1-high]} close a ${n(gap,2)}-point gap?`:
     `Level on ${n(scores[0],2)}.<br>Who breaks away?`;
-  const deck=`${names[high]} scored ${n(scores[high],2)} in the semifinal. ${names[1-high]} advanced with ${n(scores[1-high],2)}.${split?
+  const deck=swept?
+    `${names[sweep]} beat ${names[1-sweep]} by ${f.meetings.map(m=>n(m.scores[sweep]-m.scores[1-sweep],2)).join(' and ')} points. But only ${n(Math.abs(field[0].points_per_game-field[1].points_per_game)*field[0].history.length,1)} points separated them over the regular season. The third meeting decides the title.`:
+    `${names[high]} scored ${n(scores[high],2)} in the semifinal. ${names[1-high]} advanced with ${n(scores[1-high],2)}.${split?
     ' The third meeting decides the '+issue.season+' championship.':last?
     ` In Week ${last.week}, the score was ${names[0]} ${n(last.scores[0],2)}, ${names[1]} ${n(last.scores[1],2)}. This time, the trophy is at stake.`:
     ' This week they play for the '+issue.season+' championship.'}`;
@@ -1490,10 +1494,13 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
   const results=section('The week that was','weekly-game-recap',label('Week '+issue.recap_week+' / Semifinals')+
     `<h3>The week that was</h3><div class="weekly-recap-list wf-pair">${recap}</div>
     ${label('The championship bracket')}${path}<h3>The Weekly Hardware</h3><div class="weekly-recap-list weekly-hardware wf-pair">${hardware}</div>`);
-  const means=[game.a_scoring?.mean,game.b_scoring?.mean], forecast=means.every(Number.isFinite);
+  const order=['QB','RB','WR','TE','FLEX','SF'];
   const slots=Object.entries(f.starters?.slots||{}).map(([slot,players])=>({
     slot:slot==='SUPERFLEX'?'SF':slot, players, totals:players.map(side=>side.reduce((a,b)=>a+b.points,0))
-  }));
+  })).sort((a,b)=>(order.indexOf(a.slot)+1||99)-(order.indexOf(b.slot)+1||99));
+  const means=slots.length?field.map((_,i)=>slots.reduce((sum,row)=>sum+row.totals[i],0)):
+    [game.a_scoring?.mean,game.b_scoring?.mean];
+  const forecast=means.every(Number.isFinite);
   const peak=Math.max(1,...slots.flatMap(row=>row.totals));
   const bars=slots.map(({slot,totals:[a,b]})=>`<div class="wf-bar"><b>${n(a)}</b>
     <span><i style="width:${100*Math.max(0,a)/peak}%"></i></span><strong>${h(slot)}</strong>
@@ -1505,6 +1512,8 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
     if(!row) return complete?`${t.history.filter(g=>g.points>field[1-i].points_per_game).length} of ${t.history.length} scores beat the other finalist’s average of ${n(field[1-i].points_per_game)}.`:
       `Won the semifinal by ${n(Math.abs(semis[i].left_points-semis[i].right_points),2)} points.`;
     const lead=[...row.players[i]].sort((a,b)=>b.points-a.points)[0];
+    if(row.players[i].length===1&&row.players[1-i].length===1&&edge(row,i)>0)
+      return `${h(lead.player)} projects for ${n(lead.points)} at ${h(row.slot)}, ${n(edge(row,i))} ahead of ${h(row.players[1-i][0].player)}.`;
     return `${h(lead.player)} accounts for ${n(lead.points)} of the ${n(row.totals[i])} at ${h(row.slot)}. ${edge(row,i)>0?
       'That group projects '+n(edge(row,i))+' ahead.':'This is the closest positional contest.'}`;
   });
@@ -1527,7 +1536,7 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
     <div class="wf-pair wf-names"><b>${names[0]}</b><b>${names[1]}</b></div>
     ${bars||weeklyScoringComparison(issue,...field)||path}
     ${forecast?`<div class="wf-total"><b>${n(means[0])}</b> Forecast · ${means[0]===means[1]?'Even':monogram(field[Number(means[1]>means[0])])+' +'+n(Math.abs(means[1]-means[0]))} <b>${n(means[1])}</b></div>`:''}
-    <p class="weekly-note">${slots.length?'Projected starters may change · Forecast as of '+h(f.starters.as_of.slice(0,10)):
+    <p class="weekly-note">${slots.length?(f.weekly_bridge?'Provisional weekly estimates from rest-of-season projections':'Projected starters may change')+' · '+h(f.starters.as_of.slice(0,10)):
       (forecast?'Team forecasts only.':'No qualified single-game forecast.')+' Starter projections unavailable.'}</p>
     <div class="wf-box">${label('Previous meetings / '+names.join(' vs. '))}${meetings||(complete?'First meeting this season.':'No verified meeting in the available results.')}</div>
     ${label('The swing factors')}<div class="wf-pair">${factors.map((s,i)=>`<div><h4>${names[i]}</h4>${s}</div>`).join('')}</div>`);
@@ -1541,7 +1550,7 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
     const best=Math.max(...history.map(g=>g.points)), record=f.all_play[t.id];
     const higher=history.filter((g,j)=>g.points>other.history[j].points).length;
     const lastThree=history.slice(-3), recent=lastThree.reduce((s,g)=>s+g.points,0)/lastThree.length;
-    const hook=complete&&scores[i]<Math.min(...history.map(g=>g.points))&&p.rounds.filter(r=>r.games.some(g=>g.winner===t.id)).length===1?'Through on a season low':complete&&scores[i]>best?'Above the regular-season peak':i===high&&gap?'The higher semifinal score':complete&&higher>history.length/2?'The weekly edge':`A ${n(Math.abs(semis[i].left_points-semis[i].right_points),2)}-point semifinal win`;
+    const hook=swept?(i===sweep?'One more win for the sweep':'A third chance to break through'):complete&&scores[i]<Math.min(...history.map(g=>g.points))&&p.rounds.filter(r=>r.games.some(g=>g.winner===t.id)).length===1?'Through on a season low':complete&&scores[i]>best?'Above the regular-season peak':i===high&&gap?'The higher semifinal score':complete&&higher>history.length/2?'The weekly edge':`A ${n(Math.abs(semis[i].left_points-semis[i].right_points),2)}-point semifinal win`;
     const threat=edges[1-i], advantage=edges[i];
     const danger=threat&&edge(threat,1-i)>0?`${rival} projects for ${n(threat.totals[1-i])} at ${h(threat.slot)}, a ${n(edge(threat,1-i))}-point advantage.`:
       `${rival} put up ${n(scores[1-i],2)} in the semifinal.${complete?' Only '+history.filter(g=>g.points>scores[1-i]).length+' regular-season scores cleared that mark.':''}`;
@@ -1560,7 +1569,8 @@ function weeklyFinalSpecial(issue, teams, date, recap, path, hardware) {
       <div>${weeklyRecord({record})}${label('All-play')}</div></div>`:'<p>Incomplete regular-season results · Season totals withheld.</p>'}
       ${label('Road to the final')}<div class="wf-road">${road}</div>
       ${history.length?label('Season arc / Regular-season points by week')+weeklyFinalArc(t,field,colors[i]):''}
-      ${complete?line(scores[i]>best?'The breakthrough':'The closing stretch',scores[i]>best?
+      ${complete?line(swept&&i!==sweep?'The rematch':scores[i]>best?'The breakthrough':'The closing stretch',swept&&i!==sweep?
+        `Despite two losses to ${rival}, ${names[i]} outscored the other finalist in ${higher} of ${history.length} regular-season weeks.`:scores[i]>best?
         `${names[i]} beat a regular-season high of ${n(best,2)} by ${n(scores[i]-best,2)} in the semifinal. In the regular season they outscored ${rival} in ${higher} of ${history.length} weeks.`:
         `${names[i]} averaged ${n(recent)} over the last ${lastThree.length} weeks of the regular season, then scored ${n(scores[i],2)} to advance against ${h(teams.get(semis[i].left===t.id?semis[i].right:semis[i].left).name)}.`):''}
       ${line('The vulnerability',danger)}${line(advantage?'Player to watch':'The comparison',swings[i])}

@@ -2,30 +2,57 @@
 from math import isclose
 
 from fsffl.forecast.models import ForecastHorizon
+from fsffl.team_utility import optimize_team_lineup
 from fsffl.team_utility.scoring import build_bye_aware_weekly_team_scoring_panel
-from .simulation_forecasts import require_forward_simulation_evidence
+from .simulation_forecasts import missing_active_ids, postseason_bench_gap_teams, require_forward_simulation_evidence
 from .simulation_runtime import simulation_forecast_dependency_fingerprint
 
 
-def starter_comparison(state, preparation, evidence, week, ids, panel):
+def starter_comparison(state, preparation, evidence, week, ids, panel, publication):
     """Inspect only the two legal WEEK lineups. Baseline assignments contain ROS totals."""
-    if not preparation or not evidence or not all(team in panel for team in ids):
+    if not evidence or not (preparation or publication):
         return None
     try:
         require_forward_simulation_evidence(state, evidence, league_odds=True)
         rows = evidence.simulation_forward_forecasts
         cutoff = evidence.simulation_evaluation_as_of
         if (not rows or evidence.simulation_basis != "current_rest_of_season"
-                or cutoff < state.as_of or any(row.as_of > cutoff for row in rows)
-                or preparation.forecast_fingerprint != simulation_forecast_dependency_fingerprint(
-                    rows, forecast_model_version=evidence.model_version)):
+                or cutoff < state.as_of or any(row.as_of > cutoff for row in rows)):
             return None
+        if preparation:
+            if (not all(team in panel for team in ids)
+                    or preparation.forecast_fingerprint != simulation_forecast_dependency_fingerprint(
+                        rows, forecast_model_version=evidence.model_version)):
+                return None
+        else:
+            # A bench gap on an eliminated roster suppresses league-wide scenarios.
+            # Require both complete published finalist lineups to match independently.
+            context = publication.league_view.context
+            missing = missing_active_ids(state, {row.player_id for row in rows})
+            if missing != set(getattr(evidence, "simulation_missing_player_ids", ())):
+                return None
+            gaps = postseason_bench_gap_teams(state, missing)
+            if (publication.scenario_preparation is not None or not gaps or gaps.intersection(ids)
+                    or getattr(context, "forecast_evaluation_as_of", None) != cutoff
+                    or not any(w.code == "postseason_bench_coverage" for w in getattr(context, "warnings", ()))):
+                return None
+            saved = {v.team_id: v.optimized_lineup for v in getattr(publication, "team_views", ()) if v.team_id in ids}
+            for team in ids:
+                if (not saved.get(team) or saved[team].unfilled_slots
+                        or saved[team] != optimize_team_lineup(
+                            state, rows, team_id=team, as_of=cutoff,
+                            horizon=ForecastHorizon.REST_OF_SEASON, allow_unfilled_slots=True)):
+                    return None
         lineups = {}
-        build_bye_aware_weekly_team_scoring_panel(
+        computed = build_bye_aware_weekly_team_scoring_panel(
             state, rows, team_ids=ids, weeks=(week,), as_of=cutoff,
             horizon=ForecastHorizon.REST_OF_SEASON,
             inspect_lineup=lambda w, lineup: lineups.update({lineup.team_id: lineup}),
         )
+        if not preparation:
+            panel = {row.team_id: row for row in computed}
+            if set(panel) != set(ids):
+                return None
     except (ValueError, TypeError, KeyError):
         return None
     names = {p.player_id: p.full_name for p in state.players}
@@ -46,10 +73,10 @@ def confirmed_seeds(teams, rules, playoff):
     """Qualify standings against observed entrants and byes. Never infer seed from bracket side."""
     if (rules.seeding_policy != "overall_standings"
             or rules.standings_tiebreak_policy != "wins_then_points_for_then_team_id_v1"
-            or any(not t["record"] or t["record"][2] for t in teams)):
+            or any(not t["record"] for t in teams)):
         return {}
     def key(t):
-        return t["record"][0], round(sum(g["points"] for g in t["history"]), 2)
+        return t["record"][0] + t["record"][2] / 2, round(sum(g["points"] for g in t["history"]), 2)
 
     ordered = sorted(teams, key=key, reverse=True)
     field = {t["id"] for t in ordered[:rules.playoff_team_count]}
@@ -64,7 +91,7 @@ def confirmed_seeds(teams, rules, playoff):
     return {t["id"]: i for i, t in enumerate(ordered, 1) if t["id"] in field}
 
 
-def final_evidence(state, rules, playoff, teams, game, slates, missing, prep, evidence, panel):
+def final_evidence(state, rules, playoff, teams, game, slates, missing, prep, evidence, panel, publication):
     ids = game["a"], game["b"]
     meetings = []
     for week, games in slates.items():
@@ -83,7 +110,7 @@ def final_evidence(state, rules, playoff, teams, game, slates, missing, prep, ev
             records[team] = [comparisons.count(x) for x in (1, -1, 0)]
     return dict(meetings=meetings, all_play=records,
                 seeds=confirmed_seeds(teams, rules, playoff) if not missing else {},
-                starters=starter_comparison(state, prep, evidence, playoff["week"], ids, panel))
+                starters=starter_comparison(state, prep, evidence, playoff["week"], ids, panel, publication))
 
 
 def final_offseason(row, state, team, loss, names, picks, known_board, complete, interest):

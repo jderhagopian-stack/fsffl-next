@@ -92,3 +92,58 @@ def test_other_brackets_follow_the_tree_without_byes(size):
     assert issue["playoff"]["final"]["starters"] is None
     assert len(issue["recap"]) == 2 and len(issue["offseason"]) == 10
     assert sum(row["newly_out"] for row in issue["offseason"]) == 2
+
+
+def test_complete_finalists_when_only_an_eliminated_bench_is_missing():
+    from fsffl.forecast.models import ForecastHorizon
+    from fsffl.state.models import RosterSlot
+    from fsffl.team_utility import optimize_team_lineup
+
+    state, evidence, _ = championship_fixture(saved_state(16, rounds()))
+    title = state.winners_bracket[-1]
+    ids = (title.left, title.right)
+    out = next(t for t in state.team_states if t.team_id not in ids)
+    bench = out.roster[-1].model_copy(update={"slot": RosterSlot.BENCH})
+    changed = out.model_copy(update={"roster": (*out.roster[:-1], bench)})
+    state = state.model_copy(update={"team_states": tuple(
+        changed if t == out else t for t in state.team_states)})
+    evidence.simulation_source_state_id = state.state_id
+    evidence.simulation_missing_player_ids = (bench.player_id,)
+    evidence.uncertainty_ready = True
+    evidence.simulation_forward_forecasts = tuple(
+        r for r in evidence.simulation_forward_forecasts if r.player_id != bench.player_id)
+    context = SimpleNamespace(league_state_id=state.state_id, forecast_evaluation_as_of=state.as_of,
+                              warnings=[SimpleNamespace(code="postseason_bench_coverage"),
+                                        SimpleNamespace(code="weekly_mean_decomposition_provisional")])
+    views = [SimpleNamespace(team_id=tid, optimized_lineup=optimize_team_lineup(
+        state, evidence.simulation_forward_forecasts, team_id=tid, as_of=state.as_of,
+        horizon=ForecastHorizon.REST_OF_SEASON, allow_unfilled_slots=True)) for tid in ids]
+    sim = SimpleNamespace(league_view=SimpleNamespace(context=context), scenario_preparation=None,
+                          team_views=views, simulation_result=run(state))
+
+    def final():
+        return build_weekly_report(state, sim, forecast_evidence=evidence)["playoff"]["final"]
+
+    assert final()["starters"]["slots"]["QB"] and final()["weekly_bridge"]
+    context.warnings = []
+    assert not final()["starters"]
+    context.warnings = [SimpleNamespace(code="postseason_bench_coverage")]
+    views[0].optimized_lineup = views[1].optimized_lineup
+    assert not final()["starters"]
+
+
+def test_half_win_qualifies_the_bye_but_an_unresolved_standings_tie_does_not():
+    from fsffl.product.weekly_final import confirmed_seeds
+
+    rules = SimpleNamespace(seeding_policy="overall_standings", bye_seeds=(1, 2),
+                            standings_tiebreak_policy="wins_then_points_for_then_team_id_v1",
+                            playoff_team_count=6)
+    teams = [dict(id=i, record=[wins, 14-wins-ties, ties], history=[dict(points=points)])
+             for i, (wins, ties, points) in enumerate(
+                 [(12, 0, 110), (9, 1, 100), (9, 0, 120), (8, 0, 97), (7, 0, 92), (6, 0, 90)])]
+    playoff = dict(knocked_out=[1, 2, 3, 4], rounds=[{}, dict(games=[
+        dict(left=i, right=i+2, left_from=None, right_from=i+1) for i in (0, 1)]),
+        dict(games=[dict(left=0, right=5)])])
+    assert confirmed_seeds(teams, rules, playoff)[1] == 2
+    teams[2].update(record=[9, 4, 1], history=[dict(points=100)])
+    assert not confirmed_seeds(teams, rules, playoff)
